@@ -25,7 +25,7 @@ is the example):
    `tools/check.sh`), so the descriptions are the `parameter_info` texts: write those for users (Live
    shows them in its Info View), no decision IDs. Prose around the blocks explains what the table can't.
 6. **Status** of the version: tested, untested, missing.
-7. **Origin and credits** (ports: original author as `CLAUDE.md` names them, link, licence note) and
+7. **Origin and credits** (ports: original author as `AGENTS.md` names them, link, licence note) and
    the licence.
 8. **For developers:** how it is built, links into `docs/`, folder layout.
 

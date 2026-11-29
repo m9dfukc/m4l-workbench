@@ -250,7 +250,7 @@ def main(argv: list[str] | None = None) -> int:
         print(f"readme_params: no .amxd in {args.device}", file=sys.stderr)
         return 2
     if not readme.exists() or not BLOCK.search(readme.read_text(encoding="utf-8")):
-        print(f"README: no parameter blocks in {readme} (convention: CLAUDE.md 'Device README')")
+        print(f"README: no parameter blocks in {readme} (convention: AGENTS.md 'Device README')")
         return 0
     old = readme.read_text(encoding="utf-8")
     new = render(old, dev)

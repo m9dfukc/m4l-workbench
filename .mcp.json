@@ -1,0 +1,12 @@
+{
+    "mcpServers": {
+        "gemini": {
+            "type": "stdio",
+            "command": "npx",
+            "args": [
+                "-y",
+                "github:m9dfukc/antigravity-mcp#ec4b2aa97e15312e435ecd253c9207a9eb04376c"
+            ]
+        }
+    }
+}

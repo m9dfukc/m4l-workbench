@@ -11,7 +11,7 @@
 //   --harness <dir>   the harness clone (default: ../ableton-live-test-harness next to this repo)
 //
 // The harness is eladefrati/ableton-live-test-harness, pinned below after reading its source.
-// Rules: CLAUDE.md -> Decisions -> "Exception, Live test harness". Setup: tools/live/README.md.
+// Rules: AGENTS.md -> Decisions -> "Exception, Live test harness". Setup: tools/live/README.md.
 // install and run need to run outside Claude's sandbox (writes outside the repo, UDP to Live).
 
 import { execFileSync, spawnSync } from "node:child_process";

@@ -3,7 +3,7 @@
 Claude runs checks of our devices inside Live without the user's hands: relaunch Live on an
 empty Set with Main at −inf dB, load the device from Live's Places, read the Max console, compare
 the parameters with the `.amxd`, record the device silently and check the take. Rules and
-conditions: `CLAUDE.md` → Decisions → "Exception, Live test harness"; Claude's procedure: skill
+conditions: `AGENTS.md` → Decisions → "Exception, Live test harness"; Claude's procedure: skill
 `live-harness`. Background and choice of tool: `docs/research/notes/live-automation-mcp-2026-11-25.md`.
 
 **Optional.** The workbench works without it. It is **off by default** (a fresh clone has no

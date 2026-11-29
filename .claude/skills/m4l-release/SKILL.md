@@ -27,7 +27,7 @@ kept locally under `dist/`.
   start and faces match the release; the parameter blocks are current (`tools/check.sh` step 6); the
   install section names this release's tag and asset; tested Max/Live versions as in the notes.
 - **Licence and attribution** for ports: the device README credits the original's author (named
-  as `CLAUDE.md` says) and links the original; the terms of the original (e.g. Reaktor User Library) allow publishing a
+  as `AGENTS.md` says) and links the original; the terms of the original (e.g. Reaktor User Library) allow publishing a
   port — if unclear, **stop and ask the user** before anything public.
 - Version: SemVer per device, tag `<device>-v<MAJOR.MINOR.PATCH>` (monorepo); CHANGELOG entry
   in `devices/<name>/CHANGELOG.md`.
@@ -57,4 +57,4 @@ Log the result as a `live-test` entry (label `rel-<version>`).
 - Asset names: GitHub turns spaces in asset names into dots, so attach a device whose file name
   has spaces, or several faces, as one zip `dist/<Device>-<version>.zip` (as for aliasing
   0.3.0-beta.1). Add `--prerelease` for alpha/beta/rc versions.
-- Update `TODO.md` and the version and next step in `CLAUDE.md` "Status".
+- Update `TODO.md` and the version and next step in `AGENTS.md` "Status".

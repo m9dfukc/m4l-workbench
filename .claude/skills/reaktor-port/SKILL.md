@@ -25,7 +25,7 @@ not re-research what is there.
   output is `[observed: parser]` and is cross-checked against screenshots/Properties pages before
   it drives a decision; numeric type IDs are mapped via test instruments with one known module
   each. The parser code lives **only in `tools/local/`**, never committed or published (reason:
-  `CLAUDE.md` "Decisions").
+  `AGENTS.md` "Decisions").
 - The user operates Reaktor and Live (screenshots, Properties, renders); Claude plans exactly
   what to capture and documents it. Third-party files stay in `devices/<name>/reference/reaktor/`
   (local only, never edited).

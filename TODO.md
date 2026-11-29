@@ -1,6 +1,6 @@
 # TODO
 
-Start here. Open items first, then the done log. Evidence markers as in `CLAUDE.md`.
+Start here. Open items first, then the done log. Evidence markers as in `AGENTS.md`.
 
 ## Next
 
@@ -83,6 +83,14 @@ Start here. Open items first, then the done log. Evidence markers as in `CLAUDE.
       Library`, Accessibility for the inner "Claude Code" app, Places entry for `devices/aliasing`;
       relaunch 4.8 s, doctor ok (32-bit float, 48 kHz), `record-roundtrip.js` PASS [measured: run
       output 2026-11-25].
+- [ ] **Gemini counterpart, stage 1 (user):** approve the project MCP server `gemini` once
+      (`/mcp` or the start-up prompt), then one trial consult through `gemini-counterpart`.
+      Prerequisite: `agy` signed in (already true from the Wachstum project). Recommended first:
+      update `m9dfukc/antigravity-mcp` so read-only turns pin the Agent Mode via `--settings`
+      (agy ≥ 1.5.7 defaults to Auto, which approves workspace edits), then move the pin in
+      `.mcp.json` (note §5; the Wachstum project has the same pin). Background and stage 2
+      (Gemini as Orca worker, waits on Orca issues #49035/#46027):
+      `docs/research/notes/gemini-integration-2026-11-29.md`.
 - [ ] Read Cycling '74's "Gen Code Export Licensing FAQ" (the research agent got HTTP 403) before
       any exported gen~ C++ is committed or published.
 

@@ -7,7 +7,7 @@ description: Run a device of this workbench in Ableton Live automatically, witho
 
 The workbench works without it: when it is off, every Live test is a `live-test` handover. When
 it is on, Claude runs the mechanical part of a Live test itself and hands the user only what needs
-ears and eyes. Rules: `CLAUDE.md` → Decisions → "Exception, Live test harness". Setup and the
+ears and eyes. Rules: `AGENTS.md` → Decisions → "Exception, Live test harness". Setup and the
 spike checks L1–L6: `tools/live/README.md`.
 
 ## 1. Is it on?

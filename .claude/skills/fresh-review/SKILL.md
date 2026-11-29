@@ -65,6 +65,12 @@ You are reviewing a document of the m4l-workbench repository (<absolute repo pat
 Report in the format your lens gives.
 ```
 
+**Cross-model reviewer, only on request** ("auch Gemini", "cross-model", "zweite Modellfamilie";
+it costs Gemini quota): in the same message, also spawn `gemini-counterpart` once per chosen lens
+with "Mode 4: Document review" and the same filled brief, unchanged. Its report counts as one
+more reviewer, lens name `gemini:<lens>`; consolidate it like the others and name it in the
+report's Lenses line.
+
 ## 3. Consolidate
 
 When all reviewers are back:

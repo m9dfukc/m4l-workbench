@@ -8,7 +8,7 @@
 # to its gen~ at load and quits Max after a few seconds (`max clean`, `max quit`). The C++ lands
 # in build/<device>/export/cpp/. No audio is started; the audio driver is not touched.
 #
-# Conditions (CLAUDE.md, "Exception, standalone Max for unattended tests"): only test patches
+# Conditions (AGENTS.md, "Exception, standalone Max for unattended tests"): only test patches
 # from this repo, never Live, and only after the user confirmed that no Max with unsaved work
 # is open (Max reuses a running instance). The script refuses to run while Max is running.
 set -euo pipefail
