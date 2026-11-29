@@ -4,7 +4,7 @@
 Placeholder images until the 1.0 release, where Live screenshots replace them (user, 2026-11-26).
 For each face it builds the preview of the default page (make_preview.mjs --only), lets headless
 Chrome paint it, reads each canvas back as PNG (2x pixels) and writes
-<out>/aliasing-<a|b>-<dark|light>.png. Temporary files go to build/aliasing/readme-images/.
+<out>/aliasing-<a|r>-<dark|light>.png. Temporary files go to build/aliasing/readme-images/.
 
 Chrome refuses to start inside Claude Code's sandbox (no socket directory); run this outside it.
 
@@ -27,7 +27,7 @@ DEVICE = HERE.parents[1]
 ROOT = DEVICE.parents[1]
 CHROME = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
 # face letter -> (shell, preview title of its default page)
-FACES = {"a": ("Aliasing.amxd", "LFO · Env page"), "b": ("Aliasing B.amxd", "LFO 1 page")}
+FACES = {"a": ("Aliasing A.amxd", "LFO · Env page"), "r": ("Aliasing R.amxd", "LFO page")}
 # Appended to the preview: after the painters ran, each canvas becomes a <pre> with its PNG data URL.
 HOOK = """<script>
 setTimeout(() => {

@@ -4,7 +4,6 @@
 // devices/aliasing/js/src/pages_model.ts
 var FACES = {
   hybrid: { pages: ["lfo", "mod", "tone", "out"], tonePages: [2], strip: false, resize: true },
-  b: { pages: ["lfo1", "lfo2", "env", "band", "res", "lim", "out"], tonePages: [3, 4], strip: true, resize: false },
   r: { pages: ["lfo1", "rung", "env", "band", "res", "lim", "out"], tonePages: [3, 4], strip: true, resize: false }
 };
 var PAGES = FACES.hybrid.pages;
@@ -19,26 +18,35 @@ var TARGET_NAMES = [
   "Size",
   "Band Center",
   "Res Freq",
-  "Output"
+  "Level"
 ];
+var TARGETS_R = TARGETS.concat(["tr", "sr", "lr", "rc", "rd", "of"]);
+var TARGET_NAMES_R = TARGET_NAMES.concat(["Transpose", "Sync Rate", "LFO Rate", "Rungler Change", "Rungler Divide", "Offset"]);
 var SOURCES = ["l1", "l2", "en", "ve", "mw", "vo", "nb", "ro"];
+var SOURCES_R = ["l1", "rg", "en", "ve", "mw", "vo", "nb", "ro"];
 var MOD_MARK = " \u2022";
-function targetLabels(depths2) {
-  return TARGETS.map((t, k) => {
-    const used = SOURCES.some((s) => Math.abs(Number(depths2["mx_" + s + "_" + t]) || 0) >= 0.5);
-    return TARGET_NAMES[k] + (used ? MOD_MARK : "");
+function targetsOf(face2 = "hybrid") {
+  return face2 === "r" ? TARGETS_R : TARGETS;
+}
+function sourcesOf(face2 = "hybrid") {
+  return face2 === "r" ? SOURCES_R : SOURCES;
+}
+function targetLabels(depths2, face2 = "hybrid") {
+  const names = face2 === "r" ? TARGET_NAMES_R : TARGET_NAMES;
+  return targetsOf(face2).map((t, k) => {
+    const used = sourcesOf(face2).some((s) => Math.abs(Number(depths2["mx_" + s + "_" + t]) || 0) >= 0.5);
+    return names[k] + (used ? MOD_MARK : "");
   });
 }
-function cellsOf(target2) {
-  const t = TARGETS[clampTarget(target2)];
-  return SOURCES.map((s) => "mod_" + s + "_" + t);
+function cellsOf(target2, face2 = "hybrid") {
+  const t = targetsOf(face2)[clampTarget(target2, face2)];
+  return sourcesOf(face2).map((s) => "mod_" + s + "_" + t);
 }
 function faceOf(name) {
-  const n = String(name);
-  return n === "b" || n === "r" ? n : "hybrid";
+  return String(name) === "r" ? "r" : "hybrid";
 }
 function initialState(face2 = "hybrid") {
-  return { face: face2, page: 0, target: 0, wmode: 0, rmode: 0, l1mode: 0, l2mode: 1, wshape: 1 };
+  return { face: face2, page: 0, target: 0, wmode: 0, rmode: 0, l1mode: 0, l2mode: 1, wshape: 1, l1retrig: 0, l2retrig: 2, rgreset: 0 };
 }
 function symLabelOf(shape) {
   const k = Math.round(Number(shape)) || 0;
@@ -53,9 +61,9 @@ function clampPage(page2, face2 = "hybrid") {
   if (!Number.isFinite(page2)) return 0;
   return Math.min(n - 1, Math.max(0, Math.round(page2)));
 }
-function clampTarget(t) {
+function clampTarget(t, face2 = "hybrid") {
   if (!Number.isFinite(t)) return 0;
-  return Math.min(TARGETS.length - 1, Math.max(0, Math.round(t)));
+  return Math.min(targetsOf(face2).length - 1, Math.max(0, Math.round(t)));
 }
 function isTonePage(page2, face2 = "hybrid") {
   return FACES[face2].tonePages.indexOf(clampPage(page2, face2)) >= 0;
@@ -75,6 +83,12 @@ function condOk(area, cond, s, extra) {
       return !sync(s.l2mode);
     case "sy2":
       return sync(s.l2mode);
+    case "rs1":
+      return s.l1retrig > 1.5;
+    case "rs2":
+      return s.l2retrig > 1.5;
+    case "rsg":
+      return s.rgreset > 1.5;
     case "symlbl":
       return area === "w" ? symLabelOf(s.wshape) === extra : true;
     default:
@@ -89,8 +103,8 @@ function visibilityFor(varname, s) {
   const spec = FACES[s.face] || FACES.hybrid;
   const p = clampPage(s.page, s.face);
   if (spec.strip && area === "mod") {
-    const t = TARGETS.indexOf(parts[2] || "");
-    return t < 0 ? null : t === clampTarget(s.target);
+    const t = targetsOf(s.face).indexOf(parts[2] || "");
+    return t < 0 ? null : t === clampTarget(s.target, s.face);
   }
   let areaOk;
   const pageIndex = spec.pages.indexOf(area);
@@ -166,7 +180,7 @@ var state = initialState(faceOf(typeof jsarguments !== "undefined" ? jsarguments
 var act = initialActive();
 var announced = false;
 var depths = {};
-var menuLabels = targetLabels(depths).join("|");
+var menuLabels = targetLabels(depths, state.face).join("|");
 function apply() {
   let obj = patcher.firstobject;
   let touched = 0;
@@ -182,7 +196,7 @@ function apply() {
   }
   if (!announced) {
     announced = true;
-    post(`aliasing_pages: v0.3b ready, face ${state.face}, ${touched} paged objects
+    post(`aliasing_pages: v0.4 ready, face ${state.face}, ${touched} paged objects
 `);
   }
 }
@@ -207,7 +221,7 @@ function findNamed(name) {
   return null;
 }
 function updateMenu() {
-  const labels = targetLabels(depths);
+  const labels = targetLabels(depths, state.face);
   const key = labels.join("|");
   if (key === menuLabels) return;
   menuLabels = key;
@@ -233,7 +247,7 @@ function page(v) {
   apply();
 }
 function target(v) {
-  state.target = clampTarget(Number(v));
+  state.target = clampTarget(Number(v), state.face);
   apply();
 }
 function wmode(v) {
@@ -252,6 +266,18 @@ function l1mode(v) {
 }
 function l2mode(v) {
   state.l2mode = Number(v) || 0;
+  apply();
+}
+function l1retrig(v) {
+  state.l1retrig = Number(v) || 0;
+  apply();
+}
+function l2retrig(v) {
+  state.l2retrig = Number(v) || 0;
+  apply();
+}
+function rgreset(v) {
+  state.rgreset = Number(v) || 0;
   apply();
 }
 function wshape(v) {
@@ -293,7 +319,7 @@ function anything(...args) {
 }
 function clearmod() {
   let n = 0;
-  for (const name of cellsOf(state.target)) {
+  for (const name of cellsOf(state.target, state.face)) {
     const obj = findNamed(name);
     if (obj) {
       obj.message("float", 0);

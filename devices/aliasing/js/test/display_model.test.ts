@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
+import * as model from "../src/display_model.ts";
+
 import {
 	CELLS,
 	H,
@@ -195,4 +197,26 @@ test("header icons and helpers", () => {
 	assert.deepEqual(normalizeRow([1, Number.NaN], 3), [1, 0, 0]);
 	assert.deepEqual(normalizeRow(0.5, 2), [0.5, 0]);
 	assert.deepEqual(normalizeRow(null, 2), [0, 0]);
+});
+
+test("window offset (D58): wrapping, strip and pan gestures, the strip's hit zone", () => {
+	const m = model;
+	assert.equal(m.wrapCell(1024), 0);
+	assert.equal(m.wrapCell(-1), 1023);
+	assert.equal(m.wrapCell(1030.4), 6);
+	assert.equal(m.wrap01(1), 0);
+	assert.ok(Math.abs(m.wrap01(-0.25) - 0.75) < 1e-12);
+	assert.deepEqual(m.windowSegments(0, 0.1), [{ x: 0, w: 0.1 }]);
+	const two = m.windowSegments(0.95, 0.1);
+	assert.equal(two.length, 2, "a window over the row's end is drawn in two pieces");
+	assert.ok(Math.abs(two[0].w - 0.05) < 1e-9 && two[1].x === 0 && Math.abs(two[1].w - 0.05) < 1e-9);
+	assert.equal(m.windowSegments(0.3, 1).length, 2);
+	assert.equal(m.offsetFromStrip(0, 100, 400), 25, "the strip: a quarter of its width = 25 % of the row");
+	assert.ok(Math.abs(m.offsetFromStrip(90, 100, 400) - 15) < 1e-9, "wraps");
+	assert.ok(Math.abs(m.offsetFromPan(50, 100, 400, 0.1) - 47.5) < 1e-9, "panning right moves the window left by the zoomed share");
+	assert.ok(Math.abs(m.offsetFromPan(0, 400, 400, 0.1) - 90) < 1e-9, "wraps below 0");
+	assert.equal(m.overviewHit(m.overviewY(136), 136), true);
+	assert.equal(m.overviewHit(m.overviewY(136) - 4, 136), false);
+	assert.equal(m.overviewHit(84, 85), true, "compact layout: the 3-px strip has a taller hit zone");
+	assert.equal(m.overviewHit(78, 85), false);
 });

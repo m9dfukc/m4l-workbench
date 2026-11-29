@@ -44,3 +44,6 @@ node_modules/
 
 # Optional Live automation: the local on/off switch (tools/live/harness.mjs)
 /tools/live/local.json
+
+# throwaway probe devices generated next to the shells (they need the painters there)
+devices/*/StepProbe.amxd

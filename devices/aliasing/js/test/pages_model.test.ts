@@ -15,6 +15,7 @@ import {
 	surfaceIsDark,
 	symLabelOf,
 	TARGETS,
+	TARGETS_R,
 	cellsOf,
 	targetLabels,
 	visibilityFor,
@@ -112,32 +113,65 @@ test("Transpose greys out without a Hz pointer, Sync Rate without a synced one (
 	assert.equal(activeFor("out_syncrate", a({ wmode: 0, rmode: 1 })), true);
 });
 
-test("face b: seven side pages, the strip shows the cells of one target (D33, D36)", () => {
-	const b = (o: Partial<PageState>): PageState => ({ ...initialState("b"), ...o });
-	assert.equal(visibilityFor("lfo1_l1shape", b({ page: 0 })), true);
-	assert.equal(visibilityFor("lfo1_l1shape", b({ page: 1 })), false);
-	assert.equal(visibilityFor("lfo2_hz2_rate", b({ page: 1, l2mode: 0 })), true);
-	assert.equal(visibilityFor("lfo2_sy2_note", b({ page: 1, l2mode: 0 })), false);
-	assert.equal(visibilityFor("band_band_center", b({ page: 3 })), true);
-	assert.equal(visibilityFor("res_res_freq", b({ page: 4 })), true);
-	assert.equal(visibilityFor("lim_lim_gain", b({ page: 5 })), true);
-	assert.equal(visibilityFor("out_syncrate", b({ page: 6 })), true);
-	assert.equal(visibilityFor("out_syncrate", b({ page: 0 })), false);
-	assert.equal(clampPage(9, "b"), 6);
-	TARGETS.forEach((t, k) => {
-		assert.equal(visibilityFor(`mod_l1_${t}`, b({ target: k, page: 3 })), true, `target ${t} on any page`);
-		assert.equal(visibilityFor(`mod_ro_${t}`, b({ target: (k + 1) % 9 })), false);
+test("face r (Aliasing Rungler): seven side pages, the strip shows the cells of one of 15 targets (D33, D36, D57)", () => {
+	const r = (o: Partial<PageState>): PageState => ({ ...initialState("r"), ...o });
+	assert.equal(faceOf("r"), "r");
+	assert.equal(faceOf("b"), "hybrid", "the former face b is gone: unknown names fall back to the hybrid");
+	assert.equal(visibilityFor("lfo1_l1shape", r({ page: 0 })), true);
+	assert.equal(visibilityFor("lfo1_l1shape", r({ page: 1 })), false);
+	assert.equal(visibilityFor("lfo1_hz1_rate", r({ page: 0, l1mode: 0 })), true);
+	assert.equal(visibilityFor("lfo1_sy1_note", r({ page: 0, l1mode: 0 })), false);
+	for (const n of ["rung_rgclock", "rung_rgdiv", "rung_rgchange", "rung_rgreset", "rung_lblclock", "rung_lblclock_tip", "rung_credit"]) {
+		assert.equal(visibilityFor(n, r({ page: 1 })), true, n);
+		assert.equal(visibilityFor(n, r({ page: 0 })), false, n);
+	}
+	assert.equal(visibilityFor("lfo2_l2shape", r({ page: 1 })), null, "face r has no lfo2 page");
+	assert.equal(visibilityFor("rung_rgdiv", { ...initialState("hybrid"), page: 1 }), null, "the hybrid has no rung page");
+	assert.equal(visibilityFor("env_env_att", r({ page: 2 })), true);
+	assert.equal(visibilityFor("band_band_center", r({ page: 3 })), true);
+	assert.equal(visibilityFor("res_res_freq", r({ page: 4 })), true);
+	assert.equal(visibilityFor("lim_lim_gain", r({ page: 5 })), true);
+	assert.equal(visibilityFor("out_syncrate", r({ page: 6 })), true);
+	assert.equal(visibilityFor("out_syncrate", r({ page: 0 })), false);
+	assert.equal(clampPage(9, "r"), 6);
+	assert.equal(TARGETS_R.length, 15);
+	TARGETS_R.forEach((t, k) => {
+		assert.equal(visibilityFor(`mod_l1_${t}`, r({ target: k, page: 3 })), true, `target ${t} on any page`);
+		assert.equal(visibilityFor(`mod_rg_${t}`, r({ target: k })), true, `the Rungler's cell of ${t}`);
+		assert.equal(visibilityFor(`mod_ro_${t}`, r({ target: (k + 1) % 15 })), false);
 	});
-	for (const n of ["strip_lbl_l1", "row_size", "row_meterl", "mod_target"]) assert.equal(visibilityFor(n, b({})), null, n);
-	assert.ok(isTonePage(3, "b") && isTonePage(4, "b") && !isTonePage(2, "b"), "Band and Res show the tone curve");
-	assert.equal(displayRectFor(3, "b", [6, 6, 496, 85]), null, "face b keeps its display rect (no D31)");
-	assert.equal(visibilityFor("strip_clear", b({})), null, "Clear is always visible");
+	assert.equal(visibilityFor("mod_l1_tr", { ...initialState("hybrid"), page: 1 }), true, "the hybrid's Mod page shows every mod_ cell it has");
+	for (const n of ["strip_lbl_l1", "row_size", "row_meterl", "mod_target"]) assert.equal(visibilityFor(n, r({})), null, n);
+	assert.ok(isTonePage(3, "r") && isTonePage(4, "r") && !isTonePage(2, "r"), "Band and Res show the tone curve");
+	assert.equal(displayRectFor(3, "r", [6, 6, 496, 85]), null, "face r keeps its display rect (no D31)");
+	assert.equal(visibilityFor("strip_clear", r({})), null, "Clear is always visible");
 	const a = initialActive();
 	assert.equal(activeFor("band_band_center", { ...a, bandon: 0 }), false, "same greying rules as the hybrid");
 	assert.equal(activeFor("band_drive", { ...a, drvon: 0 }), false);
 	assert.equal(activeFor("res_res_freq", { ...a, reson: 1, track: 1 }), false);
 	assert.equal(activeFor("lim_lim_ceil", { ...a, limon: 0 }), false);
 	assert.equal(activeFor("mod_l1_bc", a), null, "matrix cells are never greyed");
+	for (const n of ["rung_rgclock", "rung_rgdiv", "rung_rgchange", "rung_rgreset"]) assert.equal(activeFor(n, a), null, `${n} is never greyed`);
+});
+
+test("Sync interval controls show only while Retrig / Reset is on Sync (D56)", () => {
+	const h = (o: Partial<PageState>): PageState => ({ ...initialState("hybrid"), ...o });
+	const r = (o: Partial<PageState>): PageState => ({ ...initialState("r"), ...o });
+	assert.equal(initialState().l2retrig, 2, "LFO 2 starts on Sync, as it started on Bar");
+	for (const n of ["lfo_rs1_note", "lfo_rs1_mult"]) {
+		assert.equal(visibilityFor(n, h({ l1retrig: 0 })), false, n);
+		assert.equal(visibilityFor(n, h({ l1retrig: 1 })), false, `${n} on Note`);
+		assert.equal(visibilityFor(n, h({ l1retrig: 2 })), true, `${n} on Sync`);
+		assert.equal(visibilityFor(n, h({ l1retrig: 2, page: 1 })), false, `${n} on another page`);
+	}
+	assert.equal(visibilityFor("lfo_rs2_note", h({})), true);
+	assert.equal(visibilityFor("lfo_rs2_mult", h({ l2retrig: 0 })), false);
+	assert.equal(visibilityFor("lfo1_rs1_note", r({ l1retrig: 2 })), true);
+	assert.equal(visibilityFor("lfo1_rs1_mult", r({})), false);
+	assert.equal(visibilityFor("rung_rsg_note", r({ page: 1 })), false);
+	assert.equal(visibilityFor("rung_rsg_mult", r({ page: 1, rgreset: 2 })), true);
+	assert.equal(visibilityFor("rung_rsg_mult", r({ page: 0, rgreset: 2 })), false);
+	assert.equal(activeFor("rung_rsg_note", initialActive()), null, "hidden, not greyed");
 });
 
 test("theme colours: markers by row role, graphite meters (D39)", () => {
@@ -172,40 +206,23 @@ test("the display grows to table + Size height on the Tone page, keeping its x, 
 	assert.deepEqual(displayRectFor(2, "hybrid", cur), [258, 6, 328, 157]);
 	for (const p of [0, 1, 3]) assert.deepEqual(displayRectFor(p, "hybrid", [258, 6, 328, 157]), [258, 6, 328, 136]);
 	assert.equal(displayRectFor(2, "hybrid", []), null, "no rect read: leave the box alone");
-	assert.equal(displayRectFor(3, "b", [6, 6, 496, 85]), null);
+	assert.equal(displayRectFor(3, "r", [6, 6, 496, 85]), null);
 });
 
-test("face b: modulated targets get a dot in the Mod Target menu, Clear knows its eight cells (D48, D49)", () => {
+test("face r: modulated targets get a dot in the Mod Target menu, Clear knows its eight cells (D48, D49)", () => {
 	assert.deepEqual(targetLabels({}), ["Write Pitch", "Write Sym", "Write Gate", "Read Pitch", "Read Spread", "Size",
-		"Band Center", "Res Freq", "Output"]);
-	const l = targetLabels({ mx_l1_sz: 50, mx_ro_ou: -3, mx_vo_wp: 0, mx_en_bc: 0.2 });
+		"Band Center", "Res Freq", "Level"]);
+	assert.deepEqual(targetLabels({}, "r").slice(8), ["Level", "Transpose", "Sync Rate", "LFO Rate", "Rungler Change", "Rungler Divide", "Offset"]);
+	const l = targetLabels({ mx_l1_sz: 50, mx_ro_ou: -3, mx_vo_wp: 0, mx_en_bc: 0.2, mx_rg_tr: 40, mx_l2_rp: 30 }, "r");
 	assert.equal(l[5], "Size \u2022");
-	assert.equal(l[8], "Output \u2022");
+	assert.equal(l[8], "Level \u2022");
+	assert.equal(l[9], "Transpose \u2022", "a depth of the Rungler counts in face r");
+	assert.equal(l[3], "Read Pitch", "LFO 2 is no source of face r");
 	assert.equal(l[0], "Write Pitch", "a depth of 0 is no modulation");
 	assert.equal(l[6], "Band Center", "below half a percent counts as 0 (the cells step in 0.1 %)");
+	assert.equal(targetLabels({ mx_l2_rp: 30, mx_rg_rp: 30 })[3], "Read Pitch \u2022", "the hybrid counts LFO 2, not the Rungler");
+	assert.deepEqual(cellsOf(5, "r"), ["mod_l1_sz", "mod_rg_sz", "mod_en_sz", "mod_ve_sz", "mod_mw_sz", "mod_vo_sz", "mod_nb_sz", "mod_ro_sz"]);
 	assert.deepEqual(cellsOf(5), ["mod_l1_sz", "mod_l2_sz", "mod_en_sz", "mod_ve_sz", "mod_mw_sz", "mod_vo_sz", "mod_nb_sz", "mod_ro_sz"]);
-	assert.equal(cellsOf(99)[0], "mod_l1_ou", "clamped to the last target");
-});
-
-test("face r (Rungler experiment): face b with the page rung in the place of lfo2", () => {
-	assert.equal(faceOf("r"), "r");
-	assert.equal(faceOf("b"), "b");
-	assert.equal(faceOf("x"), "hybrid", "unknown names fall back to the hybrid");
-	const r = (o: Partial<PageState>): PageState => ({ ...initialState("r"), ...o });
-	for (const n of ["rung_rgclock", "rung_rgdiv", "rung_rgchange", "rung_rgreset", "rung_lblclock", "rung_lblclock_tip"]) {
-		assert.equal(visibilityFor(n, r({ page: 1 })), true, n);
-		assert.equal(visibilityFor(n, r({ page: 0 })), false, n);
-		assert.equal(activeFor(n, initialActive()), null, `${n} is never greyed`);
-	}
-	assert.equal(visibilityFor("lfo1_l1shape", r({ page: 0 })), true);
-	assert.equal(visibilityFor("lfo2_l2shape", r({ page: 1 })), null, "face r has no lfo2 page");
-	assert.equal(visibilityFor("rung_rgdiv", { ...initialState("b"), page: 1 }), null, "face b has no rung page");
-	assert.equal(visibilityFor("env_env_att", r({ page: 2 })), true, "the other pages keep their index");
-	assert.equal(clampPage(9, "r"), 6);
-	assert.ok(isTonePage(3, "r") && isTonePage(4, "r") && !isTonePage(1, "r"));
-	assert.equal(displayRectFor(3, "r", [6, 6, 496, 85]), null);
-	TARGETS.forEach((t, k) => {
-		assert.equal(visibilityFor(`mod_l2_${t}`, r({ target: k })), true, `the Rungler's strip cell of ${t} (source key l2)`);
-		assert.equal(visibilityFor(`mod_l2_${t}`, r({ target: (k + 1) % 9 })), false);
-	});
+	assert.equal(cellsOf(99, "r")[0], "mod_l1_of", "clamped to the last target");
+	assert.equal(cellsOf(99)[0], "mod_l1_ou");
 });

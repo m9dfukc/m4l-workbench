@@ -4,20 +4,27 @@ Start here. Open items first, then the done log. Evidence markers as in `CLAUDE.
 
 ## Next
 
-- [ ] **aliasing t10 (user, in Live) — Rungler experiment, branch `rungler` only:** `Aliasing R.amxd`
-      = face B with a Rungler (per voice, clocked by one pointer, data from the other) in the place of
-      LFO 2, DSP copy `gen/aliasing_r.genexpr`; decisions G1–G8 and the open points in
-      `devices/aliasing/docs/rungler-experiment.md`, research in
-      `docs/research/notes/rungler-modulator-2026-11-29.md`. Built 2026-11-29, `tools/check.sh aliasing`
-      OK; harness pre-check PASS (testlog 2026-11-29, t10-auto: loads, clean console, R = B with the
-      depths at 0, Rungler > Read Pitch changes the spectrum by 4.5 dB, Change +100 repeats every 8
-      steps). **Not listened to yet.** The user judges by ear whether it stays (then it moves into
-      `gen/aliasing.genexpr`) or the branch goes. `main` is untouched.
-- [ ] **aliasing t5 (user, in Live):** v0.3b, both faces side by side (`Aliasing.amxd` hybrid,
-      `Aliasing B.amxd` option (b)) — handover 2026-11-25, `v0.3-design.md` §6b; the user picks the
-      face that stays (then delete the other shell and its generator branch). Re-handed over after
-      D46–D49 (user's first look: State drop-down, 918 px, menu dots, Clear). Includes the still open
-      t3/t4 items: bundled Max 9.1.5 round, table storage, hot reload. Harness pre-check PASS (t5-auto).
+- [ ] **aliasing t11 (user, in Live) — v0.4, two devices, branch `rungler`:** *Aliasing Anti*
+      (`Aliasing A.amxd`) and *Aliasing Rungler* (`Aliasing R.amxd`) on one DSP; decisions D55–D59 in
+      `devices/aliasing/docs/v0.4-design.md`. To hear and try: both devices, Retrig / Reset on Sync
+      with other intervals than 1 bar, R's new targets, Level, the Offset gestures in the display
+      (strip, Cmd-drag, double-click) and Offset on a dropped sample. Rider: `StepProbe.amxd`, ten
+      declarations of a stepped control (which reach every value and 0 by a plain drag?). Harness
+      pre-checks PASS (testlog 2026-11-29, t11-auto, t12-auto). **Not committed, not listened to.**
+- [ ] **aliasing D59, stepped dials (Claude, after the probe):** bipolar and pitch-like dials must
+      reach every value and their zero point by a drag (user, t10: Transpose not back to 0, Rungler
+      Change at 0 only by a double-click). Research: `docs/research/notes/m4l-presets-names-steps-2026-11-29.md`.
+- [ ] **aliasing: sample-exact check of Aliasing Anti against the released DSP** (fresh gen~ export,
+      then `test/host/run.sh`; needs the user's OK for a standalone Max run). The host and smoke tests
+      have not run on the v0.4 DSP; the preview's table data is still a host render of the old one.
+- [ ] **aliasing: `~/Documents/Max 9/Max for Live Devices/Aliasing Project`** exists (seen by a research
+      agent that listed that folder against its brief; not opened). The user decides whether it is
+      looked at: copies of the runtime files there could be found by Max.
+- [x] aliasing t10 (2026-11-29): the user played the Rungler experiment and keeps it as a device of
+      its own; changes asked for → v0.4 (testlog 2026-11-29, t10 report).
+- [x] aliasing t5: superseded 2026-11-29. The face question is settled by D55 (the hybrid face is
+      Aliasing Anti, the former face B is Aliasing Rungler). Still open from it: the bundled Max 9.1.5
+      round on the new state, table storage across a Set reload, hot reload.
 - [ ] **aliasing t6 (user, in Live):** sample drop D50–D54 in both faces (FIT | 1:1 pills, Freeze on
       drop) — handover 2026-11-25 `testlog/aliasing/t6-handover.md`; the open point is a real drag from
       Live's browser / the Finder through the v8ui to the `live.drop` behind it. Pre-check PASS (t6-auto:

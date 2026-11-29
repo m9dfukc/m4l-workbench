@@ -1,21 +1,21 @@
-// aliasing_pages: page logic of both Aliasing faces (D33, D40). Shows one page (hybrid: LFO · Env / Mod
-// / Tone / Global; b: LFO 1 ... Global), the Free/Sync variants of the pointer rows and LFOs (R8, R11,
-// R12), the write Sym label of the write shape (D6, D34) and, in face b, the eight strip cells of the
-// Mod Target (D36); greys out the write controls in Clean (D5), the resonator Freq while Track is on,
-// the controls of switched-off sections (D17, D19), Transpose without a Hz pointer and Sync Rate without
-// a synced one (D37); on the hybrid's Tone page it grows the display (D31). Colours the panel_* surfaces
-// (D22), the matrix row markers mod_mark_<target> and the live.meter~s (D39) from Live's theme. Face b:
+// aliasing_pages: page logic of both Aliasing devices (D55): Aliasing A (face hybrid) and Aliasing R (face
+// r). Shows one page (hybrid: LFO · Env / Mod / Tone / Global; r: LFO ... Global), the Free/Sync variants
+// of the pointer rows and LFOs (R8, R11, R12), the write Sym label of the write shape (D6, D34) and, in
+// face r, the eight strip cells of the Mod Target (D36); greys out the write controls in Clean (D5), the
+// resonator Freq while Track is on, the controls of switched-off sections (D17, D19), Transpose without a
+// Hz pointer and Sync Rate without a synced one (D37); shows the Sync interval controls only while Retrig
+// / Reset is on Sync (D56); on the hybrid's Tone page it grows the display (D31). Colours the panel_* surfaces
+// (D22), the matrix row markers mod_mark_<target> and the live.meter~s (D39) from Live's theme. Face r:
 // marks the modulated targets in the Mod Target menu with a dot (D48, from the mx_* values the shell
 // copies here) and resets the shown target's eight depths on "clear" (D49).
 // Bundled by tools/js-build.mjs into devices/aliasing/aliasing_pages.js. Rules: pages_model.ts
 // (scripting names set by scripts/bootstrap_shell.py).
 //
-// Argument: the face (v8 aliasing_pages.js hybrid | b | r; r = face b with the Rungler page, the strip
-//   rules of face b apply). Messages in: face <hybrid|b|r> (also applies) |
+// Argument: the face (v8 aliasing_pages.js hybrid | r). Messages in: face <hybrid|r> (also applies) |
 //   page n | target n | wmode n | rmode n | l1mode n | l2mode n | wshape n | track n | wactive n |
-//   drvon n | bandon n | reson n | limon n | bang (re-apply all) |
+//   drvon n | bandon n | reson n | limon n | l1retrig n | l2retrig n | rgreset n | bang (re-apply all) |
 //   surface <name> r g b a (Live's device background from live.colors) |
-//   mx_<source>_<target> v (face b: a matrix depth) | clearmod (face b: reset the shown target).
+//   mx_<source>_<target> v (face r: a matrix depth) | clearmod (face r: reset the shown target).
 
 import {
 	FACES,
@@ -44,7 +44,7 @@ const act = initialActive();
 
 let announced = false;
 const depths: { [k: string]: number } = {};
-let menuLabels = targetLabels(depths).join("|");
+let menuLabels = targetLabels(depths, state.face).join("|");
 
 function apply(): void {
 	let obj = patcher.firstobject;
@@ -61,7 +61,7 @@ function apply(): void {
 	}
 	if (!announced) {
 		announced = true;
-		post(`aliasing_pages: v0.3b ready, face ${state.face}, ${touched} paged objects\n`);
+		post(`aliasing_pages: v0.4 ready, face ${state.face}, ${touched} paged objects\n`);
 	}
 }
 
@@ -90,7 +90,7 @@ function findNamed(name: string): Maxobj | null {
 
 /** Face b: the Mod Target menu's items with a dot on every modulated target (D48); only on change. */
 function updateMenu(): void {
-	const labels = targetLabels(depths);
+	const labels = targetLabels(depths, state.face);
 	const key = labels.join("|");
 	if (key === menuLabels) return;
 	menuLabels = key;
@@ -118,7 +118,7 @@ function page(v: number): void {
 }
 
 function target(v: number): void {
-	state.target = clampTarget(Number(v));
+	state.target = clampTarget(Number(v), state.face);
 	apply();
 }
 
@@ -141,6 +141,21 @@ function l1mode(v: number): void {
 
 function l2mode(v: number): void {
 	state.l2mode = Number(v) || 0;
+	apply();
+}
+
+function l1retrig(v: number): void {
+	state.l1retrig = Number(v) || 0;
+	apply();
+}
+
+function l2retrig(v: number): void {
+	state.l2retrig = Number(v) || 0;
+	apply();
+}
+
+function rgreset(v: number): void {
+	state.rgreset = Number(v) || 0;
 	apply();
 }
 
@@ -194,7 +209,7 @@ function anything(...args: number[]): void {
 /** Face b: the eight depths of the shown target back to 0 (D49); each cell outputs to gen~ and here. */
 function clearmod(): void {
 	let n = 0;
-	for (const name of cellsOf(state.target)) {
+	for (const name of cellsOf(state.target, state.face)) {
 		const obj = findNamed(name);
 		if (obj) {
 			obj.message("float", 0);

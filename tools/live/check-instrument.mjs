@@ -13,7 +13,7 @@
 //   6. checks the take (finite, not silent, peak within the safety clip, DC) and writes
 //      result.json + take.wav to build/<device>/live/<stamp>/
 //
-//   node tools/live/check-instrument.mjs devices/aliasing/Aliasing.amxd [options]
+//   node tools/live/check-instrument.mjs "devices/aliasing/Aliasing A.amxd" [options]
 //     --offline              only step 1, print the expected parameters
 //     --beats <n>            length of the take in beats (default 8)
 //     --tempo <bpm>          song tempo (default 120)

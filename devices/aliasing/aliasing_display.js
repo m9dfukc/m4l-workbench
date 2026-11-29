@@ -97,6 +97,29 @@ function fitRects(w = W) {
 function inRect(x, y, r) {
   return x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h;
 }
+function wrap01(x) {
+  const y = x - Math.floor(x);
+  return y >= 1 ? 0 : y;
+}
+function wrapCell(c) {
+  const k = Math.round(c) % CELLS;
+  return k < 0 ? k + CELLS : k;
+}
+function windowSegments(offset, size) {
+  const o = wrap01(offset);
+  const s = clamp(size, 0, 1);
+  if (o + s <= 1 + 1e-9) return [{ x: o, w: Math.min(s, 1 - o) }];
+  return [{ x: o, w: 1 - o }, { x: 0, w: o + s - 1 }];
+}
+function overviewHit(y, h = H) {
+  return y >= overviewY(h) - 3 && y <= h;
+}
+function offsetFromStrip(o0, dx, ow) {
+  return wrap01(o0 / 100 + dx / Math.max(1, ow)) * 100;
+}
+function offsetFromPan(o0, dx, ow, zoom2) {
+  return wrap01(o0 / 100 - dx / Math.max(1, ow) * clamp(zoom2, SIZE_MIN, 1)) * 100;
+}
 function spanCells(size) {
   return Math.max(1, Math.round(clamp(size, SIZE_MIN, 1) * CELLS));
 }
@@ -688,7 +711,8 @@ mgraphics.init();
 mgraphics.relative_coords = 0;
 mgraphics.autofill = 0;
 var FPS_INTERVAL_MS = 33;
-var NCH = 10;
+var NCH = 11;
+var GLOBALS_CH = 10;
 var FONT = "Ableton Sans Medium";
 var FONT_BOLD = "Ableton Sans Bold";
 var tableBuf = null;
@@ -700,6 +724,7 @@ var tonePageList = [2];
 var modeValue = 0;
 var params = {
   size: 10,
+  offset: 0,
   center: 632,
   bwidth: 10,
   bres: 0,
@@ -714,6 +739,7 @@ var params = {
 };
 var zoom = 0.1;
 var gesture = null;
+var gestureOff = new Array(VOICES).fill(0);
 var storeDict = new Dict();
 var expectEcho = false;
 var pendingRestore = null;
@@ -737,14 +763,39 @@ function setNote(text) {
 }
 var timer = new Task(tick);
 timer.interval = FPS_INTERVAL_MS;
+function offCell(v) {
+  const f = heads[9][0] > 0 ? heads[10][v] : params.offset / 100;
+  return wrapCell(Math.round((Number.isFinite(f) ? f : 0) * CELLS));
+}
+function peekWrap(v, start, n) {
+  const out = new Array(n).fill(0);
+  if (!tableBuf) return out;
+  const s0 = wrapCell(start);
+  const first = Math.min(n, CELLS - s0);
+  const tmp = new Array(n).fill(0);
+  copyInto(tmp, tableBuf.peek(v + 1, s0, first), first);
+  for (let k = 0; k < first; k++) out[k] = tmp[k];
+  if (first < n) {
+    copyInto(tmp, tableBuf.peek(v + 1, 0, n - first), n - first);
+    for (let k = 0; k < n - first; k++) out[first + k] = tmp[k];
+  }
+  return out;
+}
+function pokeWrap(v, start, values) {
+  if (!tableBuf || !values.length) return;
+  const s0 = wrapCell(start);
+  const first = Math.min(values.length, CELLS - s0);
+  tableBuf.poke(v + 1, s0, values.slice(0, first));
+  if (first < values.length) tableBuf.poke(v + 1, 0, values.slice(first));
+}
 function readData() {
   if (headsBuf) {
     for (let c = 0; c < NCH; c++) copyInto(heads[c], headsBuf.peek(c + 1, 0, VOICES), VOICES);
   }
   zoom = nextZoom(zoom, params.size / 100, heads[3], FPS_INTERVAL_MS / 1e3);
-  if (tableBuf && !gesture) {
+  if (tableBuf && !(gesture && gesture.kind === "draw")) {
     const n = Math.min(CELLS, spanCells(zoom) + 1);
-    for (let v = 0; v < VOICES; v++) copyInto(rows[v], tableBuf.peek(v + 1, 0, n), n);
+    for (let v = 0; v < VOICES; v++) copyInto(rows[v], peekWrap(v, offCell(v), n), n);
   }
 }
 function tick() {
@@ -799,7 +850,7 @@ function applyRows(r) {
   for (let v = 0; v < VOICES; v++) tableBuf.poke(v + 1, 0, r[v]);
   rows = r.map((row) => row.slice());
   pendingRestore = null;
-  if (headsBuf) headsBuf.poke(NCH, 1, 1);
+  if (headsBuf) headsBuf.poke(GLOBALS_CH, 1, 1);
   mgraphics.redraw();
 }
 function buffers(table, headsName, dictName, dropBufName) {
@@ -928,7 +979,7 @@ function notifydeleted() {
 function send(name, value) {
   outlet(0, name, value);
 }
-function onclick(x, y, _but, _cmd, shift, _caps, option) {
+function onclick(x, y, _but, cmd, shift, _caps, option) {
   const w = mgraphics.size[0];
   const icons = iconRects(w);
   if (!isTone() && y < icons.line.y + icons.line.h + 2) {
@@ -955,12 +1006,17 @@ function onclick(x, y, _but, _cmd, shift, _caps, option) {
     gesture = what ? { kind: "curve", what, x0: x, c0: params.center } : null;
     return;
   }
+  if (cmd || overviewHit(y, mgraphics.size[1])) {
+    gesture = { kind: "offset", x0: x, o0: params.offset, strip: !cmd };
+    return;
+  }
   const hit = laneHit(x, y, w, mgraphics.size[1]);
   if (!hit) {
     gesture = null;
     return;
   }
   const voices = shift ? [0, 1, 2, 3, 4] : [hit.voice];
+  for (let v = 0; v < VOICES; v++) gestureOff[v] = offCell(v);
   const snap = voices.map((v) => rows[v].slice());
   gesture = { kind: "draw", voices, x0: hit.xn, v0: hit.value, lx: hit.xn, lv: hit.value, line: Boolean(option), voice: hit.voice, snap };
   drawSegment(hit.xn, hit.value, hit.xn, hit.value, voices);
@@ -972,6 +1028,14 @@ function ondrag(x, y, but) {
     const g = gesture;
     gesture = null;
     if (g.kind === "draw") storeTable();
+    mgraphics.redraw();
+    return;
+  }
+  if (gesture.kind === "offset") {
+    const ow = w - 2 * PAD;
+    const off = gesture.strip ? offsetFromStrip(gesture.o0, x - gesture.x0, ow) : offsetFromPan(gesture.o0, x - gesture.x0, ow, zoom);
+    params.offset = off;
+    send("offset", off);
     mgraphics.redraw();
     return;
   }
@@ -1013,20 +1077,25 @@ function ondblclick(x, y, _but, _cmd, shift) {
     if (x > xOfF(e.lo, rect) && x < xOfF(e.hi, rect)) send("bmode", params.bmode > 0.5 ? 0 : 1);
     return;
   }
+  if (overviewHit(y, mgraphics.size[1])) {
+    params.offset = 0;
+    send("offset", 0);
+    mgraphics.redraw();
+    return;
+  }
   const hit = laneHit(x, y, w, mgraphics.size[1]);
   if (!hit || !tableBuf) return;
   const ident = identityRow();
-  for (const v of shift ? [0, 1, 2, 3, 4] : [hit.voice]) {
-    tableBuf.poke(v + 1, 0, ident);
-    rows[v] = ident.slice();
-  }
+  for (const v of shift ? [0, 1, 2, 3, 4] : [hit.voice]) tableBuf.poke(v + 1, 0, ident);
+  readData();
   storeTable();
   mgraphics.redraw();
 }
 function restoreSnapshot(voices, snap) {
+  const n = Math.min(CELLS, spanCells(zoom) + 1);
   voices.forEach((v, k) => {
     rows[v] = snap[k].slice();
-    if (tableBuf) tableBuf.poke(v + 1, 0, rows[v]);
+    pokeWrap(v, gestureOff[v], rows[v].slice(0, n));
   });
 }
 function drawSegment(x0, v0, x1, v1, voices) {
@@ -1034,7 +1103,7 @@ function drawSegment(x0, v0, x1, v1, voices) {
   for (const v of voices) {
     const seg = segmentCells(x0, v0, x1, v1, span);
     for (let k = 0; k < seg.values.length; k++) rows[v][seg.start + k] = seg.values[k];
-    if (tableBuf) tableBuf.poke(v + 1, seg.start, seg.values);
+    pokeWrap(v, gestureOff[v] + seg.start, seg.values);
   }
   mgraphics.redraw();
 }
@@ -1188,14 +1257,19 @@ function drawLanes(w, h, p, lw) {
   rgba(p.rule);
   mgraphics.rectangle_rounded(PAD, oy + 1, ow, bh, 2, 2);
   mgraphics.fill();
+  const o0 = clamp(params.offset / 100, 0, 1);
   rgba(p.label);
-  mgraphics.rectangle_rounded(PAD, oy + 1, Math.max(2, ow * clamp(params.size / 100, 1e-3, 1)), bh, 2, 2);
-  mgraphics.fill();
+  for (const seg of windowSegments(o0, clamp(params.size / 100, 1e-3, 1))) {
+    mgraphics.rectangle_rounded(PAD + ow * seg.x, oy + 1, Math.max(2, ow * seg.w), bh, 2, 2);
+    mgraphics.fill();
+  }
   rgba(withAlpha(p.label, 0.45));
-  mgraphics.rectangle(PAD + Math.min(ow - 1, ow * zoom), oy, 1, oh);
+  mgraphics.rectangle(PAD + Math.min(ow - 1, ow * wrap01(o0 + zoom)), oy, 1, oh);
   mgraphics.fill();
   rgba(p.voice);
-  for (let v = 0; v < VOICES; v++) mgraphics.rectangle(PAD + Math.min(ow - 1, ow * effSize(v)), oy, 1, oh);
+  for (let v = 0; v < VOICES; v++) {
+    mgraphics.rectangle(PAD + Math.min(ow - 1, ow * wrap01(offCell(v) / CELLS + effSize(v))), oy, 1, oh);
+  }
   mgraphics.fill();
 }
 function drawCurve(w, h, p, lw) {

@@ -174,7 +174,12 @@ Only the version and the next step live here; everything else (open items, open 
 log) is in `TODO.md`.
 
 - **`aliasing` 0.3.0-beta.1** released 2026-11-26 as a GitHub pre-release (tag
-  `aliasing-v0.3.0-beta.1`): two faces on one DSP, `Aliasing.amxd` ("Aliasing A") and
-  `Aliasing B.amxd` ("Aliasing B"). Design: `devices/aliasing/docs/v0.3-design.md`; changes:
+  `aliasing-v0.3.0-beta.1`): two faces on one DSP, then named `Aliasing.amxd` and `Aliasing B.amxd`.
+  **Since then (v0.4, unreleased, branch `rungler`): two devices that both stay**, on one DSP and
+  shared runtime files in `devices/aliasing/`: *Aliasing Anti* = `Aliasing A.amxd` (the old interface,
+  two LFOs) and *Aliasing Rungler* = `Aliasing R.amxd` (the former B layout, one LFO and a Rungler
+  after Rob Hordijk). File names are the short forms; documents use the full names (user,
+  2026-11-29). Design: `devices/aliasing/docs/v0.4-design.md`, before that `v0.3-design.md`; changes:
   `devices/aliasing/CHANGELOG.md`.
-- **Next:** tests t5 and t6 in Live (the user picks the face for 1.0; real sample drags).
+- **Next:** test t11 in Live (both devices, the Offset gestures, the step probe for the dials that
+  do not reach every value), then the fix for those dials. Open from before: real sample drags (t6).

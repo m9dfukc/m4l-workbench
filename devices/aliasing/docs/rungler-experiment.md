@@ -1,7 +1,14 @@
 # aliasing — Rungler experiment (face R, branch `rungler`)
 
-Status 2026-11-29: built; loads and runs in Live 12.4.16 / Max 9.2.1 with a clean console [measured:
-testlog 2026-11-29, t10-auto, harness]; **not listened to yet** (t10, the user). Markers as in
+**Outcome (2026-11-29): the experiment won.** The user played it (t10: "mir gefällt die rungler variante
+super") and decided that it stays as a device of its own, *Aliasing Rungler*. The Rungler now lives in
+the shared `gen/aliasing.genexpr` (source key `rg`, Reset with a Sync interval, Change and Divide as mod
+targets); the copy `gen/aliasing_r.genexpr`, the reuse of LFO 2's key `l2` and face b described below
+are history. What changed after the experiment: [`v0.4-design.md`](v0.4-design.md) (D55–D59). The rest
+of this file is the record of the experiment as it was built and tested.
+
+Status at the experiment's end: built; loads and runs in Live 12.4.16 / Max 9.2.1 with a clean console
+[measured: testlog 2026-11-29, t10-auto, harness]; played by the user in t10. Markers as in
 `CLAUDE.md`; `[hypothesis: scratch]` = a throwaway Python model of the statements, not the device.
 
 **Why.** The user wants the device to carry something of their own beyond the Reaktor original's

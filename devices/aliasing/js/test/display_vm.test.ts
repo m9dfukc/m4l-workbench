@@ -33,7 +33,7 @@ async function load() {
 	const buffers = new Map<string, { frames: number; ch: number; data: Float32Array }>();
 	const mkbuf = (name: string, frames: number, ch: number) => buffers.set(name, { frames, ch, data: new Float32Array(frames * ch) });
 	mkbuf("atab", 1024, 5);
-	mkbuf("aheads", 5, 10);
+	mkbuf("aheads", 5, 11);
 	const dicts = new Map<string, unknown>();
 	let dictN = 0;
 	const outs: unknown[][] = [];
@@ -191,17 +191,17 @@ test("paints every page and mode, before and after the buffers arrive", async ()
 	d.call("buffers", "atab", "aheads");
 	const heads = d.buffers.get("aheads")!;
 	for (let v = 0; v < 5; v++) {
-		heads.data[v * 10 + 0] = 0.05; // write head
-		heads.data[v * 10 + 1] = 0.02; // read head
-		heads.data[v * 10 + 2] = 1;
-		heads.data[v * 10 + 3] = 0.1; // size
-		heads.data[v * 10 + 4] = 16004;
-		heads.data[v * 10 + 5] = 46;
-		heads.data[v * 10 + 6] = 632 * (1 + 0.1 * v);
-		heads.data[v * 10 + 7] = 10;
-		heads.data[v * 10 + 8] = 46;
+		heads.data[v * 11 + 0] = 0.05; // write head
+		heads.data[v * 11 + 1] = 0.02; // read head
+		heads.data[v * 11 + 2] = 1;
+		heads.data[v * 11 + 3] = 0.1; // size
+		heads.data[v * 11 + 4] = 16004;
+		heads.data[v * 11 + 5] = 46;
+		heads.data[v * 11 + 6] = 632 * (1 + 0.1 * v);
+		heads.data[v * 11 + 7] = 10;
+		heads.data[v * 11 + 8] = 46;
 	}
-	heads.data[0 * 10 + 9] = 48000;
+	heads.data[0 * 11 + 9] = 48000;
 	for (const page of [0, 1, 2, 3]) {
 		d.call("page", page);
 		for (const mode of [0, 1]) {
@@ -247,7 +247,7 @@ test("drawing writes the lane and stores the table; double-click resets it", asy
 	d.call("buffers", "atab", "aheads");
 	const tab = d.buffers.get("atab")!;
 	const heads = d.buffers.get("aheads")!;
-	for (let v = 0; v < 5; v++) heads.data[v * 10 + 3] = 1; // size 1: the lane shows all cells
+	for (let v = 0; v < 5; v++) heads.data[v * 11 + 3] = 1; // size 1: the lane shows all cells
 	d.call("tick");
 	d.call("page", 0);
 	// press in lane 1 at the left, near the top; drag to the right, near the bottom; release
@@ -281,7 +281,7 @@ test("a recalled table is written into the buffer and flagged for gen~", async (
 	const tab = d.buffers.get("atab")!;
 	const heads = d.buffers.get("aheads")!;
 	assert.ok(Math.abs(tab.data[1000 * 5 + 3] - 1000 / 2048) < 1e-6);
-	assert.equal(heads.data[1 * 10 + 9], 1, "table-valid flag in aheads ch 9 sample 1");
+	assert.equal(heads.data[1 * 11 + 9], 1, "table-valid flag in aheads ch 9 sample 1");
 	d.dicts.set("broken", { table: [1, 2, 3] });
 	d.call("dictionary", "broken"); // ignored
 	assert.ok(Math.abs(tab.data[1000 * 5 + 3] - 1000 / 2048) < 1e-6);
@@ -342,7 +342,7 @@ test("line view at Size 100 % with a jagged table stays cheap (D8, t3 slowdown)"
 		seed = (seed * 16807) % 2147483647;
 		tab.data[i] = seed / 2147483647; // worst case: every pixel column spans most of the lane
 	}
-	for (let v = 0; v < 5; v++) heads.data[v * 10 + 3] = 1;
+	for (let v = 0; v < 5; v++) heads.data[v * 11 + 3] = 1;
 	d.call("pv", "size", 100);
 	d.call("page", 0);
 	d.call("mode", 0);
@@ -357,4 +357,51 @@ test("line view at Size 100 % with a jagged table stays cheap (D8, t3 slowdown)"
 	assert.ok(d.calls.filter((c) => c === "set_line_join").length === 0, "no round-join strokes of the band");
 	assert.ok(strokes <= 3 * 5 + 2, `only the short head lines and rings are stroked (${strokes})`);
 	console.log(`  mgraphics calls per frame at Size 100 %: ${n}, strokes ${strokes}`);
+});
+
+test("window offset (D58): drawing lands at the voice's offset, the strip and Cmd-drag send the Offset", async () => {
+	const d = await load();
+	(d.ctx.mgraphics as { size: number[] }).size = [328, 136];
+	d.call("buffers", "atab", "aheads");
+	const tab = d.buffers.get("atab")!;
+	const heads = d.buffers.get("aheads")!;
+	heads.data[0 * 11 + 9] = 48000; // the DSP runs: gen~'s per-voice offsets count
+	for (let v = 0; v < 5; v++) {
+		heads.data[v * 11 + 3] = 0.25; // size 25 %: the lanes show 256 cells
+		heads.data[v * 11 + 10] = v === 1 ? 900 / 1024 : 0; // voice 1's window starts at cell 900 and wraps
+	}
+	d.call("pv", "size", 25);
+	for (let i = 0; i < 60; i++) d.call("tick"); // let the zoom settle on 25 %
+	d.call("page", 0);
+	const cell = (v: number, i: number) => tab.data[i * 5 + v];
+	// a high stroke across lane 1, and the same in lane 0
+	for (const y of [17 + 24 + 3, 17 + 3]) {
+		d.call("onclick", 6, y, 1, 0, 0, 0, 0, 0);
+		d.call("ondrag", 322, y, 1, 0, 0, 0, 0, 0);
+		d.call("ondrag", 322, y, 0, 0, 0, 0, 0, 0);
+	}
+	assert.ok(cell(1, 950) > 0.6, `voice 1: written inside its window (${cell(1, 950)})`);
+	assert.ok(cell(1, 60) > 0.6, `voice 1: written around the row's end (${cell(1, 60)})`);
+	assert.equal(cell(1, 400), 0, "voice 1: nothing outside the window");
+	assert.ok(cell(0, 100) > 0.6, "voice 0: written at the row's start");
+	assert.equal(cell(0, 950), 0, "voice 0: nothing at voice 1's place");
+	// the strip at the bottom: a quarter of its width to the right = +25 %
+	d.outs.length = 0;
+	d.call("onclick", 100, 131, 1, 0, 0, 0, 0, 0);
+	d.call("ondrag", 180, 131, 1, 0, 0, 0, 0, 0);
+	d.call("ondrag", 180, 131, 0, 0, 0, 0, 0, 0);
+	const strip = d.outs.filter((o) => o[0] === 0 && o[1] === "offset").pop();
+	assert.ok(strip && Math.abs(Number(strip[2]) - 25) < 0.01, `strip drag sends offset 25 (${strip && strip[2]})`);
+	assert.ok(!d.outs.some((o) => o[1] === "dictionary"), "moving the window stores no table");
+	// Cmd-drag in a lane: the content follows the mouse, by the zoomed share of the row
+	d.call("pv", "offset", 50);
+	d.outs.length = 0;
+	d.call("onclick", 100, 60, 1, 1, 0, 0, 0, 0);
+	d.call("ondrag", 180, 60, 1, 1, 0, 0, 0, 0);
+	d.call("ondrag", 180, 60, 0, 1, 0, 0, 0, 0);
+	const pan = d.outs.filter((o) => o[0] === 0 && o[1] === "offset").pop();
+	assert.ok(pan && Math.abs(Number(pan[2]) - (50 - 25 * 0.25)) < 0.05, `Cmd-drag sends offset 43.75 (${pan && pan[2]})`);
+	// double-click on the strip: back to 0
+	d.call("ondblclick", 100, 131, 1, 0, 0, 0, 0, 0);
+	assert.equal(Number(d.outs.filter((o) => o[1] === "offset").pop()![2]), 0);
 });

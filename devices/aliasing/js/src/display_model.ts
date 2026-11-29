@@ -136,6 +136,43 @@ export function inRect(x: number, y: number, r: Rect): boolean {
 	return x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h;
 }
 
+// ---- window offset (D58): the Size window lies anywhere in the row and wraps around its end ----
+
+export function wrap01(x: number): number {
+	const y = x - Math.floor(x);
+	return y >= 1 ? 0 : y;
+}
+
+/** A cell index wrapped into the row. */
+export function wrapCell(c: number): number {
+	const k = Math.round(c) % CELLS;
+	return k < 0 ? k + CELLS : k;
+}
+
+/** The window [offset, offset + size) of the row (both 0..1) as one or two pieces {x, w}, 0..1. */
+export function windowSegments(offset: number, size: number): { x: number; w: number }[] {
+	const o = wrap01(offset);
+	const s = clamp(size, 0, 1);
+	if (o + s <= 1 + 1e-9) return [{ x: o, w: Math.min(s, 1 - o) }];
+	return [{ x: o, w: 1 - o }, { x: 0, w: o + s - 1 }];
+}
+
+/** The pointer is on the overview strip (a few px taller than it is drawn: it is 3 px in the compact layout). */
+export function overviewHit(y: number, h = H): boolean {
+	return y >= overviewY(h) - 3 && y <= h;
+}
+
+/** Offset in percent after dragging the strip by dx px: the window follows the mouse along the row (ow px). */
+export function offsetFromStrip(o0: number, dx: number, ow: number): number {
+	return wrap01(o0 / 100 + dx / Math.max(1, ow)) * 100;
+}
+
+/** Offset in percent after panning the lanes by dx px: the content follows the mouse (the lanes show `zoom`
+ *  of the row over ow px). */
+export function offsetFromPan(o0: number, dx: number, ow: number, zoom: number): number {
+	return wrap01(o0 / 100 - (dx / Math.max(1, ow)) * clamp(zoom, SIZE_MIN, 1)) * 100;
+}
+
 /** Active cells of a voice for an effective Size (0.001..1). */
 export function spanCells(size: number): number {
 	return Math.max(1, Math.round(clamp(size, SIZE_MIN, 1) * CELLS));

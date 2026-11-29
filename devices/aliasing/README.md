@@ -2,8 +2,8 @@
 
 | | Light theme | Dark theme |
 |---|---|---|
-| **Aliasing A** | ![Aliasing A, light theme](docs/img/aliasing-a-light.png) | ![Aliasing A, dark theme](docs/img/aliasing-a-dark.png) |
-| **Aliasing B** | ![Aliasing B, light theme](docs/img/aliasing-b-light.png) | ![Aliasing B, dark theme](docs/img/aliasing-b-dark.png) |
+| **Aliasing Anti** (`Aliasing A.amxd`) | ![Aliasing Anti, light theme](docs/img/aliasing-a-light.png) | ![Aliasing Anti, dark theme](docs/img/aliasing-a-dark.png) |
+| **Aliasing Rungler** (`Aliasing R.amxd`) | ![Aliasing Rungler, light theme](docs/img/aliasing-r-light.png) | ![Aliasing Rungler, dark theme](docs/img/aliasing-r-dark.png) |
 
 <sub>Preview renders of the device files (default page), drawn outside Live by
 `test/preview/readme_images.py`; screenshots from Live replace them with version 1.0.</sub>
@@ -13,7 +13,11 @@ is made of errors. Every voice writes into an audio table and reads it back at t
 different, "careless" speeds; what the reader finds there was written at the wrong moment, and those
 mistakes are the sound: buzzing, stepped, glitching waveforms that change drastically with the
 smallest move of either speed. Filters, a resonator and a colouring limiter shape it from bizarre to
-atmospheric. Version **0.3.0-beta.1** comes in two faces, A and B, with the same sound.
+atmospheric. It comes as two devices on the same sound engine: **Aliasing Anti** (the file
+`Aliasing A.amxd`, short "A"), the classic one with two LFOs and the whole mod matrix on one page, and
+**Aliasing Rungler** (`Aliasing R.amxd`, short "R"), where a Rungler driven by the two pointers takes
+the place of the second LFO. This page describes the development state after 0.3.0-beta.1 (v0.4, not
+released yet).
 
 ## What it does
 
@@ -21,17 +25,26 @@ atmospheric. Version **0.3.0-beta.1** comes in two faces, A and B, with the same
   position, where the voice's **read pointer** currently is (its phase); the read pointer plays back
   what it finds. Both pointers have their own pitch (−64 … +130 semitones around middle C, plus a fine
   control in 0.001 st steps) or run in sync with Live's tempo (note value × N ÷ D). **Size** limits
-  both pointers to a part of the row (0.1 … 100 %), **Read Spread** fans the five voices' read pitches
-  apart.
+  both pointers to a part of the row (0.1 … 100 %), **Offset** moves that part through the row (it wraps
+  around the end), **Read Spread** fans the five voices' read pitches apart.
 - **Writing.** The **Write Shape** sets the path of the write head: Ramp, Tri, Pulsar and Spike
   (bursts with pauses in between), Noise (random cells). **Sym** bends the shape (its label follows the
   shape: Curve, Skew, Duty, Width, Smooth). **Write State**: *Freeze* keeps the table as it is, *Write*
   lets the write head change it, *Clean* writes exactly where the reader reads, so the voice plays the
   plain read waveform (ramp or triangle) and the table heals.
-- **Modulation.** Two LFOs, an envelope follower on the device's own output, velocity, the mod wheel and
+- **Modulation.** LFOs, an envelope follower on the device's own output, velocity, the mod wheel and
   three audio-rate sources (each voice's own output, its neighbour's output and its read oscillator)
-  reach nine targets through an 8 × 9 **mod matrix**. The audio-rate and follower sources are feedback
-  loops: the errors modulate the errors.
+  reach their targets through a **mod matrix**: 8 sources × 9 targets in Aliasing Anti, 8 × 15 in
+  Aliasing Rungler. The audio-rate and follower sources are feedback loops: the errors modulate the
+  errors.
+- **The Rungler** (Aliasing Rungler only, after Rob Hordijk's Benjolin). Each voice has an 8-step shift
+  register. One pointer clocks it (once per cycle, or every 2nd … 4096th cycle: **Divide**), the other
+  pointer gives the data: where it stands in its cycle at that moment. The last three steps make a
+  stepped value of 8 levels, a mod source like the LFO. Send it to *Write Pitch* or *Read Pitch* and it
+  changes the pointers that drive it: patterns that lock, drift and break. **Change** sets how much new
+  data comes in: in the middle the most, fully right the pattern repeats after 8 steps, fully left after
+  16. **Reset** puts every voice back to its start pattern, on a note or in sync with Live; together
+  with *Resync* a pattern then repeats exactly.
 - **Tone and output.** Per voice: **Drive** (soft saturation), **Band** (band-pass or band-reject with
   resonance, audio-rate FM and a spread of the centre across the voices) and a **Resonator** (a comb that
   can follow each voice's read pitch). Then the stereo mix (**Width**), **Output**, a 5 Hz DC blocker and
@@ -39,11 +52,15 @@ atmospheric. Version **0.3.0-beta.1** comes in two faces, A and B, with the same
 - **The display.** It shows the five rows with their write and read heads, as lines or as a 2D image.
   You can **draw into it**: drag in a lane to draw that voice's row, Shift draws all five, Alt draws a
   straight line, a double-click resets the row to a plain ramp (Shift: all rows). The table is saved
-  with the Live Set.
+  with the Live Set. The thin strip at the bottom shows where the Size window lies in the row: **drag the
+  strip** to move it (Offset), or Cmd-drag anywhere in the display; a double-click on the strip sets the
+  offset back to 0.
 - **Sample drop.** Drop an audio file from Live's browser or the Finder onto the display and it becomes
   the table of all five voices: **FIT** (pill in the display header) resamples the whole file (up to
   10 minutes) into the 1024 cells, **1:1** takes its first 1024 samples. The drop switches Write State
-  to Freeze, so the sample stays; switch to Write and the write head eats it.
+  to Freeze, so the sample stays; switch to Write and the write head eats it. With a small Size, Offset
+  picks the part of the sample that is played; in Aliasing Rungler it is a mod target, so an LFO or the
+  Rungler can scan the sample.
 - **Drone or MIDI.** By default (Gate *Drone*) the device sounds as soon as it is loaded. With Gate
   *MIDI* it sounds while a note is held, and every note-on restarts the pointers. Notes do not set the
   pitch; their velocity and the mod wheel are modulation sources.
@@ -52,40 +69,45 @@ atmospheric. Version **0.3.0-beta.1** comes in two faces, A and B, with the same
 
 1. **Protect your ears first:** put a limiter after the device and turn the monitors down. Feedback and
    FM into the filters can jump to full scale.
-2. Drag *Aliasing A* or *Aliasing B* onto a MIDI track. It drones at once: both pointers at 0 st
+2. Drag *Aliasing A* or *Aliasing R* onto a MIDI track. It drones at once: both pointers at 0 st
    (261.6 Hz), Write Shape Tri, Write State Write.
 3. Turn **Write Pitch** and **Write Fine** slowly: the smallest changes matter. Try **Read Pitch** against it.
 4. Change **Write Shape** and **Sym**; *Freeze* holds a pattern you like, *Clean* returns to the plain
    waveform.
-5. Change **Size** and **Read Spread**; then route LFO 1 to *Write Pitch* in the mod matrix.
+5. Change **Size** and **Read Spread**; then route the LFO to *Write Pitch* in the mod matrix.
+   In Aliasing Rungler: set **Write Pitch** to about −36, pick *Read Pitch* in the Mod menu and turn
+   *Rungl* up to 40–60 %; then turn **Change**.
 6. For notes, set **Gate** to *MIDI* (Global page).
 
 ## Install
 
-1. Download `Aliasing-0.3.0-beta.1.zip` from the release
-   [Aliasing 0.3.0-beta.1](https://github.com/m9dfukc/m4l-workbench/releases/tag/aliasing-v0.3.0-beta.1)
-   (a pre-release) and unzip it: it holds the two frozen devices *Aliasing A* and *Aliasing B*.
-2. Put them anywhere Live can browse (e.g. your User Library) and drag one onto a MIDI track.
+The released version is **0.3.0-beta.1**, a pre-release from before the split into two devices: its zip
+([release page](https://github.com/m9dfukc/m4l-workbench/releases/tag/aliasing-v0.3.0-beta.1)) holds
+the frozen devices *Aliasing A* and *Aliasing B*, two faces of what is now Aliasing Anti, without the
+Rungler. Put them anywhere Live can browse (e.g. your User Library) and drag one onto a MIDI track.
+
+The two devices described here are in this folder, unfrozen: `Aliasing A.amxd` and `Aliasing R.amxd`
+load from a clone of the repository as they are (add the folder to Live's Places). Live Sets made with
+the beta do not find the renamed devices by themselves.
 
 **Requirements:** Ableton Live 12 with Max for Live (Suite, or Standard with the Max for Live add-on)
 and **Max 9**, which Live bundles since 12.2 (the device uses Max's `v8` JavaScript engine). Tested on
 macOS with Live 12.4.16 and its bundled Max 9.1.5, and with Max 9.2.1. Not tested: Max 9.0.x (Live
 12.2, 12.3), Windows, Push 3 Standalone.
 
-## Two faces: A and B
+## Two devices: Anti and Rungler
 
-Both faces run the same DSP and have the same 137 automatable parameters (names, ranges, defaults);
-only the layout differs. One of them stays for 1.0; which one you prefer is welcome feedback
-([issues](https://github.com/m9dfukc/m4l-workbench/issues)).
+Both run the same DSP file; each uses its own part of it.
 
-- **Aliasing A** (`Aliasing.amxd`, 918 px): the Write and Read rows on the left, the table display with
-  the Size slider in the middle, four pages on the right: *LFO · Env*, *Mod* (the whole 8 × 9 matrix,
-  one row per target), *Tone* (Drive, Band, Resonator; the display shows the tone curve) and *Global*.
-- **Aliasing B** (`Aliasing B.amxd`, 800 px): a wider table display at the top with seven side pages
-  (*LFO 1*, *LFO 2*, *Env*, *Band*, *Res*, *Limit*, *Global*); below it a **modulation strip** that shows
-  the eight depths of one target, picked in the *Mod* menu (a dot marks every target that is modulated;
-  *Clear* sets the shown target's depths to 0); at the bottom a fixed row of dials: Write, Read, Size,
-  Width, Output and the output meter.
+- **Aliasing Anti** (`Aliasing A.amxd`, 918 px): two LFOs. The Write and Read rows on the left, the
+  table display with the Size slider in the middle, four pages on the right: *LFO · Env*, *Mod* (the
+  whole 8 × 9 matrix, one row per target), *Tone* (Drive, Band, Resonator; the display shows the tone
+  curve) and *Global*.
+- **Aliasing Rungler** (`Aliasing R.amxd`, 800 px): one LFO and the Rungler. A wider table display at
+  the top with seven side pages (*LFO*, *Rungler*, *Env*, *Band*, *Res*, *Limit*, *Global*); below it a
+  **modulation strip** that shows the eight depths of one of 15 targets, picked in the *Mod* menu (a dot
+  marks every target that is modulated; *Clear* sets the shown target's depths to 0); at the bottom a
+  fixed row of dials: Write, Read, Size, Width, Output and the output meter.
 
 ## Parameters
 
@@ -94,7 +116,7 @@ Info View. The tables between the `params` markers are generated from the device
 `tools/readme_params.py` (run by `tools/check.sh aliasing`); edit the sentences around them, not the
 tables.
 
-### Write (A: top left · B: bottom left)
+### Write (A: top left · R: bottom left)
 
 <!-- params: Write Mode, Write Pitch, Write Rate, Write Mult, Write Div, Write Fine, Write Sym, Write Shape, Write State -->
 | Parameter | Range | Default | What it does |
@@ -115,7 +137,7 @@ the controls of the current mode (the same holds for Read and the LFOs). The not
 to 1/64, with dotted (D) and triplet (T) values: 8, 4, 2, 1 bars, 1/2, 1/2D, 1/2T, 1/4, 1/4D, 1/4T,
 1/8, 1/8D, 1/8T, 1/16, 1/16D, 1/16T, 1/32, 1/32T, 1/64.
 
-### Read (A: bottom left · B: bottom middle)
+### Read (A: bottom left · R: bottom middle)
 
 <!-- params: Read Mode, Read Pitch, Read Rate, Read Mult, Read Div, Read Fine, Read Spread, Read Shape, Smooth -->
 | Parameter | Range | Default | What it does |
@@ -131,42 +153,82 @@ to 1/64, with dotted (D) and triplet (T) values: 8, 4, 2, 1 bars, 1/2, 1/2D, 1/2
 | Smooth | Off · On | Off | Read interpolation: off reads whole cells (raw), on is linear. |
 <!-- /params -->
 
-### Table (A: slider below the display · B: dial row)
+### Table (A: slider below the display · R: dial row; Offset: in the display)
 
-<!-- params: Size -->
+<!-- params: Size, Offset -->
 | Parameter | Range | Default | What it does |
 |---|---|---|---|
 | Size | 0.1 % … 100 % | 10 % | Pointer span: both pointers cover only this part of the table; the display zooms to it. |
+| Offset | 0 % … 100 % | 0 % | Where the Size window starts in the table row; it wraps around the row's end. Drag the strip at the bottom of the table display, or Cmd-drag in the display; a double-click on the strip sets it back to 0. |
 <!-- /params -->
 
 At 100 % the pointers run through all 1024 cells of a row; at the default 10 % through 102 of them. The
-display zooms to Size; a voice whose span is modulated shows it as a moving edge.
+display zooms to Size; a voice whose span is modulated shows it as a moving edge. Offset has no dial:
+drag the strip at the bottom of the display, or Cmd-drag in the display.
 
-### LFO 1 and LFO 2 (A: LFO · Env page · B: LFO 1 and LFO 2 pages)
+### LFOs (A: LFO · Env page, LFO 1 and LFO 2 · R: LFO page, one LFO)
 
-<!-- params: LFO 1 Mode, LFO 1 Shape, LFO 1 Rate, LFO 1 Sync Rate, LFO 1 Phase, LFO 1 Spread, LFO 1 Retrig, LFO 2 Mode, LFO 2 Shape, LFO 2 Rate, LFO 2 Sync Rate, LFO 2 Phase, LFO 2 Spread, LFO 2 Retrig -->
+<!-- params: LFO 1 Mode, LFO 1 Shape, LFO 1 Rate, LFO 1 Sync Rate, LFO 1 Phase, LFO 1 Spread, LFO 1 Retrig, LFO 1 Retrig Interval, LFO 1 Retrig Mult, LFO 2 Mode, LFO 2 Shape, LFO 2 Rate, LFO 2 Sync Rate, LFO 2 Phase, LFO 2 Spread, LFO 2 Retrig, LFO 2 Retrig Interval, LFO 2 Retrig Mult -->
 | Parameter | Range | Default | What it does |
 |---|---|---|---|
-| LFO 1 Mode | Hz · Sync | Hz | LFO 1 rate: Hz or a note value. |
-| LFO 1 Shape | Sine · Tri · Saw · Square · S&H · Random | Sine | LFO 1 waveform. |
-| LFO 1 Rate | 0.01 Hz … 20 Hz | 0.15 Hz | LFO 1 rate in Hz (each voice runs slightly faster or slower: Spread). |
-| LFO 1 Sync Rate | 8 bars, 4 bars, … 1/64 (19 values) | 1/4 | LFO 1 note value at Live's tempo. |
-| LFO 1 Phase | 0° … 360° | 0° | LFO 1 start phase (used on retrigger). |
-| LFO 1 Spread | 0 % … 100 % | 50 % | LFO 1 rate spread across the 5 voices (100 % = ± half an octave). |
-| LFO 1 Retrig | Off · Note · Bar | Off | LFO 1 restart: never, on every MIDI note-on, or on every bar while Live's transport runs. |
-| LFO 2 Mode | Hz · Sync | Sync | LFO 2 rate: Hz or a note value. |
-| LFO 2 Shape | Sine · Tri · Saw · Square · S&H · Random | Random | LFO 2 waveform. |
-| LFO 2 Rate | 0.01 Hz … 20 Hz | 0.07 Hz | LFO 2 rate in Hz (each voice runs slightly faster or slower: Spread). |
-| LFO 2 Sync Rate | 8 bars, 4 bars, … 1/64 (19 values) | 1 bar | LFO 2 note value at Live's tempo. |
-| LFO 2 Phase | 0° … 360° | 90° | LFO 2 start phase (used on retrigger). |
-| LFO 2 Spread | 0 % … 100 % | 50 % | LFO 2 rate spread across the 5 voices (100 % = ± half an octave). |
-| LFO 2 Retrig | Off · Note · Bar | Bar | LFO 2 restart: never, on every MIDI note-on, or on every bar while Live's transport runs. |
+| LFO 1 Mode (only A) | Hz · Sync | Hz | LFO 1 rate: Hz or a note value. |
+| LFO 1 Shape (only A) | Sine · Tri · Saw · Square · S&H · Random | Sine | LFO 1 waveform. |
+| LFO 1 Rate (only A) | 0.01 Hz … 20 Hz | 0.15 Hz | LFO 1 rate in Hz (each voice runs slightly faster or slower: Spread). |
+| LFO 1 Sync Rate (only A) | 8 bars, 4 bars, … 1/64 (19 values) | 1/4 | LFO 1 note value at Live's tempo. |
+| LFO 1 Phase (only A) | 0° … 360° | 0° | LFO 1 start phase (used on retrigger). |
+| LFO 1 Spread (only A) | 0 % … 100 % | 50 % | LFO 1 rate spread across the 5 voices (100 % = ± half an octave). |
+| LFO 1 Retrig (only A) | Off · Note · Sync | Off | LFO 1 restart: never, on every MIDI note-on, or in sync: every Interval × Mult while Live's transport runs. |
+| LFO 1 Retrig Interval (only A) | 8 bars, 4 bars, … 1/64 (19 values) | 1 bar | Sync: LFO 1 restarts every this note value × Mult while Live's transport runs (bars are 4/4), counted from the transport's start. |
+| LFO 1 Retrig Mult (only A) | ×1 … ×32 | ×1 | Sync: multiplies the interval, for lengths such as 3 bars or 5/16. |
+| LFO 2 Mode (only A) | Hz · Sync | Sync | LFO 2 rate: Hz or a note value. |
+| LFO 2 Shape (only A) | Sine · Tri · Saw · Square · S&H · Random | Random | LFO 2 waveform. |
+| LFO 2 Rate (only A) | 0.01 Hz … 20 Hz | 0.07 Hz | LFO 2 rate in Hz (each voice runs slightly faster or slower: Spread). |
+| LFO 2 Sync Rate (only A) | 8 bars, 4 bars, … 1/64 (19 values) | 1 bar | LFO 2 note value at Live's tempo. |
+| LFO 2 Phase (only A) | 0° … 360° | 90° | LFO 2 start phase (used on retrigger). |
+| LFO 2 Spread (only A) | 0 % … 100 % | 50 % | LFO 2 rate spread across the 5 voices (100 % = ± half an octave). |
+| LFO 2 Retrig (only A) | Off · Note · Sync | Sync | LFO 2 restart: never, on every MIDI note-on, or in sync: every Interval × Mult while Live's transport runs. |
+| LFO 2 Retrig Interval (only A) | 8 bars, 4 bars, … 1/64 (19 values) | 1 bar | Sync: LFO 2 restarts every this note value × Mult while Live's transport runs (bars are 4/4), counted from the transport's start. |
+| LFO 2 Retrig Mult (only A) | ×1 … ×32 | ×1 | Sync: multiplies the interval, for lengths such as 3 bars or 5/16. |
 <!-- /params -->
 
-Each voice runs its own copy of both LFOs; *Spread* sets how far their rates differ. The LFOs only act
-through the mod matrix.
+<!-- params: LFO Mode, LFO Shape, LFO Rate, LFO Sync Rate, LFO Phase, LFO Spread, LFO Retrig, LFO Retrig Interval, LFO Retrig Mult -->
+| Parameter | Range | Default | What it does |
+|---|---|---|---|
+| LFO Mode (only R) | Hz · Sync | Hz | LFO rate: Hz or a note value. |
+| LFO Shape (only R) | Sine · Tri · Saw · Square · S&H · Random | Sine | LFO waveform. |
+| LFO Rate (only R) | 0.01 Hz … 20 Hz | 0.15 Hz | LFO rate in Hz (each voice runs slightly faster or slower: Spread). |
+| LFO Sync Rate (only R) | 8 bars, 4 bars, … 1/64 (19 values) | 1/4 | LFO note value at Live's tempo. |
+| LFO Phase (only R) | 0° … 360° | 0° | LFO start phase (used on retrigger). |
+| LFO Spread (only R) | 0 % … 100 % | 50 % | LFO rate spread across the 5 voices (100 % = ± half an octave). |
+| LFO Retrig (only R) | Off · Note · Sync | Off | LFO restart: never, on every MIDI note-on, or in sync: every Interval × Mult while Live's transport runs. |
+| LFO Retrig Interval (only R) | 8 bars, 4 bars, … 1/64 (19 values) | 1 bar | Sync: LFO restarts every this note value × Mult while Live's transport runs (bars are 4/4), counted from the transport's start. |
+| LFO Retrig Mult (only R) | ×1 … ×32 | ×1 | Sync: multiplies the interval, for lengths such as 3 bars or 5/16. |
+<!-- /params -->
 
-### Envelope follower (A: LFO · Env page · B: Env page)
+Each voice runs its own copy of an LFO; *Spread* sets how far their rates differ. The LFOs only act
+through the mod matrix. *Retrig Interval* and *Mult* show only while Retrig is on *Sync*: the LFO then
+restarts every Interval × Mult, counted from the transport's start (1 bar × 3 = every three bars,
+1/16 × 5 = every five sixteenths).
+
+### Rungler (R: Rungler page)
+
+<!-- params: Rungler Clock, Rungler Divide, Rungler Change, Rungler Reset, Rungler Reset Interval, Rungler Reset Mult -->
+| Parameter | Range | Default | What it does |
+|---|---|---|---|
+| Rungler Clock (only R) | Write · Read | Write | The pointer that clocks the Rungler: one step per cycle of it (see Divide). The other pointer gives the data: where it stands in its cycle at each step. |
+| Rungler Divide (only R) | ÷1, ÷2, … ÷4096 (13 values) | ÷1 | The Rungler steps on every 2nd, 4th … 4096th cycle of its clock pointer: turns a pointer in the audio range into a pattern you can follow. |
+| Rungler Change (only R) | −100 % … +100 % | 0 % | How much new data enters the Rungler (the Benjolin's loop offset). 0: the most change. Fully right: none, the pattern repeats after 8 steps. Fully left: it repeats after 16 steps, the second half inverted. In between the data pointer changes it less and less often. |
+| Rungler Reset (only R) | Off · Note · Sync | Off | Sets the Rungler back to its start pattern (a different one per voice): never, on every MIDI note-on, or in sync: every Interval × Mult while Live's transport runs. With Resync at the same length, a pattern then repeats exactly. |
+| Rungler Reset Interval (only R) | 8 bars, 4 bars, … 1/64 (19 values) | 1 bar | Sync: the Rungler is reset every this note value × Mult while Live's transport runs (bars are 4/4), counted from the transport's start. |
+| Rungler Reset Mult (only R) | ×1 … ×32 | ×1 | Sync: multiplies the interval, for lengths such as 3 bars or 5/16. |
+<!-- /params -->
+
+One Rungler per voice; it only acts through the mod matrix (source *Rungler*). At the default pitches
+write and read run at the same speed and the Rungler of the middle voice hardly moves: it needs two
+different rates. With a fast write pointer (the device's best-known sound) use *Divide*, or the Rungler
+is noise rather than a pattern.
+
+### Envelope follower (A: LFO · Env page · R: Env page)
 
 <!-- params: Env Attack, Env Release, Env Gain -->
 | Parameter | Range | Default | What it does |
@@ -179,7 +241,7 @@ through the mod matrix.
 The follower listens to the stereo sum after the tone section, Output and the DC blocker, before the
 limiter; the face shows its level as a bar.
 
-### Drive and Band (A: Tone page · B: Band page)
+### Drive and Band (A: Tone page · R: Band page)
 
 <!-- params: Drive On, Drive, Band On, Band Mode, Band Slope, Band Center, Band Width, Band Res, Band FM, Band Spread -->
 | Parameter | Range | Default | What it does |
@@ -196,7 +258,7 @@ limiter; the face shows its level as a bar.
 | Band Spread | 0 % … 100 % | 25 % | Band centres across the 5 voices (100 % = ±2 octaves). |
 <!-- /params -->
 
-### Resonator (A: Tone page · B: Res page)
+### Resonator (A: Tone page · R: Res page)
 
 <!-- params: Res On, Res Track, Res Freq, Res Feedback, Res Mix -->
 | Parameter | Range | Default | What it does |
@@ -208,7 +270,7 @@ limiter; the face shows its level as a bar.
 | Res Mix | 0 % … 100 % | 50 % | Resonator mix. |
 <!-- /params -->
 
-### Color limiter (A: Global page · B: Limit page)
+### Color limiter (A: Global page · R: Limit page)
 
 <!-- params: Limiter On, Limiter Gain, Saturation, Color, Limiter Release, Ceiling -->
 | Parameter | Range | Default | What it does |
@@ -221,7 +283,7 @@ limiter; the face shows its level as a bar.
 | Ceiling | −12 dB … 0 dB | −0.3 dB | The output never goes above this (zero latency). |
 <!-- /params -->
 
-### Global (A and B: Global page)
+### Global (A and R: Global page)
 
 <!-- params: Gate, Resync, Sync, Ramp AA, Transpose, Sync Rate -->
 | Parameter | Range | Default | What it does |
@@ -234,7 +296,7 @@ limiter; the face shows its level as a bar.
 | Sync Rate | ÷16 · ÷8 · ÷4 · ÷2 · ×1 · ×2 · ×4 · ×8 · ×16 | ×1 | Multiplies every synced pointer rate by a power of two, so synced pointers stay on the grid; greyed while no pointer is synced. |
 <!-- /params -->
 
-### Output (A: Global page · B: dial row)
+### Output (A: Global page · R: dial row)
 
 <!-- params: Width, Output -->
 | Parameter | Range | Default | What it does |
@@ -243,13 +305,13 @@ limiter; the face shows its level as a bar.
 | Output | −36 dB … 0 dB | −6 dB | Output level (the 5-voice sum is compensated by −14 dB). |
 <!-- /params -->
 
-### Mod matrix (A: Mod page · B: modulation strip)
+### Mod matrix (A: Mod page · R: modulation strip)
 
 <!-- params-matrix -->
-**72 parameters** named `<Source> > <Target>` (e.g. `LFO 1 > Write Pitch`), each −100 % … +100 %, default 0 %.
+Parameters named `<Source> > <Target>` (e.g. `LFO 1 > Write Pitch`), each −100 % … +100 %, default 0 %.
 
-- Sources (8): LFO 1, LFO 2, Env, Velocity, Mod Wheel, Voice, Neighbour, Read Osc
-- Targets (9): Write Pitch, Write Sym, Write Gate, Read Pitch, Read Spread, Size, Band Center, Res Freq, Output
+- **A: 72 parameters.** Sources (8): LFO 1, LFO 2, Env, Velocity, Mod Wheel, Voice, Neighbour, Read Osc. Targets (9): Write Pitch, Write Sym, Write Gate, Read Pitch, Read Spread, Size, Band Center, Res Freq, Level
+- **R: 120 parameters.** Sources (8): LFO, Rungler, Env, Velocity, Mod Wheel, Voice, Neighbour, Read Osc. Targets (15): Write Pitch, Write Sym, Write Gate, Read Pitch, Read Spread, Size, Band Center, Res Freq, Level, Transpose, Sync Rate, LFO Rate, Rungler Change, Rungler Divide, Offset
 <!-- /params-matrix -->
 
 What a depth of ±100 % does to each target (pitch targets follow a cubic curve, so small depths stay fine):
@@ -263,11 +325,18 @@ What a depth of ±100 % does to each target (pitch targets follow a cubic curve,
 | Size | × 8 / ÷ 8 (±3 octaves of span) |
 | Band Center | ±4 octaves |
 | Res Freq | ±3 octaves |
-| Output | ±24 dB (at most +12 dB above the Output setting) |
+| Level | ±24 dB on the voice's level (at most +12 dB), before the voices are summed and before the limiter |
+| Transpose (R) | both pointers of the voice by ±24 semitones (cubic), so their ratio stays; pointers in Hz mode |
+| Sync Rate (R) | the voice's synced pointers by ±4 octaves, in whole octaves, so they stay on the grid |
+| LFO Rate (R) | ±4 octaves |
+| Rungler Change (R) | across its whole range |
+| Rungler Divide (R) | ±12 steps (each halves or doubles the Rungler's rate) |
+| Offset (R) | the voice's window through the whole row and around its end |
 
 | Source | Signal |
 |---|---|
-| LFO 1, LFO 2 | −1 … +1, one LFO per voice |
+| LFO 1, LFO 2 (A), LFO (R) | −1 … +1, one LFO per voice |
+| Rungler (R) | 8 levels from −1 to +1, one Rungler per voice, stepping at its clock pointer's rate ÷ Divide |
 | Env | envelope follower level, 0 … 1 (a feedback loop: it hears the device's own output) |
 | Velocity | the last note-on's velocity, 0 … 1 |
 | Mod Wheel | MIDI CC 1, 0 … 1 |
@@ -281,23 +350,28 @@ Not automatable: they are either stored with the Live Set or not stored at all. 
 rows as they were written, drawn or dropped, so a Set reopens with the same table; *Sample Drop* is the
 invisible drop zone behind the display.
 
-<!-- params-hidden: Aliasing.amxd = A, Aliasing B.amxd = B -->
+<!-- params-hidden: Aliasing A.amxd = A, Aliasing R.amxd = R -->
 | Parameter | Values | Kind | What it does |
 |---|---|---|---|
 | Sample Drop | file path | not stored | Drop an audio file onto the table display: it becomes the table of all five voices (FIT or 1:1, see Drop Fit). |
 | Display Mode | Line · 2D | stored with the Set | Table display: Line or 2D (the icons in the display). |
 | Drop Fit | Fit · 1:1 | stored with the Set | Sample drop: Fit = the whole file resampled to the table row, 1:1 = its first 1024 samples (the FIT / 1:1 pills in the display). |
 | Table | data | stored with the Set | The table's five voice rows as they were written, drawn or dropped; saved with the Live Set. |
-| Page | A: LFO · Env · Mod · Tone · Global; B: LFO 1 · LFO 2 · Env · Band · Res · Limit · Global | stored with the Set | Shows one page of controls. |
-| Mod Target (only B) | Write Pitch · Write Sym · Write Gate · Read Pitch · Read Spread · Size · Band Center · Res Freq · Output | stored with the Set | The target whose eight modulation depths the strip shows; a dot marks the modulated targets. |
-| Mod Clear (only B) | Off · On | not stored | Sets the eight modulation depths of the shown target to 0. |
+| Page | A: LFO · Env · Mod · Tone · Global; R: LFO · Rungler · Env · Band · Res · Limit · Global | stored with the Set | Shows one page of controls. |
+| Mod Target (only R) | Write Pitch, Write Sym, … Offset (15 values) | stored with the Set | The target whose eight modulation depths the strip shows; a dot marks the modulated targets. |
+| Mod Clear (only R) | Off · On | not stored | Sets the eight modulation depths of the shown target to 0. |
 <!-- /params-hidden -->
 
-## Status of the beta
+## Status
 
-- Tested in Live 12.4.16 on macOS (bundled Max 9.1.5 and Max 9.2.1). Not yet verified: a Set saved with
-  a dropped or drawn table and reopened, a frozen copy loaded on a machine without this repository,
-  Windows.
+- **Released:** 0.3.0-beta.1 (two faces of what is now Aliasing Anti), tested in Live 12.4.16 on macOS
+  with the bundled Max 9.1.5 and with Max 9.2.1.
+- **In this folder (v0.4, not released):** both devices load in Live 12.4.16 / Max 9.2.1 with a clean
+  console and were checked there on silent takes (Rungler, Sync reset, the new targets). Not yet
+  verified: Live's bundled Max 9.1.5, the Offset gestures in Live, a Set saved with a dropped or drawn
+  table and reopened, a frozen copy on a machine without this repository, Windows.
+- **Known problem:** some dials cannot be set to every value by a plain drag; a bipolar dial may only
+  reach its centre by a double-click (which resets it to its default). Under investigation.
 - Not yet there: presets, Push banks (`live.banks`). The Max console shows a "ready" line at load and
   a line per sample drop.
 - Changes: [`CHANGELOG.md`](CHANGELOG.md).
@@ -310,6 +384,11 @@ written and read at different speeds by five voices, the errors shaped by filter
 own instrument around it: DSP, controls, modulation, tone section and GUI are new, not an emulation or a
 port.
 
+The **Rungler** in Aliasing Rungler follows the circuit of that name in **Rob Hordijk**'s Benjolin: a
+shift register clocked by one oscillator and fed by the other, its last stages read as a stepped value
+that goes back into the oscillators. Here the two oscillators are a voice's write and read pointer; the
+implementation is our own.
+
 - Reaktor User Library: <https://userlibrary.native-instruments.com/reaktor/item/5241>
 - Discussions: [scsynth.org (SuperCollider replication)](https://scsynth.org/t/replicating-aliasing-synth-a-gem-in-reaktors-user-library/9054),
   [dogsonacid](https://www.dogsonacid.com/threads/introducing-aliasing-synth-reaktor-synth-for-sick-drones-reeses.690224/)
@@ -321,12 +400,15 @@ stored table contents are not used in or shipped with the device.
 
 ## For developers
 
-How the device is built: the DSP is GenExpr text (`gen/aliasing.genexpr` → `aliasing.gendsp`), the
-display, page switcher and control painters are TypeScript (`js/src/` → `aliasing_*.js`), and both
-`.amxd` shells are kept unfrozen in git (generated once by `scripts/bootstrap_shell.py --face hybrid|b`).
+How the devices are built: the DSP is GenExpr text (`gen/aliasing.genexpr` → `aliasing.gendsp`), one
+file for both devices: each shell drives its own parameters and leaves the other's at their defaults.
+The display, page switcher and control painters are TypeScript (`js/src/` → `aliasing_*.js`), and both
+`.amxd` shells are kept unfrozen in git (generated by `scripts/bootstrap_shell.py --face hybrid|r`).
 Offline checks: `tools/check.sh aliasing` from the repository root.
 
-- Design and decisions: [`docs/v0.3-design.md`](docs/v0.3-design.md) (D1–D54, DSP §2), earlier
+- Design and decisions: [`docs/v0.4-design.md`](docs/v0.4-design.md) (D55–D59: two devices, Sync
+  intervals, targets, Offset), [`docs/rungler-experiment.md`](docs/rungler-experiment.md) (G1–G8),
+  [`docs/v0.3-design.md`](docs/v0.3-design.md) (D1–D54, DSP §2), earlier
   [`docs/port-decisions.md`](docs/port-decisions.md), [`docs/redesign-t1.md`](docs/redesign-t1.md),
   [`docs/v0.2-build.md`](docs/v0.2-build.md).
 - The original, analysed: [`docs/inventory.md`](docs/inventory.md),
@@ -339,25 +421,20 @@ Offline checks: `tools/check.sh aliasing` from the repository root.
 - README images: `python3 test/preview/readme_images.py` (canvas preview, headless Chrome); the
   parameter tables: `tools/readme_params.py`.
 - Local reference material (not in git): `reference/reaktor/` — see its README.
-- **Experiment, branch `rungler` only:** `Aliasing R.amxd` is face B with a Rungler (after Rob Hordijk's
-  Benjolin) in the place of LFO 2, on its own DSP copy (`gen/aliasing_r.genexpr` → `aliasing_r.gendsp`,
-  `scripts/bootstrap_shell.py --face r`). It loads next to A and B for comparison and is no release face:
-  [`docs/rungler-experiment.md`](docs/rungler-experiment.md). The parameter reference above leaves it out:
-  <!-- params-skip: Aliasing R.amxd -->
+- `StepProbe.amxd` (not in git, `test/probe-steps/make_stepprobe.py`) is a throwaway probe for the
+  stepped-dial problem; the parameter reference leaves it out: <!-- params-skip: StepProbe.amxd -->
 
 ```
 devices/aliasing/
-├── Aliasing.amxd          # unfrozen shell (Max Instrument), face A (hybrid)
-├── Aliasing B.amxd        # unfrozen shell, face B (same runtime files, D40)
-├── Aliasing R.amxd        # branch rungler: experimental face, B with a Rungler for LFO 2
-├── aliasing.gendsp        # generated from gen/aliasing.genexpr (one gen~, 5-voice loop)
-├── aliasing_r.gendsp      # branch rungler: generated from gen/aliasing_r.genexpr
+├── Aliasing A.amxd        # unfrozen shell (Max Instrument): Aliasing Anti
+├── Aliasing R.amxd        # unfrozen shell: Aliasing Rungler (same runtime files, D55)
+├── aliasing.gendsp        # generated from gen/aliasing.genexpr (one gen~, 5-voice loop, both devices)
 ├── aliasing_*.js          # bundled from js/src/*.ts (v8ui display incl. sample drop, v8 pages, painters)
 ├── gen/                   # GenExpr sources
 ├── js/src/                # TypeScript (display, pages, painters in ES5) + js/test/
 ├── scripts/               # bootstrap_shell.py (shell generator), check_shell.py, table_sim.py
 ├── test/                  # host/ (gen~ export test), smoke/ (standalone Max), preview/ (canvas preview,
-│                          # README images), probe-ui/, dial-probe/, shapes/ (v0.3 shapes study)
+│                          # README images), probe-ui/, dial-probe/, probe-steps/, shapes/ (v0.3 study)
 ├── docs/                  # design, inventory, signal flow, port decisions; img/ = README images
 └── reference/
     ├── reaktor/           # local only: original .ens + screenshots

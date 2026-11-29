@@ -5,6 +5,29 @@ never released; their decisions are in `docs/`.
 
 ## Unreleased
 
+- **Two devices.** *Aliasing Anti* (`Aliasing A.amxd`: two LFOs, the whole mod matrix on one page) and
+  the new *Aliasing Rungler* (`Aliasing R.amxd`: one LFO and a Rungler, side pages and a modulation
+  strip). `Aliasing.amxd` is renamed to `Aliasing A.amxd`; `Aliasing B.amxd` is gone, its layout is the
+  Rungler's. **Sets made with 0.3.0-beta.1 do not find the renamed devices by themselves.**
+- **Rungler** (Aliasing Rungler): per voice an 8-step shift register clocked by one pointer and fed by
+  the other; its last three steps are a stepped mod source of 8 levels. Controls: Clock (Write | Read),
+  Divide (÷1 … ÷4096), Change (how much new data comes in; fully right a loop of 8 steps, fully left of
+  16), Reset (Off | Note | Sync).
+- **Retrig / Reset in sync with an interval:** the choice "Bar" is now "Sync", with *Interval* (a note
+  value) × *Mult* (1 … 32), for the LFOs' Retrig and the Rungler's Reset; the two controls show only on
+  Sync. The default, 1 bar × 1, is the old "Bar".
+- **Mod targets:** *Output* is renamed *Level* (the parameter names change: `… > Level`); it always
+  acted per voice, before the limiter. Aliasing Rungler has six more: Transpose, Sync Rate, LFO Rate,
+  Rungler Change, Rungler Divide, Offset.
+- **Offset:** the Size window can be moved through the table row and wraps around its end: drag the
+  strip at the bottom of the display, or Cmd-drag in the display; a double-click on the strip sets 0.
+  A new automatable parameter in both devices.
+- Fixed: a recalled table was flagged for the DSP on the wrong buffer channel once the display data
+  grew by a channel (found by the tests before any release).
+- Known problem: some dials cannot be set to every value by a plain drag (a bipolar dial may reach its
+  centre only by a double-click). Under investigation.
+- Checked in Live on silent takes (load, console, parameters, Rungler, Sync reset, the new targets).
+  Not yet listened to in this form; the Offset gestures are checked in tests only.
 - **Resync restarts Hz pointers too.** With Resync at 1, 2, 4 or 8 bars both pointers restart at the
   transport start and on every Nth bar, in Hz and in Sync mode; until now only pointers in Sync mode
   did, so the switch did nothing on a free-running patch. Resync Off is unchanged (Hz pointers ignore

@@ -13,6 +13,11 @@
 // row with the Size control and the 5 voices' spans as ticks.
 // Mouse: drag in a lane draws that voice's row, Shift = all voices, Alt = straight line from the
 // press point, double-click = identity ramp (Shift: all). The table is stored after each gesture.
+// Window offset (D58): the lanes show the Size window where it lies in the row (each voice's own
+// offset from gen~, so a modulated offset scrolls its lane); dragging the overview strip moves the
+// window, Cmd-drag in the lanes moves the content under the mouse, a double-click on the strip sets
+// the offset back to 0. The display sends "offset <percent>"; the shell's Offset parameter answers
+// with "pv offset".
 // Tone page: the Band + Resonator curve with handles (drag the band = Center x / Res y, drag an
 // edge = Width, double-click the band = Pass/Reject, R handle = Res Freq x / Feedback y).
 //
@@ -30,7 +35,7 @@
 //                             sends 3 4 = Band, Res)
 //   mode <0|1>                Line, 2D (from the stored Display Mode live.tab)
 //   fit <0|1>                 sample drop: FIT, 1:1 (from the stored Drop Fit live.tab)
-//   pv <name> <value>         parameter values the display needs: size center bwidth bres bslope
+//   pv <name> <value>         parameter values the display needs: size offset center bwidth bres bslope
 //                             bmode rsfreq rsfb rsmix rstrack bandon reson
 //   dictionary <name>         the stored table (dict Blob parameter "Table"): recall or echo
 //   droppath <path>           a file dropped on the display (live.drop)
@@ -60,6 +65,12 @@ import {
 	hitCurve,
 	headCell,
 	headX,
+	offsetFromPan,
+	offsetFromStrip,
+	overviewHit,
+	windowSegments,
+	wrap01,
+	wrapCell,
 	iconRects,
 	identityRow,
 	inRect,
@@ -110,7 +121,8 @@ mgraphics.relative_coords = 0;
 mgraphics.autofill = 0;
 
 const FPS_INTERVAL_MS = 33; // <= 30 fps (port-decisions Q13)
-const NCH = 10; // aheads channels (gen/aliasing.genexpr header)
+const NCH = 11; // aheads channels (gen/aliasing.genexpr header)
+const GLOBALS_CH = 10; // 1-based buffer channel of the globals (gen~ ch 9); sample 1 = table-valid flag
 const FONT = "Ableton Sans Medium";
 const FONT_BOLD = "Ableton Sans Bold";
 
@@ -123,6 +135,7 @@ let tonePageList: number[] = [2];
 let modeValue = 0;
 const params: Record<string, number> = {
 	size: 10,
+	offset: 0,
 	center: 632,
 	bwidth: 10,
 	bres: 0,
@@ -142,8 +155,11 @@ let zoom = 0.1;
 type Gesture =
 	| { kind: "draw"; voices: number[]; x0: number; v0: number; lx: number; lv: number; line: boolean; voice: number; snap: number[][] }
 	| { kind: "curve"; what: CurveHit; x0: number; c0: number }
+	| { kind: "offset"; x0: number; o0: number; strip: boolean }
 	| null;
 let gesture: Gesture = null;
+// the voices' window offsets (cells) at the press of a draw gesture: the gesture writes where it began
+const gestureOff: number[] = new Array<number>(VOICES).fill(0);
 
 // table storage (R10): unnamed scratch dict, cloned by the parameter-mode dict in the patch
 const storeDict = new Dict();
@@ -176,15 +192,47 @@ timer.interval = FPS_INTERVAL_MS;
 
 // ---- data ---------------------------------------------------------------------------------------
 
+/** First cell of a voice's window (D58): gen~'s value while the DSP runs (modulated, per voice), else
+ *  the Offset parameter. rows[v] always starts at this cell. */
+function offCell(v: number): number {
+	const f = heads[9][0] > 0 ? heads[10][v] : params.offset / 100;
+	return wrapCell(Math.round((Number.isFinite(f) ? f : 0) * CELLS));
+}
+
+/** n cells of a voice's row from cell `start` on, around the row's end. */
+function peekWrap(v: number, start: number, n: number): number[] {
+	const out = new Array<number>(n).fill(0);
+	if (!tableBuf) return out;
+	const s0 = wrapCell(start);
+	const first = Math.min(n, CELLS - s0);
+	const tmp = new Array<number>(n).fill(0);
+	copyInto(tmp, tableBuf.peek(v + 1, s0, first), first);
+	for (let k = 0; k < first; k++) out[k] = tmp[k];
+	if (first < n) {
+		copyInto(tmp, tableBuf.peek(v + 1, 0, n - first), n - first);
+		for (let k = 0; k < n - first; k++) out[first + k] = tmp[k];
+	}
+	return out;
+}
+
+/** Write values into a voice's row from cell `start` on, around the row's end. */
+function pokeWrap(v: number, start: number, values: number[]): void {
+	if (!tableBuf || !values.length) return;
+	const s0 = wrapCell(start);
+	const first = Math.min(values.length, CELLS - s0);
+	tableBuf.poke(v + 1, s0, values.slice(0, first));
+	if (first < values.length) tableBuf.poke(v + 1, 0, values.slice(first));
+}
+
 function readData(): void {
 	if (headsBuf) {
 		for (let c = 0; c < NCH; c++) copyInto(heads[c], headsBuf.peek(c + 1, 0, VOICES), VOICES);
 	}
 	zoom = nextZoom(zoom, params.size / 100, heads[3], FPS_INTERVAL_MS / 1000);
-	// only the zoomed span is drawn: read just that part of each row (D8)
-	if (tableBuf && !gesture) {
+	// only the zoomed span is drawn: read just that part of each row (D8), from the voice's offset on
+	if (tableBuf && !(gesture && gesture.kind === "draw")) {
 		const n = Math.min(CELLS, spanCells(zoom) + 1);
-		for (let v = 0; v < VOICES; v++) copyInto(rows[v], tableBuf.peek(v + 1, 0, n), n);
+		for (let v = 0; v < VOICES; v++) copyInto(rows[v], peekWrap(v, offCell(v), n), n);
 	}
 }
 
@@ -249,7 +297,7 @@ function applyRows(r: number[][]): void {
 	rows = r.map((row) => row.slice());
 	pendingRestore = null;
 	// tell gen~ that the table is valid (it skips its identity init when it starts after this)
-	if (headsBuf) headsBuf.poke(NCH, 1, 1);
+	if (headsBuf) headsBuf.poke(GLOBALS_CH, 1, 1);
 	mgraphics.redraw();
 }
 
@@ -405,7 +453,7 @@ function send(name: string, value: number): void {
 	outlet(0, name, value);
 }
 
-function onclick(x: number, y: number, _but: number, _cmd: number, shift: number, _caps: number, option: number): void {
+function onclick(x: number, y: number, _but: number, cmd: number, shift: number, _caps: number, option: number): void {
 	const w = mgraphics.size[0];
 	const icons = iconRects(w);
 	if (!isTone() && y < icons.line.y + icons.line.h + 2) {
@@ -432,12 +480,18 @@ function onclick(x: number, y: number, _but: number, _cmd: number, shift: number
 		gesture = what ? { kind: "curve", what, x0: x, c0: params.center } : null;
 		return;
 	}
+	// window offset (D58): the overview strip, or Cmd anywhere in the lanes
+	if (cmd || overviewHit(y, mgraphics.size[1])) {
+		gesture = { kind: "offset", x0: x, o0: params.offset, strip: !cmd };
+		return;
+	}
 	const hit = laneHit(x, y, w, mgraphics.size[1]);
 	if (!hit) {
 		gesture = null;
 		return;
 	}
 	const voices = shift ? [0, 1, 2, 3, 4] : [hit.voice];
+	for (let v = 0; v < VOICES; v++) gestureOff[v] = offCell(v);
 	const snap = voices.map((v) => rows[v].slice());
 	gesture = { kind: "draw", voices, x0: hit.xn, v0: hit.value, lx: hit.xn, lv: hit.value, line: Boolean(option), voice: hit.voice, snap };
 	drawSegment(hit.xn, hit.value, hit.xn, hit.value, voices);
@@ -450,6 +504,17 @@ function ondrag(x: number, y: number, but: number): void {
 		const g = gesture;
 		gesture = null;
 		if (g.kind === "draw") storeTable();
+		mgraphics.redraw();
+		return;
+	}
+	if (gesture.kind === "offset") {
+		const ow = w - 2 * PAD;
+		// strip: the window follows the mouse along the whole row; lanes: the content follows the mouse
+		const off = gesture.strip
+			? offsetFromStrip(gesture.o0, x - gesture.x0, ow)
+			: offsetFromPan(gesture.o0, x - gesture.x0, ow, zoom);
+		params.offset = off;
+		send("offset", off);
 		mgraphics.redraw();
 		return;
 	}
@@ -493,22 +558,27 @@ function ondblclick(x: number, y: number, _but: number, _cmd: number, shift: num
 		if (x > xOfF(e.lo, rect) && x < xOfF(e.hi, rect)) send("bmode", params.bmode > 0.5 ? 0 : 1);
 		return;
 	}
+	if (overviewHit(y, mgraphics.size[1])) {
+		params.offset = 0;
+		send("offset", 0);
+		mgraphics.redraw();
+		return;
+	}
 	const hit = laneHit(x, y, w, mgraphics.size[1]);
 	if (!hit || !tableBuf) return;
 	const ident = identityRow();
-	for (const v of shift ? [0, 1, 2, 3, 4] : [hit.voice]) {
-		tableBuf.poke(v + 1, 0, ident);
-		rows[v] = ident.slice();
-	}
+	for (const v of shift ? [0, 1, 2, 3, 4] : [hit.voice]) tableBuf.poke(v + 1, 0, ident);
+	readData();
 	storeTable();
 	mgraphics.redraw();
 }
 
 /** Straight-line mode redraws from the press point on each move: back to the rows at the press. */
 function restoreSnapshot(voices: number[], snap: number[][]): void {
+	const n = Math.min(CELLS, spanCells(zoom) + 1);
 	voices.forEach((v, k) => {
 		rows[v] = snap[k].slice();
-		if (tableBuf) tableBuf.poke(v + 1, 0, rows[v]);
+		pokeWrap(v, gestureOff[v], rows[v].slice(0, n));
 	});
 }
 
@@ -517,7 +587,7 @@ function drawSegment(x0: number, v0: number, x1: number, v1: number, voices: num
 	for (const v of voices) {
 		const seg = segmentCells(x0, v0, x1, v1, span);
 		for (let k = 0; k < seg.values.length; k++) rows[v][seg.start + k] = seg.values[k];
-		if (tableBuf) tableBuf.poke(v + 1, seg.start, seg.values);
+		pokeWrap(v, gestureOff[v] + seg.start, seg.values);
 	}
 	mgraphics.redraw();
 }
@@ -689,14 +759,20 @@ function drawLanes(w: number, h: number, p: Palette, lw: number): void {
 	rgba(p.rule);
 	mgraphics.rectangle_rounded(PAD, oy + 1, ow, bh, 2, 2);
 	mgraphics.fill();
+	// the window: the Size control at the Offset parameter, around the row's end (D58)
+	const o0 = clamp(params.offset / 100, 0, 1);
 	rgba(p.label);
-	mgraphics.rectangle_rounded(PAD, oy + 1, Math.max(2, ow * clamp(params.size / 100, 0.001, 1)), bh, 2, 2);
-	mgraphics.fill();
+	for (const seg of windowSegments(o0, clamp(params.size / 100, 0.001, 1))) {
+		mgraphics.rectangle_rounded(PAD + ow * seg.x, oy + 1, Math.max(2, ow * seg.w), bh, 2, 2);
+		mgraphics.fill();
+	}
 	rgba(withAlpha(p.label, 0.45));
-	mgraphics.rectangle(PAD + Math.min(ow - 1, ow * zoom), oy, 1, oh);
+	mgraphics.rectangle(PAD + Math.min(ow - 1, ow * wrap01(o0 + zoom)), oy, 1, oh);
 	mgraphics.fill();
 	rgba(p.voice);
-	for (let v = 0; v < VOICES; v++) mgraphics.rectangle(PAD + Math.min(ow - 1, ow * effSize(v)), oy, 1, oh);
+	for (let v = 0; v < VOICES; v++) {
+		mgraphics.rectangle(PAD + Math.min(ow - 1, ow * wrap01(offCell(v) / CELLS + effSize(v))), oy, 1, oh);
+	}
 	mgraphics.fill();
 }
 

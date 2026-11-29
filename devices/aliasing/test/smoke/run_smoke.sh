@@ -4,7 +4,7 @@
 # restores the audio driver preference if Max left it changed, then reports Max.log errors and the
 # recording.
 #
-#   devices/aliasing/test/smoke/run_smoke.sh [hybrid|b]
+#   devices/aliasing/test/smoke/run_smoke.sh [hybrid|r]
 #
 # Runs outside the sandbox (app launch). Refuses to run while Max is running.
 set -euo pipefail

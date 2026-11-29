@@ -1,16 +1,16 @@
 #!/usr/bin/env python3
-"""Smoke-test patch for standalone Max: one face's own boxes (v0.3b: hybrid = Aliasing.amxd, b =
-Aliasing B.amxd, from scripts/bootstrap_shell.py) with plugout~ replaced by sfrecord~, plus a runner that
+"""Smoke-test patch for standalone Max: one face's own boxes (v0.4: hybrid = Aliasing A.amxd, r =
+Aliasing R.amxd, from scripts/bootstrap_shell.py) with plugout~ replaced by sfrecord~, plus a runner that
 switches to the NonRealTime driver, records a few seconds while it pages through the face, flips modes,
-write shapes and states, section switches, the strip target (face b) and a few matrix cells (Voice /
-Read Osc / Env feedback), drops a test file on the sample drop (D50-D54: hybrid FIT with drop_fit.wav, b 1:1
+write shapes and states, section switches, the strip target (face r) and a few matrix cells (Voice /
+Read Osc / Env feedback), drops a test file on the sample drop (D50-D54: hybrid FIT with drop_fit.wav, r 1:1
 with drop_one.wav, through the live.drop's set + bang), writes the table to OUTDIR/atab_after_drop.wav
 (check_drop.py compares it), restores the audio driver and quits Max. Written to OUTDIR/smoke.maxpat next
 to copies of the runtime files and the two test files.
 
 Never Live, never the user's patches, no sound (NonRealTime driver). See run_smoke.sh.
 
-Usage: python3 devices/aliasing/test/smoke/make_smoke.py OUTDIR DRIVER [hybrid|b]
+Usage: python3 devices/aliasing/test/smoke/make_smoke.py OUTDIR DRIVER [hybrid|r]
        DRIVER = the audio driver to restore afterwards (e.g. "Core Audio")
 """
 
@@ -142,7 +142,7 @@ def main(argv: list[str]) -> int:
             # D48/D49: the cells set above mark Write Pitch, Size, Output and Write Gate in the menu; Clear at
             # 1.65 s, with Size shown (1.15 s), resets mod_ro_sz (set at 1.4 s): the Size dot goes
             (1650, "pages_script", "clearmod"), (2350, "mod_ve_ou", "40"),
-            (3450, "drop_fit", "1"),  # 1:1 in face b
+            (3450, "drop_fit", "1"),  # 1:1 in face r
         ]
     # D49: a button-mode live.text cannot be clicked by a message (build/aliasing/btnprobe), so the step
     # sends the button's message, clearmod, straight to the pages script

@@ -29,7 +29,7 @@ def expected(face: str) -> np.ndarray:
 
 
 def main(argv: list[str]) -> int:
-    if len(argv) != 2 or argv[1] not in ("hybrid", "b"):
+    if len(argv) != 2 or argv[1] not in ("hybrid", "r"):
         print(__doc__)
         return 2
     out, face = Path(argv[0]), argv[1]
