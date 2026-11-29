@@ -456,19 +456,46 @@ transposition on `live.numbox`: established before, see the task background.)
 
 One probe device would settle the declaration question offline-cheaply: five controls for −48 … 48
 (Int/97, Int/no Steps, Int/193, Float + semitone unit/97, `live.numbox` Int/97), each wired to a number
-box, without painters; the user drags each slowly and with Shift. → **[open]**
+box, without painters; the user drags each slowly and with Shift. → done, §3.7.
+
+### 3.7 Measured: the step probe (2026-11-29) [measured: `testlog/aliasing/2026-11-29.md`, t11 point 4]
+
+Ten declarations side by side (`devices/aliasing/test/probe-steps/make_stepprobe.py`), dragged by the user
+in Live 12.4.16, slowly, fast back and forth, and with Shift:
+
+| | declaration | plain drag | zero point |
+|---|---|---|---|
+| A | `live.dial` Int −48 … 48, 97 steps, painter | 2-steps; parity shifts after fast moves | until the parity shifts, then double-click only |
+| B, C, D | as A without painter / Int no steps / Float 97 steps | as A | as A |
+| E | `live.dial` Float −48 … 48, 193 steps | 1-steps | sometimes lost after fast moves |
+| F | `live.dial` Float −100 … 100, 201 steps | 2 %-steps, parity shifts | sometimes |
+| G | `live.dial` Float −100 … 100, no steps | odd fractional values | sometimes |
+| H | `live.dial` Float −64 … 63, 128 steps | **1-steps** | **always** |
+| I, J | `live.numbox` Int 97 / Float 201 steps | 2-steps, parity shifts | sometimes |
+
+Shift-drag gave clean one-value steps on all ten. Only the painted dial (A) is drawn as bipolar.
+
+- Cause 1 of §3.4 holds; the painter (A = B), Int vs Float (B = D), Steps vs none (B = C) and dial vs
+  number box (I, J) do not change it. The 2 × values − 1 remedy (E) gives single steps but keeps a hidden
+  half-step remainder, so 0 can still be missed.
+- [hypothesis] A drag moves an unquantised value at a fixed resolution and snaps it to the step grid
+  afterwards; with exactly 128 values per range (Live's 7-bit control resolution) one drag position is
+  one value, so no remainder builds up.
+- Remedies that remain: ranges of exactly 128 values for a stepped control whose centre matters
+  (−64 … 63); otherwise the gestures (Shift, double-click = default). The workbench chose the gestures
+  for now (`devices/aliasing/docs/v0.4-design.md`, D59).
 
 ## Open points
 
 | # | Check | Who |
 |---|---|---|
-| O1 | Dial gestures 3.5 (1–3) in Live 12.4.16; then the probe of §3.6 if cause 1 holds | user |
+| O1 | ~~Dial gestures 3.5 (1–3) in Live 12.4.16; then the probe of §3.6 if cause 1 holds~~ done: §3.7 | user |
 | O2 | Preset with a drawn table: save, load into a fresh instance, table restored? (dict in a Blob, §1.5) | user |
 | O3 | Does Live 12.4 copy an `.amxd` from outside the User Library when a preset is saved, and which `RelativePathType` does the preset get? | user saves, Claude reads the `.adv` |
 | O4 | Kneppers' `FileRef` rewrite: does a preset with `RelativePathType` 1 + bare file name load next to the frozen device from any folder, on Live 12.4? | Claude patches, user loads |
 | O5 | Two-folder probe of §2.5: unfrozen and frozen, both load orders | Claude builds, user loads |
 | O6 | Preset or Set against a device version with a removed/added parameter or a changed range | user |
-| O7 | `~/Documents/Max 9/Max for Live Devices/Aliasing Project`: stale copies of runtime files? | user |
+| O7 | ~~`~/Documents/Max 9/Max for Live Devices/Aliasing Project`: stale copies of runtime files?~~ It was empty; removed on the user's request (2026-11-29) | user |
 | O8 | Undo entries produced by one recall of an internal (menu) preset | user |
 
 ## Sources

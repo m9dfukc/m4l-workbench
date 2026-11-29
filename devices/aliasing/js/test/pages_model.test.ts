@@ -84,10 +84,14 @@ test("greying: Track and the resonator switch, section switches, Clean (D5, D17,
 	assert.equal(activeFor("tone_drive", a({ drvon: 0 })), false);
 	assert.equal(activeFor("out_lim_gain", a({ limon: 0 })), false);
 	assert.equal(activeFor("out_lim_on", a({ limon: 0 })), null);
-	for (const n of ["w_free_pitch", "w_fine", "w_sym", "w_shape", "w_sync_mult", "w_sync_div", "w_sync_note"]) {
+	for (const n of ["w_mode", "w_free_pitch", "w_fine", "w_sym", "w_shape", "w_sync_mult", "w_sync_div", "w_sync_note"]) {
 		assert.equal(activeFor(n, a({ wactive: 2 })), false, `${n} idle in Clean`);
+		assert.equal(activeFor(n, a({ wactive: 0 })), false, `${n} idle in Freeze (D62)`);
 		assert.equal(activeFor(n, a({ wactive: 1 })), true, `${n} active in Write`);
 	}
+	assert.equal(activeFor("mod_l1_wp", a({ wactive: 0 })), false, "A: Write Pitch cells idle in Freeze (D70)");
+	assert.equal(activeFor("mod_l2_wp", a({ wactive: 1 })), true);
+	for (const n of ["mod_rl_wp", "mod_mark_wp", "mod_cl_l1", "mod_target"]) assert.equal(activeFor(n, a({ wactive: 0 })), null, `${n} is no cell`);
 	assert.equal(activeFor("w_active", a({ wactive: 2 })), null);
 	assert.equal(activeFor("out_width", a({})), null);
 });
@@ -113,7 +117,7 @@ test("Transpose greys out without a Hz pointer, Sync Rate without a synced one (
 	assert.equal(activeFor("out_syncrate", a({ wmode: 0, rmode: 1 })), true);
 });
 
-test("face r (Aliasing Rungler): seven side pages, the strip shows the cells of one of 15 targets (D33, D36, D57)", () => {
+test("face r (Aliasing Rungler): seven side pages, the strip shows the cells of one of 14 targets (D33, D36, D57, D60)", () => {
 	const r = (o: Partial<PageState>): PageState => ({ ...initialState("r"), ...o });
 	assert.equal(faceOf("r"), "r");
 	assert.equal(faceOf("b"), "hybrid", "the former face b is gone: unknown names fall back to the hybrid");
@@ -134,23 +138,41 @@ test("face r (Aliasing Rungler): seven side pages, the strip shows the cells of 
 	assert.equal(visibilityFor("out_syncrate", r({ page: 6 })), true);
 	assert.equal(visibilityFor("out_syncrate", r({ page: 0 })), false);
 	assert.equal(clampPage(9, "r"), 6);
-	assert.equal(TARGETS_R.length, 15);
+	assert.equal(TARGETS_R.length, 14);
 	TARGETS_R.forEach((t, k) => {
 		assert.equal(visibilityFor(`mod_l1_${t}`, r({ target: k, page: 3 })), true, `target ${t} on any page`);
 		assert.equal(visibilityFor(`mod_rg_${t}`, r({ target: k })), true, `the Rungler's cell of ${t}`);
-		assert.equal(visibilityFor(`mod_ro_${t}`, r({ target: (k + 1) % 15 })), false);
+		assert.equal(visibilityFor(`mod_ro_${t}`, r({ target: (k + 1) % 14 })), false);
 	});
+	assert.equal(visibilityFor("tbl_offset", r({ page: 0 })), true, "the Offset field shows over the table (D61)");
+	assert.equal(visibilityFor("tbl_offset", r({ page: 3 })), false, "and hides with the tone curve");
 	assert.equal(visibilityFor("mod_l1_tr", { ...initialState("hybrid"), page: 1 }), true, "the hybrid's Mod page shows every mod_ cell it has");
 	for (const n of ["strip_lbl_l1", "row_size", "row_meterl", "mod_target"]) assert.equal(visibilityFor(n, r({})), null, n);
 	assert.ok(isTonePage(3, "r") && isTonePage(4, "r") && !isTonePage(2, "r"), "Band and Res show the tone curve");
 	assert.equal(displayRectFor(3, "r", [6, 6, 496, 85]), null, "face r keeps its display rect (no D31)");
 	assert.equal(visibilityFor("strip_clear", r({})), null, "Clear is always visible");
-	const a = initialActive();
+	const a = initialActive("r");
+	for (const n of ["w_sym", "w_shape"]) {
+		assert.equal(activeFor(n, { ...a, wactive: 0 }), false, `${n}: the write path is idle in Freeze (D62)`);
+		assert.equal(activeFor(n, { ...a, wactive: 2 }), false, `${n}: and in Clean`);
+	}
+	for (const n of ["w_mode", "w_free_pitch", "w_fine", "w_sync_note", "w_sync_mult", "w_sync_div"]) {
+		for (const w of [0, 1, 2]) assert.equal(activeFor(n, { ...a, wactive: w }), true, `${n} drives the Rungler (D62), state ${w}`);
+	}
 	assert.equal(activeFor("band_band_center", { ...a, bandon: 0 }), false, "same greying rules as the hybrid");
 	assert.equal(activeFor("band_drive", { ...a, drvon: 0 }), false);
 	assert.equal(activeFor("res_res_freq", { ...a, reson: 1, track: 1 }), false);
 	assert.equal(activeFor("lim_lim_ceil", { ...a, limon: 0 }), false);
-	assert.equal(activeFor("mod_l1_bc", a), null, "matrix cells are never greyed");
+	assert.equal(activeFor("mod_l1_lr", a), null, "cells of a target that always acts are left alone (D70)");
+	assert.equal(activeFor("mod_l1_bc", { ...a, bandon: 0 }), false, "Band Center cells grey with the band (D70)");
+	assert.equal(activeFor("mod_rg_bc", a), true);
+	assert.equal(activeFor("mod_l1_wp", { ...a, wactive: 0 }), true, "R: Write Pitch drives the Rungler in Freeze");
+	assert.equal(activeFor("mod_l1_sy", { ...a, wactive: 0 }), false, "Write Sym idles in Freeze");
+	assert.equal(activeFor("mod_ve_rf", { ...a, reson: 0 }), false, "Res Freq idles with the resonator off");
+	assert.equal(activeFor("mod_ve_rf", { ...a, reson: 1, track: 1 }), true, "and acts with Track on");
+	assert.equal(activeFor("mod_l1_tr", { ...a, wmode: 1, rmode: 1 }), false, "Transpose idles without a Hz pointer");
+	assert.equal(activeFor("mod_l1_sr", { ...a, wmode: 0, rmode: 0 }), false, "Sync Rate idles without a synced one");
+	assert.equal(activeFor("mod_l1_of", { ...a, wactive: 0 }), null, "Offset is never greyed (D72)");
 	for (const n of ["rung_rgclock", "rung_rgdiv", "rung_rgchange", "rung_rgreset"]) assert.equal(activeFor(n, a), null, `${n} is never greyed`);
 });
 
@@ -210,19 +232,21 @@ test("the display grows to table + Size height on the Tone page, keeping its x, 
 });
 
 test("face r: modulated targets get a dot in the Mod Target menu, Clear knows its eight cells (D48, D49)", () => {
-	assert.deepEqual(targetLabels({}), ["Write Pitch", "Write Sym", "Write Gate", "Read Pitch", "Read Spread", "Size",
-		"Band Center", "Res Freq", "Level"]);
-	assert.deepEqual(targetLabels({}, "r").slice(8), ["Level", "Transpose", "Sync Rate", "LFO Rate", "Rungler Change", "Rungler Divide", "Offset"]);
+	assert.deepEqual(targetLabels({}), ["Write Pitch", "Write Sym", "Read Pitch", "Read Spread", "Size", "Offset",
+		"Band Center", "Res Freq", "Level"], "no Write Gate (D63), Offset after Size (D72)");
+	assert.deepEqual(targetLabels({}, "r"), ["Write Pitch", "Write Sym", "Read Pitch", "Read Spread", "Transpose",
+		"Sync Rate", "Size", "Offset", "Band Center", "Res Freq", "LFO Rate", "Rungler Change", "Rungler Divide", "Level"],
+		"signal flow, A's order as the skeleton, Level last (D60)");
 	const l = targetLabels({ mx_l1_sz: 50, mx_ro_ou: -3, mx_vo_wp: 0, mx_en_bc: 0.2, mx_rg_tr: 40, mx_l2_rp: 30 }, "r");
-	assert.equal(l[5], "Size \u2022");
-	assert.equal(l[8], "Level \u2022");
-	assert.equal(l[9], "Transpose \u2022", "a depth of the Rungler counts in face r");
-	assert.equal(l[3], "Read Pitch", "LFO 2 is no source of face r");
+	assert.equal(l[6], "Size \u2022");
+	assert.equal(l[13], "Level \u2022");
+	assert.equal(l[4], "Transpose \u2022", "a depth of the Rungler counts in face r");
+	assert.equal(l[2], "Read Pitch", "LFO 2 is no source of face r");
 	assert.equal(l[0], "Write Pitch", "a depth of 0 is no modulation");
-	assert.equal(l[6], "Band Center", "below half a percent counts as 0 (the cells step in 0.1 %)");
-	assert.equal(targetLabels({ mx_l2_rp: 30, mx_rg_rp: 30 })[3], "Read Pitch \u2022", "the hybrid counts LFO 2, not the Rungler");
-	assert.deepEqual(cellsOf(5, "r"), ["mod_l1_sz", "mod_rg_sz", "mod_en_sz", "mod_ve_sz", "mod_mw_sz", "mod_vo_sz", "mod_nb_sz", "mod_ro_sz"]);
-	assert.deepEqual(cellsOf(5), ["mod_l1_sz", "mod_l2_sz", "mod_en_sz", "mod_ve_sz", "mod_mw_sz", "mod_vo_sz", "mod_nb_sz", "mod_ro_sz"]);
-	assert.equal(cellsOf(99, "r")[0], "mod_l1_of", "clamped to the last target");
+	assert.equal(l[8], "Band Center", "below half a percent counts as 0 (the cells step in 0.1 %)");
+	assert.equal(targetLabels({ mx_l2_rp: 30, mx_rg_rp: 30 })[2], "Read Pitch \u2022", "the hybrid counts LFO 2, not the Rungler");
+	assert.deepEqual(cellsOf(6, "r"), ["mod_l1_sz", "mod_rg_sz", "mod_en_sz", "mod_ve_sz", "mod_mw_sz", "mod_vo_sz", "mod_nb_sz", "mod_ro_sz"]);
+	assert.deepEqual(cellsOf(4), ["mod_l1_sz", "mod_l2_sz", "mod_en_sz", "mod_ve_sz", "mod_mw_sz", "mod_vo_sz", "mod_nb_sz", "mod_ro_sz"]);
+	assert.equal(cellsOf(99, "r")[0], "mod_l1_ou", "clamped to the last target (Level)");
 	assert.equal(cellsOf(99)[0], "mod_l1_ou");
 });

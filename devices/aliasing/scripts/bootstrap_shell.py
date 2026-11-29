@@ -143,8 +143,6 @@ SRC_INFO_R = {**SRC_INFO, "l1": "Mod source: the LFO, −1 … +1, one LFO per v
 TGT_INFO = {
     "wp": "Mod target: ±100 % moves Write Pitch by ±24 semitones (cubic: ±50 % = ±3 st).",
     "sy": "Mod target: ±100 % moves Write Sym by ±1 on its −1 … +1 scale.",
-    "wa": "Mod target: the write gate. A voice writes while Write State (Write or Clean) plus the modulation is "
-          "above the threshold: a positive depth opens writing in Freeze, a negative one pauses it in Write.",
     "rp": "Mod target: ±100 % moves Read Pitch by ±24 semitones (cubic: ±50 % = ±3 st).",
     "sp": "Mod target: ±100 % moves Read Spread by ±6 semitones.",
     "sz": "Mod target: ±100 % multiplies or divides Size by 8.",
@@ -163,9 +161,12 @@ TGT_INFO = {
     "of": "Mod target: ±100 % moves the voice's window through the whole table row and around its end; with a "
           "dropped sample it scans the sample.",
 }
-OFFSET_INFO = ("Where the Size window starts in the table row; it wraps around the row's end. Drag the strip "
-               "at the bottom of the table display, or Cmd-drag in the display; a double-click on the strip "
-               "sets it back to 0.")
+OFFSET_INFO = ("Where the Size window starts in the table row; it wraps around the row's end. Drag this field "
+               "or the strip at the bottom of the table display, or Cmd-drag in the display; a double-click on "
+               "the strip sets it back to 0.")
+# D61: the Offset field over the display's header, after "TABLE @" (display coordinates; = display_model.ts
+# OFFSET_FIELD)
+OFFSET_FIELD = (40.0, 2.0, 32.0, 12.0)
 # live.meter~ by gen~ outlet: (info title, text)
 METER_INFO = {
     0: ("Output Meter", "Output level of the left channel, after the limiter."),
@@ -209,19 +210,22 @@ def srcs_of(face: str) -> list[tuple[str, str, str, str]]:
     return SRCS_R if face == "r" else SRCS
 
 
-TGTS =[("wp", "Write Pitch", "WPit"), ("sy", "Write Sym", "Sym"), ("wa", "Write Gate", "Gate"),
-        ("rp", "Read Pitch", "RPit"), ("sp", "Read Spread", "Sprd"), ("sz", "Size", "Size"),
-        ("bc", "Band Center", "Ctr"), ("rf", "Res Freq", "RFrq"), ("ou", "Level", "Lvl")]
-# Aliasing R: six more targets (D57, D58); the strip shows one target at a time, so they cost no space
-TGTS_R = TGTS + [("tr", "Transpose", "Trsp"), ("sr", "Sync Rate", "SRate"), ("lr", "LFO Rate", "LRate"),
-                 ("rc", "Rungler Change", "RgChg"), ("rd", "Rungler Divide", "RgDiv"), ("of", "Offset", "Ofs")]
+_TGT = {"wp": ("Write Pitch", "WPit"), "sy": ("Write Sym", "Sym"), "rp": ("Read Pitch", "RPit"),
+        "sp": ("Read Spread", "Sprd"), "sz": ("Size", "Size"), "bc": ("Band Center", "Ctr"), "rf": ("Res Freq", "RFrq"),
+        "ou": ("Level", "Lvl"), "tr": ("Transpose", "Trsp"), "sr": ("Sync Rate", "SRate"), "lr": ("LFO Rate", "LRate"),
+        "rc": ("Rungler Change", "RgChg"), "rd": ("Rungler Divide", "RgDiv"), "of": ("Offset", "Ofs")}
+# Aliasing A: nine targets (the Write Gate target is gone, D63; Offset after Size, D72)
+TGTS = [(t, *_TGT[t]) for t in ("wp", "sy", "rp", "sp", "sz", "of", "bc", "rf", "ou")]
+# Aliasing R: six more (D57, D58), in the order of the signal flow with A's order as the skeleton, Level last
+# (D60); the strip shows one target at a time, so they cost no space. = pages_model.ts TARGETS_R
+TGTS_R = [(t, *_TGT[t]) for t in ("wp", "sy", "rp", "sp", "tr", "sr", "sz", "of", "bc", "rf", "lr", "rc", "rd", "ou")]
 
 
 def tgts_of(face: str) -> list[tuple[str, str, str]]:
     return TGTS_R if face == "r" else TGTS
 
 
-TARGET_ROLE = {"wp": "write", "sy": "write", "wa": "write", "rp": "read", "sp": "read"}
+TARGET_ROLE = {"wp": "write", "sy": "write", "rp": "read", "sp": "read"}
 SYM_GROUPS = ["curve", "skew", "duty", "width", "smooth"]  # = W_SHAPES (D6, D34)
 
 PAINTER = {"live.dial": "aliasing_paint_dial.js", "live.tab": "aliasing_paint_tab.js",
@@ -463,11 +467,14 @@ def specs(face: str) -> dict[str, Ctl]:
     tab("w.active", enum(
         "Write State", "W State", ["Freeze", "Write", "Clean"], 1,
         "Freeze keeps the table, Write lets the write head change it, Clean writes where the read pointer "
-        "reads (the original's \"=read\": the plain read waveform; heals the table)."), "wactive", pages="wactive")
+        "reads (the original's \"=read\": the plain read waveform; heals the table)."), "wactive", pages="wactive",
+        pv="wactive")  # D64: leaving Freeze ends a dropped sample's name in the display's header
     dial("r.spread", valueof(
-        "Read Spread", "Spread", T_FLOAT, mmin=0.0, mmax=6.0, initial=2.0, unitstyle=U_CUSTOM,
-        units="%0.2f st", modmode=MOD_BIPOLAR, steps=601, info="Read pitch spread across the 5 voices."),
-        "rspread", accent=READ)
+        "Read Spread", "Spread", T_FLOAT, mmin=0.0, mmax=96.0, initial=2.0, unitstyle=U_CUSTOM,
+        units="%0.2f st", exponent=3.0, modmode=MOD_BIPOLAR,
+        info="Read pitch spread across the 5 voices: the middle voice keeps Read Pitch, voice 1 (left) lies "
+             "0.4 × Spread below it, voice 5 (right) 0.4 × Spread above. Fine at the start of the dial, up to "
+             "96 semitones for extreme ratios."), "rspread", accent=READ)
     tab("r.shape", enum(
         "Read Shape", "R Shape", ["Ramp", "Tri"], 0, "Read pointer: ramp, or triangle up and down."),
         "rshape")
@@ -866,25 +873,26 @@ def layout_r() -> Layout:
         place(sp, C, f"{p}.mode", f"{p}_mode", r(8 + dx, 135, 56, LINE_H))
         place(sp, C, f"{p}.mult", f"{p}_sync_mult", r(8 + dx, 152, 27, LINE_H))
         place(sp, C, f"{p}.div", f"{p}_sync_div", r(37 + dx, 152, 27, LINE_H))
-    for p, xs in (("w", (68, 116, 164)), ("r", (398, 446, 494))):
-        d0 = place(sp, C, f"{p}.pitch", f"{p}_free_pitch", r(xs[0], 119, 48, DIAL_H))
+    DW = 48.0
+    for p, xs in (("w", (68, 68 + DW, 68 + 2 * DW)), ("r", (398, 398 + DW, 398 + 2 * DW))):
+        d0 = place(sp, C, f"{p}.pitch", f"{p}_free_pitch", r(xs[0], 119, DW, DIAL_H))
         place(sp, C, f"{p}.note", f"{p}_sync_note", list(d0))
-        d1 = place(sp, C, f"{p}.fine", f"{p}_fine", r(xs[1], 119, 48, DIAL_H))
+        d1 = place(sp, C, f"{p}.fine", f"{p}_fine", r(xs[1], 119, DW, DIAL_H))
         L.append(overlay("Fine", d1, f"{p}_free_lblfine"))
         L.append(overlay("Detune", d1, f"{p}_sync_lbldetune"))
         if p == "w":
-            d2 = place(sp, C, "w.sym", "w_sym", r(xs[2], 119, 48, DIAL_H))
+            d2 = place(sp, C, "w.sym", "w_sym", r(xs[2], 119, DW, DIAL_H))
             for g in SYM_GROUPS:
                 L.append(overlay(g.capitalize(), d2, f"w_symlbl_{g}"))
         else:
-            place(sp, C, "r.spread", "r_spread", r(xs[2], 119, 48, DIAL_H))
+            place(sp, C, "r.spread", "r_spread", r(xs[2], 119, DW, DIAL_H))
     place(sp, C, "w.shape", "w_shape", r(216, 126, 22 * len(W_SHAPES), LINE_H))
     place(sp, C, "w.active", "w_active", r(216, 146, 110, LINE_H))
     place(sp, C, "r.shape", "r_shape", r(546, 126, 60, LINE_H))
     place(sp, C, "r.smooth", "r_smooth", r(546, 146, 60, LINE_H))
-    place(sp, C, "size", "row_size", r(618, 119, 48, DIAL_H))
-    place(sp, C, "width", "row_width", r(666, 119, 48, DIAL_H))
-    place(sp, C, "output", "row_output", r(714, 119, 48, DIAL_H))
+    place(sp, C, "size", "row_size", r(618, 119, DW, DIAL_H))
+    place(sp, C, "width", "row_width", r(618 + DW, 119, DW, DIAL_H))
+    place(sp, C, "output", "row_output", r(618 + 2 * DW, 119, DW, DIAL_H))
 
     # band 2: the modulation strip (D36); the menu marks modulated targets with a dot (D48) and a Clear
     # button resets the shown target's eight depths (D49), so the sources step by 80 px instead of 83
@@ -1064,6 +1072,17 @@ def build(template: dict, face: str = "hybrid") -> dict:
     # passing through (ignoreclick) - Ableton's pattern in Granulator III, Emit and Vector Grain. Hidden
     # parameter: a Set never re-imports a file at load, the table itself is stored (dict "Table")
     clear = [0.3, 0.3, 0.3, 0.0]
+    # window offset (D58, D61): the parameter's own number box over the display's header after "TABLE @",
+    # in front of the display (box order = z-order); hidden on the tone pages (tbl_). The display's strip
+    # and Cmd-drag set it too. Live automates it; Aliasing R's matrix modulates it (target "of")
+    orect = [dr[0] + OFFSET_FIELD[0], dr[1] + OFFSET_FIELD[1], OFFSET_FIELD[2], OFFSET_FIELD[3]]
+    doff = p.add(hide_rule(annotate({
+        "maxclass": "live.numbox", "numinlets": 1, "numoutlets": 2, "outlettype": ["", "float"],
+        "parameter_enable": 1, "patching_rect": [1100.0, 700.0, 60.0, 15.0], "varname": "tbl_offset",
+        "presentation": 1, "presentation_rect": orect, "jspainterfile": PAINTER["live.numbox"],
+        "fontname": FONT, "fontsize": FS, "saved_attribute_attributes": {"valueof": valueof(
+            "Offset", "Offset", T_FLOAT, mmin=0.0, mmax=100.0, initial=0.0, unitstyle=U_PCT,
+            modmode=MOD_BIPOLAR, steps=1001, info=OFFSET_INFO)}})))
     sdrop = p.add(annotate({
         "maxclass": "live.drop", "varname": "sample_drop", "numinlets": 1, "numoutlets": 2,
         "outlettype": ["", ""], "parameter_enable": 1, "ignoreclick": 1, "decodemode": 1, "legend": "",
@@ -1124,14 +1143,7 @@ def build(template: dict, face: str = "hybrid") -> dict:
     p.wire(dmode, 0, mpre, 0)
     p.wire(mpre, 0, disp, 0)
 
-    # window offset (D58): a parameter without a control on the face - the display is its control (the
-    # overview strip, Cmd-drag). Live automates it; Aliasing R's matrix modulates it (target "of")
-    doff = p.add(annotate({
-        "maxclass": "live.numbox", "numinlets": 1, "numoutlets": 2, "outlettype": ["", "float"],
-        "parameter_enable": 1, "patching_rect": [1100.0, 700.0, 60.0, 15.0], "varname": "window_offset",
-        "fontname": FONT, "fontsize": FS, "saved_attribute_attributes": {"valueof": valueof(
-            "Offset", "Offset", T_FLOAT, mmin=0.0, mmax=100.0, initial=0.0, unitstyle=U_PCT,
-            modmode=MOD_BIPOLAR, info=OFFSET_INFO)}}))
+    # window offset (D58, D61): the number box above; the display's gestures set it, it feeds gen~ and the display
     p.wire(route, route_names.index("offset"), doff, 0)
     oscale = p.obj("* 0.01", 1100.0, 730.0, 2, ["float"])
     opre = p.obj("prepend offset", 1100.0, 760.0, 1, [""])
@@ -1295,8 +1307,9 @@ def build(template: dict, face: str = "hybrid") -> dict:
         p.wire(csel, 0, cmsg, 0)
         p.wire(cmsg, 0, pages, 0)
 
-    # Sync button -> click~ -> gen~ in2
-    ssel = p.obj("sel 1", 1100.0, 600.0, 2, ["bang", ""])
+    # Sync button -> click~ -> gen~ in2. A button-mode live.text sends a bang on a click [sourced: live.text
+    # refpage, "mouse"]: any output restarts (D74; `sel 1` let nothing through since v0.3)
+    ssel = p.obj("t b", 1100.0, 600.0, 1, ["bang"])
     sclick = p.obj("click~", 1100.0, 640.0, 1, ["signal"])
     p.wire(by_key["syncnow"], 0, ssel, 0)
     p.wire(ssel, 0, sclick, 0)

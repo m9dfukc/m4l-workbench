@@ -199,6 +199,19 @@ test("header icons and helpers", () => {
 	assert.deepEqual(normalizeRow(null, 2), [0, 0]);
 });
 
+test("header: the Offset field after TABLE @ (D61), the dropped file's name first (D64)", () => {
+	const f = model.OFFSET_FIELD;
+	assert.ok(model.OFFSET_AT_X < f.x && f.x + f.w < model.TABLE_INFO_X, "@, field, info in this order");
+	assert.ok(f.y >= 0 && f.y + f.h <= model.LANE_TOP, "the field stays above the lanes");
+	assert.ok(model.TABLE_INFO_X < model.fitRects(328).fit.x - 60, "room for the info in the hybrid's 328-px display");
+	assert.equal(model.tableHeader("kick.wav", "102 cells"), "kick.wav · 102 cells");
+	assert.equal(model.tableHeader("", "102 cells"), "102 cells");
+	assert.equal(model.tableHeader("  ", "102 cells"), "102 cells");
+	assert.equal(model.storedName(" kick.wav "), "kick.wav");
+	assert.equal(model.storedName(42), "", "only strings");
+	assert.equal(model.storedName(null), "");
+});
+
 test("window offset (D58): wrapping, strip and pan gestures, the strip's hit zone", () => {
 	const m = model;
 	assert.equal(m.wrapCell(1024), 0);

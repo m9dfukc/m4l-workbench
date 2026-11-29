@@ -4,22 +4,33 @@ Start here. Open items first, then the done log. Evidence markers as in `CLAUDE.
 
 ## Next
 
-- [ ] **aliasing t11 (user, in Live) — v0.4, two devices, branch `rungler`:** *Aliasing Anti*
-      (`Aliasing A.amxd`) and *Aliasing Rungler* (`Aliasing R.amxd`) on one DSP; decisions D55–D59 in
-      `devices/aliasing/docs/v0.4-design.md`. To hear and try: both devices, Retrig / Reset on Sync
-      with other intervals than 1 bar, R's new targets, Level, the Offset gestures in the display
-      (strip, Cmd-drag, double-click) and Offset on a dropped sample. Rider: `StepProbe.amxd`, ten
-      declarations of a stepped control (which reach every value and 0 by a plain drag?). Harness
-      pre-checks PASS (testlog 2026-11-29, t11-auto, t12-auto). **Not committed, not listened to.**
-- [ ] **aliasing D59, stepped dials (Claude, after the probe):** bipolar and pitch-like dials must
-      reach every value and their zero point by a drag (user, t10: Transpose not back to 0, Rungler
-      Change at 0 only by a double-click). Research: `docs/research/notes/m4l-presets-names-steps-2026-11-29.md`.
+- [x] **aliasing v0.4 package 1 on `rungler`, t14 passed (user, 2026-11-29); commit pending approval:**
+      D60–D64 passed t13 (user); D70 matrix greying, D71 values set while greyed take effect, D72 Offset
+      target in A, D73 Read Spread 0 … 96 st (exponential), D74 Sync now fix — built, offline + host +
+      smoke + harness OK (testlog 2026-11-29, t14-auto and addenda). `devices/aliasing/docs/v0.4-design.md`.
+- [ ] **aliasing idea (D75, not planned):** Spread order modes (middle slowest / middle fastest /
+      mirrored pairs). Only mirrored pairs change the pitch set; V / Λ mostly move pitches in the stereo
+      image. Revisit only if the stereo distribution is missed while playing.
+- [ ] **aliasing UI consistency review (user, 2026-11-29: "das Raster springt teilweise"), in a new
+      session after t14 and the package-1 commit:** a fresh read-only agent (`fresh-review`, or a
+      layout review against `scripts/bootstrap_shell.py` + preview renders) checks both faces for grid
+      consistency: dial widths and steps, column alignment across pages, gaps, label baselines. Starting
+      point, dial grids read from the generator 2026-11-29: R side pages 48 px, R Band page 46 (six dials
+      in 280 px), R bottom row 46 (D73); A pointer rows 42, LFO · Env 34 with a 38 step, Tone 44 with a 52
+      gap to Drive, Global 36 with Transpose 46 (steps 36 / 48 / 62).
+- [ ] **aliasing Twin Peak, package 2 on a branch `twinpeak` from `rungler` (after package 1):** D65
+      third band mode Twin (R only, default), D66 targets Band Width + Band Res with a self-oscillation
+      guard, D67 Slope 12/18 dB + Colour in Twin, D68 Width −10 … +10 in R. Research:
+      `docs/research/notes/twin-peak-filter-2026-11-29.md`. Judged live by the user, no static renders.
+- [x] aliasing t11 (2026-11-29): points 1–3 passed (both devices, Sync intervals, new targets, Level,
+      Offset gestures); point 4, the step probe: only a 128-value range (−64 … 63) steps cleanly by a
+      plain drag; D59 settled as **no change** (Shift-drag and double-click are the gestures) — testlog
+      2026-11-29, t11 point 4; research note `m4l-presets-names-steps-2026-11-29.md` §3.7.
 - [ ] **aliasing: sample-exact check of Aliasing Anti against the released DSP** (fresh gen~ export,
       then `test/host/run.sh`; needs the user's OK for a standalone Max run). The host and smoke tests
       have not run on the v0.4 DSP; the preview's table data is still a host render of the old one.
-- [ ] **aliasing: `~/Documents/Max 9/Max for Live Devices/Aliasing Project`** exists (seen by a research
-      agent that listed that folder against its brief; not opened). The user decides whether it is
-      looked at: copies of the runtime files there could be found by Max.
+- [x] aliasing: `~/Documents/Max 9/Max for Live Devices/Aliasing Project` was empty; removed on the
+      user's request (2026-11-29).
 - [x] aliasing t10 (2026-11-29): the user played the Rungler experiment and keeps it as a device of
       its own; changes asked for → v0.4 (testlog 2026-11-29, t10 report).
 - [x] aliasing t5: superseded 2026-11-29. The face question is settled by D55 (the hybrid face is

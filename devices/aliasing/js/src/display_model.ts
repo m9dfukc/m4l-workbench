@@ -125,6 +125,24 @@ export function iconRects(w = W): { line: Rect; twoD: Rect } {
 	};
 }
 
+/** D61: the Offset parameter's live.numbox lies over the header of the table pages, after "TABLE @"
+ *  (display coordinates; scripts/bootstrap_shell.py places the box at the display's x / y plus this rect).
+ *  The "@" is drawn at OFFSET_AT_X, the table info starts at TABLE_INFO_X. */
+export const OFFSET_FIELD: Rect = { x: 40, y: 2, w: 32, h: 12 };
+export const OFFSET_AT_X = 31;
+export const TABLE_INFO_X = OFFSET_FIELD.x + OFFSET_FIELD.w + 5;
+
+/** D64: the header info of the table pages, led by the dropped file's name while the table holds it. */
+export function tableHeader(sampleName: string, info: string): string {
+	const n = String(sampleName || "").trim();
+	return n ? `${n} · ${info}` : info;
+}
+
+/** D64: the file name stored with the table (dict key "name"), or "" for anything that is not a string. */
+export function storedName(v: unknown): string {
+	return typeof v === "string" ? v.trim().slice(0, 200) : "";
+}
+
 /** The sample drop's Fit / 1:1 pills (D54), left of the Line / 2D icons. */
 export function fitRects(w = W): { fit: Rect; one: Rect } {
 	const line = iconRects(w).line;

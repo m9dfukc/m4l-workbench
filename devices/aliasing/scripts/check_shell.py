@@ -13,8 +13,9 @@ Aliasing Rungler, face r) without Max.
   bootstrap_shell.visible_in); the theme panels (D22) lie behind everything (first in the box order) and
   every visible control lies inside one of them; nothing overlaps the v8ui display (it would cover the
   object in Live, t3). Allowed: a divider (live.line) under a comment, a dial's name-row overlay
-  (live.comment, ignoreclick, after its dial in the box order, h.2) on that dial, and the sample drop's
-  invisible live.drop at the display's rect right behind it (D50)
+  (live.comment, ignoreclick, after its dial in the box order, h.2) on that dial, the sample drop's
+  invisible live.drop at the display's rect right behind it (D50), and the Offset field (tbl_offset) in the
+  display's header band, in front of both (D61)
 - sample drop (D50-D54): one live.drop, ignoreclick, transparent, Hidden parameter, wired to the display;
   a mono buffer~ ---adrop named in the display's buffers message
 - live.dial heights as Live draws them: 48 with showname 1 + shownumber 1, 36 with showname 0 +
@@ -280,12 +281,22 @@ def check(amxd: Path) -> int:
             a.get("varname") == str(c.get("varname")) + "_tip" and a["presentation_rect"] == c["presentation_rect"] and \
             order.index(a["id"]) == order.index(c["id"]) - 1
 
+    def is_header_field(a: dict, c: dict) -> bool:
+        """a = the Offset field (D61): a live.numbox in the display's header band (its top 17 px), in front of
+        the display c and of the drop zone behind it (earlier in the box order)."""
+        if a.get("varname") != "tbl_offset" or a["maxclass"] != "live.numbox" or c["maxclass"] not in ("v8ui", "live.drop"):
+            return False
+        ax, ay, aw, ah = a["presentation_rect"]
+        cx, cy, cw, _ = c["presentation_rect"]
+        return ax >= cx and ax + aw <= cx + cw and ay >= cy and ay + ah <= cy + 17 and \
+            order.index(a["id"]) < order.index(c["id"])
+
     def allowed(a: dict, c: dict) -> bool:
         kinds = {a["maxclass"], c["maxclass"]}
         if kinds in ({"live.line", "live.comment"}, {"live.line", "ubutton"}):
             return True
         return is_overlay_on(a, c) or is_overlay_on(c, a) or is_drop_zone(a, c) or is_drop_zone(c, a) or \
-            is_tip_of(a, c) or is_tip_of(c, a)
+            is_tip_of(a, c) or is_tip_of(c, a) or is_header_field(a, c) or is_header_field(c, a)
     for b in boxes.values():
         if b["maxclass"] == "live.comment" and b.get("ignoreclick") and b.get("presentation"):
             if not any(is_overlay_on(b, c) for c in boxes.values() if c["maxclass"] == "live.dial"):

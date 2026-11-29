@@ -19,7 +19,11 @@
 //     --tempo <bpm>          song tempo (default 120)
 //     --notes <list>         pitch:start:duration[:velocity],... in beats (default 48:0:3.5,55:4:3.5)
 //     --set <name=value>     set a parameter by long name before recording (repeatable;
-//                            a value that is not a number picks an enum item by name)
+//                            a value that is not a number picks an enum item by name). A number is
+//                            Live's API value: for a parameter with an exponent that is the dial's
+//                            travel scaled to the range, not the shown value (aliasing Read Spread,
+//                            0 ... 96, exponent 3: value 26.4 shows "2.00 st", value 48 is 12 st)
+//                            [measured: build/aliasing/live/20261129-223319/result.json]
 //     --expect-post <regex>  a console line that must appear after the load (repeatable)
 //     --any-set              allow a Set the harness did not start (the user said it is disposable)
 //     --keep                 leave the two tracks in the Set

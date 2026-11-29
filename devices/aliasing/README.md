@@ -52,15 +52,19 @@ released yet).
 - **The display.** It shows the five rows with their write and read heads, as lines or as a 2D image.
   You can **draw into it**: drag in a lane to draw that voice's row, Shift draws all five, Alt draws a
   straight line, a double-click resets the row to a plain ramp (Shift: all rows). The table is saved
-  with the Live Set. The thin strip at the bottom shows where the Size window lies in the row: **drag the
-  strip** to move it (Offset), or Cmd-drag anywhere in the display; a double-click on the strip sets the
-  offset back to 0.
+  with the Live Set. **Offset** sits at the top left ("TABLE @ 0 %"): where the Size window starts in
+  the row. Drag that field or the thin strip at the bottom of the display (it shows where the window
+  lies), or Cmd-drag anywhere in the display; a double-click on the strip sets it back to 0.
 - **Sample drop.** Drop an audio file from Live's browser or the Finder onto the display and it becomes
   the table of all five voices: **FIT** (pill in the display header) resamples the whole file (up to
   10 minutes) into the 1024 cells, **1:1** takes its first 1024 samples. The drop switches Write State
-  to Freeze, so the sample stays; switch to Write and the write head eats it. With a small Size, Offset
-  picks the part of the sample that is played; in Aliasing Rungler it is a mod target, so an LFO or the
-  Rungler can scan the sample.
+  to Freeze, so the sample stays, and the header leads with the file's name; switch to Write and the
+  write head eats it (the name goes, too). In Freeze and Clean the write controls that do nothing then are
+  greyed: Shape and Sym in both devices, and in Aliasing Anti also the write pitch, which in Aliasing
+  Rungler still clocks or feeds the Rungler; their matrix depths are greyed too. A greyed control still
+  takes a new value; it acts once the control is active again. With a small Size, Offset picks the part
+  of the sample that is played; Offset is a mod target in both devices, so an LFO (or the Rungler) can
+  scan the sample, and at Size 100 % a modulated Offset bends the playback's phase.
 - **Drone or MIDI.** By default (Gate *Drone*) the device sounds as soon as it is loaded. With Gate
   *MIDI* it sounds while a note is held, and every note-on restarts the pointers. Notes do not set the
   pitch; their velocity and the mod wheel are modulation sources.
@@ -148,7 +152,7 @@ to 1/64, with dotted (D) and triplet (T) values: 8, 4, 2, 1 bars, 1/2, 1/2D, 1/2
 | Read Mult | ×1 … ×128 | ×1 | Sync mode: multiplies the note value's rate by N, so synced read rates reach the audio range. |
 | Read Div | ÷1 … ÷32 | ÷1 | Sync mode: divides the rate by D, for odd cycle lengths such as 5/16 that drift against the bar. |
 | Read Fine | −1.000 st … +1.000 st | 0.000 st | Fine pitch in semitones; in Sync mode a detune against the tempo grid (Resync re-locks it). |
-| Read Spread | 0.00 st … 6.00 st | 2.00 st | Read pitch spread across the 5 voices. |
+| Read Spread | 0.00 st … 96.00 st | 2.00 st | Read pitch spread across the 5 voices: the middle voice keeps Read Pitch, voice 1 (left) lies 0.4 × Spread below it, voice 5 (right) 0.4 × Spread above. Fine at the start of the dial, up to 96 semitones for extreme ratios. |
 | Read Shape | Ramp · Tri | Ramp | Read pointer: ramp, or triangle up and down. |
 | Smooth | Off · On | Off | Read interpolation: off reads whole cells (raw), on is linear. |
 <!-- /params -->
@@ -159,12 +163,12 @@ to 1/64, with dotted (D) and triplet (T) values: 8, 4, 2, 1 bars, 1/2, 1/2D, 1/2
 | Parameter | Range | Default | What it does |
 |---|---|---|---|
 | Size | 0.1 % … 100 % | 10 % | Pointer span: both pointers cover only this part of the table; the display zooms to it. |
-| Offset | 0 % … 100 % | 0 % | Where the Size window starts in the table row; it wraps around the row's end. Drag the strip at the bottom of the table display, or Cmd-drag in the display; a double-click on the strip sets it back to 0. |
+| Offset | 0 % … 100 % | 0 % | Where the Size window starts in the table row; it wraps around the row's end. Drag this field or the strip at the bottom of the table display, or Cmd-drag in the display; a double-click on the strip sets it back to 0. |
 <!-- /params -->
 
 At 100 % the pointers run through all 1024 cells of a row; at the default 10 % through 102 of them. The
-display zooms to Size; a voice whose span is modulated shows it as a moving edge. Offset has no dial:
-drag the strip at the bottom of the display, or Cmd-drag in the display.
+display zooms to Size; a voice whose span is modulated shows it as a moving edge. Offset is the field
+at the top left of the display; the strip at the bottom of the display and Cmd-drag in it move it too.
 
 ### LFOs (A: LFO · Env page, LFO 1 and LFO 2 · R: LFO page, one LFO)
 
@@ -310,8 +314,8 @@ limiter; the face shows its level as a bar.
 <!-- params-matrix -->
 Parameters named `<Source> > <Target>` (e.g. `LFO 1 > Write Pitch`), each −100 % … +100 %, default 0 %.
 
-- **A: 72 parameters.** Sources (8): LFO 1, LFO 2, Env, Velocity, Mod Wheel, Voice, Neighbour, Read Osc. Targets (9): Write Pitch, Write Sym, Write Gate, Read Pitch, Read Spread, Size, Band Center, Res Freq, Level
-- **R: 120 parameters.** Sources (8): LFO, Rungler, Env, Velocity, Mod Wheel, Voice, Neighbour, Read Osc. Targets (15): Write Pitch, Write Sym, Write Gate, Read Pitch, Read Spread, Size, Band Center, Res Freq, Level, Transpose, Sync Rate, LFO Rate, Rungler Change, Rungler Divide, Offset
+- **A: 72 parameters.** Sources (8): LFO 1, LFO 2, Env, Velocity, Mod Wheel, Voice, Neighbour, Read Osc. Targets (9): Write Pitch, Write Sym, Read Pitch, Read Spread, Size, Offset, Band Center, Res Freq, Level
+- **R: 112 parameters.** Sources (8): LFO, Rungler, Env, Velocity, Mod Wheel, Voice, Neighbour, Read Osc. Targets (14): Write Pitch, Write Sym, Read Pitch, Read Spread, Transpose, Sync Rate, Size, Offset, Band Center, Res Freq, LFO Rate, Rungler Change, Rungler Divide, Level
 <!-- /params-matrix -->
 
 What a depth of ±100 % does to each target (pitch targets follow a cubic curve, so small depths stay fine):
@@ -320,7 +324,6 @@ What a depth of ±100 % does to each target (pitch targets follow a cubic curve,
 |---|---|
 | Write Pitch, Read Pitch | ±24 semitones (cubic: ±50 % = ±3 st) |
 | Write Sym | ±1 on Sym's −1 … +1 scale |
-| Write Gate | ±1 on the write threshold: a voice writes while (Write State is Write or Clean) + modulation is above 0.5, so a positive depth opens writing in Freeze and a negative one pauses it in Write |
 | Read Spread | ±6 semitones |
 | Size | × 8 / ÷ 8 (±3 octaves of span) |
 | Band Center | ±4 octaves |
@@ -358,7 +361,7 @@ invisible drop zone behind the display.
 | Drop Fit | Fit · 1:1 | stored with the Set | Sample drop: Fit = the whole file resampled to the table row, 1:1 = its first 1024 samples (the FIT / 1:1 pills in the display). |
 | Table | data | stored with the Set | The table's five voice rows as they were written, drawn or dropped; saved with the Live Set. |
 | Page | A: LFO · Env · Mod · Tone · Global; R: LFO · Rungler · Env · Band · Res · Limit · Global | stored with the Set | Shows one page of controls. |
-| Mod Target (only R) | Write Pitch, Write Sym, … Offset (15 values) | stored with the Set | The target whose eight modulation depths the strip shows; a dot marks the modulated targets. |
+| Mod Target (only R) | Write Pitch, Write Sym, … Level (14 values) | stored with the Set | The target whose eight modulation depths the strip shows; a dot marks the modulated targets. |
 | Mod Clear (only R) | Off · On | not stored | Sets the eight modulation depths of the shown target to 0. |
 <!-- /params-hidden -->
 

@@ -89,6 +89,16 @@ function iconRects(w = W) {
     twoD: { x: w - PAD - 14, y: HEADER_Y, w: 14, h: 11 }
   };
 }
+var OFFSET_FIELD = { x: 40, y: 2, w: 32, h: 12 };
+var OFFSET_AT_X = 31;
+var TABLE_INFO_X = OFFSET_FIELD.x + OFFSET_FIELD.w + 5;
+function tableHeader(sampleName2, info) {
+  const n = String(sampleName2 || "").trim();
+  return n ? `${n} \xB7 ${info}` : info;
+}
+function storedName(v) {
+  return typeof v === "string" ? v.trim().slice(0, 200) : "";
+}
 function fitRects(w = W) {
   const line = iconRects(w).line;
   const one = { x: line.x - 6 - 18, y: HEADER_Y, w: 18, h: 11 };
@@ -520,7 +530,7 @@ function roleOf(varname) {
   var v = String(varname || "");
   if (v.indexOf("mod_") === 0) {
     var t = v.substring(v.lastIndexOf("_") + 1);
-    if (t === "wp" || t === "sy" || t === "wa") return "write";
+    if (t === "wp" || t === "sy") return "write";
     if (t === "rp" || t === "sp") return "read";
     return "neutral";
   }
@@ -735,7 +745,8 @@ var params = {
   rsmix: 50,
   rstrack: 1,
   bandon: 1,
-  reson: 0
+  reson: 0,
+  wactive: 1
 };
 var zoom = 0.1;
 var gesture = null;
@@ -757,6 +768,12 @@ var drop = {
   since: 0
 };
 var note = { text: "", until: 0 };
+var sampleName = "";
+function endSample() {
+  if (!sampleName) return;
+  sampleName = "";
+  mgraphics.redraw();
+}
 function setNote(text) {
   note = { text, until: Date.now() + NOTE_MS };
   mgraphics.redraw();
@@ -837,7 +854,7 @@ function storeTable() {
     const row = normalizeRow(tableBuf.peek(v + 1, 0, CELLS), CELLS);
     for (let i = 0; i < CELLS; i++) flat.push(Math.round(row[i] * 1e6) / 1e6);
   }
-  storeDict.parse(JSON.stringify({ table: flat }));
+  storeDict.parse(JSON.stringify(sampleName ? { table: flat, name: sampleName } : { table: flat }));
   expectEcho = true;
   outlet(1, "dictionary", storeDict.name);
   expectEcho = false;
@@ -859,8 +876,12 @@ function buffers(table, headsName, dictName, dropBufName) {
   dropName = dropBufName ? String(dropBufName) : "";
   if (!pendingRestore && dictName) {
     try {
-      const r = rowsFromStored(new Dict(String(dictName)).get("table"));
-      if (r) pendingRestore = r;
+      const d = new Dict(String(dictName));
+      const r = rowsFromStored(d.get("table"));
+      if (r) {
+        pendingRestore = r;
+        sampleName = storedName(d.get("name"));
+      }
     } catch (e) {
       pendingRestore = null;
     }
@@ -890,7 +911,14 @@ function mode(v) {
 }
 function pv(name, v) {
   const n = Number(v);
-  if (Number.isFinite(n) && String(name) in params) params[String(name)] = n;
+  const key = String(name);
+  if (!Number.isFinite(n) || !(key in params)) return;
+  const was = params[key];
+  params[key] = n;
+  if (key === "wactive" && Math.round(was) === 0 && Math.round(n) !== 0 && sampleName) {
+    endSample();
+    storeTable();
+  }
   mgraphics.redraw();
 }
 function dictionary(name) {
@@ -901,7 +929,10 @@ function dictionary(name) {
   try {
     const d = new Dict(String(name));
     const r = rowsFromStored(d.get("table"));
-    if (r) applyRows(r);
+    if (r) {
+      sampleName = storedName(d.get("name"));
+      applyRows(r);
+    }
   } catch (e) {
     post(`aliasing_display: stored table not readable: ${e}
 `);
@@ -959,6 +990,8 @@ function dropready() {
     return;
   }
   outlet(0, "wactive", 0);
+  params.wactive = 0;
+  sampleName = fileName(drop.path);
   applyRows(Array.from({ length: VOICES }, () => row.slice()));
   storeTable();
   outlet(0, "bufsize", 1);
@@ -1027,7 +1060,10 @@ function ondrag(x, y, but) {
   if (!but) {
     const g = gesture;
     gesture = null;
-    if (g.kind === "draw") storeTable();
+    if (g.kind === "draw") {
+      endSample();
+      storeTable();
+    }
     mgraphics.redraw();
     return;
   }
@@ -1088,6 +1124,7 @@ function ondblclick(x, y, _but, _cmd, shift) {
   const ident = identityRow();
   for (const v of shift ? [0, 1, 2, 3, 4] : [hit.voice]) tableBuf.poke(v + 1, 0, ident);
   readData();
+  endSample();
   storeTable();
   mgraphics.redraw();
 }
@@ -1129,10 +1166,11 @@ function drawHeader(w, p) {
   const tw = label(tonePage ? "TONE" : "TABLE", PAD, HEADER_Y + 9, p.label, 8, true);
   const icons = iconRects(w);
   const pills = fitRects(w);
-  const infoX = PAD + tw + 6;
+  if (!tonePage) label("@", OFFSET_AT_X, HEADER_Y + 9, p.label, 8);
+  const infoX = tonePage ? PAD + tw + 6 : Math.max(TABLE_INFO_X, PAD + tw + 6);
   const maxw = (tonePage ? w - PAD : pills.fit.x - 4) - infoX;
   const showNote = note.text !== "" && Date.now() < note.until;
-  const info = showNote ? note.text : tonePage ? "drag band \xB7 edges = width \xB7 dbl-click = Pass/Reject \xB7 R" : tableInfo(spanCells(params.size / 100), heads[4][0], heads[5][2], fs());
+  const info = showNote ? note.text : tonePage ? "drag band \xB7 edges = width \xB7 dbl-click = Pass/Reject \xB7 R" : tableHeader(sampleName, tableInfo(spanCells(params.size / 100), heads[4][0], heads[5][2], fs()));
   mgraphics.select_font_face(FONT);
   mgraphics.set_font_size(8);
   label(fitted(info, maxw), infoX, HEADER_Y + 9, showNote ? p.write : p.label, 8);

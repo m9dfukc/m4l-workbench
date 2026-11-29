@@ -30,7 +30,10 @@ echo "run_smoke: starting Max (driver to restore: $DRIVER)"
 PID=$!
 for _ in $(seq 1 120); do kill -0 "$PID" 2> /dev/null || break; sleep 1; done
 if kill -0 "$PID" 2> /dev/null; then echo "run_smoke: Max did not quit within 120 s (pid $PID) - check for a dialog" >&2; exit 4; fi
-if ! cmp -s "$SETTINGS/audioprefs.txt" "$OUT/audioprefs.before.txt"; then
+if grep -q "prefdrivername NonRealTime" "$OUT/audioprefs.before.txt"; then
+  # a leftover of an earlier run: the patch has set the driver back to $DRIVER, keep what Max wrote
+  echo "run_smoke: audio prefs said NonRealTime before the run (leftover) - kept Max's $DRIVER"
+elif ! cmp -s "$SETTINGS/audioprefs.txt" "$OUT/audioprefs.before.txt"; then
   echo "run_smoke: audio prefs changed by the run - restoring"; diff "$OUT/audioprefs.before.txt" "$SETTINGS/audioprefs.txt" || true
   cp "$OUT/audioprefs.before.txt" "$SETTINGS/audioprefs.txt"
 fi

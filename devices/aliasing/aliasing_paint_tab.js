@@ -68,7 +68,7 @@ function roleOf(varname) {
   var v = String(varname || "");
   if (v.indexOf("mod_") === 0) {
     var t = v.substring(v.lastIndexOf("_") + 1);
-    if (t === "wp" || t === "sy" || t === "wa") return "write";
+    if (t === "wp" || t === "sy") return "write";
     if (t === "rp" || t === "sp") return "read";
     return "neutral";
   }

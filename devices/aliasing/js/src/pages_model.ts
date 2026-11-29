@@ -17,7 +17,8 @@
 //   w_symlbl_<group>    the write Sym label of a shape group (D6, D34): curve | skew | duty | width |
 //                       smooth, shown for the write shape it belongs to
 // Names that match none of these are left alone (null).
-// Active (greyed) state, activeFor(): the write controls in Clean (D5), the resonator Freq while Track
+// Active (greyed) state, activeFor(): the write controls without effect in Freeze and Clean (D5, D62:
+// shape and Sym in both faces, the write rate only in hybrid; in r it drives the Rungler), the resonator Freq while Track
 // is on, every control of a switched-off section (D17, D19) except its own power switch (_on),
 // Transpose while no pointer runs in Hz and Sync Rate while none runs in Sync (D37). The rule looks at
 // the part of the name after the page prefix, so tone_band_center (hybrid) and band_band_center (b)
@@ -41,12 +42,18 @@ export const PAGES = FACES.hybrid.pages;
 export const PAGE_TONE = 2;
 
 /** Matrix targets in the order of the Mod Target menu (D36) = the gen~ Param suffixes: the nine of
- *  Aliasing A, and Aliasing R's six more (D57, D58). */
-export const TARGETS = ["wp", "sy", "wa", "rp", "sp", "sz", "bc", "rf", "ou"];
-export const TARGET_NAMES = ["Write Pitch", "Write Sym", "Write Gate", "Read Pitch", "Read Spread", "Size", "Band Center",
-	"Res Freq", "Level"];
-export const TARGETS_R = TARGETS.concat(["tr", "sr", "lr", "rc", "rd", "of"]);
-export const TARGET_NAMES_R = TARGET_NAMES.concat(["Transpose", "Sync Rate", "LFO Rate", "Rungler Change", "Rungler Divide", "Offset"]);
+ *  Aliasing A (the Write Gate target is gone, D63; Offset added, D72), and Aliasing R's fourteen in the
+ *  order of the signal flow with A's as the skeleton (D60): write, read, both pointers, the window, tone,
+ *  the modulators, Level last. */
+export const TARGETS = ["wp", "sy", "rp", "sp", "sz", "of", "bc", "rf", "ou"];
+const TARGET_NAME: { [t: string]: string } = {
+	wp: "Write Pitch", sy: "Write Sym", rp: "Read Pitch", sp: "Read Spread", sz: "Size", bc: "Band Center",
+	rf: "Res Freq", ou: "Level", tr: "Transpose", sr: "Sync Rate", lr: "LFO Rate", rc: "Rungler Change",
+	rd: "Rungler Divide", of: "Offset",
+};
+export const TARGET_NAMES = TARGETS.map((t) => TARGET_NAME[t]);
+export const TARGETS_R = ["wp", "sy", "rp", "sp", "tr", "sr", "sz", "of", "bc", "rf", "lr", "rc", "rd", "ou"];
+export const TARGET_NAMES_R = TARGETS_R.map((t) => TARGET_NAME[t]);
 export const SOURCES = ["l1", "l2", "en", "ve", "mw", "vo", "nb", "ro"];
 export const SOURCES_R = ["l1", "rg", "en", "ve", "mw", "vo", "nb", "ro"];
 export const MOD_MARK = " \u2022";
@@ -175,6 +182,7 @@ export function visibilityFor(varname: string | null | undefined, s: PageState):
 }
 
 export interface ActiveState {
+	face: Face; // D62: the write pointer's rate drives the Rungler in face r, so it is never idle there
 	track: number; // Res Track
 	wactive: number; // write state: 0 Freeze, 1 Write, 2 Clean
 	drvon: number;
@@ -185,20 +193,53 @@ export interface ActiveState {
 	rmode: number;
 }
 
-export function initialActive(): ActiveState {
-	return { track: 1, wactive: 1, drvon: 1, bandon: 1, reson: 0, limon: 1, wmode: 0, rmode: 0 };
+export function initialActive(face: Face = "hybrid"): ActiveState {
+	return { face, track: 1, wactive: 1, drvon: 1, bandon: 1, reson: 0, limon: 1, wmode: 0, rmode: 0 };
 }
 
-/** Write controls without effect in Clean (the write position follows the read signal). */
-const CLEAN_IDLE = ["w_free_pitch", "w_sync_note", "w_fine", "w_sync_mult", "w_sync_div", "w_sym", "w_shape"];
+/** D62: the write head's path (shape and its Sym) only matters while the voice writes, i.e. in Write: in
+ *  Freeze nothing is written, in Clean the write position follows the read signal. */
+const PATH_IDLE = ["w_shape", "w_sym"];
+/** The write pointer's rate: idle outside Write in face hybrid; in face r it clocks or feeds the Rungler
+ *  (Clock Write | Read) in every Write State, so it stays active there. */
+const RATE_IDLE = ["w_mode", "w_free_pitch", "w_sync_note", "w_fine", "w_sync_mult", "w_sync_div"];
+
+/** D70: whether a matrix target acts now, by the rules of its control (D62, D37, D17); null for the
+ *  targets that always act (their cells are never greyed). Res Freq acts with Track too. */
+export function targetActive(t: string, a: ActiveState): boolean | null {
+	const writing = Math.round(Number(a.wactive)) === 1;
+	switch (t) {
+		case "wp":
+			return a.face === "r" || writing;
+		case "sy":
+			return writing;
+		case "tr":
+			return a.wmode < 0.5 || a.rmode < 0.5;
+		case "sr":
+			return a.wmode > 0.5 || a.rmode > 0.5;
+		case "bc":
+			return a.bandon > 0.5;
+		case "rf":
+			return a.reson > 0.5;
+		default:
+			return null;
+	}
+}
 
 /** `active` state of objects that depend on a switch, or null for objects not handled here. */
 export function activeFor(varname: string | null | undefined, a: ActiveState): boolean | null {
 	if (!varname) return null;
 	const n = String(varname);
-	if (CLEAN_IDLE.indexOf(n) >= 0) return !(a.wactive > 1.5);
+	const writing = Math.round(Number(a.wactive)) === 1;
+	if (PATH_IDLE.indexOf(n) >= 0) return writing;
+	if (RATE_IDLE.indexOf(n) >= 0) return a.face === "r" || writing;
 	if (n.slice(-3) === "_on") return null;
-	if (n.indexOf("mod_") === 0) return null;
+	if (n.indexOf("mod_") === 0) {
+		// only the cells mod_<source>_<target>, not the hybrid's row labels / markers (mod_rl_, mod_mark_)
+		const parts = n.split("_");
+		if (parts.length !== 3 || (SOURCES.indexOf(parts[1]) < 0 && SOURCES_R.indexOf(parts[1]) < 0)) return null;
+		return targetActive(parts[2], a);
+	}
 	const key = n.substring(n.indexOf("_") + 1);
 	if (key === "transpose") return a.wmode < 0.5 || a.rmode < 0.5;
 	if (key === "syncrate") return a.wmode > 0.5 || a.rmode > 0.5;
@@ -246,7 +287,7 @@ export function markerColor(role: string, dark: boolean, panel: RGBA4): RGBA4 {
 
 /** Role of a matrix target (rows of the hybrid's matrix): as paint_kit roleOf for mod_ cells. */
 export function targetRole(t: string): string {
-	if (t === "wp" || t === "sy" || t === "wa") return "write";
+	if (t === "wp" || t === "sy") return "write";
 	if (t === "rp" || t === "sp") return "read";
 	return "neutral";
 }

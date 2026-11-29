@@ -17,14 +17,15 @@
 // offset from gen~, so a modulated offset scrolls its lane); dragging the overview strip moves the
 // window, Cmd-drag in the lanes moves the content under the mouse, a double-click on the strip sets
 // the offset back to 0. The display sends "offset <percent>"; the shell's Offset parameter answers
-// with "pv offset".
+// with "pv offset". The parameter's own number box lies over the header after "TABLE @" (D61).
 // Tone page: the Band + Resonator curve with handles (drag the band = Center x / Res y, drag an
 // edge = Width, double-click the band = Pass/Reject, R handle = Res Freq x / Feedback y).
 //
 // Sample drop (D50-D54, docs/v0.3-design.md section 4c): an audio file dropped on the display (a
 // live.drop behind it) is read through sfinfo~ and buffer~ ---adrop and written into all five rows,
 // either the whole file resampled to the row (FIT) or its first 1024 frames (1:1, pills in the header);
-// the Write State goes to Freeze first. Pure logic in drop_model.ts.
+// the Write State goes to Freeze first. The header leads with the file's name (stored with the table)
+// until the voices write again or a gesture draws into the table (D64). Pure logic in drop_model.ts.
 //
 // Messages in (inlet 0):
 //   buffers <table> <heads> [<dict> [<drop>]]  names of buffer~ ---atab, ---aheads, dict ---atable and
@@ -36,7 +37,8 @@
 //   mode <0|1>                Line, 2D (from the stored Display Mode live.tab)
 //   fit <0|1>                 sample drop: FIT, 1:1 (from the stored Drop Fit live.tab)
 //   pv <name> <value>         parameter values the display needs: size offset center bwidth bres bslope
-//                             bmode rsfreq rsfb rsmix rstrack bandon reson
+//                             bmode rsfreq rsfb rsmix rstrack bandon reson wactive (D64: leaving Freeze
+//                             ends a dropped sample's name in the header)
 //   dictionary <name>         the stored table (dict Blob parameter "Table"): recall or echo
 //   droppath <path>           a file dropped on the display (live.drop)
 //   sfms / sfsr / sfch <v>    sfinfo~'s report on the dropped file (length ms, sample rate, channels;
@@ -90,7 +92,11 @@ import {
 	sampleColumns,
 	segmentCells,
 	spanCells,
+	storedName,
+	tableHeader,
 	tableInfo,
+	OFFSET_AT_X,
+	TABLE_INFO_X,
 	toneDb,
 	widthFromEdge,
 	xOfF,
@@ -147,6 +153,7 @@ const params: Record<string, number> = {
 	rstrack: 1,
 	bandon: 1,
 	reson: 0,
+	wactive: 1,
 };
 // display zoom in Size units (D7), advanced once per frame
 let zoom = 0.1;
@@ -181,6 +188,15 @@ let drop: { state: "idle" | "info" | "reading"; path: string; ms: number; sr: nu
 	since: 0,
 };
 let note: { text: string; until: number } = { text: "", until: 0 };
+// D64: the dropped file's name while the table holds it (stored with the table); ends when the voices write
+// again (Write State leaves Freeze) or a gesture draws into the table
+let sampleName = "";
+
+function endSample(): void {
+	if (!sampleName) return;
+	sampleName = "";
+	mgraphics.redraw();
+}
 
 function setNote(text: string): void {
 	note = { text, until: Date.now() + NOTE_MS };
@@ -282,7 +298,7 @@ function storeTable(): void {
 		const row = normalizeRow(tableBuf.peek(v + 1, 0, CELLS), CELLS);
 		for (let i = 0; i < CELLS; i++) flat.push(Math.round(row[i] * 1e6) / 1e6);
 	}
-	storeDict.parse(JSON.stringify({ table: flat }));
+	storeDict.parse(JSON.stringify(sampleName ? { table: flat, name: sampleName } : { table: flat }));
 	expectEcho = true;
 	outlet(1, "dictionary", storeDict.name);
 	expectEcho = false;
@@ -311,8 +327,12 @@ function buffers(table: string, headsName: string, dictName?: string, dropBufNam
 	// stored table by name; Live has restored the parameters before live.thisdevice fires.
 	if (!pendingRestore && dictName) {
 		try {
-			const r = rowsFromStored(new Dict(String(dictName)).get("table"));
-			if (r) pendingRestore = r;
+			const d = new Dict(String(dictName));
+			const r = rowsFromStored(d.get("table"));
+			if (r) {
+				pendingRestore = r;
+				sampleName = storedName(d.get("name"));
+			}
 		} catch (e) {
 			pendingRestore = null;
 		}
@@ -347,7 +367,15 @@ function mode(v: number): void {
 
 function pv(name: string, v: number): void {
 	const n = Number(v);
-	if (Number.isFinite(n) && String(name) in params) params[String(name)] = n;
+	const key = String(name);
+	if (!Number.isFinite(n) || !(key in params)) return;
+	const was = params[key];
+	params[key] = n;
+	// D64: the voices write again (Freeze -> Write / Clean) and overwrite the dropped sample
+	if (key === "wactive" && Math.round(was) === 0 && Math.round(n) !== 0 && sampleName) {
+		endSample();
+		storeTable();
+	}
 	mgraphics.redraw();
 }
 
@@ -359,7 +387,10 @@ function dictionary(name: string): void {
 	try {
 		const d = new Dict(String(name));
 		const r = rowsFromStored(d.get("table"));
-		if (r) applyRows(r);
+		if (r) {
+			sampleName = storedName(d.get("name"));
+			applyRows(r);
+		}
 	} catch (e) {
 		post(`aliasing_display: stored table not readable: ${e}\n`);
 	}
@@ -426,6 +457,8 @@ function dropready(): void {
 	}
 	// Freeze first (D53), so the write heads do not overwrite the new rows in the next audio vector
 	outlet(0, "wactive", 0);
+	params.wactive = 0; // the echo "pv wactive 0" may come later; the name must not end on it (D64)
+	sampleName = fileName(drop.path);
 	applyRows(Array.from({ length: VOICES }, () => row.slice()));
 	storeTable();
 	outlet(0, "bufsize", 1); // free the file's memory
@@ -503,7 +536,10 @@ function ondrag(x: number, y: number, but: number): void {
 	if (!but) {
 		const g = gesture;
 		gesture = null;
-		if (g.kind === "draw") storeTable();
+		if (g.kind === "draw") {
+			endSample(); // D64: the table is no longer the dropped file
+			storeTable();
+		}
 		mgraphics.redraw();
 		return;
 	}
@@ -569,6 +605,7 @@ function ondblclick(x: number, y: number, _but: number, _cmd: number, shift: num
 	const ident = identityRow();
 	for (const v of shift ? [0, 1, 2, 3, 4] : [hit.voice]) tableBuf.poke(v + 1, 0, ident);
 	readData();
+	endSample(); // D64
 	storeTable();
 	mgraphics.redraw();
 }
@@ -619,14 +656,16 @@ function drawHeader(w: number, p: Palette): void {
 	const tw = label(tonePage ? "TONE" : "TABLE", PAD, HEADER_Y + 9, p.label, 8, true);
 	const icons = iconRects(w);
 	const pills = fitRects(w);
-	const infoX = PAD + tw + 6;
+	// D61: on the table pages the Offset field (a live.numbox in front of the display) follows "TABLE @"
+	if (!tonePage) label("@", OFFSET_AT_X, HEADER_Y + 9, p.label, 8);
+	const infoX = tonePage ? PAD + tw + 6 : Math.max(TABLE_INFO_X, PAD + tw + 6);
 	const maxw = (tonePage ? w - PAD : pills.fit.x - 4) - infoX;
 	const showNote = note.text !== "" && Date.now() < note.until;
 	const info = showNote
 		? note.text
 		: tonePage
 			? "drag band · edges = width · dbl-click = Pass/Reject · R"
-			: tableInfo(spanCells(params.size / 100), heads[4][0], heads[5][2], fs());
+			: tableHeader(sampleName, tableInfo(spanCells(params.size / 100), heads[4][0], heads[5][2], fs()));
 	mgraphics.select_font_face(FONT);
 	mgraphics.set_font_size(8);
 	label(fitted(info, maxw), infoX, HEADER_Y + 9, showNote ? p.write : p.label, 8);

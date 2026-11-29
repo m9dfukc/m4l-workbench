@@ -55,8 +55,8 @@ def main(argv: list[str]) -> int:
         f = np.fft.rfftfreq(len(m), 1 / sr)
         return float(spec[(f >= lo) & (f < hi)].sum() / max(spec.sum(), 1e-30))
 
-    names = ("off", "drone", "alias", "gate", "stress", "stress44", "sync", "frozen", "clean",
-             "wgate_open", "wgate_shut", "tempo", "tempo_rate", "tempo_slow", "resync_hz", "resync_off", "band_open", "band_pass", "band_reject", "aa", "naive",
+    names = ("off", "drone", "spread_mult", "alias", "gate", "stress", "stress44", "sync", "frozen", "clean",
+             "frozen_mod", "tempo", "tempo_rate", "tempo_slow", "resync_hz", "resync_off", "band_open", "band_pass", "band_reject", "aa", "naive",
              "lim_off", "lim_idle", "lim_color", "drv_zero", "drv_off", "lim_ceil", "env_ref", "env_duck",
              "res_on")
     for name in names:
@@ -82,6 +82,12 @@ def main(argv: list[str]) -> int:
     check(abs(float(h[9, 0]) - sr) < 0.5, f"drone: samplerate in the display data ({h[9, 0]:.0f})")
     t = table("drone")
     check(bool((t >= 0).all() and (t <= 1).all()), "drone: table values within 0..1")
+    h = heads("spread_mult")
+    lo, hi = 440 * 2 ** ((40.8 - 69) / 12), 440 * 2 ** ((79.2 - 69) / 12)
+    check(abs(float(h[5, 0]) - lo) < 0.01 and abs(float(h[5, 4]) - hi) < 0.05,
+          f"wide spread: Spread 48 st puts the outer read voices at {lo:.2f} / {hi:.2f} Hz (D73) "
+          f"({h[5, 0]:.2f} / {h[5, 4]:.2f})")
+    check(abs(float(h[5, 2]) - 261.63) < 0.05, f"wide spread: the middle voice keeps Read Pitch ({h[5, 2]:.2f})")
     ident = np.tile(np.arange(N, dtype=np.float64) / N, (NV, 1))
     changed = int((np.abs(t[:, :103] - ident[:, :103]) > 1e-6).sum())
     check(changed > 50, f"drone: the write pointer rewrites the active span ({changed} cells changed)")
@@ -113,10 +119,8 @@ def main(argv: list[str]) -> int:
     near = float((np.abs(t - ident) <= 1.0 / N + 1e-7).mean())
     check(near > 0.99, f"clean: Clean heals an aliased table back to identity ({near * 100:.2f} % of cells "
                        "within one cell value)")
-    t = table("wgate_open").astype(np.float64)
-    check(int((np.abs(t - ident) > 1e-6).sum()) > 50, "write gate: Freeze + Velocity 1 at +100 % writes")
-    t = table("wgate_shut").astype(np.float64)
-    check(float(np.abs(t - ident).max()) == 0.0, "write gate: Freeze + Velocity 0.4 at +100 % stays frozen")
+    t = table("frozen_mod").astype(np.float64)
+    check(float(np.abs(t - ident).max()) == 0.0, "frozen under modulation: no matrix depth writes in Freeze (D63)")
     t = table("sync").astype(np.float64)
     dev = float(np.abs(t - ident).max())
     check(dev <= 1.0 / N + 1e-7, f"sync: equal pitches keep the table within one cell value of identity "

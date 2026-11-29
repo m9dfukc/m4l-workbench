@@ -181,5 +181,6 @@ log) is in `TODO.md`.
   after Rob Hordijk). File names are the short forms; documents use the full names (user,
   2026-11-29). Design: `devices/aliasing/docs/v0.4-design.md`, before that `v0.3-design.md`; changes:
   `devices/aliasing/CHANGELOG.md`.
-- **Next:** test t11 in Live (both devices, the Offset gestures, the step probe for the dials that
-  do not reach every value), then the fix for those dials. Open from before: real sample drags (t6).
+- **Next:** a UI consistency review of both faces by a fresh agent (the dial grid jumps between pages),
+  then the Twin Peak filter for Aliasing Rungler on a branch `twinpeak` (D65–D68 in
+  `devices/aliasing/docs/v0.4-design.md`). Open from before: real sample drags (t6).
