@@ -10,13 +10,15 @@
 // Bundled by tools/js-build.mjs into devices/aliasing/aliasing_pages.js. Rules: pages_model.ts
 // (scripting names set by scripts/bootstrap_shell.py).
 //
-// Argument: the face (v8 aliasing_pages.js hybrid | b). Messages in: face <hybrid|b> (also applies) |
+// Argument: the face (v8 aliasing_pages.js hybrid | b | r; r = face b with the Rungler page, the strip
+//   rules of face b apply). Messages in: face <hybrid|b|r> (also applies) |
 //   page n | target n | wmode n | rmode n | l1mode n | l2mode n | wshape n | track n | wactive n |
 //   drvon n | bandon n | reson n | limon n | bang (re-apply all) |
 //   surface <name> r g b a (Live's device background from live.colors) |
 //   mx_<source>_<target> v (face b: a matrix depth) | clearmod (face b: reset the shown target).
 
 import {
+	FACES,
 	activeFor,
 	cellsOf,
 	clampPage,
@@ -186,7 +188,7 @@ function anything(...args: number[]): void {
 	const name = String(messagename);
 	if (name.indexOf("mx_") !== 0) return;
 	depths[name] = Number(args[0]) || 0;
-	if (state.face === "b") updateMenu();
+	if (FACES[state.face].strip) updateMenu();
 }
 
 /** Face b: the eight depths of the shown target back to 0 (D49); each cell outputs to gen~ and here. */

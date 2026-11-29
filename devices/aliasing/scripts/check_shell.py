@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
-"""Structural checks of an Aliasing shell (Aliasing.amxd = hybrid face, Aliasing B.amxd = face b) without Max.
+"""Structural checks of an Aliasing shell (Aliasing.amxd = hybrid face, Aliasing B.amxd = face b, Aliasing R.amxd
+= face r, the Rungler experiment) without Max.
 
 - every patch cord connects existing boxes within their inlet/outlet counts
 - scripting names and parameter long names are unique; parameters have long and short names
-- every "prepend <name>" wired into gen~ names a Param of gen/aliasing.genexpr, and every Param
-  is driven by one
+- every "prepend <name>" wired into gen~ names a Param of the face's GenExpr (gen/aliasing.genexpr; face r:
+  gen/aliasing_r.genexpr), and every Param is driven by one; the gen~ box loads that file
 - the gen~ box has as many inlets as the GenExpr uses (in1..inN)
 - presentation rects lie inside the device (968 or 800 x 169) and visible objects do not overlap in any
   page / Hz|Sync / write-shape / strip-target state (rules of js/src/pages_model.ts, mirrored in
@@ -34,7 +35,8 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 DEVICE = HERE.parent
 sys.path.insert(0, str(HERE))
-from bootstrap_shell import FACE_PAGES, FACE_WIDTH, TGTS, initial_state, read_amxd, visible_in  # noqa: E402
+from bootstrap_shell import (FACE_GEN, FACE_PAGES, FACE_WIDTH, STRIP_FACES, TGTS, initial_state,  # noqa: E402
+                             read_amxd, visible_in)
 
 HEIGHT = 169.0
 # The pages script grows the hybrid's display on its Tone page to this height, keeping x, y and width
@@ -70,7 +72,7 @@ def visible(varname: str, hidden: bool, st: dict) -> bool:
 
 def states_of(face: str) -> list[dict]:
     out = []
-    targets = range(len(TGTS)) if face == "b" else (0,)
+    targets = range(len(TGTS)) if face in STRIP_FACES else (0,)
     for pg, wm, rm, l1, l2, ws, tg in itertools.product(range(len(FACE_PAGES[face])), (0, 1), (0, 1), (0, 1), (0, 1),
                                                         range(5), targets):
         out.append({**initial_state(face), "page": pg, "wmode": wm, "rmode": rm, "l1mode": l1, "l2mode": l2,
@@ -206,11 +208,14 @@ def check(amxd: Path) -> int:
         if b["maxclass"] == "live.text" and b.get("mode", 1) == 1 and b.get("parameter_enable") and b.get("outputmode", 0) != 1:
             errors.append(f"live.text {b.get('varname')}: toggle without outputmode 1 (Mouse Up, D38)")
 
-    # gen~ Params and inlets
-    src = (DEVICE / "gen" / "aliasing.genexpr").read_text()
+    # gen~ Params and inlets (the face's DSP: face r runs gen/aliasing_r.genexpr)
+    gen_name = FACE_GEN.get(face, "aliasing")
+    src = (DEVICE / "gen" / f"{gen_name}.genexpr").read_text()
     params = set(re.findall(r"\bParam\s+(\w+)\s*\(", src))  # several Params per line are fine
     nin = max(int(n) for n in re.findall(r"\bin(\d+)\b", src))
     gen_id = next(i for i, b in boxes.items() if str(b.get("text", "")).startswith("gen~ "))
+    if f"@gen {gen_name} " not in str(boxes[gen_id].get("text", "")) + " ":
+        errors.append(f"gen~ box does not load {gen_name} (face {face}): {boxes[gen_id].get('text')}")
     if boxes[gen_id]["numinlets"] != nin:
         errors.append(f"gen~ box has {boxes[gen_id]['numinlets']} inlets, the GenExpr uses in1..in{nin}")
     driven: set[str] = set()
@@ -329,7 +334,7 @@ def check(amxd: Path) -> int:
         kind = "gendsp" if f.endswith(".gendsp") else "javascript"
         if (code.get(f) or {}).get("kind") != kind:
             errors.append(f"project: runtime file {f} not listed as {kind} in project.contents.code (Freeze would miss it)")
-    core = {"aliasing.gendsp", "aliasing_display.js", "aliasing_pages.js"}
+    core = {f"{gen_name}.gendsp", "aliasing_display.js", "aliasing_pages.js"}
     if not core <= set(need) or not any(f.startswith("aliasing_paint_") for f in need):
         errors.append(f"project: runtime files incomplete ({need})")
 
@@ -346,8 +351,8 @@ def check(amxd: Path) -> int:
             f = b.get(key)
             if f and not (DEVICE / f).is_file():
                 errors.append(f"{b.get('varname', b['maxclass'])}: {f} missing")
-    if not (DEVICE / "aliasing.gendsp").is_file():
-        errors.append("aliasing.gendsp missing")
+    if not (DEVICE / f"{gen_name}.gendsp").is_file():
+        errors.append(f"{gen_name}.gendsp missing")
 
     n_params = len(longnames)
     print(f"check_shell: {amxd.name} (face {face}): {len(boxes)} boxes, {len(lines)} cords, {n_params} parameters, "

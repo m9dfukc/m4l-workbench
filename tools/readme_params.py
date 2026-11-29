@@ -17,6 +17,9 @@ and checks that nothing drifts:
   ...generated...                                 (parameter_invisible 1 = stored only, 2 = hidden);
   <!-- /params-hidden -->                         optional "file = label" pairs name the shells
 
+  <!-- params-skip: Aliasing R.amxd -->           shells that are no part of the reference (an
+                                                  experimental face); comma-separated file names
+
 Errors (exit 1): a name in a block that no shell has; an automatable parameter in no block (or in
 two); a matrix parameter outside the matrix block; shells that disagree on an automatable parameter;
 in check mode, a block whose text differs from what this tool generates. A README without blocks is
@@ -42,6 +45,7 @@ T_FLOAT, T_INT, T_ENUM, T_BLOB, T_FILE = 0, 1, 2, 3, 4
 UNIT = {2: "ms", 3: "Hz", 4: "dB", 5: "%", 7: "st"}  # parameter_unitstyle (m4l-ref/parameters.maxref.xml)
 ENUM_LIST_MAX = 9  # longer enums are shortened to "first, second, … last (n values)"
 BLOCK = re.compile(r"(<!-- (params(?:-matrix|-hidden)?)(?::([^>]*))? -->\n)(.*?)(<!-- /\2 -->)", re.S)
+SKIP = re.compile(r"<!-- params-skip:([^>]*) -->")
 DECISION = re.compile(r"\s*\(D\d+(?:\s*[,–-]\s*D?\d+)*\)")
 
 
@@ -125,8 +129,8 @@ def cell(s: str) -> str:
 
 
 class Device:
-    def __init__(self, folder: Path) -> None:
-        self.shells = sorted(folder.glob("*.amxd"), key=lambda p: p.stem)
+    def __init__(self, folder: Path, skip: frozenset[str] = frozenset()) -> None:
+        self.shells = sorted((p for p in folder.glob("*.amxd") if p.name not in skip), key=lambda p: p.stem)
         self.params = {p.name: params_of(read_amxd(p).get("patcher", {}), {}) for p in self.shells}
         self.errors: list[str] = []
         # one valueof per automatable name; shells must agree on it
@@ -245,7 +249,15 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--write", action="store_true", help="rewrite the README blocks in place")
     args = ap.parse_args(argv)
     readme = args.device / "README.md"
-    dev = Device(args.device)
+    skip = frozenset(n.strip() for m in SKIP.finditer(readme.read_text(encoding="utf-8") if readme.exists() else "")
+                     for n in m.group(1).split(",") if n.strip())
+    for n in sorted(skip):
+        if (args.device / n).is_file():
+            print(f"README: {n} is skipped (params-skip): its parameters are not in the reference")
+        else:
+            print(f"README: params-skip names '{n}', which is not a shell of this device")
+            return 1
+    dev = Device(args.device, skip)
     if not dev.shells:
         print(f"readme_params: no .amxd in {args.device}", file=sys.stderr)
         return 2

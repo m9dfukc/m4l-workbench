@@ -5,6 +5,7 @@ import {
 	activeFor,
 	clampPage,
 	displayRectFor,
+	faceOf,
 	initialActive,
 	initialState,
 	isTonePage,
@@ -184,4 +185,27 @@ test("face b: modulated targets get a dot in the Mod Target menu, Clear knows it
 	assert.equal(l[6], "Band Center", "below half a percent counts as 0 (the cells step in 0.1 %)");
 	assert.deepEqual(cellsOf(5), ["mod_l1_sz", "mod_l2_sz", "mod_en_sz", "mod_ve_sz", "mod_mw_sz", "mod_vo_sz", "mod_nb_sz", "mod_ro_sz"]);
 	assert.equal(cellsOf(99)[0], "mod_l1_ou", "clamped to the last target");
+});
+
+test("face r (Rungler experiment): face b with the page rung in the place of lfo2", () => {
+	assert.equal(faceOf("r"), "r");
+	assert.equal(faceOf("b"), "b");
+	assert.equal(faceOf("x"), "hybrid", "unknown names fall back to the hybrid");
+	const r = (o: Partial<PageState>): PageState => ({ ...initialState("r"), ...o });
+	for (const n of ["rung_rgclock", "rung_rgdiv", "rung_rgchange", "rung_rgreset", "rung_lblclock", "rung_lblclock_tip"]) {
+		assert.equal(visibilityFor(n, r({ page: 1 })), true, n);
+		assert.equal(visibilityFor(n, r({ page: 0 })), false, n);
+		assert.equal(activeFor(n, initialActive()), null, `${n} is never greyed`);
+	}
+	assert.equal(visibilityFor("lfo1_l1shape", r({ page: 0 })), true);
+	assert.equal(visibilityFor("lfo2_l2shape", r({ page: 1 })), null, "face r has no lfo2 page");
+	assert.equal(visibilityFor("rung_rgdiv", { ...initialState("b"), page: 1 }), null, "face b has no rung page");
+	assert.equal(visibilityFor("env_env_att", r({ page: 2 })), true, "the other pages keep their index");
+	assert.equal(clampPage(9, "r"), 6);
+	assert.ok(isTonePage(3, "r") && isTonePage(4, "r") && !isTonePage(1, "r"));
+	assert.equal(displayRectFor(3, "r", [6, 6, 496, 85]), null);
+	TARGETS.forEach((t, k) => {
+		assert.equal(visibilityFor(`mod_l2_${t}`, r({ target: k })), true, `the Rungler's strip cell of ${t} (source key l2)`);
+		assert.equal(visibilityFor(`mod_l2_${t}`, r({ target: (k + 1) % 9 })), false);
+	});
 });

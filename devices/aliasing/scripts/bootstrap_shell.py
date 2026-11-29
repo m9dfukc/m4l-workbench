@@ -29,7 +29,10 @@ since Live never shows the text of a panel or a comment. The device's descriptio
 title lines on the Global page. --sync-texts writes only the texts into an existing shell and leaves everything else
 as Max saved it (it adds no boxes).
 
-Usage: python3 devices/aliasing/scripts/bootstrap_shell.py [--face hybrid|b] [--template PATH] [--out PATH] [--force]
+Face r (Aliasing R.amxd, branch "rungler") is an experiment: face b with a Rungler in the place of LFO 2,
+on gen/aliasing_r.genexpr (docs/rungler-experiment.md).
+
+Usage: python3 devices/aliasing/scripts/bootstrap_shell.py [--face hybrid|b|r] [--template PATH] [--out PATH] [--force]
        python3 devices/aliasing/scripts/bootstrap_shell.py --face b --sync-texts    (info texts only, in place)
        python3 devices/aliasing/scripts/bootstrap_shell.py --face b --list-params   (parameter table, Markdown)
        python3 devices/aliasing/scripts/bootstrap_shell.py --face b --list-layout   (layout table, Markdown)
@@ -52,11 +55,15 @@ FONT = "Ableton Sans Medium"
 FONT_BOLD = "Ableton Sans Bold"
 FS = 9.5  # Ableton's label size (research note summary 2), D33
 VERSION = "v0.3b"
-FACES = ("hybrid", "b")
-FACE_WIDTH = {"hybrid": 918.0, "b": 800.0}  # hybrid: 968 - 50 since the compact pointer rows (D47)
-FACE_FILE = {"hybrid": "Aliasing.amxd", "b": "Aliasing B.amxd"}
-FACE_TITLE = {"hybrid": "Aliasing", "b": "Aliasing B"}
-FACE_NAME = {"hybrid": "Aliasing A", "b": "Aliasing B"}  # the device's name in the info texts
+# Face "r" is the Rungler experiment (branch "rungler", docs/rungler-experiment.md): face b with a Rungler
+# in the place of LFO 2, on its own DSP file (gen/aliasing_r.genexpr). Not a release face.
+FACES = ("hybrid", "b", "r")
+STRIP_FACES = ("b", "r")  # faces with the modulation strip and side pages (layout_b)
+FACE_WIDTH = {"hybrid": 918.0, "b": 800.0, "r": 800.0}  # hybrid: 968 - 50 since the compact pointer rows (D47)
+FACE_FILE = {"hybrid": "Aliasing.amxd", "b": "Aliasing B.amxd", "r": "Aliasing R.amxd"}
+FACE_TITLE = {"hybrid": "Aliasing", "b": "Aliasing B", "r": "Aliasing R"}
+FACE_NAME = {"hybrid": "Aliasing A", "b": "Aliasing B", "r": "Aliasing R"}  # the device's name in the info texts
+FACE_GEN = {"hybrid": "aliasing", "b": "aliasing", "r": "aliasing_r"}  # gen~ @gen <name> (gen/<name>.genexpr)
 # ---- info texts -------------------------------------------------------------------------------------
 # Max's clue window and Live's Info View show a box's `annotation` under the title `annotation_name`;
 # Max mirrors both into a parameter's valueof as parameter_info / parameter_annotation_name [sourced:
@@ -88,7 +95,10 @@ DEVICE_INFO_FACE = {
     "hybrid": "The pages hold two LFOs and an envelope follower, a mod matrix, a tone section (drive, band, "
               "resonator) and the global settings with a limiter. ",
     "b": "The side pages hold two LFOs, an envelope follower, band and drive, a resonator, a limiter and the "
-         "global settings; the Mod strip shows the eight modulation depths of one target. "}
+         "global settings; the Mod strip shows the eight modulation depths of one target. ",
+    "r": "Experimental face: the side pages hold an LFO, a Rungler driven by the two pointers, an envelope "
+         "follower, band and drive, a resonator, a limiter and the global settings; the Mod strip shows the "
+         "eight modulation depths of one target. "}
 DEVICE_INFO_TAIL = ("Draw into the table display or drop a sample onto it. Inspired by 'aliasing Synth' by "
                     "D. Pank.")
 # sections: (info title, text), shown by the section titles and group labels
@@ -101,6 +111,10 @@ SECTION_INFO = {
                       "the mod matrix."),
     "lfo2": ("LFO 2", "LFO 2, one copy per voice (Spread sets how far their rates differ). It only acts through "
                       "the mod matrix."),
+    "rung": ("Rungler", "A Rungler per voice, after Rob Hordijk's Benjolin: an 8-step shift register clocked by "
+                        "one pointer and fed by the other; its last three steps give a stepped value of 8 "
+                        "levels. It only acts through the mod matrix: send it to Write Pitch or Read Pitch and "
+                        "it changes the pointers that drive it."),
     "env": ("Env Follower", "Envelope follower on the device's own output: after the tone section and Output, "
                             "before the limiter. It only acts through the mod matrix; the bar shows its level."),
     "mod": ("Mod", "Modulation strip: the eight depths of the target picked in the menu, one per source. A dot "
@@ -121,6 +135,8 @@ SRC_INFO = {
     "ro": "Mod source: the voice's read pointer as a waveform, at audio rate: pitch-locked FM and phase "
           "distortion.",
 }
+SRC_INFO_R = {**SRC_INFO, "l2": "Mod source: the Rungler, 8 levels from −1 to +1, one Rungler per voice. It steps "
+                                "at the rate of its clock pointer divided by Divide."}
 TGT_INFO = {
     "wp": "Mod target: ±100 % moves Write Pitch by ±24 semitones (cubic: ±50 % = ±3 st).",
     "sy": "Mod target: ±100 % moves Write Sym by ±1 on its −1 … +1 scale.",
@@ -167,7 +183,16 @@ W_SHAPES = ["Ramp", "Tri", "Pulsar", "Spike", "Noise"]  # D34, = Param wshape
 SRCS = [("l1", "LFO 1", "L1", "LFO 1"), ("l2", "LFO 2", "L2", "LFO 2"), ("en", "Env", "Env", "Env"),
         ("ve", "Velocity", "Vel", "Vel"), ("mw", "Mod Wheel", "MW", "Wheel"), ("vo", "Voice", "Voice", "Voice"),
         ("nb", "Neighbour", "Next", "Next"), ("ro", "Read Osc", "ROsc", "R Osc")]
-TGTS = [("wp", "Write Pitch", "WPit"), ("sy", "Write Sym", "Sym"), ("wa", "Write Gate", "Gate"),
+# face r: the Rungler takes LFO 2's place under the same key (gen~ Params mx_l2_*, strip cells mod_l2_*)
+SRCS_R = [("l2", "Rungler", "Rung", "Rungl") if s[0] == "l2" else s for s in SRCS]
+RG_DIVS = ["÷" + str(2 ** k) for k in range(13)]  # = Param rgdiv 0 ... 12
+
+
+def srcs_of(face: str) -> list[tuple[str, str, str, str]]:
+    return SRCS_R if face == "r" else SRCS
+
+
+TGTS =[("wp", "Write Pitch", "WPit"), ("sy", "Write Sym", "Sym"), ("wa", "Write Gate", "Gate"),
         ("rp", "Read Pitch", "RPit"), ("sp", "Read Spread", "Sprd"), ("sz", "Size", "Size"),
         ("bc", "Band Center", "Ctr"), ("rf", "Res Freq", "RFrq"), ("ou", "Output", "Out")]
 TARGET_ROLE = {"wp": "write", "sy": "write", "wa": "write", "rp": "read", "sp": "read"}
@@ -270,8 +295,9 @@ def enum(long: str, short: str, items: list[str], init: int, info: str) -> dict:
 
 # ---- the page / mode visibility rule (mirror of js/src/pages_model.ts) ------------------------------
 
-FACE_PAGES = {"hybrid": ["lfo", "mod", "tone", "out"], "b": ["lfo1", "lfo2", "env", "band", "res", "lim", "out"]}
-FACE_TONE_PAGES = {"hybrid": [2], "b": [3, 4]}
+FACE_PAGES = {"hybrid": ["lfo", "mod", "tone", "out"], "b": ["lfo1", "lfo2", "env", "band", "res", "lim", "out"],
+              "r": ["lfo1", "rung", "env", "band", "res", "lim", "out"]}
+FACE_TONE_PAGES = {"hybrid": [2], "b": [3, 4], "r": [3, 4]}
 TARGET_KEYS = [t[0] for t in TGTS]
 
 
@@ -292,7 +318,7 @@ def visible_in(varname: str, st: dict) -> bool | None:
     face = st.get("face", "hybrid")
     area, cond = parts[0], parts[1]
     pages = FACE_PAGES[face]
-    if face == "b" and area == "mod":
+    if face in STRIP_FACES and area == "mod":
         t = parts[2] if len(parts) > 2 else ""
         return None if t not in TARGET_KEYS else TARGET_KEYS.index(t) == st["target"]
     if area in pages:
@@ -432,13 +458,35 @@ def specs(face: str) -> dict[str, Ctl]:
 
     # ---- page selector (stored only) ----
     page_items = ["LFO · Env", "Mod", "Tone", "Global"] if face == "hybrid" else \
-        ["LFO 1", "LFO 2", "Env", "Band", "Res", "Limit", "Global"]
+        ["LFO 1", "Rungler" if face == "r" else "LFO 2", "Env", "Band", "Res", "Limit", "Global"]
     add("page", "live.tab", valueof("Page", "Page", T_ENUM, enum=page_items, invisible=STORED_ONLY,
                                     info="Shows one page of controls: " + ", ".join(page_items) + "."),
         pages="page", extra={"num_lines_patching": 1, "num_lines_presentation": 1, "multiline": 0})
 
+    # ---- Rungler (face r, docs/rungler-experiment.md G3-G6): in the place of LFO 2 ----
+    if face == "r":
+        tab("rung.clock", enum(
+            "Rungler Clock", "Rg Clock", ["Write", "Read"], 0,
+            "The pointer that clocks the Rungler: one step per cycle of it (see Divide). The other pointer "
+            "gives the data: where it stands in its cycle at each step."), "rgclock")
+        dial("rung.div", enum(
+            "Rungler Divide", "Divide", RG_DIVS, 0,
+            "The Rungler steps on every 2nd, 4th … 4096th cycle of its clock pointer: turns a pointer in the "
+            "audio range into a pattern you can follow."), "rgdiv")
+        dial("rung.change", valueof(
+            "Rungler Change", "Change", T_FLOAT, mmin=-100.0, mmax=100.0, initial=0.0, unitstyle=U_PCT,
+            modmode=MOD_BIPOLAR, steps=201,
+            info="How much new data enters the Rungler (the Benjolin's loop offset). 0: the most change. Fully "
+                 "right: none, the pattern repeats after 8 steps. Fully left: it repeats after 16 steps, the "
+                 "second half inverted. In between the data pointer changes it less and less often."), "rgchange")
+        tab("rung.reset", enum(
+            "Rungler Reset", "Rg Reset", ["Off", "Note", "Bar"], 0,
+            "Sets the Rungler back to its start pattern (a different one per voice): never, on every MIDI "
+            "note-on, or on every bar while Live's transport runs. With Resync on, a pattern then repeats "
+            "bar by bar."), "rgreset")
+
     # ---- LFOs (R3) and the envelope follower (D16) ----
-    for k in (1, 2):
+    for k in ((1,) if face == "r" else (1, 2)):
         free_hz, sync_init, shape_init, retrig_init, phase_init, mode_init = (
             (0.15, 7, 0, 0, 0.0, 0) if k == 1 else (0.07, 3, 5, 2, 90.0, 1))
         tab(f"lfo{k}.mode", enum(f"LFO {k} Mode", f"L{k} Mode", ["Hz", "Sync"], mode_init,
@@ -475,14 +523,14 @@ def specs(face: str) -> dict[str, Ctl]:
         info="Envelope follower gain: the source is the follower level × this, clipped to 0 … 1."), "engain")
 
     # ---- mod matrix (D25, D26, D36) ----
-    for s, sname, sshort, _ in SRCS:
+    for s, sname, sshort, _ in srcs_of(face):
         for t, tlong, tshort in TGTS:
             add(f"mx.{s}.{t}", "live.numbox", valueof(
                 f"{sname} > {tlong}", f"{sshort}>{tshort}", T_FLOAT, mmin=-100.0, mmax=100.0, initial=0.0,
                 unitstyle=U_PCT, modmode=MOD_BIPOLAR, steps=2001,
                 info=f"Mod matrix: {sname} modulates {tlong} (depth in percent)."), f"mx_{s}_{t}",
                 painter=CELL_PAINTER)
-    if face == "b":
+    if face in STRIP_FACES:
         add("mod_target", "live.menu", valueof(
             "Mod Target", "Mod Target", T_ENUM, enum=[t[1] for t in TGTS], invisible=STORED_ONLY,
             info="The target whose eight modulation depths the strip shows; a dot marks the modulated "
@@ -596,7 +644,8 @@ def tip_text(tip: str, face: str, by_key: dict[str, Ctl]) -> tuple[str, str]:
     if kind == "sec":
         return SECTION_INFO[key]
     if kind == "src":
-        return "Mod Source: " + next(s[1] for s in SRCS if s[0] == key), SRC_INFO[key]
+        return ("Mod Source: " + next(s[1] for s in srcs_of(face) if s[0] == key),
+                (SRC_INFO_R if face == "r" else SRC_INFO)[key])
     if kind == "tgt":
         return "Mod Target: " + next(t[1] for t in TGTS if t[0] == key), TGT_INFO[key]
     if kind == "meter":
@@ -761,9 +810,10 @@ def layout_hybrid() -> Layout:
         display=shift_x(r(308, 6, 328, 136)))
 
 
-def layout_b() -> Layout:
-    """Face review "Option (b)" b.2: display + side page / modulation strip / constant dial row, 800 x 169."""
-    sp = specs("b")
+def layout_b(face: str = "b") -> Layout:
+    """Face review "Option (b)" b.2: display + side page / modulation strip / constant dial row, 800 x 169.
+    Face r is the same layout with the Rungler page in the place of the LFO 2 page."""
+    sp = specs(face)
     C: list[Ctl] = []
     L: list[Label] = []
     # band 3: the constant dial row
@@ -797,7 +847,7 @@ def layout_b() -> Layout:
     L.append(comment_at("Mod", 10, 109, 28, "strip_title", tip="sec:mod"))
     place(sp, C, "mod_target", "mod_target", r(34, 98, 80, LINE_H))
     place(sp, C, "mod_clear", "strip_clear", r(117, 98, 30, LINE_H))
-    for i, (s, _, _, slabel) in enumerate(SRCS):
+    for i, (s, _, _, slabel) in enumerate(srcs_of(face)):
         L.append(comment_at(slabel, 182 + 80 * i, 109, 36, f"strip_lbl_{s}", just=2, tip=f"src:{s}"))
         for t, _, _ in TGTS:
             place(sp, C, f"mx.{s}.{t}", f"mod_{s}_{t}", r(188 + 80 * i, 98, 39, LINE_H))
@@ -805,7 +855,15 @@ def layout_b() -> Layout:
     # band 1: side pages
     place(sp, C, "page", "page", r(512, 6, 280, LINE_H))
     x0, ly, dy = 514.0, 25.0, 43.0
-    for k in (1, 2):
+    if face == "r":  # the Rungler page: Clock and Reset on the line, Divide and Change as dials, a credit
+        L.append(comment_at("Clock", 516, ly + 11, 34, "rung_lblclock", tip="ctl:rung.clock"))
+        place(sp, C, "rung.clock", "rung_rgclock", r(550, ly, 84, LINE_H))
+        L.append(comment_at("Reset", 708, ly + 11, 38, "rung_lblreset", just=2, tip="ctl:rung.reset"))
+        place(sp, C, "rung.reset", "rung_rgreset", r(712, ly, 78, LINE_H))
+        place(sp, C, "rung.div", "rung_rgdiv", r(x0, dy, 48, DIAL_H))
+        place(sp, C, "rung.change", "rung_rgchange", r(x0 + 48, dy, 48, DIAL_H))
+        L.append(comment_at("after Rob Hordijk's Rungler", 790, dy + 37, 150, "rung_credit", just=2, tip="sec:rung"))
+    for k in ((1,) if face == "r" else (1, 2)):
         a = f"lfo{k}"
         place(sp, C, f"lfo{k}.mode", f"{a}_l{k}mode", r(x0, ly, 48, LINE_H))
         place(sp, C, f"lfo{k}.shape", f"{a}_l{k}shape", r(566, ly, 108, LINE_H))
@@ -840,10 +898,11 @@ def layout_b() -> Layout:
     place(sp, C, "syncrate", "out_syncrate", r(x0 + 48, dy, 48, DIAL_H))
     place(sp, C, "syncnow", "out_syncnow", r(626, dy + 6, 64, LINE_H))
     place(sp, C, "aa", "out_aa", r(626, dy + 26, 64, LINE_H))
-    L.append(comment_at(f"Aliasing {VERSION}", 790, dy + 17, 100, "out_info1", just=2, tip="device"))
+    title = "Aliasing R · test" if face == "r" else f"Aliasing {VERSION}"
+    L.append(comment_at(title, 790, dy + 17, 100, "out_info1", just=2, tip="device"))
     L.append(comment_at("after D. Pank", 790, dy + 37, 100, "out_info2", just=2, tip="device"))
     return Layout(
-        "b", FACE_WIDTH["b"], C, L, lines=[],
+        face, FACE_WIDTH[face], C, L, lines=[],
         panels=[(r(4, 4, 500, 89), "panel_disp"), (r(508, 4, 288, 89), "panel_page"), (r(4, 95, 792, 21), "panel_mod"),
                 (r(4, 118, 326, 50), "panel_w"), (r(334, 118, 276, 50), "panel_r"), (r(614, 118, 182, 50), "panel_out")],
         markers=[],
@@ -854,8 +913,8 @@ def layout_b() -> Layout:
 
 def layout_of(face: str) -> Layout:
     if face not in FACES:
-        raise ValueError(f"unknown face {face!r} (hybrid | b)")
-    lay = layout_hybrid() if face == "hybrid" else layout_b()
+        raise ValueError(f"unknown face {face!r} (hybrid | b | r)")
+    lay = layout_hybrid() if face == "hybrid" else layout_b(face)
     placed = {c.key for c in lay.controls}
     missing = sorted(set(specs(face)) - placed)
     assert not missing, f"face {face}: controls without a place: {missing}"
@@ -896,7 +955,7 @@ def build(template: dict, face: str = "hybrid") -> dict:
     p.boxes.append({"box": {**plugout, "id": "obj-plugout", "patching_rect": [40.0, 980.0, 120.0, 22.0]}})
 
     # ---- core --------------------------------------------------------------------------------------
-    gen = p.obj("gen~ @gen aliasing @atab ---atab @aheads ---aheads", 40.0, 920.0, 4,
+    gen = p.obj(f"gen~ @gen {FACE_GEN[face]} @atab ---atab @aheads ---aheads", 40.0, 920.0, 4,
                 ["signal", "signal", "signal"], w=330.0)
     p.obj("buffer~ ---atab @samps 1024 5", 420.0, 920.0, 1, ["float", "bang"])
     p.obj("buffer~ ---aheads @samps 5 10", 420.0, 950.0, 1, ["float", "bang"])
@@ -1136,7 +1195,7 @@ def build(template: dict, face: str = "hybrid") -> dict:
             pre = p.obj(f"prepend {ctl_.gen}", x + (50.0 if ctl_.scale else 0.0), y, 1, [""])
             p.wire(src, 0, pre, 0)
             p.wire(pre, 0, gen, 0)
-            if face == "b" and ctl_.gen.startswith("mx_"):
+            if face in STRIP_FACES and ctl_.gen.startswith("mx_"):
                 p.wire(pre, 0, pages, 0)  # the pages script marks modulated targets in the menu (D48)
         if ctl_.pv:
             x, y = logic_xy()
@@ -1338,7 +1397,7 @@ def layout_table(face: str) -> str:
     seen_cells = 0
     for c in lay.controls:
         vo = c.vo or {}
-        if face == "b" and c.var.startswith("mod_") and c.var != "mod_target":
+        if face in STRIP_FACES and c.var.startswith("mod_") and c.var != "mod_target":
             if c.var.endswith("_wp"):
                 out.append(row(c.cls, c.var.replace("_wp", "_<t>"), c.rect, "9 cells at this rect, one per target; "
                                "visible while Mod Target = t"))
@@ -1371,7 +1430,8 @@ def layout_table(face: str) -> str:
 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--face", choices=FACES, default="hybrid", help="hybrid (Aliasing.amxd) or b (Aliasing B.amxd)")
+    ap.add_argument("--face", choices=FACES, default="hybrid",
+                    help="hybrid (Aliasing.amxd), b (Aliasing B.amxd) or r (Aliasing R.amxd, the Rungler experiment)")
     ap.add_argument("--template", type=Path, default=TEMPLATE, help="Live's Max Instrument.amxd")
     ap.add_argument("--out", type=Path, default=None, help="output .amxd (default: the face's file in the device folder)")
     ap.add_argument("--force", action="store_true", help="overwrite an existing output (discards Max edits)")

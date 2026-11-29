@@ -339,12 +339,19 @@ Offline checks: `tools/check.sh aliasing` from the repository root.
 - README images: `python3 test/preview/readme_images.py` (canvas preview, headless Chrome); the
   parameter tables: `tools/readme_params.py`.
 - Local reference material (not in git): `reference/reaktor/` — see its README.
+- **Experiment, branch `rungler` only:** `Aliasing R.amxd` is face B with a Rungler (after Rob Hordijk's
+  Benjolin) in the place of LFO 2, on its own DSP copy (`gen/aliasing_r.genexpr` → `aliasing_r.gendsp`,
+  `scripts/bootstrap_shell.py --face r`). It loads next to A and B for comparison and is no release face:
+  [`docs/rungler-experiment.md`](docs/rungler-experiment.md). The parameter reference above leaves it out:
+  <!-- params-skip: Aliasing R.amxd -->
 
 ```
 devices/aliasing/
 ├── Aliasing.amxd          # unfrozen shell (Max Instrument), face A (hybrid)
 ├── Aliasing B.amxd        # unfrozen shell, face B (same runtime files, D40)
+├── Aliasing R.amxd        # branch rungler: experimental face, B with a Rungler for LFO 2
 ├── aliasing.gendsp        # generated from gen/aliasing.genexpr (one gen~, 5-voice loop)
+├── aliasing_r.gendsp      # branch rungler: generated from gen/aliasing_r.genexpr
 ├── aliasing_*.js          # bundled from js/src/*.ts (v8ui display incl. sample drop, v8 pages, painters)
 ├── gen/                   # GenExpr sources
 ├── js/src/                # TypeScript (display, pages, painters in ES5) + js/test/

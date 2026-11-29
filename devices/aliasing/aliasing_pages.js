@@ -4,7 +4,8 @@
 // devices/aliasing/js/src/pages_model.ts
 var FACES = {
   hybrid: { pages: ["lfo", "mod", "tone", "out"], tonePages: [2], strip: false, resize: true },
-  b: { pages: ["lfo1", "lfo2", "env", "band", "res", "lim", "out"], tonePages: [3, 4], strip: true, resize: false }
+  b: { pages: ["lfo1", "lfo2", "env", "band", "res", "lim", "out"], tonePages: [3, 4], strip: true, resize: false },
+  r: { pages: ["lfo1", "rung", "env", "band", "res", "lim", "out"], tonePages: [3, 4], strip: true, resize: false }
 };
 var PAGES = FACES.hybrid.pages;
 var PAGE_TONE = 2;
@@ -33,7 +34,8 @@ function cellsOf(target2) {
   return SOURCES.map((s) => "mod_" + s + "_" + t);
 }
 function faceOf(name) {
-  return String(name) === "b" ? "b" : "hybrid";
+  const n = String(name);
+  return n === "b" || n === "r" ? n : "hybrid";
 }
 function initialState(face2 = "hybrid") {
   return { face: face2, page: 0, target: 0, wmode: 0, rmode: 0, l1mode: 0, l2mode: 1, wshape: 1 };
@@ -287,7 +289,7 @@ function anything(...args) {
   const name = String(messagename);
   if (name.indexOf("mx_") !== 0) return;
   depths[name] = Number(args[0]) || 0;
-  if (state.face === "b") updateMenu();
+  if (FACES[state.face].strip) updateMenu();
 }
 function clearmod() {
   let n = 0;

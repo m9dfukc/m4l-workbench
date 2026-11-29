@@ -4,6 +4,15 @@ Start here. Open items first, then the done log. Evidence markers as in `CLAUDE.
 
 ## Next
 
+- [ ] **aliasing t10 (user, in Live) — Rungler experiment, branch `rungler` only:** `Aliasing R.amxd`
+      = face B with a Rungler (per voice, clocked by one pointer, data from the other) in the place of
+      LFO 2, DSP copy `gen/aliasing_r.genexpr`; decisions G1–G8 and the open points in
+      `devices/aliasing/docs/rungler-experiment.md`, research in
+      `docs/research/notes/rungler-modulator-2026-11-29.md`. Built 2026-11-29, `tools/check.sh aliasing`
+      OK; harness pre-check PASS (testlog 2026-11-29, t10-auto: loads, clean console, R = B with the
+      depths at 0, Rungler > Read Pitch changes the spectrum by 4.5 dB, Change +100 repeats every 8
+      steps). **Not listened to yet.** The user judges by ear whether it stays (then it moves into
+      `gen/aliasing.genexpr`) or the branch goes. `main` is untouched.
 - [ ] **aliasing t5 (user, in Live):** v0.3b, both faces side by side (`Aliasing.amxd` hybrid,
       `Aliasing B.amxd` option (b)) — handover 2026-11-25, `v0.3-design.md` §6b; the user picks the
       face that stays (then delete the other shell and its generator branch). Re-handed over after

@@ -1,12 +1,14 @@
 // Pure page logic for aliasing_pages (v8): which objects are visible for a page / mode state, which are
 // greyed out, and the theme colours of panels, markers and meters. Both faces of the device (D33, D40):
 // "hybrid" (Aliasing.amxd: four pages, the 72-cell matrix on page Mod) and "b" (Aliasing B.amxd: seven
-// side pages, a modulation strip showing the eight cells of one target).
+// side pages, a modulation strip showing the eight cells of one target). "r" (Aliasing R.amxd, the
+// Rungler experiment, docs/rungler-experiment.md) is face b with the page "rung" in the place of "lfo2".
 // Scripting names (set by scripts/bootstrap_shell.py) carry the rule:
 //   <area>_<rest>       area = a page of the face: hybrid lfo | mod | tone | out (LFO · Env, Mod, Tone,
 //                       Global); b lfo1 | lfo2 | env | band | res | lim | out (LFO 1 ... Global);
+//                       r lfo1 | rung | env | band | res | lim | out;
 //                       tbl = hidden on the hybrid's Tone page (R11); w | r = the always visible
-//                       pointer rows; in face b, mod_<source>_<target> = a strip cell, visible while
+//                       pointer rows; in faces b and r, mod_<source>_<target> = a strip cell, visible while
 //                       the strip shows its target (Mod Target menu)
 //   <area>_<cond>_...   cond free | sync (the row's Hz|Sync mode, w -> wmode, r -> rmode; ignored
 //                       outside the pointer rows),
@@ -20,7 +22,7 @@
 // the part of the name after the page prefix, so tone_band_center (hybrid) and band_band_center (b)
 // behave alike.
 
-export type Face = "hybrid" | "b";
+export type Face = "hybrid" | "b" | "r";
 
 export interface FaceSpec {
 	pages: string[];
@@ -32,6 +34,7 @@ export interface FaceSpec {
 export const FACES: { [k: string]: FaceSpec } = {
 	hybrid: { pages: ["lfo", "mod", "tone", "out"], tonePages: [2], strip: false, resize: true },
 	b: { pages: ["lfo1", "lfo2", "env", "band", "res", "lim", "out"], tonePages: [3, 4], strip: true, resize: false },
+	r: { pages: ["lfo1", "rung", "env", "band", "res", "lim", "out"], tonePages: [3, 4], strip: true, resize: false },
 };
 
 export const PAGES = FACES.hybrid.pages;
@@ -60,7 +63,8 @@ export function cellsOf(target: number): string[] {
 }
 
 export function faceOf(name: unknown): Face {
-	return String(name) === "b" ? "b" : "hybrid";
+	const n = String(name);
+	return n === "b" || n === "r" ? n : "hybrid";
 }
 
 export interface PageState {
