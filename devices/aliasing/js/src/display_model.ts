@@ -29,6 +29,17 @@ export interface Rect {
 	h: number;
 }
 
+// D81: x of the tone curve's band label (OPEN / PASS / REJECT / BAND OFF), drawn at the grips' height: between
+// the edge grips (6 px from the low grip, half-width 3 + 3 px gap) when it fits there, else right of the high
+// grip, else left of the low grip; clamped into [left, right - tw] as the last resort.
+export function bandLabelX(xl: number, xh: number, tw: number, left: number, right: number): number {
+	const gap = 6;
+	if (xh - xl - 2 * gap >= tw) return clamp(xl + gap, left, right - tw);
+	if (xh + gap + tw <= right) return Math.max(left, xh + gap);
+	if (xl - gap - tw >= left) return xl - gap - tw;
+	return Math.max(left, Math.min(xl + gap, right - tw));
+}
+
 export function clamp(x: number, lo: number, hi: number): number {
 	return x < lo ? lo : x > hi ? hi : x;
 }

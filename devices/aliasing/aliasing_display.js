@@ -15,6 +15,13 @@ var LANE_TOP = 17;
 var OVERVIEW_H = 5;
 var CURVE_TOP = 17;
 var COMPACT_H = 100;
+function bandLabelX(xl, xh, tw, left, right) {
+  const gap = 6;
+  if (xh - xl - 2 * gap >= tw) return clamp(xl + gap, left, right - tw);
+  if (xh + gap + tw <= right) return Math.max(left, xh + gap);
+  if (xl - gap - tw >= left) return xl - gap - tw;
+  return Math.max(left, Math.min(xl + gap, right - tw));
+}
 function clamp(x, lo, hi) {
   return x < lo ? lo : x > hi ? hi : x;
 }
@@ -1414,7 +1421,10 @@ function drawCurve(w, h, p, lw) {
   mgraphics.stroke();
   label("R", xr + 7, yr + 3, p.label, 8);
   const bandLabel = !bandOn ? "BAND OFF" : t.reject ? "REJECT" : t.width >= 9.95 ? "OPEN" : "PASS";
-  label(bandLabel, clamp(xl + 4, rect.x + 2, rect.x + rect.w - 40), rect.y + 22, p.label, 8);
+  mgraphics.select_font_face(FONT);
+  mgraphics.set_font_size(8);
+  const tw = mgraphics.text_measure(bandLabel)[0];
+  label(bandLabel, bandLabelX(xl, xh, tw, rect.x + 2, rect.x + rect.w - 2), rect.y + 11, p.label, 8);
   for (const [f, s] of [[20, "20"], [200, "200"], [2e3, "2k"], [2e4, "20k"]]) {
     const x = clamp(xOfF(f, rect) - (f === 2e4 ? 14 : f === 20 ? 0 : 6), rect.x, rect.x + rect.w - 14);
     label(s, x, rect.y + rect.h + 10, p.label, 7);

@@ -125,7 +125,7 @@ function boxMock(b) {
 }
 // ---- mirror of pages_model.ts (faces, strip, Sym groups, greying, theme colours) ----
 const FACES = { hybrid: { pages: ["lfo", "mod", "tone", "out"], tone: [2] }, r: { pages: ["lfo1", "rung", "env", "band", "res", "lim", "out"], tone: [3, 4] } };
-const TARGETS = ["wp", "sy", "wa", "rp", "sp", "sz", "bc", "rf", "ou", "tr", "sr", "lr", "rc", "rd", "of"]; // face r: all 15
+const TARGETS = ["wp", "sy", "rp", "sp", "tr", "sr", "sz", "of", "bc", "rf", "lr", "rc", "rd", "ou"]; // face r: TARGETS_R (D60, D63)
 const SYM = ["curve", "skew", "duty", "width", "smooth"];
 function lum(c) { return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; }
 function panelColor(bg) { return lum(bg) > 0.5 ? bg.map((x) => x * 0.92) : bg.map((x) => x + (1 - x) * 0.06); }
@@ -174,8 +174,8 @@ function markerCol(t, dark, panel) {
   const l = dark ? [0.69, 0.69, 0.69] : [0.149, 0.149, 0.149];
   return rgb(panel.map((x, i) => x + (l[i] - x) * 0.45));
 }
-const NAMES = ["Write Pitch", "Write Sym", "Write Gate", "Read Pitch", "Read Spread", "Size", "Band Center", "Res Freq", "Level", "Transpose", "Sync Rate", "LFO Rate",
-  "Rungler Change", "Rungler Divide", "Offset"];
+const NAMES = ["Write Pitch", "Write Sym", "Read Pitch", "Read Spread", "Transpose", "Sync Rate", "Size", "Offset", "Band Center", "Res Freq", "LFO Rate",
+  "Rungler Change", "Rungler Divide", "Level"];
 function menuLabels(st) {
   const v = st.values || {};
   return TARGETS.map((t, k) => NAMES[k] + (Object.keys(v).some((n) => n.startsWith("mod_") && n.endsWith("_" + t) && Math.abs(v[n]) >= 0.5) ? " \u2022" : ""));
@@ -267,14 +267,15 @@ Promise.all([document.fonts.load("10px AbletonSansMedium"), document.fonts.load(
     const label = FACE === "r" ? ["LFO", "Rungler", "Env", "Band", "Res", "Limit", "Global"] : ["LFO · Env", "Mod", "Tone", "Global"];
     pages.forEach((_, k) => render(label[k] + " page (" + name + ")", { ...base, page: k, values: { ...mx, page: k } }, dark));
   }
-  render("Write + Read in Sync, Pulsar (Duty), LFO 1 synced, 2D view (dark)", { ...base, wmode: 1, rmode: 1, l1mode: 1, view: 1, wshape: 2, values: { w_shape: 2 } }, true);
+  render("Write + Read in Sync, Pulsar (Duty), LFO 1 synced, 2D view (dark)", { ...base, wmode: 1, rmode: 1, l1mode: 1, view: 1, wshape: 2,
+    values: { w_shape: 2, w_mode: 1, r_mode: 1, lfo_l1mode: 1, lfo1_l1mode: 1 } }, true); // the tabs show the state too
   render("Clean (light): write controls greyed, Spike", { ...base, wshape: 3, values: { w_shape: 3, w_active: 2 } }, false);
   render("Freeze, Offset 25 % (dark): write path greyed (D62), the Offset field (D61)", { ...base, values: { w_active: 0, tbl_offset: 25 }, pv: { offset: 25, wactive: 0 } }, true);
   if (FACE === "r") {
-    render("Strip on Level, Band page, Reject, band off (dark)", { ...base, page: 3, target: 13, values: { ...mx, mod_target: 13, band_band_on: 0 }, pv: { center: 900, bwidth: 1, bmode: 1, bandon: 0 } }, true);
-    render("Strip on Size, Res page, resonator on (light)", { ...base, page: 4, target: 6, values: { ...mx, mod_target: 6, res_res_on: 1 }, pv: { reson: 1 } }, false);
+    render("Strip on Level, Band page, Reject, band off (dark)", { ...base, page: 3, target: TARGETS.indexOf("ou"), values: { ...mx, page: 3, mod_target: TARGETS.indexOf("ou"), band_band_on: 0, band_band_mode: 1 }, pv: { center: 900, bwidth: 1, bmode: 1, bandon: 0 } }, true);
+    render("Strip on Size, Res page, resonator on (light)", { ...base, page: 4, target: TARGETS.indexOf("sz"), values: { ...mx, page: 4, mod_target: TARGETS.indexOf("sz"), res_res_on: 1 }, pv: { reson: 1 } }, false);
   } else {
-    render("Tone page, Reject, 12 dB, band off (light)", { ...base, page: 2, pv: { center: 900, bwidth: 1, bres: 30, bmode: 1, bslope: 0, bandon: 0 }, values: { tone_band_on: 0 } }, false);
+    render("Tone page, Reject, 12 dB, band off (light)", { ...base, page: 2, pv: { center: 900, bwidth: 1, bres: 30, bmode: 1, bslope: 0, bandon: 0 }, values: { page: 2, tone_band_on: 0, tone_band_mode: 1, tone_band_slope: 0 } }, false);
   }
  }
 });

@@ -60,6 +60,7 @@ import {
 	PAD,
 	VOICES,
 	bandEdges,
+	bandLabelX,
 	cellAlpha,
 	clamp,
 	fOfX,
@@ -924,7 +925,11 @@ function drawCurve(w: number, h: number, p: Palette, lw: number): void {
 	mgraphics.stroke();
 	label("R", xr + 7, yr + 3, p.label, 8);
 	const bandLabel = !bandOn ? "BAND OFF" : t.reject ? "REJECT" : t.width >= 9.95 ? "OPEN" : "PASS";
-	label(bandLabel, clamp(xl + 4, rect.x + 2, rect.x + rect.w - 40), rect.y + 22, p.label, 8);
+	// at the grips' height, beside a grip: clear of the grips and of the curve in R's short display (D81)
+	mgraphics.select_font_face(FONT);
+	mgraphics.set_font_size(8);
+	const tw = mgraphics.text_measure(bandLabel)[0];
+	label(bandLabel, bandLabelX(xl, xh, tw, rect.x + 2, rect.x + rect.w - 2), rect.y + 11, p.label, 8);
 	// axis
 	for (const [f, s] of [[20, "20"], [200, "200"], [2000, "2k"], [20000, "20k"]] as [number, string][]) {
 		const x = clamp(xOfF(f, rect) - (f === 20000 ? 14 : f === 20 ? 0 : 6), rect.x, rect.x + rect.w - 14);

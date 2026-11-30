@@ -11,16 +11,17 @@ Start here. Open items first, then the done log. Evidence markers as in `CLAUDE.
 - [ ] **aliasing idea (D75, not planned):** Spread order modes (middle slowest / middle fastest /
       mirrored pairs). Only mirrored pairs change the pitch set; V / Λ mostly move pitches in the stereo
       image. Revisit only if the stereo distribution is missed while playing.
-- [ ] **aliasing UI consistency review (user, 2026-11-29: "das Raster springt teilweise"), in a new
-      session after t14 and the package-1 commit:** a fresh read-only agent (`fresh-review`, or a
-      layout review against `scripts/bootstrap_shell.py` + preview renders) checks both faces for grid
-      consistency: dial widths and steps, column alignment across pages, gaps, label baselines. Starting
-      point, dial grids read from the generator 2026-11-29: R side pages 48 px, R Band page 46 (six dials
-      in 280 px), R bottom row 46 (D73); A pointer rows 42, LFO · Env 34 with a 38 step, Tone 44 with a 52
-      gap to Drive, Global 36 with Transpose 46 (steps 36 / 48 / 62).
-- [ ] **aliasing Twin Peak, package 2 on a branch `twinpeak` from `rungler` (after package 1):** D65
-      third band mode Twin (R only, default), D66 targets Band Width + Band Res with a self-oscillation
-      guard, D67 Slope 12/18 dB + Colour in Twin, D68 Width −10 … +10 in R. Research:
+- [x] **aliasing UI grid (D76–D82), built on `rungler` 2026-11-29, t15 passed (user, 2026-11-30):** a fresh
+      agent's review (report `docs/reviews/2026-11-29-aliasing-ui-grid.md`, G1–G14), decided in grilling
+      Q1–Q8: Anti's pages on three 102-px columns (34 / 51-px dials), first line y 27; Rungler's side pages on
+      six 48-px columns (Band too); margins, gutters, baselines; the tone curve's band label beside a grip.
+      Shells regenerated (no Max edits before: byte-identical to the generator), `check.sh` OK, preview renders
+      `build/aliasing/ui-review/after/`, README images regenerated. Looked at in Live: "sieht alles gut aus"
+      [measured: testlog 2026-11-30, t15].
+- [ ] **aliasing Twin Peak, package 2 on a branch `twinpeak` from `rungler` (after package 1 and the UI
+      grid):** D65 third band mode Twin (R only, default), D66 targets Band Width + Band Res with a
+      self-oscillation guard, D67 Slope 12/18 dB + Colour in Twin (where Colour goes: all six Band columns
+      are taken, D78), D68 Width −10 … +10 in R. Research:
       `docs/research/notes/twin-peak-filter-2026-11-29.md`. Judged live by the user, no static renders.
 - [x] aliasing t11 (2026-11-29): points 1–3 passed (both devices, Sync intervals, new targets, Level,
       Offset gestures); point 4, the step probe: only a 128-value range (−64 … 63) steps cleanly by a

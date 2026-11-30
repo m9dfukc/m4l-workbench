@@ -233,3 +233,10 @@ test("window offset (D58): wrapping, strip and pan gestures, the strip's hit zon
 	assert.equal(m.overviewHit(84, 85), true, "compact layout: the 3-px strip has a taller hit zone");
 	assert.equal(m.overviewHit(78, 85), false);
 });
+
+test("band label beside a grip (D81): between the grips, else right of the high one, else left of the low one", () => {
+	assert.equal(model.bandLabelX(10, 300, 30, 2, 494), 16, "wide band: 6 px right of the low grip");
+	assert.equal(model.bandLabelX(200, 230, 40, 2, 494), 236, "narrow band: right of the high grip");
+	assert.equal(model.bandLabelX(440, 470, 40, 2, 494), 394, "narrow band at the right edge: left of the low grip");
+	assert.equal(model.bandLabelX(20, 40, 600, 2, 494), 2, "no room anywhere: clamped");
+});

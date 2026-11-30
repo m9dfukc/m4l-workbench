@@ -5,6 +5,11 @@ never released; their decisions are in `docs/`.
 
 ## Unreleased
 
+- **Layout: one grid per area.** Aliasing Anti's four pages share three columns (dials no longer change
+  width and position between LFO · Env, Tone and Global), their first lines sit at one height; Aliasing
+  Rungler's side pages all use the same six dial columns (Band was narrower); margins, gutters and label
+  baselines follow the same rules on both devices. The tone curve's band label no longer covers the edge
+  handle in Aliasing Rungler.
 - **Two devices.** *Aliasing Anti* (`Aliasing A.amxd`: two LFOs, the whole mod matrix on one page) and
   the new *Aliasing Rungler* (`Aliasing R.amxd`: one LFO and a Rungler, side pages and a modulation
   strip). `Aliasing.amxd` is renamed to `Aliasing A.amxd`; `Aliasing B.amxd` is gone, its layout is the
