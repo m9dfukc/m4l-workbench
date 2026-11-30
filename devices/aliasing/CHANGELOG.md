@@ -5,9 +5,10 @@ never released; their decisions are in `docs/`.
 
 ## Unreleased
 
-- **Presets:** Live presets for both devices (17 in Aliasing Anti, 18 in Aliasing Rungler), in a
-  `Presets` folder next to each device: Init, the v0.2 start sound, new sounds, and thirteen sounds based
-  on snapshots of the Reaktor ensemble aliasing Synth by D. Pank (a tribute, see the README's credits).
+- **Presets:** Live presets for both devices (23 in Aliasing Anti, 24 in Aliasing Rungler), in a
+  `Presets` folder next to each device: Init, the v0.2 start sound, thirteen sounds based on snapshots of
+  the Reaktor ensemble aliasing Synth by D. Pank (a tribute, see the README's credits), new sounds, and
+  six sounds of our own per device, each with a short poem as its info text.
   The device files no longer carry a version in their name, so presets and Sets keep finding them after
   an update.
 - **Pan Rotate** (both devices): moves the five voices around the stereo field by places, like a

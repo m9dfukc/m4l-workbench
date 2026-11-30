@@ -65,7 +65,7 @@ layout.
 | `tools/local/out/aliasing-2008.json` | the same as JSON |
 | `tools/local/out/aliasing-2008-snapshots.{tsv,json}` | 38 snapshots × 37 panel elements, normalised and in units |
 | `tools/local/out/aliasing-2008-table.json` | stored Audio Table contents (5 rows × 1024) |
-| `build/aliasing/reaktor-snapshots/<Device>/` | the 38 snapshots converted to Live presets of both devices by `tools/local/snapshots_to_adv.py` (2026-11-30), private listening points (port decision Q3); 13 of them ship as presets since D110 (`v0.4-design.md`). The mapping is in the script's header; the Qulity switch positions are a guess (capture C2 never made) |
+| `build/aliasing/reaktor-snapshots/<Device>/`, copied to `devices/aliasing/presets-reaktor/A`, `R` (gitignored, with a `presets.json`) | the 38 snapshots converted to Live presets of both devices by `tools/local/snapshots_to_adv.py` (2026-11-30), private listening points (port decision Q3); 13 of them ship as presets since D110 (`v0.4-design.md`). The mapping is in the script's header; the Qulity switch positions are a guess (capture C2 never made) |
 
 Regenerate: `python3 -I tools/local/reaktor_dump.py "<ens>" --json tools/local/out/aliasing-2008.json > tools/local/out/aliasing-2008.txt`
 and `python3 -I tools/local/export_private.py "<ens>" tools/local/out`.
