@@ -24,11 +24,16 @@ not re-research what is there.
   `docs/research/notes/reaktor-file-parsers-2026-11-24.md` has the framing and the plan. Parser
   output is `[observed: parser]` and is cross-checked against screenshots/Properties pages before
   it drives a decision; numeric type IDs are mapped via test instruments with one known module
-  each. The parser code lives **only in `tools/local/`**, never committed or published (reason:
-  `AGENTS.md` "Decisions").
+  each. The parser code lives **only in `tools/local/`**, never committed here or published (reason:
+  `AGENTS.md` "Decisions"); `tools/local/` is a checkout of the user's private tools repository, so
+  parser changes are committed there (git outside the sandbox: `git -C tools/local …`, after
+  checking `git -C tools/local rev-parse --show-toplevel` is `tools/local` itself).
 - The user operates Reaktor and Live (screenshots, Properties, renders); Claude plans exactly
   what to capture and documents it. Third-party files stay in `devices/<name>/reference/reaktor/`
-  (local only, never edited).
+  (local only, never edited, never in git). **Gemini cross-checks Claude** (user, 2026-11-30):
+  before decisions build on the inventory or the signal flow, the agent `gemini-counterpart`
+  (Mode 5) checks them against the original's files, screenshots and the parser's dump, and may
+  read the parser's code to check how it reads the file (`.claude/rules/counterparts.md`).
 
 All port documents live in `devices/<name>/docs/` (English, committed, evidence markers):
 

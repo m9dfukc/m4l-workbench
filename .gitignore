@@ -25,7 +25,8 @@
 /devices/*/presets-reaktor/
 
 # Local-only tools: the Reaktor file parser (user, 2026-11-24: code never goes public;
-# its findings go to devices/*/docs/)
+# its findings go to devices/*/docs/). A checkout of the user's private tools repository
+# since 2026-11-30: commit parser changes there.
 /tools/local/
 
 # Build output: gen~ C++ exports, host-test binaries, renders of our own tests.

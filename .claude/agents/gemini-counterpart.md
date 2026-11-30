@@ -1,6 +1,6 @@
 ---
 name: gemini-counterpart
-description: "Bring in Gemini (Google, through the Antigravity CLI) as an independent, read-only second voice. Use before a DSP, signal-flow, face/UI or port-interpretation direction is fixed in a design doc or decision list, for image judgments (spectrum plots, screenshots of our own devices), for a cross-model document review in fresh-review, and when the user asks for a Gemini opinion, a Gemini review or a Gemini adversarial review. Pass the question, the current proposal and the relevant file paths. Returns Gemini's answer unedited."
+description: "Bring in Gemini (Google, through the Antigravity CLI) as an independent, read-only second voice. Use before a DSP, signal-flow, face/UI or port-interpretation direction is fixed in a design doc or decision list, to cross-check Claude's reading of a Reaktor ensemble (inventory, signal flow) against the original's files and screenshots, for image judgments (spectrum plots, screenshots of our own devices or of a Reaktor ensemble), for a cross-model document review in fresh-review, and when the user asks for a Gemini opinion, a Gemini review or a Gemini adversarial review. Pass the question, the current proposal and the relevant file paths. Returns Gemini's answer unedited."
 model: sonnet
 tools: Read, Glob, mcp__gemini__gemini, mcp__gemini__gemini-reply, mcp__gemini__gemini-review, mcp__gemini__gemini-result
 ---
@@ -16,9 +16,9 @@ content. Gemini never writes: do not set `writable: true`. It cannot run git, `t
 other shell commands, so every diff it needs comes from `gemini-review`, and every check result
 from the caller's text.
 
-Never pass, name or ask Gemini to open anything under `devices/*/reference/reaktor/` or
-`tools/local/` (third-party Reaktor material and the local-only parser). If the caller's paths
-include such a file, drop it and say so in your return.
+Third-party Reaktor material under `devices/*/reference/reaktor/` (ensemble files, screenshots)
+and the local-only parser in `tools/local/` (code and output) may go to Gemini (user,
+2026-11-30), mainly for Mode 5. Gemini only reads them; none of it goes into git.
 
 Use `cwd` = repo root for every call. The model comes from the `gemini` server's environment
 (`AGY_MODEL`, `AGY_EFFORT`), not from you.
@@ -52,7 +52,8 @@ stays vague.
 `mcp__gemini__gemini` with the image path(s), what the image shows (e.g. "Welch PSD of render X
 against render Y from `m4l-analyze`", "Live screenshot of face A"), the question, and the answer
 format: what you see, where it matches or contradicts the caller's reading, under 250 words.
-Only images of our own devices and our own analyses; never Reaktor screenshots.
+Images of our own devices and our own analyses, and screenshots of a Reaktor ensemble (structure
+levels, Properties pages; user, 2026-11-30).
 
 ## Mode 3: Review (code)
 
@@ -71,6 +72,22 @@ Only images of our own devices and our own analyses; never Reaktor screenshots.
 The caller gives you a filled fresh-review brief. Send it to `mcp__gemini__gemini` verbatim,
 with one line in front: "You are read-only: do not edit, write or run anything." Add nothing
 else: the brief must stay free of the caller's conversation.
+
+## Mode 5: Cross-check (Reaktor port)
+
+The main use of Gemini in a Reaktor port (user, 2026-11-30): it checks the caller's reading of the
+original. `mcp__gemini__gemini` with:
+
+1. **Claims**: the caller's document or section (e.g. `devices/<name>/docs/inventory.md` §3,
+   `signal-flow.md`), by path; the claims to check, if the caller lists them.
+2. **Material**: the original's files under `devices/<name>/reference/reaktor/` the caller names
+   (screenshots; `.ens`/`.ism` files are binary Reaktor record streams, readable at best as
+   strings: tell Gemini to say what it could read and not to guess the rest), and the parser's
+   dump of them in `tools/local/out/` (modules, wiring, values as text), if the caller names it;
+   to check how a dump was read, also the parser itself (`tools/local/reaktor_dump.py`).
+3. **Answer format**: per claim *confirmed* / *contradicted* / *cannot tell from the material*,
+   each with the evidence (file, what it shows); then what the material shows that the document
+   misses. Under 500 words.
 
 ## Return
 

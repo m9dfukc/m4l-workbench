@@ -8,11 +8,16 @@ Gemini (Google) is a second voice, not a worker. Claude keeps the main task. The
   diverges before you write the decision down.
 - Image judgments (spectrum plots from `m4l-analyze`, screenshots of our own devices) and code
   reviews go to Gemini only on request.
+- **Reaktor ports (user, 2026-11-30): Gemini mainly cross-checks Claude.** Before decisions build
+  on an inventory or a signal flow (`devices/*/docs/inventory.md`, `signal-flow.md`), Gemini checks
+  Claude's reading against the original's material in `devices/*/reference/reaktor/` (ensemble
+  files `.ens`/`.ism` as far as it can read them, screenshots) and the parser's dump in
+  `tools/local/out/`.
 - In `fresh-review`, a Gemini reviewer runs only on request (`fresh-review` §2).
 - Always when the user asks for it ("frag Gemini", "Gemini review", "adversarial review", "hol
   eine zweite Meinung").
-- Never send Gemini third-party Reaktor material (`devices/*/reference/reaktor/`) or the
-  local-only parser (`tools/local/`).
+- The third-party Reaktor material (`devices/*/reference/reaktor/`) and the local-only parser
+  (`tools/local/`, code and output) may go to Gemini (user, 2026-11-30); none of it goes into git.
 
 Each call costs quota: Gemini runs on the weekly Google AI Pro quota, shared with the user's
 other projects.

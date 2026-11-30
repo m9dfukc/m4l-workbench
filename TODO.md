@@ -11,10 +11,25 @@ device checks, done log. Which item goes where: `AGENTS.md` "TODO files". Eviden
 | Device | TODO |
 |---|---|
 | `aliasing` (Aliasing Anti, Aliasing Rungler) | [`devices/aliasing/TODO.md`](devices/aliasing/TODO.md) |
+| `tg` (new, based on the Reaktor ensemble TG-1S) | [`devices/tg/TODO.md`](devices/tg/TODO.md) |
 
-- **Next:** a new device (user, 2026-11-30); name and idea not set yet.
+- **Next:** `tg`: a detailed analysis of the Reaktor ensemble before the build round
+  (`devices/tg/TODO.md`).
 
 ## Open
+
+- [ ] **Reaktor parser, generalised (local `tools/local/reaktor_dump.py`, for `tg`):** it reads only the
+      aliasing `.ens` it was fitted to. It stops on TG-1S (Reaktor 6 container, records inside
+      `hsin`/`DSIN` chunks) and on two other Reaktor 5 `.ens` files (child counts at other offsets)
+      [measured: parser runs 2026-11-30]. Needed: unwrap the Reaktor 6 container (the aliasing
+      ensemble exists in both formats, `.ens` and a Reaktor 6 `.ism` save, so the unwrapper can be checked
+      against a known-good dump), robust child counts, then Core cells if the file has any [open].
+- [ ] **Reaktor remote control, probe (needs the user's decision, a new exception in `AGENTS.md`):**
+      Claude drives the Reaktor standalone through `orca computer` (window screenshots, clicks, keys) to
+      capture structure levels and Properties pages. Proposed conditions: audio off before any ensemble
+      loads, only the copies in `devices/<name>/reference/reaktor/`, never saving, the user confirms
+      Reaktor holds no unsaved work, screenshots stay out of git. Open: whether Reaktor's self-drawn views
+      take background clicks and show anything in the accessibility tree [hypothesis].
 
 - [ ] **Spike (later, aliasing D109, `devices/aliasing/docs/v0.4-design.md`):** automated freeze — a
       scripted freeze in standalone Max, or writing the frozen `.amxd` container ourselves, checked

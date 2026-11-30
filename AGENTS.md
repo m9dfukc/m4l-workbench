@@ -27,9 +27,11 @@ This file is shared by every agent. `CLAUDE.md` imports it and adds Claude Code'
   In that role Gemini reads and searches only: it never edits or creates files, never runs shell
   commands, never starts Max, Live or any audio, never commits. It answers the question it was
   given and leaves the weighing to Claude.
-- **Never read or quote** third-party Reaktor material (`devices/*/reference/reaktor/`) or the
-  local-only parser (`tools/local/`) unless you are Claude; use our own analyses in
-  `devices/<name>/docs/` instead.
+- **Third-party Reaktor material** (`devices/*/reference/reaktor/`: ensemble files `.ens`/`.ism`,
+  screenshots) never goes into git. Read it only if you are Claude, or Gemini when Claude passes it
+  for a cross-check (user, 2026-11-30); otherwise use our own analyses in `devices/<name>/docs/`.
+  The local-only parser (`tools/local/`, code and output) may go to Gemini the same way; it is
+  never committed or published.
 - Skills live in `.claude/skills/<name>/SKILL.md`; `.agents/skills` is a symlink to that folder.
   Some skills name Claude Code tools (`Skill`, `Agent`, `AskUserQuestion`, `mcp__*`); agents
   without those tools use the skill's content and skip those steps.
@@ -91,11 +93,15 @@ This file is shared by every agent. `CLAUDE.md` imports it and adds Claude Code'
   been read. Listening, A/B against Reaktor, the bundled-Max round and the freeze stay with
   the user.
 - **Reaktor file parsing** is allowed (user, 2026-11-24): a read-only parser for `.ens`/`.ism`
-  lives **only locally** in `tools/local/` (gitignored, never committed or published — NI has
-  enforced its EULA against a public parser). Its findings go into `devices/<name>/docs/`
-  marked `[observed: parser]`.
+  lives **only locally** in `tools/local/` (gitignored, never committed here or published — NI has
+  enforced its EULA against a public parser). Since 2026-11-30 (user) `tools/local/` is a checkout
+  of the user's **private** repository for these tools (clone command in its `README.md`):
+  changes to the parser are committed there, never here. Its findings go into
+  `devices/<name>/docs/` marked `[observed: parser]`.
 - **Gemini as counterpart (user, 2026-11-29):** stage 1 = read-only second voice through the
-  MCP server `gemini` (`.mcp.json`); Gemini gets no Reaktor material. Stage 2 (Gemini builds
+  MCP server `gemini` (`.mcp.json`). In a Reaktor port Gemini mainly cross-checks Claude and may
+  get the original's material for it (ensemble files, screenshots) and the local parser, code
+  and output (user, 2026-11-30). Stage 2 (Gemini builds
   modules as an Orca worker in its own worktree) only later, as a pilot.
 - **Languages/tools:** control logic in TypeScript, bundled by esbuild to CommonJS for `v8`
   (`tools/js-build.mjs`); Python tools (analysis, null tests, spectra) as a uv project in
