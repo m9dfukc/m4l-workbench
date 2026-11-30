@@ -123,7 +123,8 @@ SECTION_INFO = {
                    "in the menu marks every modulated target; Clear sets the shown depths to 0."),
     "tune": ("Tune", "Transpose moves both pointers in Hz mode; Rate multiplies every synced pointer rate by a "
                      "power of two."),
-    "output": ("Output", "Stereo width of the 5 voices and the output level."),
+    "output": ("Output", "Stereo width of the 5 voices, where they sit in the stereo field (Rotate) and the "
+                         "output level."),
 }
 # mod matrix headers (README "Mod matrix"): what a source sends, what a depth of ±100 % does to a target
 SRC_INFO = {
@@ -163,6 +164,8 @@ TGT_INFO = {
           "rate).",
     "of": "Mod target: ±100 % moves the voice's window through the whole table row and around its end; with a "
           "dropped sample it scans the sample.",
+    "pn": "Mod target: ±100 % moves the voices by ±2.5 places around the stereo field, half a turn each way: "
+          "a Saw LFO at 100 % turns them round and round.",
 }
 OFFSET_INFO = ("Where the Size window starts in the table row; it wraps around the row's end. Drag this field "
                "or the strip at the bottom of the table display, or Cmd-drag in the display; a double-click on "
@@ -217,13 +220,13 @@ _TGT = {"wp": ("Write Pitch", "WPit"), "sy": ("Write Sym", "Sym"), "rp": ("Read 
         "sp": ("Read Spread", "Sprd"), "sz": ("Size", "Size"), "bc": ("Band Center", "Ctr"), "rf": ("Res Freq", "RFrq"),
         "ou": ("Level", "Lvl"), "tr": ("Transpose", "Trsp"), "sr": ("Sync Rate", "SRate"), "lr": ("LFO Rate", "LRate"),
         "rc": ("Rungler Change", "RgChg"), "rd": ("Rungler Divide", "RgDiv"), "of": ("Offset", "Ofs"),
-        "bw": ("Band Width", "BWid"), "br": ("Band Res", "BRes")}
+        "bw": ("Band Width", "BWid"), "br": ("Band Res", "BRes"), "pn": ("Pan Rotate", "PRot")}
 # Aliasing A: nine targets (the Write Gate target is gone, D63; Offset after Size, D72)
 TGTS = [(t, *_TGT[t]) for t in ("wp", "sy", "rp", "sp", "sz", "of", "bc", "rf", "ou")]
-# Aliasing R: seven more (D57, D58, D66), in the order of the signal flow with A's order as the skeleton, Level
-# last (D60); the strip shows one target at a time, so they cost no space. = pages_model.ts TARGETS_R
+# Aliasing R: eight more (D57, D58, D66, D95), in the order of the signal flow with A's order as the skeleton,
+# Level last (D60); the strip shows one target at a time, so they cost no space. = pages_model.ts TARGETS_R
 TGTS_R = [(t, *_TGT[t]) for t in ("wp", "sy", "rp", "sp", "tr", "sr", "sz", "of", "bc", "bw", "br", "rf", "lr", "rc",
-                                  "rd", "ou")]
+                                  "rd", "pn", "ou")]
 
 
 def tgts_of(face: str) -> list[tuple[str, str, str]]:
@@ -691,6 +694,14 @@ def specs(face: str) -> dict[str, Ctl]:
     dial("width", valueof("Width", "Width", T_FLOAT, mmin=0.0, mmax=200.0, initial=100.0, unitstyle=U_PCT,
                           modmode=MOD_BIPOLAR, info="Stereo spread of the 5 voices: 0 mono, 100 even, 200 wide."),
          "width", scale=0.01)
+    # D92: the voices' places rotate around the stereo field; whole numbers are clean orders, +-2.5 the same
+    dial("panrot", valueof("Pan Rotate", "Rotate", T_FLOAT, mmin=-2.5, mmax=2.5, initial=0.0, unitstyle=U_CUSTOM,
+                           units="%+0.2f", modmode=MOD_BIPOLAR, steps=501,
+                           info="Moves the 5 voices around the stereo field, by places: at +1 each voice sits one "
+                                "place further right and the rightmost one comes in from the left; at ±2 the "
+                                "lowest and the highest voice sit side by side near the centre. ±2.5 is the same "
+                                "place; 0 keeps voice 1 left and voice 5 right."),
+         "panrot")
     dial("output", valueof("Output", "Output", T_FLOAT, mmin=-36.0, mmax=0.0, initial=-6.0, unitstyle=U_DB,
                            modmode=MOD_BIPOLAR, info="Output level (the 5-voice sum is compensated by −14 dB)."),
          "output")
@@ -877,8 +888,10 @@ def layout_hybrid() -> Layout:
     L.append(comment_at("Tune", GX[0] + 2, 107, 46, "out_ltune", tip="sec:tune"))
     place(sp, C, "transpose", "out_transpose", r(GX[0], 113, 34, DIAL_H))
     place(sp, C, "syncrate", "out_syncrate", r(GX[1], 113, 34, DIAL_H))
-    L.append(comment_at("Output", GX[3] + 2, 107, 70, "out_lout", tip="sec:output"))
-    place(sp, C, "width", "out_width", r(GX[3], 113, 34, DIAL_H))
+    # D94: Width · Rotate · Output under the limiter's last three columns
+    L.append(comment_at("Output", GX[2] + 2, 107, 70, "out_lout", tip="sec:output"))
+    place(sp, C, "width", "out_width", r(GX[2], 113, 34, DIAL_H))
+    place(sp, C, "panrot", "out_panrot", r(GX[3], 113, 34, DIAL_H))
     place(sp, C, "output", "out_output", r(GX[4], 113, 34, DIAL_H))
     for c in C:
         c.rect = shift_x(c.rect)
@@ -996,14 +1009,18 @@ def layout_r() -> Layout:
     for i, key in enumerate(("gain", "sat", "color", "rel", "ceil")):
         place(sp, C, f"lim.{key}", f"lim_lim_{key}", r(DX[i], dy, 48, DIAL_H))
     place(sp, C, "gate", "out_gate", r(x0, ly, 84, LINE_H))
-    L.append(comment_at("Resync (bars)", xe - 114, ly + 11, 80, "out_lresync", just=2, tip="ctl:resync"))
-    place(sp, C, "resync", "out_resync", r(xe - 110, ly, 110, LINE_H))
+    # D96: a short "Resync" label over the empty fourth column (like Retrig), so no free text stands over the
+    # dial names; Sync now · Ramp AA in one row under the 100-px tab, the version lines below them
+    L.append(comment_at("Resync", xe - 104, ly + 11, 50, "out_lresync", just=2, tip="ctl:resync"))
+    place(sp, C, "resync", "out_resync", r(xe - 100, ly, 100, LINE_H))
     place(sp, C, "transpose", "out_transpose", r(DX[0], dy, 48, DIAL_H))
     place(sp, C, "syncrate", "out_syncrate", r(DX[1], dy, 48, DIAL_H))
-    place(sp, C, "syncnow", "out_syncnow", r(DX[2] + 4, dy + 6, 56, LINE_H))
-    place(sp, C, "aa", "out_aa", r(DX[2] + 4, dy + 26, 56, LINE_H))
-    L.append(comment_at(f"{FACE_NAME[face]} {VERSION}", xe, dy + 17, 112, "out_info1", just=2, tip="device"))
-    L.append(comment_at("after D. Pank", xe, dy + 37, 112, "out_info2", just=2, tip="device"))
+    place(sp, C, "panrot", "out_panrot", r(DX[2], dy, 48, DIAL_H))
+    place(sp, C, "syncnow", "out_syncnow", r(xe - 100, ly + 19, 48, LINE_H))
+    place(sp, C, "aa", "out_aa", r(xe - 48, ly + 19, 48, LINE_H))
+    L.append(comment_at(f"{FACE_NAME[face]} {VERSION}", xe, ly + 48, 112, "out_info1", just=2, tip="device",
+                        h=13))
+    L.append(comment_at("after D. Pank", xe, ly + 62, 112, "out_info2", just=2, tip="device", h=13))
     return Layout(
         face, FACE_WIDTH[face], C, L, lines=[],
         panels=[(r(4, 4, 500, 89), "panel_disp"), (r(508, 4, 288, 89), "panel_page"), (r(4, 95, 792, 19), "panel_mod"),

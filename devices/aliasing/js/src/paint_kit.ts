@@ -178,7 +178,7 @@ export function normOf(v: number, lo: number, hi: number, exponent: number): num
 	return Math.pow(n, 1 / e);
 }
 
-/** Minimal printf for Live's custom unit strings: %d %i %f %.Nf %0.Nf %s %%. */
+/** Minimal printf for Live's custom unit strings: %d %i %f %.Nf %0.Nf %s %%; a "+" flag signs values >= 0 (D92). */
 export function sprintf1(fmt: string, v: number): string {
 	var out = "";
 	var i = 0;
@@ -196,6 +196,8 @@ export function sprintf1(fmt: string, v: number): string {
 			j++;
 		}
 		var conv = fmt.charAt(j);
+		var plus = spec.indexOf("+") >= 0 && v >= 0 && (conv === "d" || conv === "i" || conv === "f") ? "+" : "";
+		out += plus;
 		if (conv === "%") {
 			out += "%";
 		} else if (conv === "d" || conv === "i") {

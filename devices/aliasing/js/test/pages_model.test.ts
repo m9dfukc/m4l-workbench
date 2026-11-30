@@ -117,7 +117,7 @@ test("Transpose greys out without a Hz pointer, Sync Rate without a synced one (
 	assert.equal(activeFor("out_syncrate", a({ wmode: 0, rmode: 1 })), true);
 });
 
-test("face r (Aliasing Rungler): seven side pages, the strip shows the cells of one of 16 targets (D33, D36, D57, D60, D66)", () => {
+test("face r (Aliasing Rungler): seven side pages, the strip shows the cells of one of 17 targets (D33, D36, D57, D60, D66, D95)", () => {
 	const r = (o: Partial<PageState>): PageState => ({ ...initialState("r"), ...o });
 	assert.equal(faceOf("r"), "r");
 	assert.equal(faceOf("b"), "hybrid", "the former face b is gone: unknown names fall back to the hybrid");
@@ -138,12 +138,13 @@ test("face r (Aliasing Rungler): seven side pages, the strip shows the cells of 
 	assert.equal(visibilityFor("out_syncrate", r({ page: 6 })), true);
 	assert.equal(visibilityFor("out_syncrate", r({ page: 0 })), false);
 	assert.equal(clampPage(9, "r"), 6);
-	assert.equal(TARGETS_R.length, 16);
+	assert.equal(TARGETS_R.length, 17);
+	assert.deepEqual(TARGETS_R.slice(-2), ["pn", "ou"], "Pan Rotate before Level, Level last (D60, D95)");
 	assert.deepEqual(TARGETS_R.slice(8, 12), ["bc", "bw", "br", "rf"], "Band Width and Band Res after Band Center (D60, D66)");
 	TARGETS_R.forEach((t, k) => {
 		assert.equal(visibilityFor(`mod_l1_${t}`, r({ target: k, page: 3 })), true, `target ${t} on any page`);
 		assert.equal(visibilityFor(`mod_rg_${t}`, r({ target: k })), true, `the Rungler's cell of ${t}`);
-		assert.equal(visibilityFor(`mod_ro_${t}`, r({ target: (k + 1) % 16 })), false);
+		assert.equal(visibilityFor(`mod_ro_${t}`, r({ target: (k + 1) % 17 })), false);
 	});
 	assert.equal(visibilityFor("tbl_offset", r({ page: 0 })), true, "the Offset field shows over the table (D61)");
 	assert.equal(visibilityFor("tbl_offset", r({ page: 3 })), false, "and hides with the tone curve");
@@ -245,11 +246,11 @@ test("face r: modulated targets get a dot in the Mod Target menu, Clear knows it
 	assert.deepEqual(targetLabels({}), ["Write Pitch", "Write Sym", "Read Pitch", "Read Spread", "Size", "Offset",
 		"Band Center", "Res Freq", "Level"], "no Write Gate (D63), Offset after Size (D72)");
 	assert.deepEqual(targetLabels({}, "r"), ["Write Pitch", "Write Sym", "Read Pitch", "Read Spread", "Transpose",
-		"Sync Rate", "Size", "Offset", "Band Center", "Band Width", "Band Res", "Res Freq", "LFO Rate", "Rungler Change", "Rungler Divide", "Level"],
+		"Sync Rate", "Size", "Offset", "Band Center", "Band Width", "Band Res", "Res Freq", "LFO Rate", "Rungler Change", "Rungler Divide", "Pan Rotate", "Level"],
 		"signal flow, A's order as the skeleton, Level last (D60)");
 	const l = targetLabels({ mx_l1_sz: 50, mx_ro_ou: -3, mx_vo_wp: 0, mx_en_bc: 0.2, mx_rg_tr: 40, mx_l2_rp: 30 }, "r");
 	assert.equal(l[6], "Size \u2022");
-	assert.equal(l[15], "Level \u2022");
+	assert.equal(l[16], "Level \u2022");
 	assert.equal(l[4], "Transpose \u2022", "a depth of the Rungler counts in face r");
 	assert.equal(l[2], "Read Pitch", "LFO 2 is no source of face r");
 	assert.equal(l[0], "Write Pitch", "a depth of 0 is no modulation");

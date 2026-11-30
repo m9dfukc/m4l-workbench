@@ -25,10 +25,11 @@ var TARGET_NAME = {
   rd: "Rungler Divide",
   of: "Offset",
   bw: "Band Width",
-  br: "Band Res"
+  br: "Band Res",
+  pn: "Pan Rotate"
 };
 var TARGET_NAMES = TARGETS.map((t) => TARGET_NAME[t]);
-var TARGETS_R = ["wp", "sy", "rp", "sp", "tr", "sr", "sz", "of", "bc", "bw", "br", "rf", "lr", "rc", "rd", "ou"];
+var TARGETS_R = ["wp", "sy", "rp", "sp", "tr", "sr", "sz", "of", "bc", "bw", "br", "rf", "lr", "rc", "rd", "pn", "ou"];
 var TARGET_NAMES_R = TARGETS_R.map((t) => TARGET_NAME[t]);
 var SOURCES = ["l1", "l2", "en", "ve", "mw", "vo", "nb", "ro"];
 var SOURCES_R = ["l1", "rg", "en", "ve", "mw", "vo", "nb", "ro"];

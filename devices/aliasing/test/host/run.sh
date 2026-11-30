@@ -121,11 +121,23 @@ $R "$OUT/env_ref.wav" --seconds 2 "${ALIAS[@]}"
 $R "$OUT/env_duck.wav" --seconds 2 "${ALIAS[@]}" --set mx_en_ou=-100 --set engain=24
 # 13 resonator section switch: off (default) vs on at Mix 100 % differ
 $R "$OUT/res_on.wav" --seconds 2 "${ALIAS[@]}" --set reson=1 --set rsmix=100
+# 14 Pan Rotate (D92-D95): +2.5 and -2.5 are the same place; at Width 0 the rotation changes nothing; a
+#    rotation of 1 changes the stereo image; the target from the Mod Wheel at 40 % = Rotate +1; a Saw LFO at
+#    100 % turns the voices round (finite). The limiter is off so its state cannot differ between renders.
+PAN=("${ALIAS[@]}" --set rspread=24 --set limon=0)
+$R "$OUT/pan_ref.wav" --seconds 2 "${PAN[@]}"
+$R "$OUT/pan_p25.wav" --seconds 2 "${PAN[@]}" --set panrot=2.5
+$R "$OUT/pan_m25.wav" --seconds 2 "${PAN[@]}" --set panrot=-2.5
+$R "$OUT/pan_mono0.wav" --seconds 2 "${PAN[@]}" --set width=0
+$R "$OUT/pan_mono1.wav" --seconds 2 "${PAN[@]}" --set width=0 --set panrot=1
+$R "$OUT/pan_rot1.wav" --seconds 2 "${PAN[@]}" --set panrot=1
+$R "$OUT/pan_modw.wav" --seconds 2 "${PAN[@]}" --set modwheel=1 --set mx_mw_pn=40
+$R "$OUT/pan_lfo.wav" --seconds 2 "${PAN[@]}" --set width=2 --set l1shape=2 --set l1rate=30 --set mx_l1_pn=100
 
 echo "== m4l-analyze"
 cd "$ROOT/tools"
 export UV_CACHE_DIR="${UV_CACHE_DIR:-$ROOT/.uv-cache}"
-uv run m4l-analyze "$OUT"/{off,drone,alias,gate,stress,stress44,sync,frozen,clean,tempo,tempo_rate,band_open,band_pass,band_reject,aa,lim_ceil,env_duck,res_on}.wav
+uv run m4l-analyze "$OUT"/{off,drone,alias,gate,stress,stress44,sync,frozen,clean,tempo,tempo_rate,band_open,band_pass,band_reject,aa,lim_ceil,env_duck,res_on,pan_rot1,pan_lfo}.wav
 uv run m4l-analyze --null "$OUT/stress.wav" "$OUT/stress2.wav"
 
 echo "== checks"

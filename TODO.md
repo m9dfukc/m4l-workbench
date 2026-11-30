@@ -28,6 +28,15 @@ Start here. Open items first, then the done log. Evidence markers as in `AGENTS.
       sample-exact against main's DSP in 11 scenarios [measured: testlog 2026-11-30, t16-auto]. The user
       played it: all 8 points pass, start values kept [measured: testlog 2026-11-30, t17]. Still untested:
       the Band Res guard in practice (it needs a voice ringing 18 dB above its input).
+- [x] **aliasing Pan Rotate (branch `panrotate`), built 2026-11-30, t19 passed; commit pending approval:** change request (user):
+      the extremes of a wide Read Spread always sit hard left / right. Decided in grilling Q1–Q8 as D92–D96
+      (`devices/aliasing/docs/v0.4-design.md`; Gemini consulted, changed the seam to one place per voice):
+      a ring rotation of the five pan places (−2.5 … +2.5 places, 0 = as before), knob smoothed, target Pan
+      Rotate in R only; A: Width · Rotate · Output on Global; R: Rotate on Global, label "Resync", Sync now ·
+      Ramp AA under the tab. `check.sh` OK, host tests 116 ok, byte-identical to main at Rotate 0 in 15
+      scenarios, harness PASS (R ×3, A ×2) [measured: testlog 2026-11-30, t18-auto]. The user played both:
+      everything works; Rotate reacts more strongly around the centre than at the edges — explained (Width
+      clamp, equal-power saturation, seam sweep), the user keeps the pan law [measured: testlog 2026-11-30, t19].
 - [x] aliasing t11 (2026-11-29): points 1–3 passed (both devices, Sync intervals, new targets, Level,
       Offset gestures); point 4, the step probe: only a 128-value range (−64 … 63) steps cleanly by a
       plain drag; D59 settled as **no change** (Shift-drag and double-click are the gestures) — testlog

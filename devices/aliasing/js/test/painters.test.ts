@@ -235,6 +235,9 @@ test("paint_kit: value formatting", () => {
 	assert.equal(sprintf1("×%d", 16), "×16");
 	assert.equal(sprintf1("%0.0f %%", 50), "50 %");
 	assert.equal(sprintf1("%0.1f oct", 10), "10.0 oct");
+	assert.equal(sprintf1("%+0.2f", 1), "+1.00", "Pan Rotate (D92)");
+	assert.equal(sprintf1("%+0.2f", -2.5), "-2.50");
+	assert.equal(sprintf1("%+0.2f", 0), "+0.00");
 	assert.equal(formatHz(632.4), "632 Hz");
 	assert.equal(formatHz(2110), "2.11 kHz");
 	assert.equal(formatHz(20000), "20.0 kHz");
