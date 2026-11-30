@@ -32,6 +32,12 @@ Sources (user, 2026-11-30):
 Version and terms as stated on the library pages: [open] (the pages refuse automated reads, HTTP 403,
 2026-11-30).
 
+## Screenshots
+
+| Folder | Content |
+|---|---|
+| `screenshots/` | 114 screenshots of the user's Reaktor 6.5.2 session with TG-1S open (2026-11-30, audio off, nothing saved), taken by Claude through the read-only remote control: 8 from the probe (17:21–17:31) and 106 from the capture session (17:42–18:05): panel views A and B, every structure level with module sorting, and the Properties pages of the modules in `devices/tg/docs/inventory.md` §11. Named `2026-11-30-<HHMM>-<what>.jpg`; copies of `tools/local/out/tg/probe/` and `tools/local/out/tg/captures/`, which the docs cite |
+
 ## The user's study copies (`learning/`, 2023-06 and 2024-05)
 
 Made by the user while learning how TG-1S works, by taking it apart and rebuilding parts of it

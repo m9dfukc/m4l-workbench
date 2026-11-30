@@ -13,8 +13,8 @@ checks in Max/Live, then the done log. Evidence markers as in `AGENTS.md`.
   `reference/reaktor/README.md`; parser dumps cross-checked by Gemini, the voice's module types
   confirmed by the Reaktor remote-control probe and the capture session (table Properties, smoother
   times, module sorting, remaining types). Scope of v0.1 decided (grilling round 2, see Done).
-- **Next:** Gemini Mode 5 cross-check of the parser against the new captures, then
-  `docs/port-decisions.md` for v0.1 (Gemini consult first), then the build. No device code yet.
+- **Next:** `docs/port-decisions.md` for v0.1 (Gemini consult first), then the build. No device code
+  yet.
 
 ## Next
 
@@ -22,8 +22,6 @@ checks in Max/Live, then the done log. Evidence markers as in `AGENTS.md`.
       `reference/reaktor/learning/` and put the untouched original from the User Library back as
       `TG-1S_v1.1.ens` (checksum of the first state in `reference/reaktor/README.md`); then update the
       README table.
-- [ ] **Gemini Mode 5 cross-check** of the parser's wiring and `docs/inventory.md` /
-      `docs/signal-flow.md` against the capture screenshots (`tools/local/out/tg/captures/`).
 - [ ] **Provenance:** version and terms from the two User Library pages (automated reads refused, HTTP
       403; the user can paste them).
 - [ ] **Port decisions for v0.1** (`docs/port-decisions.md`, `reaktor-port` step 3): rate, precision,
@@ -43,6 +41,12 @@ None yet. The numbers are shared with the other TODO files; the next free one is
 
 ## Done
 
+- 2026-11-30: **Gemini Mode 5 cross-check against the captures:** all eight claims confirmed (shared
+  table, table Properties, module sorting and "Z" markers with the loop reasoning, `OldNewParaSwitch`
+  and `BPMSync` wiring, Sync Pulse pairs read from the file, smoother times, the new types, no wire
+  contradicting the parser); one extra note rejected ("Always Active" on the Out smoother;
+  `docs/inventory.md`, "Cross-check"). The screenshots were also copied to
+  `reference/reaktor/screenshots/` (by the user, 114 files, gitignored).
 - 2026-11-30: **User answers after the capture session:** the "damping time" is the Peak Detect's
   Rel (60) and becomes a parameter of its own in the port; View B is only the enlarged XY scope
   (captured 18:05 with the user's OK to click the A/B view button, set back to A); the original runs

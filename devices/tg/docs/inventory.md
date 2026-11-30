@@ -96,6 +96,16 @@ corner distances instead of random values (their eventSmoothers are dead), and a
 wiring (`signal-flow.md` §5). Gemini's confirmations rest on the same dumps as this file; they do not
 replace the captures in §11.
 
+**Second cross-check against the captures (Gemini, Mode 5, 2026-11-30, after the capture session):**
+Gemini compared this file's §1, §2, §5, §11 and `signal-flow.md` §2–§4 with the capture screenshots
+and the parser dumps. It confirmed all eight claims put to it: the shared table, the table Properties,
+the module-sorting numbers and both "Z" markers (and the loop reasoning built on them), the
+`OldNewParaSwitch` and `BPMSync` wiring, the Sync Pulse table (it read the 14 raw pairs from the file
+itself; they match Rate/Duration in ticks at 24 per quarter), the smoother times, every type marked
+"[observed: capture]", and that no wire in the 16 structure screenshots contradicts the netlist.
+Rejected: its note that the `Out` level smoother has "Always Active" on (the orange icon belongs to
+the event multiplier next to it, and the smoother's Function page shows only Mono/Mute, capture 17:52).
+
 ### Local outputs (private, `tools/local/out/tg/`, regenerate from the file)
 
 | File | Content |
@@ -381,7 +391,7 @@ is common practice in the Reaktor community, without copying (user, 2026-11-30).
 
 Each capture names the screenshot file it produces, so every fact can be traced. Screenshots stay
 local in `tools/local/out/tg/probe/` (probe) and `tools/local/out/tg/captures/` (capture session),
-named `2026-11-30-<HHMM>-<what>.jpg`. For every element named, the Properties pages **Function, View
+named `2026-11-30-<HHMM>-<what>.jpg`; copies of both lie in `reference/reaktor/screenshots/`. For every element named, the Properties pages **Function, View
 and Connect** all matter, not only the structure panes (user, 2026-11-30); for modules that are not
 panel elements Reaktor greys out View and Connect, so Function and Info are all there is.
 
@@ -394,4 +404,4 @@ panel elements Reaktor greys out View and Connect, so Function and Info are all 
 | C5 | Oscillator mode of 180/181 | **Done**: there is none, Properties only Mono/Mute [observed: capture 17:47] |
 | C6 | Peak Detect (probe), filter 304, smoothers 452 | **Done** [observed: capture 17:44–17:52]: filter without mode Properties; smoothers 500 ms (frx, arx, fm) and 20 ms (Out level). The user's "damping time" is the Peak Detect's Rel (user, 2026-11-30) |
 | C7 | Module sorting and feedback markers in `tg parlaball`, `crossvoice`, `OldNewParaSwitch` | **Done** [observed: capture 17:43–17:48]; order and "Z" markers in `signal-flow.md` §4 |
-| C8 | Structure screenshot of each level | **Done**: instrument (17:51), `TG8` (17:45), `adapter` (17:51) and its first `corr` macro, `tg parlaball` (17:44), `crossvoice` (17:43), `OldNewParaSwitch` (17:46), voice `inf norm` (17:48), `BPMSync` (17:48), `BPM Selector` (17:49), `Boost`, `Out`, stereo `inf norm`, `poly ch`, `poly ch/snapshot`, `poly ch/selector/screen` (17:51–17:54), ensemble (17:53). Next: Gemini Mode 5 cross-check of the parser against them |
+| C8 | Structure screenshot of each level | **Done**: instrument (17:51), `TG8` (17:45), `adapter` (17:51) and its first `corr` macro, `tg parlaball` (17:44), `crossvoice` (17:43), `OldNewParaSwitch` (17:46), voice `inf norm` (17:48), `BPMSync` (17:48), `BPM Selector` (17:49), `Boost`, `Out`, stereo `inf norm`, `poly ch`, `poly ch/snapshot`, `poly ch/selector/screen` (17:51–17:54), ensemble (17:53). Gemini Mode 5 found no wire that contradicts the parser ("Cross-check" above) |
