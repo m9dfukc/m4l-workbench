@@ -18,6 +18,8 @@ bootstrap_shell.py):
 - the two v8ui displays and the painters wired as docs/shell-interface.md says (bar drags straight to
   gen~, the twins at mouse-up, the scope's X/Y pad into Macro X / Y, the Display View echo, the sync
   flash through the Sync menus' tricolor);
+- two development switches in the patching view only (boost, xsyncfm): a comment, a loadmess with the
+  default and clickable message boxes into gen~, for A/B in the Max editor (no parameters);
 - live.banks for Push (gui.md §8) as the patcher's parameterbanks; the device project listing every
   runtime file (Freeze embeds only what the project lists).
 
@@ -100,27 +102,38 @@ def col_x(k: int) -> float:
     return 48.0 + 36.0 * k
 
 
-# Reverb (gui.md §3.4): working ranges until the reverb port fixes them (docs/reverb.md §1). ONE table,
-# so a change is one line: key, Long, Short, min, max, default, unit style, units, gen~ Param, scale to
-# the Param, info text, rect.
+# Reverb (gui.md §3.4; DSP and defaults: docs/reverb.md §10 RV14, decision N13). ONE table, so a change is
+# one line: key, Long, Short, min, max, default, unit style, units, gen~ Param, scale to the Param, info
+# text, rect. Size, Decay and Mod are the original's own scales (plain numbers), Mix in %, the cuts in dB.
 REVERB = [
-    ("rv_size", "Reverb Size", "Size", -48.0, 60.0, 0.0, U_FLOAT, None, "rvsize", None,
-     "Room size of the reverb: every 12 steps double its delay times. Low values turn it into a short, "
-     "metallic resonator.", [666, 6, 52, 48]),
-    ("rv_decay", "Reverb Decay", "Decay", 0.0, 120.0, 48.0, U_FLOAT, None, "rvdecay", None,
-     "Reverb time: every 12 steps double it (0 is about 0.12 s, 48 about 2 s, 120 about 2 minutes).",
+    ("rv_size", "Reverb Size", "Size", -48.0, 60.0, 12.0, U_FLOAT, None, "rvsize", None,
+     "Size of the reverb's space: +12 doubles every delay time, so turning it bends the pitch of the tail "
+     "for a moment. Low values give a short, metallic resonator.", [666, 6, 52, 48]),
+    ("rv_decay", "Reverb Decay", "Decay", 0.0, 120.0, 36.0, U_FLOAT, None, "rvdecay", None,
+     "How long the tail rings: +12 doubles the decay time (about 2.5 s at 36, about 10 s at 60).",
      [720, 6, 52, 48]),
     ("rv_mod", "Reverb Mod", "Mod", 0.0, 2.0, 0.5, U_FLOAT, None, "rvmod", None,
-     "Slow jitter of the reverb's delay times: a gentle chorus that keeps long tails from ringing on one "
-     "pitch.", [666, 58, 52, 48]),
-    ("rv_mix", "Reverb Mix", "Mix", 0.0, 100.0, 25.0, U_PCT, None, "rvmix", 0.01,
+     "A slow wobble of the reverb's delay times: higher values move them further and faster, a chorus "
+     "that keeps a long tail from ringing on one pitch.", [666, 58, 52, 48]),
+    ("rv_mix", "Reverb Mix", "Mix", 0.0, 100.0, 30.0, U_PCT, None, "rvmix", 0.01,
      "Balance between the dry voices and the reverb.", [720, 58, 52, 48]),
     ("rv_locut", "Reverb Lo Cut", "Lo Cut", 0.0, 30.0, 0.0, U_DB, None, "rvlocut", None,
-     "Damps the lows inside the reverb's loop, a little more on every pass: higher values give a "
-     "thinner tail.", [666, 147, 52, 15]),
+     "Cuts the lows inside the reverb's loop, by this much on every pass, so the low end of the tail dies "
+     "first.", [666, 147, 52, 15]),
     ("rv_hicut", "Reverb Hi Cut", "Hi Cut", 0.0, 30.0, 6.0, U_DB, None, "rvhicut", None,
-     "Damps the highs inside the reverb's loop, a little more on every pass: higher values give a "
-     "darker tail.", [720, 147, 52, 15]),
+     "Cuts the highs inside the reverb's loop, by this much on every pass, so the tail grows darker as it "
+     "fades.", [720, 147, 52, 15]),
+]
+
+# Development switches (patching view only: no live.* object, no parameter, not on the face). Each: gen~
+# Param, its default (sent by a loadmess; the same as the Param's own default), clickable values, comment.
+DEV_SWITCHES = [
+    ("boost", 1, [0, 1],
+     "boost: the original's fixed +9 dB shelves (500 Hz, 2 kHz) before the reverb. 1 = on (as the original), "
+     "0 = off. Click to A/B (reverb.md RV13)."),
+    ("xsyncfm", 2, [0, 1, 2],
+     "xsyncfm: what a sync pulse resets besides the slow oscillator. 0 = as the original, 1 = Trig / MIDI "
+     "pulses also reset the fast one, 2 = every pulse does. Click to A/B (port-decisions.md 9.1)."),
 ]
 
 DEVICE_INFO = ("Eight voices in a ring of mutual modulation: each voice writes its output into one slot of a "
@@ -589,6 +602,17 @@ def build(template: dict) -> dict:
     p.wire(scope, 1, vroute, 0)
     p.wire(vroute, 0, ids["display_view"], 0)
 
+    # ---- development switches (patching view only) --------------------------------------------------------
+    for i, (name, default, values, note) in enumerate(DEV_SWITCHES):
+        x, y = 40.0 + 420.0 * i, 1100.0
+        p.add({"maxclass": "comment", "text": note, "numinlets": 1, "numoutlets": 0,
+               "patching_rect": [x, y, 400.0, 48.0], "linecount": 3, "varname": f"dev_{name}_note"})
+        lm = p.obj(f"loadmess {name} {default}", x, y + 56.0, 1, [""], w=110.0)
+        p.wire(lm, 0, gen, 0)
+        for j, v in enumerate(values):
+            m = p.msg(f"{name} {v}", x + 120.0 + 80.0 * j, y + 56.0, w=75.0)
+            p.wire(m, 0, gen, 0)
+
     # ---- init: buffers to the displays, then every value the displays draw (shell-interface.md §2) -------
     thisdev = p.obj("live.thisdevice", 900.0, 300.0, 1, ["bang", "int", "int"], w=105.0)
     init = p.obj("t b b", 900.0, 330.0, 1, ["bang", "bang"])  # right to left: buffers first, then the values
@@ -599,10 +623,12 @@ def build(template: dict) -> dict:
     p.wire(init, 1, bs, 0)
     p.wire(bv, 0, voices, 0)
     p.wire(bs, 0, scope, 0)
-    # then bang the controls whose values the displays draw (not Trig: a bang would fire it); the
-    # recalled values reach gen~ again too, which changes nothing
+    # then bang the controls whose values the displays draw; the recalled values reach gen~ again too,
+    # which changes nothing. NEVER a live.text: a bang fires Trig and TOGGLES Run and DC Block [measured:
+    # standalone smoke test, build/tg/smoke/summary.txt bang.run / bang.dc]; check_shell.py enforces it.
     for c in C:
         if c.disp or c.var in ("edit_channel", "edit_mode", "display_view"):
+            assert c.cls != "live.text", f"init bang into the live.text {c.var} would toggle or fire it"
             p.wire(init, 0, ids[c.var], 0)
 
     # ---- Push banks (gui.md §8) and the patcher ------------------------------------------------------------

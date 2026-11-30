@@ -73,13 +73,18 @@ EXPECT["Read Curve"] = ("live.dial", "Read", F, (0, 1), 0.504, A, [604, 58, 52, 
 EXPECT["Sync Length"] = ("live.numbox", "Sync Len", E, ["×8", "×4", "×2", "×1", "×½", "×¼", "×⅛"], 3, A,
                          [550, 147, 52, 15], "synclen")
 EXPECT["Sync Phase"] = ("live.numbox", "Phase", F, (-1, 1), 0, A, [604, 147, 52, 15], "syncphase")
-# reverb: names and rects from gui.md §3.4, ranges = the original's (gui.md), defaults are working values
+# reverb: names and rects from gui.md §3.4, ranges = the original's (gui.md), defaults = decision N13
+# (reverb.md §10 RV14); unit styles: Size / Decay / Mod plain (Float), Mix %, the cuts dB
 for _var, long, short, lo, hi, _init, _us, _u, gen, _sc, _info, rect in REVERB:
     EXPECT[long] = ("live.dial" if rect[3] == 48 else "live.numbox", short, F, (lo, hi), None, A, rect, gen)
-GUI_REVERB = {"Reverb Size": ("Size", (-48, 60), [666, 6, 52, 48]), "Reverb Decay": ("Decay", (0, 120), [720, 6, 52, 48]),
-              "Reverb Mod": ("Mod", (0, 2), [666, 58, 52, 48]), "Reverb Mix": ("Mix", (0, 100), [720, 58, 52, 48]),
-              "Reverb Lo Cut": ("Lo Cut", (0, 30), [666, 147, 52, 15]),
-              "Reverb Hi Cut": ("Hi Cut", (0, 30), [720, 147, 52, 15])}
+GUI_REVERB = {"Reverb Size": ("Size", (-48, 60), [666, 6, 52, 48], 12, 1),
+              "Reverb Decay": ("Decay", (0, 120), [720, 6, 52, 48], 36, 1),
+              "Reverb Mod": ("Mod", (0, 2), [666, 58, 52, 48], 0.5, 1),
+              "Reverb Mix": ("Mix", (0, 100), [720, 58, 52, 48], 30, 5),
+              "Reverb Lo Cut": ("Lo Cut", (0, 30), [666, 147, 52, 15], 0, 4),
+              "Reverb Hi Cut": ("Hi Cut", (0, 30), [720, 147, 52, 15], 6, 4)}
+# development switches in the patching view (lead, shell round 2): Param -> (default, clickable values)
+DEV_SWITCHES = {"boost": (1, [0, 1]), "xsyncfm": (2, [0, 1, 2])}
 EXPECT["Damping"] = ("live.dial", "Damping", F, (2.302585, 23025.85), 2302.585, A, [782, 6, 52, 48], "damping")
 EXPECT["Output"] = ("live.dial", "Output", F, (-48, 0), -6, A, [782, 58, 52, 48], "outdb")
 EXPECT["Run"] = ("live.text", "Run", E, ["Off", "On"], 1, A, [782, 128, 52, 15], "on")
@@ -102,7 +107,7 @@ BANKS = [
 ] + [(name, [f"{k} {long}" for k in range(1, NV + 1)], []) for name, long in
      (("FM", "FM"), ("Freq Read", "Freq Read"), ("Amp Read", "Amp Read"), ("Band", "Band"), ("Level", "Level"),
       ("Sync", "Sync"))]
-DEV_PARAMS = {"xorder", "xfclip", "xsyncfm"}  # development switches, not on the face (engine-interface.md §4)
+DEV_PARAMS = {"xorder", "xfclip"}  # development switches left at their defaults (engine-interface.md §4)
 PENDING = {"rvsize", "rvdecay", "rvmod", "rvmix", "rvlocut", "rvhicut"}  # the reverb port adds them
 TWINS = [f"{key}{k}" for key in ("fm", "fr", "ar", "bd") for k in range(1, NV + 1)]
 TO_VOICES = set(TWINS) | {f"lvl{k}" for k in range(1, NV + 1)} | {"power", "alt"}
@@ -219,9 +224,11 @@ def check(amxd: Path) -> int:
             if vo.get("parameter_modmode") != 2:
                 err(f"{who}: float without modulation mode Bipolar")
         if n in GUI_REVERB:
-            gs, grng, grect = GUI_REVERB[n]
+            gs, grng, grect, gdef, gus = GUI_REVERB[n]
             if short != gs or tuple(rng) != grng or list(rect) != grect:
                 err(f"{who}: bootstrap_shell.REVERB differs from gui.md §3.4 (short, range or rect)")
+            if not close((vo.get("parameter_initial") or [None])[0] or 0, gdef) or vo.get("parameter_unitstyle") != gus:
+                err(f"{who}: default or unit style differs from decision N13 ({gdef}, unit style {gus})")
         if vo.get("parameter_initial_enable") != 1 or not vo.get("parameter_initial"):
             err(f"{who}: no initial value")
         elif init is not None and not close(vo["parameter_initial"][0], init):
@@ -435,8 +442,35 @@ def check(amxd: Path) -> int:
                     (warnings if name in PENDING else errors).append(
                         f"prepend {name} -> gen~: no such Param in gen/tg.genexpr"
                         + (" yet (the reverb port adds it; gen~ ignores it until then)" if name in PENDING else ""))
+        # development switches: a loadmess with the default and one message box per value, straight into
+        # gen~, all in the patching view only (no parameter, no presentation)
+        for name, (default, values) in DEV_SWITCHES.items():
+            if name not in gparams:
+                err(f"development switch {name}: no such Param in gen/tg.genexpr")
+            lm = [s for s, _ in ins_of.get((gen, 0), []) if text(s) == f"loadmess {name} {default}"]
+            if len(lm) != 1:
+                err(f"development switch {name}: no single 'loadmess {name} {default}' into gen~")
+            for v in values:
+                ms = [s for s, _ in ins_of.get((gen, 0), []) if boxes[s]["maxclass"] == "message" and text(s) == f"{name} {v}"]
+                if len(ms) != 1:
+                    err(f"development switch {name}: no message box '{name} {v}' into gen~")
+                elif boxes[ms[0]].get("presentation"):
+                    err(f"development switch {name}: '{name} {v}' must stay in the patching view")
+            if not any(b["maxclass"] == "comment" and str(b.get("text", "")).startswith(name + ":") and not b.get("presentation")
+                       for b in order):
+                err(f"development switch {name}: no comment saying what it is for")
+            driven.setdefault(name, [])
         for prm in sorted(gparams - set(driven) - DEV_PARAMS):
             err(f"gen~ Param {prm} is not driven by the shell")
+        # the init chain (live.thisdevice -> t b b, left outlet) bangs controls; a bang fires Trig and
+        # TOGGLES Run and DC Block [measured: build/tg/smoke/summary.txt bang.run, bang.dc]: never a live.text
+        for td in by_text("live.thisdevice"):
+            for t_, _ in dests(td, 0):
+                if text(t_).startswith("t "):
+                    for o in range(boxes[t_]["numoutlets"]):
+                        for d, _ in dests(t_, o):
+                            if boxes[d]["maxclass"] == "live.text":
+                                err(f"init chain bangs the live.text {boxes[d].get('varname')} (would toggle or fire it)")
         for name, (_c, _s, _t, _r, _i, _v, _rect, g) in EXPECT.items():
             if g and g not in driven:
                 err(f"parameter {name}: no 'prepend {g}' into gen~")
