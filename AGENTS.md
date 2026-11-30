@@ -203,6 +203,7 @@ log) is in `TODO.md`.
   Rungler after Rob Hordijk). File names are the short forms; documents use the full names (user,
   2026-11-29). Design: `devices/aliasing/docs/v0.4-design.md`, before that `v0.3-design.md`; changes:
   `devices/aliasing/CHANGELOG.md`.
-- Twin Peak for Aliasing Rungler (D83–D91) is on `main` since 2026-11-30 (not pushed).
-- **Next:** Pan Rotate for both devices (D92–D96 in `devices/aliasing/docs/v0.4-design.md`) on the branch
-  `panrotate`: built and played (t19 passed), commit pending the user's approval. Open from before: real sample drags (t6).
+- On `main` since 2026-11-30 (not pushed): Twin Peak for Aliasing Rungler (D83–D91) and Pan Rotate for
+  both devices (D92–D96), both in `devices/aliasing/docs/v0.4-design.md`.
+- **Next:** not set (the user's next request). Open from before: real sample drags (t6), the sample-exact
+  check of Aliasing Anti against the released DSP (`TODO.md`).

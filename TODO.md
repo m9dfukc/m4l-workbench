@@ -4,7 +4,7 @@ Start here. Open items first, then the done log. Evidence markers as in `AGENTS.
 
 ## Next
 
-- [x] **aliasing v0.4 package 1 on `rungler`, t14 passed (user, 2026-11-29); commit pending approval:**
+- [x] **aliasing v0.4 package 1 on `rungler`, t14 passed (user, 2026-11-29); merged into `main`:**
       D60–D64 passed t13 (user); D70 matrix greying, D71 values set while greyed take effect, D72 Offset
       target in A, D73 Read Spread 0 … 96 st (exponential), D74 Sync now fix — built, offline + host +
       smoke + harness OK (testlog 2026-11-29, t14-auto and addenda). `devices/aliasing/docs/v0.4-design.md`.
@@ -28,7 +28,7 @@ Start here. Open items first, then the done log. Evidence markers as in `AGENTS.
       sample-exact against main's DSP in 11 scenarios [measured: testlog 2026-11-30, t16-auto]. The user
       played it: all 8 points pass, start values kept [measured: testlog 2026-11-30, t17]. Still untested:
       the Band Res guard in practice (it needs a voice ringing 18 dB above its input).
-- [x] **aliasing Pan Rotate (branch `panrotate`), built 2026-11-30, t19 passed; commit pending approval:** change request (user):
+- [x] **aliasing Pan Rotate (branch `panrotate`), built 2026-11-30, t19 passed, merged into `main` 2026-11-30:** change request (user):
       the extremes of a wide Read Spread always sit hard left / right. Decided in grilling Q1–Q8 as D92–D96
       (`devices/aliasing/docs/v0.4-design.md`; Gemini consulted, changed the seam to one place per voice):
       a ring rotation of the five pan places (−2.5 … +2.5 places, 0 = as before), knob smoothed, target Pan
