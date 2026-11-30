@@ -11,10 +11,10 @@ checks in Max/Live, then the done log. Evidence markers as in `AGENTS.md`.
   `reference/reaktor/` (local only, gitignored), sources in its README.
 - **Analysis (`reaktor-port` steps 0–2):** `docs/inventory.md`, `docs/signal-flow.md`,
   `reference/reaktor/README.md`; parser dumps cross-checked by Gemini, the voice's module types
-  confirmed by the Reaktor remote-control probe. Scope of v0.1 decided (grilling round 2, see Done).
-- **Next:** the remaining captures through the Reaktor remote control (separate session: the user opens
-  the ensemble and switches audio off), then `docs/port-decisions.md` for v0.1 (Gemini consult first),
-  then the build. No device code yet.
+  confirmed by the Reaktor remote-control probe and the capture session (table Properties, smoother
+  times, module sorting, remaining types). Scope of v0.1 decided (grilling round 2, see Done).
+- **Next:** Gemini Mode 5 cross-check of the parser against the new captures, then
+  `docs/port-decisions.md` for v0.1 (Gemini consult first), then the build. No device code yet.
 
 ## Next
 
@@ -22,16 +22,16 @@ checks in Max/Live, then the done log. Evidence markers as in `AGENTS.md`.
       `reference/reaktor/learning/` and put the untouched original from the User Library back as
       `TG-1S_v1.1.ens` (checksum of the first state in `reference/reaktor/README.md`); then update the
       README table.
-- [ ] **Captures through the Reaktor remote control** (Claude, separate session, `AGENTS.md`
-      exception): C1, C2, C4, C5, C7 and the rest of C3/C6 (`docs/inventory.md` §11), each with its
-      Function/Info/View/Connect pages; then a Gemini Mode 5 cross-check of the parser against the
-      screenshots. Priority: AmpTable/FreqTable Properties and contents (C4), module sorting and the
-      "Z" markers in `tg parlaball`/`crossvoice` (C7), the smoothers 452.
+- [ ] **Gemini Mode 5 cross-check** of the parser's wiring and `docs/inventory.md` /
+      `docs/signal-flow.md` against the capture screenshots (`tools/local/out/tg/captures/`).
 - [ ] **Provenance:** version and terms from the two User Library pages (automated reads refused, HTTP
       403; the user can paste them).
 - [ ] **Port decisions for v0.1** (`docs/port-decisions.md`, `reaktor-port` step 3): rate, precision,
       layer per path inside the decided scope; consult Gemini (Mode 1) on the DSP direction before it
-      is written down. Then reference renders (`renders.md`, step 4) as far as v0.1 needs them.
+      is written down. Inputs from the user: the damping time (Peak Detect Rel) becomes a parameter of
+      its own; the original is played at 48 kHz and sometimes with 2× oversampling. Then reference
+      renders (`renders.md`, step 4) as far as v0.1 needs them, at both rates; they also settle
+      whether the table read sees the same sample's writes (`docs/signal-flow.md` §4).
 - [ ] **Snapshots:** decode the values per parameter ID and per-voice array (only needed for preset
       conversion; local output only).
 - [ ] **Later (v0.2):** per-voice tempo sync, the XY → Mult performance pad, randomisers. Dropped:
@@ -43,6 +43,24 @@ None yet. The numbers are shared with the other TODO files; the next free one is
 
 ## Done
 
+- 2026-11-30: **User answers after the capture session:** the "damping time" is the Peak Detect's
+  Rel (60) and becomes a parameter of its own in the port; View B is only the enlarged XY scope
+  (captured 18:05 with the user's OK to click the A/B view button, set back to A); the original runs
+  at 48 kHz, sometimes with Reaktor's 2× oversampling; Gemini Mode 5 cross-check: yes; commit: yes.
+- 2026-11-30: **Capture session through the Reaktor remote control** (17:42–17:54, user's session,
+  audio off, navigation and selection only, nothing saved, no panel control touched; 105 screenshots
+  in `tools/local/out/tg/captures/`). C1–C8 done apart from the control-rate setting
+  (`docs/inventory.md` §11). Findings: the **AmpTable shares the FreqTable's data** (same table file,
+  Clients 2, identical displays), so the amplitude path is live; table 64 × 1, Backup With Structure,
+  linear X interpolation, clip, index units; smoothers 452 = audio smoothers, 500 ms on frx/arx/fm,
+  20 ms on the output level; Par Sync / Par FM and the 2-Pole Filter have no mode Properties;
+  crossfades and pan linear; **module sorting** read: AmpTable read (6) before the voice chain, table
+  write/read (14) after it, "Z" at Par FM's F and at the switch's Par Sync input, so the amplitude loop
+  is one sample and the frequency loop one or two (`docs/signal-flow.md` §4); `OldNewParaSwitch`
+  runs Par FM above 1 Hz, Par Sync at or below; types 27, 36, 112, 113, 118, 120, 121, 124, 125, 127,
+  154, 240 (Sync Pulse; parser pairs = Rate/Duration in ticks at 24 per quarter), 316/318
+  (Hi/Lo Shelf EQ), 452, 455 (Tempo Info), 464 (Snap Value), 526 confirmed; sync choices 0 and 6 have
+  a pulse rate that does not fit their FM multiplier.
 - 2026-11-30: **Grilling round 2** (user: "alles ja, wie vorgeschlagen"): (Q1) the Reaktor remote
   control becomes a read-only exception in `AGENTS.md`; (Q2) Claude takes the remaining captures that
   way in a separate session; (Q3) **v0.1** = the 8-voice engine (Par oscillators driven by linear FM,

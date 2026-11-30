@@ -27,8 +27,17 @@ pages of `Peak Detect.` and the `Amp1` fader. Parser fields they fix: the parame
 fader also has Default, Step Size, Fine-tuning Factor and an "ID for Files" that the parser does not
 decode yet. The first screenshot (17:21) confirms the panel labels (the four channels are FreqReadPos, AmpReadPos, FMFreq, BandPassFreq; per-voice
 sync shows divisions such as 2/1, 1/4T, 1/16 or Off; the reverb's unlabelled knob is "Decay"; the
-editor modes are Randomize, Draw, Morph), "Voices: 8" and type 185. Everything else still rests on the
-parser, so the capture list (§11) asks for screenshots and tooltips that confirm the types marked *?*.
+editor modes are Randomize, Draw, Morph), "Voices: 8" and type 185.
+
+**[observed: capture <time>]** marks a screenshot of the capture session on 2026-11-30 (17:42–17:54,
+same conditions: the user's Reaktor session, audio off, only navigation and selection, nothing saved,
+no panel control touched; at 18:05, with the user's OK, the panel's A/B view button for View B and
+back), kept privately in `tools/local/out/tg/captures/` as
+`2026-11-30-<HHMM>-<what>.jpg`. It took the capture list (§11): the Properties pages of both Audio
+Tables, the smoothers, oscillators, filter, crossfades, pan, the Boost and Out modules, the ensemble
+and the instrument; the module type of every row that was still *?* in the voice and output paths;
+and structure screenshots of every level with Reaktor's module sorting shown (purple number bars,
+already switched on in the user's session). What is still *?* below rests on the parser alone.
 
 **Not in this file on purpose:** snapshot values, the stored table contents, the info texts and the
 library paths embedded in the file (they name third parties' folders). They stay local
@@ -79,7 +88,8 @@ processing order.
 ### Cross-check (Gemini, Mode 5, 2026-11-30)
 
 Gemini checked this file and `signal-flow.md` against the parser's dumps and code (no screenshots
-exist yet): voices, oscillator wiring, the table write/read pair, the unwritten AmpTable, the adapter
+exist yet): voices, oscillator wiring, the table write/read pair, the AmpTable without a write of its
+own (the captures later showed it shares the FreqTable's data, §5), the adapter
 and BPMSync formulas, the output chain and every IC link were confirmed from the dumps. Taken over:
 type 553 = structure comments, type 240 not decided (clock or list), the randomators forward the X/Y
 corner distances instead of random values (their eventSmoothers are dead), and a list of other dead
@@ -104,21 +114,27 @@ tools/local/out/tg/tg1s.txt` and `python3 -I tools/local/reaktor_netlist.py <ens
 | Setting | Value | Evidence |
 |---|---|---|
 | Instrument | one instrument "TG-1S PARLABALL" in the ensemble | [observed: parser] |
-| Voices | **8** | [observed: parser] instrument record; the field reads 4 in the study copy "four-voices" (the user's 4-voice variant) |
-| Unison min/max | 1 / 1 | [observed: parser] the two u32 after the voice count; meaning [hypothesis] |
+| Voices | **8** | [observed: parser] instrument record; the field reads 4 in the study copy "four-voices" (the user's 4-voice variant); [observed: capture 17:53] instrument Function page: Voices 8, Lock Voices off |
+| Unison min/max | 1 / 1, Spread 0.05 | [observed: capture 17:53] instrument Function page ("Max Voices", "Min Voices"); these are the two u32 after the voice count in the parser |
+| Voice allocation | Oldest; Automatic Voice Reduction off; Voice & MIDI slave to: None | [observed: capture 17:53] (matters little: no MIDI path) |
+| Event loops | enabled (instrument and ensemble) | [observed: capture 17:53] |
+| Ensemble level | Voices 1, Unison 1/1; snapshot master = the instrument; Look "Compact" | [observed: capture 17:53] ensemble Function page |
 | Control rate (saved) | 400 Hz | [observed: parser] `KEnsemble` header; same in all 8 R6 copies |
 | Tempo (saved) | 120 BPM | [observed: parser] `KEnsemble` header |
-| Sample rate (saved) | 48 000 Hz in this save; 96 000 or 192 000 in the study copies | [observed: parser] — the field follows the machine at save time, so it says nothing about the original; Host vs Fixed is [open] → C1 |
-| MIDI | no gate or note path in the sound: the instrument runs free (drone/rhythm generator) | [observed: parser] no Gate module (52); the only unidentified source modules are clocks (240), the tempo source (455) and one 5-output event module in `Random` (458) [hypothesis] |
-| Assign mode, reassign, MIDI channel | — | [open] → C1 (matter little: no MIDI path) |
+| Sample rate (saved) | 48 000 Hz in this save; 96 000 or 192 000 in the study copies | [observed: parser] — the field follows the machine at save time, so it says nothing about the original; the session ran at 48 000 (toolbar "Off 48000", audio off) [observed: capture 17:42]. The user plays this ensemble at 48 kHz and sometimes with Reaktor's 2× oversampling (user, 2026-11-30) |
+| MIDI | no gate or note path in the sound: the instrument runs free (drone/rhythm generator) | [observed: parser] no Gate module (52); the other source modules are the 14 Sync Pulse clocks (240) and the Tempo Info (455) of the tempo sync [observed: capture 17:49], and one 5-output event module in `Random` (458) [hypothesis] |
+| MIDI in | instrument channel 1, sustain/hold controllers inactive; MIDI out channel 1 | [observed: capture 17:53] instrument Connect page (matters little: no MIDI path) |
+| Automation | instrument Max ID 65, 62 in use | [observed: capture 17:53] instrument Connect page; fits the parameter IDs 1–62 of §4 |
 | Ensemble outputs | 16 channels; `Out 1`/`Out 2` carry L/R, channels 3–16 carry per-voice X/Y signals and are not routed to hardware in this save | [observed: parser] labels of the 16 output modules |
-| Panel views | View A = full panel, View B = XY only | [observed: info text]; layout [open] → C2 |
+| Panel views | View A = full panel, View B = XY only | [observed: info text]; View A [observed: capture 17:54, `panel-viewA`]; View B [observed: capture 18:05, `panel-viewB-window`, A/B header button clicked with the user's OK and set back to A]: only the top-level XY, enlarged to 380 × 380 px, Object Type Scope, Fade Time 50 ms, no cursor |
 
 ## 2. Module type IDs
 
 Numeric type IDs as stored, the module they stand for, and how sure that is. *?* marks a
-hypothesis from port counts, port kinds (1 = audio, 2 = event, 3 = hybrid), constants and context;
-the capture list C3 asks for a hover tooltip on one instance of each.
+hypothesis from port counts, port kinds (1 = audio, 2 = event, 3 = hybrid), constants and context.
+The capture session (17:42–17:54) fixed every type in the voice, tempo-sync and output paths by its
+Properties title, info text or structure label; the remaining *?* rows are control-layer or reverb
+modules.
 
 | ID | Module | In/out | Evidence |
 |---|---|---|---|
@@ -133,46 +149,50 @@ the capture list C3 asks for a hover tooltip on one instance of each.
 | 208 | Audio Table | 10/3 | [observed: aliasing] |
 | 260 | LFO | 5/3 | [observed: aliasing] |
 | 300 | 1-pole filter (P, In → HP, LP) | 2/2 | [observed: aliasing] |
-| 360 | Saturator | 1/1 | [observed: aliasing] |
+| 360 | Saturator | 1/1 | [observed: aliasing]; info text [observed: capture 17:52]: soft saturation, output limited to ±2 for inputs beyond ±4 |
 | 414, 415, 417, 420 | Separator, Value, Merge, Hold | | [observed: aliasing] |
 | 442 | Voice Combiner | 1/1 | [observed: aliasing] |
 | 451, 456 | From Voice; Voice Info (Min, Max → V, Vcs, Min, Max) | 2/1; 2/4 | [observed: aliasing; probe 17:31] |
-| 452, 453 | "S" modules (aliasing [open]) | 1/1 | 452: hybrid in, audio out, a time-like property (20, 100, 500) → **audio smoother?**; 453: event → event, property 200 → **event smoother?** |
+| 452 | **Smoother "S"** with audio output: steps become linear ramps of the set Transition Time (ms) | 1/1 | [observed: capture 17:44, 17:47, 17:52] module info text; times read: `crossvoice` frx and arx 500 ms, `tg parlaball` fm 500 ms, `Out` level 20 ms (the reverb's are not read; parser: 100) |
+| 453 | "S" with event output: **event smoother?** | 1/1 | event → event, property 200; only in the dead randomator path, not captured |
 | 461 | Snapshot | 12/12 | [observed: aliasing] |
 | 524 | Core Cell (event) | 1/1 | [observed: parser] its Core document decompresses to the cell (§6) |
 | 531 | IC Send | 1/0 | [observed: aliasing] |
 | 536 | Ensemble output channel | 1/0 | [observed: parser] labels "Out 1", "Out 2" |
-| 27 | Lamp? | 1/0 | labels "1".."8" next to per-voice sync indicators |
+| 27 | **Lamp** | 1/0 | [observed: capture 17:49] labels "1".."8", the per-voice sync indicators; range 0..1 |
 | 31 | Meter? | 1/0 | labels L/R in `Out`, range −40..0 |
 | 35 | Text (panel) | 0/0 | [observed: parser] stored texts ("V1", "BandPassFreq", …) |
-| 36 | Multi Display? / text display | 1/0 | labels "SyncTime", "SyncLength" |
-| 112 | Negate (−x)? | 1/1 | turns HiCut/LoCut 0..30 into shelf gains (reverb `Damp`) |
-| 113 | Reciprocal (1/x)? | 1/1 | `1/steps` in the selector screens |
-| 118 | dB → amplitude? | 1/1 | `Out`: Level (dB) → multiplier |
-| 120 | Hz → pitch (Log F)? | 1/1 | `Boost`: constants 500 and 2000 → filter P |
-| 121 | Modulo (A, B → Div, Mod) | 2/2 | integer part and remainder fit every use (`Rnd 0...1`, voice picking) |
-| 124 | Compare? | 2/2 | threshold tests (sync selection vs 13, FM vs 1) |
-| 125, 134 | ? (event logic) | 2/4, 3/2 | editor/smoother logic only |
-| 127 | Square root? | 1/1 | `corr` macros blend in⁴ with √√in |
-| 154 | Selector (Pos, In 0..n) | 3–17/1 | discrete selection everywhere (sync divisions, channel views) |
-| 158 | **Crossfade** (X, In0, In1 → Out; wider instances carry more channels) | 3/1, 5/2, 9/4 | [observed: probe 17:31] `corr` shape blend; FM and amplitude scaling by the table reads |
-| 159 | **Stereo Pan** (Pan, In → L, R) | 2/2 | [observed: probe 17:27] per-voice output to the two voice combiners |
+| 36 | **Multi Text** (the input selects one of several texts) | 1/0 | [observed: capture 17:49] labels "SyncTime", "SyncLength"; the first SyncTime entry reads "1/32T" |
+| 112 | **Negate** ("−x") | 1/1 | [observed: capture 17:54, label in `poly ch/selector/screen`] turns HiCut/LoCut 0..30 into shelf gains (reverb `Damp`) |
+| 113 | **Reciprocal** ("1/x") | 1/1 | [observed: capture 17:54, same place] `1/steps` in the selector screens |
+| 118 | **Exp** (Lvl → A): dB → linear amplitude | 1/1 | [observed: capture 17:52] module info text; `Out`: Level (dB) → multiplier |
+| 120 | **Log** (F → P): Hz → pitch in semitones | 1/1 | [observed: capture 17:51] module info text; `Boost`: 500 and 2000 Hz → shelf P |
+| 121 | **Modulo** (A, B → Div, Mod) | 2/2 | [observed: capture 17:54, label] integer part and remainder (`Rnd 0...1`, voice picking) |
+| 124 | **Compare** (A, B → ">", "<=") | 2/2 | [observed: capture 17:46, 17:48] "Comparing Logic Function"; `OldNewParaSwitch` (FM vs 1, audio) and `BPMSync` (sync choice vs 13, event). That ">" gives 1 when A > B and "<=" the complement is read from the port names [hypothesis] |
+| 125 | **Compare/Equal** (A, B → ">", "<", "=", "!=") | 2/4 | [observed: capture 17:54, label] editor logic in `poly ch` |
+| 134 | ? (event logic) | 3/2 | editor/smoother logic only |
+| 127 | **Square Root** | 1/1 | [observed: capture 17:51, label] `corr` macros blend in⁴ with √√in |
+| 154 | **Selector/Scanner** (Pos, In 0..n): Curve None = switch, Linear/Sine = crossfade between the two inputs nearest Pos; optional Wrap | 3–17/1 | [observed: capture 17:46] module info text. `OldNewParaSwitch`'s instance is set to **Linear** (Min Num of Ports 2, Wrap off); with Pos = 0 or 1 from a Compare it still acts as a switch. Other instances not read |
+| 158 | **Crossfade** (X, In0, In1 → Out; wider instances carry more channels) | 3/1, 5/2, 9/4 | [observed: probe 17:31; capture 17:47] Curve **Linear** in both voice instances (Min Num of Ports 1); `corr` shape blend; FM and amplitude scaling by the table reads. Behaviour for X outside 0..1 is not a Property [open] |
+| 159 | **Stereo Pan** (Pan, In → L, R) | 2/2 | [observed: probe 17:27; capture 17:48] Curve **Linear**; info text: left L = Max·In, R = 0; centre L = R = In; right L = 0, R = Max·In |
 | 161 | Distributor? | 2/3–4 | editor routing to channels |
-| 180, 181 | **Par FM** (P, F, A) and **Par Sync** (P, F, A, Snc, Ph): parabolic oscillators | 3/1, 5/1 | [observed: probe 17:31] P = −300; Reaktor shows its feedback marker "Z" at Par FM's F input; oscillator mode Properties [open] → C5 |
+| 180, 181 | **Par FM** (P, F, A) and **Par Sync** (P, F, A, Snc, Ph): parabolic oscillators | 3/1, 5/1 | [observed: probe 17:31] P = −300; Reaktor shows its feedback marker "Z" at Par FM's F input. [observed: capture 17:47] Properties only Mono/Mute: **no oscillator mode** to choose (C5 settled); info texts: parabolic function "similar to sine wave", logarithmic P, linear F and A, Par Sync with a sync input |
 | 185 | **Sine Sync** oscillator (P, F, A, Snc, Ph → Out) | 5/1 | [observed: probe screenshot 17:21, ensemble level] P = 45, A = 0.8, output unconnected (a leftover). It shows that a 5-input oscillator here has the ports P, F, A, Snc, Ph, which fits 181 |
-| 240 | Clock? | 0/1 | 14 instances in `BPM Selector`, each selected by one sync choice; after each record a pair (384, 12), (192, 12) … (3, 3), (64, 3) … (4, 3), (4, 2) [observed: parser, raw]; meaning [open]. Its parameter header looks like a panel element's (Gemini cross-check), so "List" is the alternative reading |
+| 240 | **Sync Pulse** ("Sync Pls."): pulses from the internal or MIDI clock; Properties Value, Rate, Duration | 0/1 | [observed: capture 17:49] 14 instances in `BPM Selector`, one per sync choice (rates in `signal-flow.md` §2, `BPMSync`). The pair stored after each record is **(Rate, Duration) in clock ticks at 24 per quarter note**: input 13 = 4/1 with 1/8 = (384, 12), input 0 = 1/16T with 1/32T = (4, 2) [observed: parser + capture, all 14 match] |
 | 261 | ? | 2/1 | reverb `Mod` macros |
-| 304 | **2-Pole Filter** (P, F, Res, In → HP, BP, LP) | 4/3 | [observed: probe 17:31] BP used |
-| 316, 318 | High shelf? / Low shelf? (P, gain, In) | 3/1 | `Boost` +9 at 2 kHz / 500 Hz; reverb `Damp` Hi/Lo |
+| 304 | **2-Pole Filter** (P, F, Res, In → HP, BP, LP) | 4/3 | [observed: probe 17:31] BP used. [observed: capture 17:47/17:48] Properties only Mono/Mute (no mode); not shown on the panel; info text: 12 dB/octave resonant multimode, unity gain in the passband, boost at the resonant frequency |
+| 316 | **Hi Shelf EQ** (P, B in dB, In) | 3/1 | [observed: capture 17:51] `Boost` +9 dB at 2 kHz (mono module); reverb `Damp` Hi |
+| 318 | **Lo Shelf EQ** (P, B in dB, In) | 3/1 | [observed: capture 17:51] `Boost` +9 dB at 500 Hz (mono module), before the Hi Shelf; reverb `Damp` Lo |
 | 340 | Single delay? (Dly, In) | 2/1 | property max 1500 ms |
 | 342 | Diffuser? (Dly, Dffs, In) | 3/1 | reverb `Diff` chains, property max 1000 ms |
 | 373 | **Peak Detect.** (Rel, In → Out) | 2/1 | [observed: probe 17:27/17:28] rectifies, attack 0, exponential release: to 1/10 of the peak in 2.3 ms at Rel 0, 23 ms at 20, 230 ms at 40, 2300 ms at 60 (module info text), i.e. τ = 10^(Rel/20) ms; Properties only Mono/Mute. "inf norm" divides the signal by it with Rel = 60: the limiter/compressor in the feedback (user, 2026-11-30) |
 | 400, 401, 402 | ? / ? / Randomize? | 2–3/1 | `Rnd 0...1` library macro |
 | 412 | Order (In → 1, 2, 3) | 1/3 | sequencing in every event macro |
-| 413, 418, 419, 447, 455, 458, 462 | event modules ? | | control layer only; 455 delivers the tempo (×60 → BPM) [hypothesis] |
+| 455 | **Tempo Info**: current tempo in beats per second | 0/1 | [observed: capture 17:49] module info text; `BPM Selector` multiplies it by 60 |
+| 413, 418, 419, 447, 458, 462 | event modules ? | | control layer only |
 | 450 | **To Voice** ("To V": V, In) | 2/1 | [observed: probe 17:29] sends knob k to voice k |
-| 464 | Snap Value Array? (per voice, per snapshot) | 1/1 | the per-voice channel values of `poly ch` |
-| 526 | Mouse Area? | 4/14 | mouse x/y/button into the `poly ch` editor |
+| 464 | **Snap Value**: stores its input per snapshot, follows Morph and Random Merge | 1/1 | [observed: capture 17:52] `poly ch/snapshot`, 4 instances, polyphonic (Mono off), so one value per voice; range 0..1, Default 0.5, Clip off, Write Thru on |
+| 526 | **Mouse Area** | 4/14 | [observed: capture 17:52, label] mouse x/y/button into the `poly ch` editor |
 | 553 | Structure comment (text box) | 0/0 | [observed: parser] 90 instances; they hold explanatory text (the Scale macro's documentation, a forum link); found by the Gemini cross-check |
 
 ## 3. Structure tree
@@ -221,8 +241,8 @@ connection (§7). Values per snapshot stay local.
 | top | X, Y | 0 … 0.7 | 127 | 39, 42 | into 4-corNer xY |
 | top | reset (button) | 0.35355 | 127 | 61 | sets X, Y to centre; IC from the Snapshot module |
 | top | XY (display/pad) | −1 … 1 | 399 | 40 | x = FreqTable read, y = AmpTable read |
-| TG8 | POWER | 0 … 1 | 127 | 17 | shape of channel 3 (FM); IC from Random |
-| TG8 | ALT | 0 … 1 | 127 | 16 | shape of channels 1–2 (table read positions); IC from Random |
+| TG8 | POWER | 0 … 1 | 127 | 17 | shape of channel 3 (FM); IC from Random. Default 0.504, step 1/127, knob "Big", **label hidden** [observed: capture 17:54] |
+| TG8 | ALT | 0 … 1 | 127 | 16 | shape of channels 1–2 (table read positions); IC from Random. Same Properties as POWER [observed: capture 17:54] |
 | tg parlaball | XY "Oscillators" | 0 … 8 | 127 | 37 | per-voice oscillator display |
 | AmpControl | Amp1 … Amp8 | 0 … 1 | 127 | 18–25 | level of voice 1 … 8 |
 | BPMSync | 1 … 8 (sync choice per voice) | 0 … 15 | 127 | 26–33 | 0–13 = a clock division, 14 = free, 15 = manual trigger [hypothesis from the selector wiring] |
@@ -247,22 +267,48 @@ connection (§7). Values per snapshot stay local.
 Displays (no parameters): 55 numeric readouts (per-voice FM, BandPass, read positions, BPM, predicted
 BPM), 8 sync lamps, 9 sync-time displays, 2 meters.
 
+Panel View A [observed: capture 17:54, `panel-viewA`]: the knob row under the XY shows four knobs
+captioned X, Y, "LET AURO" and "GOOTCH" (panel texts). Since POWER and ALT hide their labels, the last
+two are most likely POWER and ALT, in an order not yet known [hypothesis]. The four Mult knobs do not
+appear in View A.
+
 ## 5. Audio Tables
 
-Both in `tg parlaball/crossvoice` [observed: parser]:
+Both in `tg parlaball/crossvoice` [observed: parser]; Properties [observed: capture 17:43/17:44]:
 
 | Label | Ports used | Value range | Size | Stored data |
 |---|---|---|---|---|
-| `FreqTable` | RX ← frx (smoothed), WX ← V − 1, In ← the voice's output, W = 1 | −1 … 1 | 64 × 1 (the WAV exports are 64 samples) | yes: entries 0–7 = one sample per voice at save time, 8–15 older values |
-| `AmpTable` | RX ← arx (smoothed) only | −1 … 1 | 64 × 1 [hypothesis] | no |
+| `FreqTable` | RX ← frx (smoothed), WX ← V − 1, In ← the voice's output, W = 1 | −1 … 1 | 64 × 1 | yes: entries 0–7 = one sample per voice at save time, 8–15 older values |
+| `AmpTable` | RX ← arx (smoothed) only | −1 … 1 | 64 × 1 | the same data (below) |
 
-Both reference the same table file name. Audio Tables in Reaktor are shared by all voices, which is
-what makes the cross-voice read work [hypothesis; the study copy "no-table" replaces the table with
-From/To Voice routing, which supports this reading]. **AmpTable is never written** [observed: parser],
-yet its panel display shows a stepped, non-zero trace like the FreqTable's [observed: probe screenshot
-17:21, the user's running session]: it holds data at run time, so it shares FreqTable's data, loads the
-file, or is written in a way the parser does not show [open] → C4.
-Interpolation, clip/wrap and units of both: [open] → C4.
+The Function pages of the two modules are identical [observed: capture 17:43, 17:44]:
+
+| Property | Value |
+|---|---|
+| Status | Mono **off** (polyphonic module), Mute off |
+| Size | X 64, Y 1 |
+| File | the same table file ID, **Clients 2** |
+| Init Mode | **Backup With Structure** (the data is saved with the ensemble and loaded at start; not Zero Initialize, not Load From File) |
+| Value range | Min −1, Max 1, Default 0, Stepsize 0, Num Step 0 |
+| Interpolation | **X** (linear between neighbouring entries) |
+| Clip/Wrap XY | **Clip** |
+| Units | X: Index, Y: Index (RX, WX count entries, 0 … 63) |
+| Info | empty; Connect page not available for tables |
+| View (panel) | Multi Line, 316 × 20 px, Y Auto Fit, Value Auto Fit, X grid step 1, View A, label shown |
+
+**The AmpTable is a second read head on the FreqTable's data**: both modules are clients of one table
+(same file ID, "Clients 2"), and their panel displays show the same contour at 17:42 and 17:54
+[observed: capture]. So `a` is, like `f`, a sample written by one of the voices (or a stored entry
+beyond index 7), read at its own position `arx`; the amplitude path is live, not constant. Reaktor
+Audio Tables are one memory for all voices, which is what makes the cross-voice read work
+[hypothesis, consistent with the study copy "no-table", which rebuilds `crossvoice` with From/To
+Voice]. The displays also mark positions: the FreqTable shows markers at 0 … 7 (the write slots
+V − 1), the AmpTable at the read positions of the current snapshot (e.g. 4.56 and 5.14, which match
+the AmpReadPos readouts) [observed: capture 17:54, `panel-viewA`].
+
+Not visible in the Properties: whether a read in the module that also writes (the FreqTable) sees the
+value written in the same sample, and in which order the 8 voices pass a module [open] → render
+(see `signal-flow.md` §4).
 
 ## 6. Core cells
 
@@ -333,18 +379,19 @@ is common practice in the Reaktor community, without copying (user, 2026-11-30).
 
 ## 11. Capture list (Reaktor 6.5.2, standalone, audio off)
 
-Each capture names the screenshot file it produces, so every fact can be traced. Screenshots go to
-`reference/reaktor/screenshots/` (local only). For every element named, the Properties pages
-**Function, View and Connect** all matter, not only the structure panes (user, 2026-11-30). Who takes
-them: the user, or Claude through `orca computer` if the probe (root `TODO.md`) works.
+Each capture names the screenshot file it produces, so every fact can be traced. Screenshots stay
+local in `tools/local/out/tg/probe/` (probe) and `tools/local/out/tg/captures/` (capture session),
+named `2026-11-30-<HHMM>-<what>.jpg`. For every element named, the Properties pages **Function, View
+and Connect** all matter, not only the structure panes (user, 2026-11-30); for modules that are not
+panel elements Reaktor greys out View and Connect, so Function and Info are all there is.
 
-| ID | What | Why |
+| ID | What | Status |
 |---|---|---|
-| C1 | *File → Ensemble Properties* (sample-rate display Host/Fixed, control rate) and the instrument's Properties → Voices / Unison / Assign page | settings snapshot |
-| C2 | The panel in View A and View B, full window | face reference, layout |
-| C3 | Hover tooltip (or Properties title) of one instance each of: 127 (`adapter` → first unnamed macro), 316 and 318 (`Boost`), 452 (`crossvoice`), 240 (`BPM Selector`), 455 (`BPM Selector`), 124 (`BPMSync`), 112, 113, 118, 120. Done by the probe: 158, 159, 180, 181, 185, 304, 373, 450, 456 | module identities still marked *?* in §2 |
-| C4 | Properties (Function page) of `FreqTable` and `AmpTable`: size X/Y, min/max, clip/wrap, interpolation, units, file/sharing options; and whether AmpTable shows data while the ensemble runs | table semantics (§5) |
-| C5 | Properties of the oscillator 181/180: oscillator mode (Standard / Anti-Aliased / Hi-Res) | aliasing character |
-| C6 | Peak Detect done (probe 17:27/17:28: no Properties beyond Mono/Mute, the release comes from Rel = 60). Open: the filter 304 Properties, the smoothers 452 in `crossvoice` and `tg parlaball` (smoothing time), and whether "damping time" means anything besides Rel (user) | voice sound |
-| C7 | Structure screenshots with *Debug Structure → Show Module Sorting* of `tg parlaball` and `crossvoice`. Seen so far: the feedback marker "Z" at Par FM's F input (probe 17:31); where the loop through Par Sync is broken is not visible | processing order around the table write/read (one-sample feedback) |
-| C8 | Structure screenshot of each level: instrument, `TG8`, `adapter`, `tg parlaball`, `crossvoice`, `BPMSync`, `BPM Selector`, `poly ch` | cross-check of the parser's wiring (Gemini Mode 5 can read them) |
+| C1 | Ensemble and instrument Properties (voices, unison, allocation, MIDI, automation); sample rate and control rate | **Done** [observed: capture 17:53, `ensemble-*`, `instrument-*`; §1]; sample rate from the user (48 kHz, sometimes 2× oversampling). The control rate (400 Hz) rests on the parser; it lives in Reaktor's Settings, out of the remote control's reach, and matters little (no LFOs in the voice) |
+| C2 | The panel in View A and View B | **Done**: View A (`panel-viewA`, 17:54), View B (`panel-viewB-window`, 18:05) |
+| C3 | Type of every *?* module in the voice, sync and output paths | **Done** [observed: capture 17:46–17:54; §2]: 27, 36, 112, 113, 118, 120, 121, 124, 125, 127, 154, 240, 316, 318, 452, 455, 464, 526 (probe: 158, 159, 180, 181, 185, 304, 373, 450, 456). Still *?*: 31, 134, 161, 261, 340, 342, 400–402, 413, 418, 419, 447, 453, 458, 462 (control layer, reverb, dead randomator path) |
+| C4 | `FreqTable` and `AmpTable` Properties and AmpTable's data | **Done** [observed: capture 17:43/17:44; §5]: shared table, Clients 2, Backup With Structure, X interpolation, Clip, Index units |
+| C5 | Oscillator mode of 180/181 | **Done**: there is none, Properties only Mono/Mute [observed: capture 17:47] |
+| C6 | Peak Detect (probe), filter 304, smoothers 452 | **Done** [observed: capture 17:44–17:52]: filter without mode Properties; smoothers 500 ms (frx, arx, fm) and 20 ms (Out level). The user's "damping time" is the Peak Detect's Rel (user, 2026-11-30) |
+| C7 | Module sorting and feedback markers in `tg parlaball`, `crossvoice`, `OldNewParaSwitch` | **Done** [observed: capture 17:43–17:48]; order and "Z" markers in `signal-flow.md` §4 |
+| C8 | Structure screenshot of each level | **Done**: instrument (17:51), `TG8` (17:45), `adapter` (17:51) and its first `corr` macro, `tg parlaball` (17:44), `crossvoice` (17:43), `OldNewParaSwitch` (17:46), voice `inf norm` (17:48), `BPMSync` (17:48), `BPM Selector` (17:49), `Boost`, `Out`, stereo `inf norm`, `poly ch`, `poly ch/snapshot`, `poly ch/selector/screen` (17:51–17:54), ensemble (17:53). Next: Gemini Mode 5 cross-check of the parser against them |
