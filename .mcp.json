@@ -5,7 +5,7 @@
             "command": "npx",
             "args": [
                 "-y",
-                "github:m9dfukc/antigravity-mcp#ec4b2aa97e15312e435ecd253c9207a9eb04376c"
+                "github:m9dfukc/antigravity-mcp#34eab7a22c73e687e851cb478c9301b762ddd781"
             ]
         }
     }
