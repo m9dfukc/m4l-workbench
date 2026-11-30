@@ -13,7 +13,7 @@ original are cited from `signal-flow.md` §2 and carry its markers.
 |---|---|---|
 | D1 | **A behaviour-matched engine.** The port reproduces what shapes the coupled network: Reaktor's processing order, the two "Z" delays, the smoother law, the normaliser law and the table semantics. It does not emulate float32 arithmetic or the 400 Hz control rate. It is compared with renders **statistically** (spectra, rhythm rates, envelopes), never by a sample null: the network is chaotic | round 2 Q6, round 3 |
 | D2 | **v0.1 scope:** the 8-voice engine (Par oscillators driven by linear FM, the cross-voice table, crossfades, 2-pole band-pass, peak normaliser with its release as a parameter, stereo pan), the four per-voice channels as 4 × 8 values, the four Mult knobs, POWER and ALT, per-voice level, the output stage. Free-running instrument with On/Off, no MIDI notes | round 2 Q3–Q5 |
-| D3 | **Not in v0.1:** the randomisers (v0.2); Boost, reverb and the per-voice X/Y outputs dropped for now; no internal 2× oversampling (§5). **Changed 2026-11-30 (user, face round 2):** per-voice tempo sync (sync choice, Sync Length, Sync Phase, the manual trigger) and the X/Y macro over the four Mults are **v0.1**; their DSP is not built yet. **Changed again 2026-11-30 (user, face round):** the R60L reverb comes back (it acts as the instrument's resonance body); studied and ported in a round of its own | round 2 Q3, round 3 Q7, face round 2 |
+| D3 | **Not in v0.1:** the randomisers (v0.2); Boost, reverb and the per-voice X/Y outputs dropped for now; no internal 2× oversampling (§5). **Changed 2026-11-30 (user, face round 2):** per-voice tempo sync (sync choice, Sync Length, Sync Phase, the manual trigger) and the X/Y macro over the four Mults are **v0.1**; their DSP was built on 2026-12-01 (§9). **Changed again 2026-11-30 (user, face round):** the R60L reverb comes back (it acts as the instrument's resonance body); studied and ported in a round of its own | round 2 Q3, round 3 Q7, face round 2 |
 
 ## 1. Layers
 
@@ -37,7 +37,7 @@ of the previous sample in the default mode, and the two "Z" delays sit where Rea
 ```
 // sample n; T = the shared table (64 entries) as left by sample n−1
 step A, for v = 1..8                                   Reaktor sort 1–13
-    smoothers: frx[v], arx[v], fmo[v]                   fmo = S500(fm) = FMOut (no sync in v0.1)
+    smoothers: frx[v], arx[v], fmo[v]                   fmo = FMOut: S500(fm), or the tempo value (§9.1)
     a[v]   = T.read(arx[v])                             sort 6: sees sample n−1
     A[v]   = xf(a[v])                                   sort 7: 1 − a, X clipped to 0..1 (§3.4)
     oscF   = ParFM(phase advanced by Fz[v], A[v])       sort 8: "Z" at F, i.e. F of sample n−1
@@ -51,7 +51,7 @@ step B, the table (sort 14), development switch xorder:
     2  per voice: write T[v−1], then read f[v]
 step C, for v = 1..8                                   sort 15, 16
     F        = fmo[v] · xf(f[v]);  Fz[v] = F
-    oscSz[v] = ParSync(phase advanced by F, A[v])       no sync pulses in v0.1
+    oscSz[v] = ParSync(phase advanced by F, A[v])       a sync pulse sets the phase instead (§9.1)
 pan and sum (sort 59–61): p = clip(f[v] + a[v], −1, 1); L += s[v]·(1 − p); R += s[v]·(1 + p)
 ```
 
@@ -214,6 +214,7 @@ For `deviations.md` once listening tests start:
 - A DC blocker after the saturator, on by default; off = the original's behaviour (§3.9).
 - On resets the engine; the original keeps running from its stored state (§4).
 - Boost, X/Y outputs and randomisers not in v0.1 (D3); tempo sync, the X/Y macro and the reverb are back since the face round (D3).
+- Sync, the manual trigger, X/Y and the display buffers: their deviations are listed in §9.
 - Still open, decided by the probes: the table step's mode (§2), the crossfade clip (§3.4), the pan
   clip (§3.8).
 
@@ -230,3 +231,69 @@ Weighed and decided with the user (round 3 Q8):
 | Phase with `wrap(…, −1, 1)` | **Yes** | Cleaner than `frac`, handles any increment |
 | Clamp F to ≤ SR (or fm to ≤ 140 st) | **No** | It would cut the original's region c3 · Mult3 > 1 (MHz FM that aliases); in 64-bit the increment keeps about 44 bits there, not noise |
 | Reaktor most likely runs table mode 2; 1 vs 2 samples inaudible | Noted | [hypothesis]; probe M1 decides |
+
+## 9. Sync, trigger, X/Y and the display buffers (2026-12-01)
+
+Built in the overnight run of 2026-12-01 (`overnight-2026-12-01.md`, contract N2) without the user:
+every choice below is Claude's, **not yet decided by the user and not consulted with Gemini**
+(`.claude/rules/counterparts.md` asks for that before a DSP direction is fixed; it is owed). The
+interface for the shell and the displays is `engine-interface.md`. "[measured: host]" = the host
+test of the C++ export, `test/host/run.sh`, 2026-12-01, all checks passed (log
+`build/tg/log/host-run.log`, local); nothing here has run in Max's audio thread or in Live.
+
+### 9.1 Per-voice sync (the original's `BPMSync`, `signal-flow.md` §2)
+
+| Item | Decision | Evidence, deviation |
+|---|---|---|
+| Choices | `sync1..8` = 0 … 15 in the face's order: 0 … 13 note values 1/32T 1/16T 1/8T 1/4T 1/2T 1/1T 1/32 1/16 1/8 1/4 1/2 1/1 2/1 4/1, 14 Off, 15 Man. The same order as the original's Selector inputs | [observed: parser] for the order |
+| What a note value does | Two things, as in the original: (1) **FMOut** becomes the tempo-derived value `Scale(BPM · len · div)` instead of the smoothed free `fm`, as an unsmoothed step; (2) the voice's **sync pulses** reset the syncable oscillator (Par Sync) to Sync Phase | [observed: parser, capture] for both; [measured: host `syncosc`]: at 120 BPM, 1/1, Sync Length ×½ the oscillator runs at 0.24262 Hz and is at Sync Phase after each pulse |
+| `div` and the pulse rate | One table, pulses per quarter note `ppb` = 12 6 3 1.5 0.75 0.375 8 4 2 1 0.5 0.25 0.125 0.0625, and `div = 8 · ppb` (96 48 24 12 6 3 64 32 16 8 4 2 1 0.5) | **Deviation** in two choices, where the original contradicts its own labels (`signal-flow.md` §2): choice 0 "1/32T" pulses at 1/32T here (the original: 1/16T, with `div` 96 = 1/32T; a Sync Pulse cannot be that short in Reaktor), and choice 6 "1/32" uses `div` 64 (the original: 1.5, which fits 2/1T and makes the oscillator 43 times too slow). Undo: `ppbt` entry 0 → 6, and a `div` of its own for choice 6 |
+| `Scale` | `0.0805 + (x − 40.3855) · (1.1092 − 0.0805) / (545.567 − 40.3855)`, not clipped | [observed: parser], the constants of `BPMToFMFreq` |
+| Sync Length | `synclen` 0 … 6 = ×8 ×4 ×2 ×1 ×½ ×¼ ×⅛ scales `x`, so the FM value of every note-value voice; it does **not** change the pulse rate (the original's Sync Pulse rates are fixed properties) | [observed: parser] |
+| Sync Phase | `syncphase` −1 … 1 is the phase the pulse sets, in the oscillator's own phase unit (−1 … 1 = one cycle, 0 = rising zero crossing, 0.5 = the positive peak) | [hypothesis]: the unit of Par Sync's Ph input is not measured (module render M2 can show it) |
+| The pulse | On its sample, Par Sync's phase is set to Sync Phase instead of being advanced (step C, sort 16); the pulse's Duration does not matter (only its rising edge resets) | [hypothesis] for "set instead of advance" |
+| **Sync is heard only at or below 1 Hz** | Kept as the original: the switch (`OldNewParaSwitch`) plays Par Sync only while FMOut ≤ 1 Hz and the free Par FM above, and Par FM has no sync input. At 120 BPM with Sync Length ×1 that is 1/2 and longer (1/4 gives 1.95 Hz); shorter note values need a shorter Sync Length or only set the tempo-derived FM value. The same holds for Man: a trigger is heard only on a voice whose FM value is ≤ 1 Hz | [observed: capture 17:46] for the switch; [measured: host `sfm`]: with 1/4 at 120 BPM Sync Phase changes nothing. **A question for the user**: the development Param `xsyncfm` = 1 lets the pulse reset Par FM too, so sync and MIDI triggers are heard at any FM value [measured: host `sfm`]; default 0 = the original |
+| Tempo | From `plugsync~`'s samples per beat (in4), clamped to 20 … 999 BPM, 120 until Live reports one; unsmoothed, like the original's Tempo Info event | [code]; [hypothesis] for Live's side |
+| Song position | `pos = round(in2 − in1) + in1`: whole beats from `plugsync~`'s message-rate beat position, the fraction from `plugphasor~`'s sample-accurate ramp. A pulse fires where `pos` crosses a multiple of the note's length; so the pulses follow the **song position**, and a voice is on the grid again right after a jump or a loop | [measured: host]: pulse periods = the note values within ±1 sample at 120 and 90 BPM, 48 and 44.1 kHz; after a jump to beat 33.3 the next 1/4 pulse falls on beat 34 exactly; loops of 4 and 3 beats, a tempo change. **Deviation in kind**: Reaktor's Sync Pulse follows its clock, whose behaviour at jumps is not known |
+| Jumps | A jump (backwards, or more than 1/8 beat in a sample, or the transport's start) fires a pulse only if it lands on a grid point, within two signal vectors after it (the message-rate values may be that late) and with in2 agreeing within 0.05 beat; never twice within two vectors; a position that stands still while Live reports "playing" fires once, at the start | [measured: host], also with in2 … in4 one vector late: then the pulse at a start or a loop wrap comes up to two vectors late, nothing is lost or doubled in the tested cases (`syncfreeze` for the standing position). Known gaps [code]: a jump that in2 reports late can give one false or one missing pulse on voices longer than a beat; a stop that in3 reports late, within 0.05 beat after a beat, can give one false pulse |
+| **Transport stopped** | **No pulses; note-value voices keep running at the tempo-derived FM value.** Reason: this is what the original does: its 14 Sync Pulse modules follow the clock and stand still with it [hypothesis: Reaktor's documented behaviour, not measured], while Tempo Info keeps reporting the tempo, so the rhythm goes on unsynchronised. An internal free-running clock would add pulses the original never has | [measured: host `syncstop`] for the port |
+| Off and Man | FMOut = the smoothed free `fm`. Off: no pulses. Man: pulses from the trigger (§9.2), with the transport running or not | [observed: parser] (input 14 unconnected, input 15 TrigManualSync) |
+
+### 9.2 Manual trigger and the sync-reset counter
+
+| Item | Decision | Evidence, deviation |
+|---|---|---|
+| Trigger | `trg1..8` are counters (0 … 65535): any change of `trgk` fires one sync pulse of voice k **if it is on Man**; the value means nothing. The shell bumps one counter for a MIDI pitch class C … G and all eight for A and for Trig (`gui.md` §7). On the reset's own sample a change is swallowed | [measured: host `man`]: one pulse per change, on the first sample of the vector after the message; voices on a note value or Off do not react. **Deviation**: the original has one button for all voices (TrigManualSync); per-voice triggers are the face's MIDI mapping |
+| Why counters | A gen~ Param holds a value, not an event: a counter turns "something happened" into a change the per-sample code sees exactly once, however the message is timed | — |
+| Sync-reset counter | Per voice, +1 on every pulse (note value or Man), wraps after 65535, kept over an engine reset; written to `tgstate` 36 – 43 for the sync flash (`gui.md` §4.3) | [measured: host]: the counters equal the number of pulses on `out4` |
+| `out4` | Test tap: the pulses of a sample as a bit mask (sample-exact, for the host test); the shell leaves it unconnected | — |
+
+### 9.3 Macro X / Y (the original's `4-corNer xY` → Mult 1 … 4, `signal-flow.md` §5)
+
+| Item | Decision | Evidence, deviation |
+|---|---|---|
+| Law | `factor_k = 1 + (d_c − d_k)`, `d_k` = the distance of (X, Y) from channel k's corner of a square of side c = 0.7071: channel 1 Freq Read (0, 0), 2 Amp Read (0, c), 3 FM (c, c), 4 Band (c, 0); `d_c` = √2 · 0.35355 = 0.4999952, the distance at the centre | The original's `Mult_k = 1.5 − d_k` [observed: parser + captures; the IC scaling in it is a hypothesis, `signal-flow.md` §5] with 1.5 replaced by 1 + d_c: **deviation** of 5·10⁻⁶, so that the centre gives exactly 1 without a step in the law. [measured: host]: the factors at the four corners match the law within 10⁻⁷ and the original's table within 5·10⁻⁵ |
+| Centre | Within 10⁻⁶ of (0.35355, 0.35355) all four factors are exactly 1 (Live sends 32-bit floats: 0.35354999) | [measured: host]: the 13 scenarios whose settings did not change equal the v0.1 renders (with `mult1..4` = 1) sample for sample, and the centre sent as a 32-bit float sounds exactly like the default |
+| Range | Factors 0.51 … 1.5 (the faders reach 0.7, not the corner 0.7071) | as the original |
+| Smoothing | Each factor follows its target as a **100 ms linear ramp per sample** (the original: an event smoother of 100 ms that steps every 2.5 ms); after it `frx`, `arx` and `fm` pass their 500 ms smoothers, the band-pass pitch follows the 100 ms ramp directly | [observed: capture 000228] for the 100 ms; **deviation**: no 2.5 ms steps. [measured: host `xy_move`]: linear, 100 ms |
+| Not ported | The Mult faders' step size 0.01 (whether the original quantises the factors is open); the four link switches (`on_k`): all on (`gui.md` G4); the Mult knobs themselves (no parameters) | [open] / decided in `gui.md` |
+| Display | The four smoothed factors go to `tgstate` 32 – 35 (order Freq Read, Amp Read, FM, Band) | [measured: host] |
+
+### 9.4 Display buffers
+
+| Item | Decision | Evidence |
+|---|---|---|
+| `tgstate` | 48 frames, 1 channel, written every 64 samples (750 Hz at 48 kHz), also while Run is off; layout in `engine-interface.md` §5.1 (`gui.md` §4 plus four frames at the end: scope interval, tempo, playing; 45 – 47 were unused) | [measured: host]: `frx` and `arx` in frames 16 – 31 equal the adapter formulas within 3·10⁻⁷ (32-bit) |
+| `tgscope` | 2 channels × 2048 frames, 8 frames (voice 1 … 8: f, a) every D samples; **D = 16 at 48 kHz**, scaled with the sample rate (`SCOPE_D48` in `tg.genexpr`): 3000 points per voice and second, the ring spans 85 ms. Reason: at 30 fps a display frame is 33 ms; D = 4 would keep only 21 ms in the ring, D = 16 gives 100 new points per voice and frame, enough for a 130-px plot. Check 16 (`gui.md` §10) decides | [measured: host]: D = 16 at 48 kHz, 32 at 96 kHz |
+| What the scope shows | The raw table reads f and a (−1 … 1), before the crossfades' clip, as the original's X/Y outputs take them (there after a saturator and × 0.5) | [code] |
+| No influence on the audio | The buffers are written only, after everything else of the sample | [measured: host]: `init`, `tone` and `sync120` rendered with the buffers bound and unbound are equal sample for sample |
+| Storage | `buffer~` holds 32-bit floats: counters and indices stay exact (below 2²⁴) | [sourced: `.claude/rules/gen.md`] |
+
+### 9.5 Open after this round
+
+- Everything above in Max and Live: the gen~ compiles there (gencheck is static; the export ran in
+  Max 9.2.1 only), `plugphasor~` / `plugsync~` deliver what `engine-interface.md` §2 assumes, the
+  buffer attributes bind.
+- For the user: `xsyncfm` (sync heard above 1 Hz, §9.1); the two corrected sync choices (§9.1);
+  the Sync Phase unit; whether the transport's stop should keep pulses running.
+- Gemini consult on §9.1 – §9.3 (owed, see the top of this section).

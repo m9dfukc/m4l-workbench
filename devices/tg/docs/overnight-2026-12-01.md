@@ -20,6 +20,8 @@ and how to undo it. Evidence markers as in `AGENTS.md`.
 | N5 | Reverb port direction (`reverb.md`, "Port decisions") | copy the structure 1:1 incl. the 1e-4 constant · structure-matched with safety changes | **Structure-matched:** two mono loops (3 modulated allpasses → wet tap → loop delay → gain → cut shelves), the original's formulas for delay times, diffusion, decay and Daub; **not** taken over: the 1e-4 DC constant (it builds a DC offset in the loop); added: loop gain below 1, a soft clip in the feedback, diffusion ≤ 0.75 | no renders possible tonight (Reaktor's audio stays off); the additions only act where the original could run away | `gen/tg_reverb.genexpr` |
 | N6 | Gemini's divergences on the reverb (session `b1f820aa`) | — | **Taken over:** shelves as cascaded first-order cut shelves that never exceed unity (Claude had proposed a band split, which can ripple above 0 dB inside the loop); the reverb's smoothers as 100 ms linear ramps; allpass form with the read before the write; Slow Random as held noise through a one-pole. **To verify from the dump** (the DSP agent does it): Gemini reads the Hi Shelf corners as L = 5274 Hz, R = 2093 Hz, the opposite of `reverb.md` §5. **Treated as [hypothesis]:** "GenExpr forbids `Delay`/`History` in functions, no nested `require` on 9.1.5" (settled by gen-pitfalls and gencheck). Gemini confirmed claims 1–3 and 5–7 of the cross-check (topology, delay formula and k order, decay, Daub, Mix, Boost, the X/Y corner-to-Mult wiring) | `counterparts.md`: weigh, verify | — |
 | N7 | Boost (the original's two fixed +9 dB shelves before the reverb; G9 left it to an A/B) | drop · always on · switchable | gen~ Param **`boost`, default 1 (as the original)**, not on the face and not a Live parameter | the reverb is taken over as "part of the sound" and Boost shapes what goes into it; a normaliser follows, so the level stays; the A/B needs ears | set the default to 0 in `gen/tg.genexpr` |
+| N8 | What a sync pulse resets. In the original a pulse resets only the slow oscillator, which is heard at or below 1 Hz FM; above that (a 1/4 note at 120 BPM is already about 2 Hz) pulses, Trig and MIDI triggers are inaudible | as the original (`xsyncfm` 0) · pulses also reset the fast oscillator (`xsyncfm` 1) | **`xsyncfm` default 1:** every pulse resets the voice's oscillator in both ranges, so synced voices phase-lock to Live's grid and Trig / MIDI notes are heard at any FM setting | the face gives Trig, MIDI notes and the sync flash a prominent place (G6, G7); with the original's behaviour they would do nothing audible for most settings. A deviation from the original, to judge by ear | `xsyncfm` default 0 in `gen/tg.genexpr` (Param, not on the face) |
+| N9 | Engine decisions taken by the engine work (`port-decisions.md` §9) | — | transport stopped = no pulses, synced voices keep their tempo-derived FM value; the two sync choices whose pulse rate did not fit their label in the original (1/32T, 1/32) follow the label; X/Y factor `1 + (d_centre − d_k)` (exactly 1 at the centre, 5e-6 from the original's `1.5 − d_k`), ramped 100 ms; scope ring every 16 samples at 48 kHz; `tgstate` frames 45–47 = scope interval, tempo, playing | host-tested; the transport behaviour of the original while stopped is not measured | `port-decisions.md` §9 |
 
 ### N2 — engine contract (gen~ `Param` names; the shell sends `<name> <value>`)
 
@@ -49,14 +51,30 @@ Newest last. A wake-up reads this first.
 | 12-01 00:14 | 3b started | tick 1: R, E, S1 still running (X/Y law already in `signal-flow.md` §5, `engine-interface.md` written, `reverb.md` growing); started **S2** shell generator (`scripts/bootstrap_shell.py`, `check_shell.py`, `tg A.amxd`; does not start Max) | running | |
 | 12-01 00:22 | 1 research done | **R finished:** Reaktor was open with TG-1S, audio off ("Off 48000"); navigation and reading only, nothing saved, no panel control touched, no incidents; 49 screenshots in `tools/local/out/tg/captures-reverb/` (local). X/Y law in `signal-flow.md` §5 (`Mult_k = 1.5 − d_k`, corner distance with c = 0.7071; the IC scaling onto 0.5 … 1.5 is [hypothesis]); `reverb.md` new (two mono loops: 3 allpass diffusers → wet tap → loop delay → gain → shelves; pitch-scaled Size/Decay; Daub LFOs; Boost shelves); `inventory.md` corrected (types 261, 340, 342, 418, 453). Started the **Gemini consult** (Mode 5 on `reverb.md` and the X/Y law, Mode 1 on the reverb port direction, one call) | Gemini running; E, S1, S2 running | |
 | 12-01 00:30 | 1 Gemini consult done | Mode 5: six of seven claims confirmed, one contradicted (Hi Shelf corners L/R swapped in `reverb.md` §5, to verify); Mode 1: divergences in N6. Started **V** reverb DSP agent, phase 1 (library `gen/tg_reverb.genexpr`, standalone wrapper, numpy reference, port decisions in `reverb.md`); phase 2 (integration into `tg.genexpr`, host test) waits for E | V phase 1, E, S1, S2 running | |
+| 12-01 00:40 | 3a displays done | **S1 finished:** `js/src/` (2 displays, 5 painters, pure models), 27 Node tests pass, Pillow preview in `build/tg/preview/` (looked at `tg-dark@2x.png`: matches the approved mock-up), `docs/shell-interface.md`; root `package.json` got `build:tg` / `test:tg` / `typecheck:tg`. Deviations from `gui.md` in "Open questions" (S1–S5). Nothing run in Max yet | done [code] | `cb6107e` (research), `131b88b` (displays) |
+| 12-01 00:48 | 2b–d engine done | **E finished:** sync (4 inlets: `plugphasor~`, and `plugsync~` beats / playing / samples per beat through `sig~`), Man + `trg1..8`, Macro X/Y, `tgstate` / `tgscope`; gencheck 9.1.5 + 9.2.0 clean, C++ export, host test 84 checks pass; `tools/check.sh tg` OK (lead, 00:47). Decisions N8, N9. Max quit, workspace restored. Started the Gemini Mode 1 consult owed on `port-decisions.md` §9 (sync) | done [measured: host] | (next commit) |
 
 ## Tests
 
-*(offline, Max, Live, with log references)*
+| When | What | Result | Reference |
+|---|---|---|---|
+| 12-01 00:45 | Host test of the engine export (standalone Max export → C++ → renders): regression against v0.1 (13 unchanged scenarios sample-identical), sync lock at 120 / 90 BPM and 48 / 44.1 kHz within ±1 sample, re-lock after a position jump, loops, tempo change, stop/restart, Man fires once per `trg` change, X/Y factors exact at the centre and within 1e-7 of the law at the corners, buffer writes do not change the audio | 84 / 84 pass [measured] | `build/tg/log/host-run.log` (local) |
+| 12-01 00:40 | Node tests of the display models and built scripts (edit maths, fold law, hit-testing, ring decoding, write policy) | 27 / 27 pass [measured] | `tools/check.sh tg`, step "ts" |
 
 ## Open questions for the user
 
 *(things that need ears or taste, each with the recommendation already applied)*
+
+Display deviations from `gui.md` (applied; say if one should go back):
+
+- **S1 Scope persistence:** dots fade by age over the newest 1200 ring frames (about 50 ms) instead of
+  an offscreen image faded per frame (that path is untested in Max; `persist` lowers the cost).
+- **S2 Footer:** shows the Level too ("L 0.90", G3) and drops the word "reads" first when short.
+- **S3 Dial arcs:** the muted blue of the approved renders (`gui.md` §2's text says neutral grey);
+  only Damping uses the theme accent.
+- **S4 Sync flash:** the unused colour attribute is `tricolor`; `tg_voices` produces the flash
+  messages from the state buffer (check 14 decides whether the menu repaints).
+- **S5 Double-click** sets 0.5 in all three edit modes, not only in Draw.
 
 ## Variants B / C / D
 

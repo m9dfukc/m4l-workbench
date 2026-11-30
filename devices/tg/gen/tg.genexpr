@@ -14,10 +14,21 @@
 // Then the output stage: stereo normaliser, saturator, DC blocker (switchable), Output and On ramp
 // (20 ms), safety stage.
 //
+// Inlets (tempo and transport, docs/engine-interface.md 2; port-decisions 9.1)
+//          in1  beat ramp 0..1 per quarter note (plugphasor~; 0 while the transport is stopped)
+//          in2  song position in beats (plugsync~ outlet 6 -> sig~; message rate, may lag)
+//          in3  transport playing 0/1 (plugsync~ outlet 0 -> sig~)
+//          in4  tempo as samples per beat (plugsync~ outlet 5 -> sig~; <= 1 = unknown -> 120 BPM)
 // Outlets  out1, out2  stereo, after the safety stage
 //          out3        test tap for the host test: the voice sum (L + R) / 2 before the output
 //                      normaliser, x the Output/On gain (the shell leaves it unconnected)
-// No inlets: the device runs free (no MIDI notes in v0.1).
+//          out4        test tap: this sample's sync pulses as a bit mask, sum of 2^voice (unconnected)
+// Buffers (display data, written here, read by the v8ui scripts; docs/engine-interface.md 5)
+//          tgstate  bound by the shell: gen~ @tgstate ---tgstate (1 ch x 48 frames), every STATE_N samples
+//          tgscope  bound by the shell: gen~ @tgscope ---tgscope (2 ch x 2048 frames), a ring of
+//                   (f, a) per voice, 8 frames every D samples
+// The default buffer names are placeholders: without the shell's attributes the displays stay empty.
+// The buffer writes never feed back into the audio (host test: renders with and without are equal).
 
 // Parabolic oscillator shape over the phase x in [-1, 1): 0 at x = 0, +1 at 0.5, -1 at -0.5
 // (sine-like, port-decisions 3.5 [hypothesis] until module render M2).
@@ -98,11 +109,33 @@ Param bd5(0.5, min = 0, max = 1);
 Param bd6(0.5, min = 0, max = 1);
 Param bd7(0.5, min = 0, max = 1);
 Param bd8(0.5, min = 0, max = 1);
-// The original's four Mult knobs, one per channel
-Param mult1(1, min = 0.5, max = 1.5);
-Param mult2(1, min = 0.5, max = 1.5);
-Param mult3(1, min = 0.5, max = 1.5);
-Param mult4(1, min = 0.5, max = 1.5);
+// Macro X / Y (the original's X and Y knobs into "4-corNer xY"): scale the four channels in place
+// of the original's Mult knobs; at the centre every factor is 1 (port-decisions 9.3)
+Param macx(0.35355, min = 0, max = 0.7);
+Param macy(0.35355, min = 0, max = 0.7);
+// Sync choice per voice (the original's BPMSync knobs "1".."8"), in the face's order:
+// 0..13 = 1/32T 1/16T 1/8T 1/4T 1/2T 1/1T 1/32 1/16 1/8 1/4 1/2 1/1 2/1 4/1, 14 = Off, 15 = Man
+Param sync1(14, min = 0, max = 15);
+Param sync2(14, min = 0, max = 15);
+Param sync3(14, min = 0, max = 15);
+Param sync4(14, min = 0, max = 15);
+Param sync5(14, min = 0, max = 15);
+Param sync6(14, min = 0, max = 15);
+Param sync7(14, min = 0, max = 15);
+Param sync8(14, min = 0, max = 15);
+// Sync Length 0..6 = x8 x4 x2 x1 x1/2 x1/4 x1/8 (scales the tempo-derived FM value, not the pulses)
+Param synclen(3, min = 0, max = 6);
+// Sync Phase: the phase a sync pulse resets the syncable oscillator to (-1..1 = one cycle)
+Param syncphase(0, min = -1, max = 1);
+// Manual trigger counters: any change fires that voice's sync pulse if the voice is on Man
+Param trg1(0, min = 0, max = 65535);
+Param trg2(0, min = 0, max = 65535);
+Param trg3(0, min = 0, max = 65535);
+Param trg4(0, min = 0, max = 65535);
+Param trg5(0, min = 0, max = 65535);
+Param trg6(0, min = 0, max = 65535);
+Param trg7(0, min = 0, max = 65535);
+Param trg8(0, min = 0, max = 65535);
 // Shape knobs (the original's POWER and ALT): 0 = x^4, 1 = x^(1/4)
 Param power(0.504, min = 0, max = 1);     // FM curve (channel 3)
 Param alt(0.504, min = 0, max = 1);       // read curve (channels 1 and 2; channel 2 swapped)
@@ -127,18 +160,31 @@ Param dcblock(1, min = 0, max = 1);       // DC blocker after the saturator, on/
 Param xorder(0, min = 0, max = 2);
 // xfclip: 1 = the crossfades clip X to 0 .. 1 (default), 0 = linear outside
 Param xfclip(1, min = 0, max = 1);
+// xsyncfm: 0 = as the original, a sync pulse resets only Par Sync (heard while FMOut <= 1 Hz);
+// 1 = it also resets Par FM, so sync is heard above 1 Hz too (port-decisions 9.1)
+Param xsyncfm(0, min = 0, max = 1);
+
+// ---- Display buffers (written only; docs/engine-interface.md 5) ----
+Buffer tgstate("tg_tgstate_unbound");
+Buffer tgscope("tg_tgscope_unbound");
 
 // ---- State ----
 // The shared table: slot v = voice v + 1's output, entries 8 .. 63 never written (port-decisions 3.3)
 Data tbl(64, 1);
-// Per voice, this sample: ch 0-3 the channel values (before Mult), ch 4 the level
-Data pv(8, 5);
-// Smoothers per voice (lramp): ch 0-3 frx, 4-7 arx, 8-11 FMOut
+// Per voice, this sample: ch 0-3 the channel values (before the X/Y factors), ch 4 the level,
+// ch 5 the sync choice, ch 6 the trigger counter
+Data pv(8, 7);
+// Smoothers per voice (lramp): ch 0-3 frx, 4-7 arx, 8-11 fm (the free FM value)
 Data sm(8, 12);
 // Voice state: ch 0 Par FM phase, 1 Par Sync phase, 2 F of the previous sample (Fz), 3 Par Sync
 // output of the previous sample, 4-5 band-pass states, 6 peak; this sample: 7 a, 8 A, 9 output s,
-// 10 f, 11 frx, 12 FMOut
-Data vs(8, 13);
+// 10 f, 11 frx, 12 FMOut, 14 sync pulse (0/1); 13 the trigger counter last seen, 15 the sync-reset
+// counter (kept over a reset), 16 samples since the last note-value pulse, 17 arx
+Data vs(8, 18);
+// Pulses per beat (quarter note) of the sync choices 0 .. 13; written at reset
+Data ppbt(14, 1);
+// The four X/Y factors' ramps (lramp, row = channel 1 .. 4)
+Data xsm(4, 4);
 // Output ramps (lramp, row 0): ch 0-3 Output/On gain, ch 4-7 the DC blocker's on/off crossfade
 Data gsm(1, 8);
 History prevon(0);
@@ -151,15 +197,30 @@ History dcxl(0);      // DC blocker: previous input and output, per channel
 History dcyl(0);
 History dcxr(0);
 History dcyr(0);
+History ppos(0);      // transport: song position and playing state of the previous sample
+History pplay(0);
+History sctr(0);      // display: samples since the last tgstate write, since the last tgscope write,
+History dctr(0);      // and the scope ring's write index
+History swi(0);
 
 // ---- Constants and per-sample values ----
 NV = 8;                                  // voices (round 2 Q4)
 NT = 64;                                 // table entries
+STATE_N = 64;                            // tgstate: written every 64 samples
+SCOPE_D48 = 16;                          // tgscope: written every 16 samples at 48 kHz (scaled with
+SCOPE_N = 2048;                          // the sample rate); ring length in frames
+// BPMToFMFreq of the original: FM value = SC0 + (x - SCX0) SCK, x = BPM x length x div
+SC0 = 0.0805;
+SCX0 = 40.3855;
+SCK = (1.1092 - 0.0805) / (545.567 - 40.3855);
 FB = 440 * exp2(-30.75);                 // P = -300 as Hz: the oscillators' base frequency
 KRES = 0.68;                             // 2-Pole Res 0.66: k = 2 - 2 Res (Q ~ 1.47)
 sr = samplerate;
 n500 = 0.5 * sr;
 n20 = 0.02 * sr;
+n100 = 0.1 * sr;
+XYC = 0.35355;                           // the X/Y centre (the original's reset value, 0.7071 / 2)
+sd = max(floor(SCOPE_D48 * sr / 48000 + 0.5), 1);    // the scope's write interval D in samples
 dk = exp(-ln10 / (damping * 0.001 * sr));   // voice normaliser: falls to 1/10 in Damping
 dk60 = exp(-ln10 / (2.302585 * sr));        // output normaliser: Rel 60 (2.3 s to 1/10)
 c8 = 1 - exp(-twopi * 8.175799 / sr);       // its one-pole low-pass at P = 0 (8.18 Hz)
@@ -173,6 +234,7 @@ sumr = 0;
 yl = 0;
 yr = 0;
 tap = 0;
+pmask = 0;
 
 // ---- Reset: rising edge of On, load, sample-rate change (port-decisions 4, 5) ----
 ison = on > 0.5;
@@ -184,10 +246,29 @@ if (rst) {
 		poke(tbl, 0, i, 0, 0);
 	}
 	for (v = 0; v < NV; v += 1) {
-		for (c = 0; c < 13; c += 1) {
+		// everything but the sync-reset counter (ch 15), which the display follows
+		for (c = 0; c < 15; c += 1) {
 			poke(vs, 0, v, c, 0);
 		}
+		poke(vs, 1000000, v, 16, 0);
+		poke(vs, 0, v, 17, 0);
 	}
+	// pulses per quarter note, in the face's order (port-decisions 9.1): 1/32T 1/16T 1/8T 1/4T
+	// 1/2T 1/1T, 1/32 1/16 1/8 1/4 1/2 1/1 2/1 4/1
+	poke(ppbt, 12, 0, 0, 0);
+	poke(ppbt, 6, 1, 0, 0);
+	poke(ppbt, 3, 2, 0, 0);
+	poke(ppbt, 1.5, 3, 0, 0);
+	poke(ppbt, 0.75, 4, 0, 0);
+	poke(ppbt, 0.375, 5, 0, 0);
+	poke(ppbt, 8, 6, 0, 0);
+	poke(ppbt, 4, 7, 0, 0);
+	poke(ppbt, 2, 8, 0, 0);
+	poke(ppbt, 1, 9, 0, 0);
+	poke(ppbt, 0.5, 10, 0, 0);
+	poke(ppbt, 0.25, 11, 0, 0);
+	poke(ppbt, 0.125, 12, 0, 0);
+	poke(ppbt, 0.0625, 13, 0, 0);
 	pkl = 0;
 	pkr = 0;
 	lpl = 0;
@@ -205,6 +286,59 @@ run = max(ison, g > 0);
 // DC blocker switch: a 20 ms crossfade between the saturator's output and the high-passed one
 // (at a reset it jumps, so a restart repeats the load exactly)
 wdc = lramp(gsm, 0, 4, dcblock > 0.5, n20, rst);
+
+// ---- Tempo and transport (port-decisions 9.1) ----
+// Tempo from plugsync~'s samples per beat; 120 BPM until Live reports one. Unsmoothed, as the
+// original's Tempo Info event.
+spbv = (in4 > 1) ? in4 : sr * 0.5;
+bpm = clamp(60 * sr / spbv, 20, 999);
+dbeat = bpm / (60 * sr);                    // beats per sample at this tempo
+playing = in3 > 0.5;
+// Song position in beats: the whole beats from the message-rate position (in2, may lag by less
+// than half a beat), the fraction from the sample-accurate beat ramp (in1).
+spos = floor(in2 - in1 + 0.5) + in1;
+opos = ppos;
+dpos = spos - opos;
+// Normal running: forward by less than 1/8 beat per sample. Anything else while playing is a jump
+// (transport start, loop wrap, a click in the arrangement, a late correction of in2).
+nrm = playing * (pplay > 0.5) * (dpos > 0) * (dpos < 0.125);
+jmp = playing * (1 - nrm);
+// A jump fires a pulse only if it lands on a grid point: within two signal vectors after it (in2 and
+// in3 are messages and may arrive that late), and only where in2 itself agrees with the position
+// (not the false position of a stop that in3 reports late, or of a jump that in2 reports late). A
+// crossing needs only a rough agreement (in2 within a quarter beat).
+// And only on the sample of the jump itself: the position moved, or the transport just started (a
+// position that stands still while "playing" fires nothing).
+nlate = 2 * vectorsize + 1;
+tol = dbeat * nlate;
+pdif = abs(in2 - spos);
+moved = max(dpos != 0, pplay < 0.5);
+lok = jmp * moved * (pdif < (0.05 + tol));
+xok = nrm * (pdif < 0.25);
+ppos = spos;
+pplay = playing;
+slen = exp2(3 - clamp(floor(synclen + 0.5), 0, 6));     // Sync Length: x8 .. x1/8
+phreset = wrap(syncphase, -1, 1);
+resfm = xsyncfm > 0.5;
+
+// ---- X/Y factors (the original's "4-corNer xY" -> Mult 1..4; signal-flow 5, port-decisions 9.3) ----
+// factor_k = 1 + (DC - d_k): d_k = the distance of (X, Y) from the channel's corner of a square of
+// side 0.7071, DC = the distance at the centre (0.49999; the original's 1.5 - d_k is 1.000005 there).
+// Corners: channel 1 Freq Read (0, 0), 2 Amp Read (0, c), 3 FM (c, c), 4 Band (c, 0).
+// At the centre (within 1e-6: Live sends 32-bit floats) the factors are exactly 1.
+xctr = (abs(macx - XYC) < 0.000001) * (abs(macy - XYC) < 0.000001);
+xi = 2 * XYC - macx;
+yi = 2 * XYC - macy;
+xdc = sqrt(2 * XYC * XYC);
+xt1 = xctr ? 1 : 1 + (xdc - sqrt(macx * macx + macy * macy));
+xt2 = xctr ? 1 : 1 + (xdc - sqrt(macx * macx + yi * yi));
+xt3 = xctr ? 1 : 1 + (xdc - sqrt(xi * xi + yi * yi));
+xt4 = xctr ? 1 : 1 + (xdc - sqrt(xi * xi + macy * macy));
+// 100 ms linear ramps (the original's event smoother "S" in each randoMator), at audio rate
+fx1 = lramp(xsm, 0, 0, xt1, n100, rst);
+fx2 = lramp(xsm, 1, 0, xt2, n100, rst);
+fx3 = lramp(xsm, 2, 0, xt3, n100, rst);
+fx4 = lramp(xsm, 3, 0, xt4, n100, rst);
 
 // The per-voice values of this sample (row = voice)
 poke(pv, fr1, 0, 0, 0);
@@ -247,31 +381,78 @@ poke(pv, lvl5, 4, 4, 0);
 poke(pv, lvl6, 5, 4, 0);
 poke(pv, lvl7, 6, 4, 0);
 poke(pv, lvl8, 7, 4, 0);
+poke(pv, sync1, 0, 5, 0);
+poke(pv, sync2, 1, 5, 0);
+poke(pv, sync3, 2, 5, 0);
+poke(pv, sync4, 3, 5, 0);
+poke(pv, sync5, 4, 5, 0);
+poke(pv, sync6, 5, 5, 0);
+poke(pv, sync7, 6, 5, 0);
+poke(pv, sync8, 7, 5, 0);
+poke(pv, trg1, 0, 6, 0);
+poke(pv, trg2, 1, 6, 0);
+poke(pv, trg3, 2, 6, 0);
+poke(pv, trg4, 3, 6, 0);
+poke(pv, trg5, 4, 6, 0);
+poke(pv, trg6, 5, 6, 0);
+poke(pv, trg7, 6, 6, 0);
+poke(pv, trg8, 7, 6, 0);
 
 if (run) {
 	// ---- Step A (Reaktor sort 1-13) ----
 	for (v = 0; v < NV; v += 1) {
-		// adapter (signal-flow 2): c_k = value x Mult_k; corr(x, s) = (1 - s) x^4 + s x^(1/4)
-		c1 = peek(pv, v, 0) * mult1;
-		c2 = peek(pv, v, 1) * mult2;
-		c3 = peek(pv, v, 2) * mult3;
-		c4 = peek(pv, v, 3) * mult4;
+		// BPMSync (signal-flow 2, port-decisions 9.1): the voice's sync choice
+		sc = clamp(floor(peek(pv, v, 5) + 0.5), 0, 15);
+		isnote = sc < 13.5;
+		ppb = peek(ppbt, min(sc, 13), 0);
+		// note value: a pulse where the song position crosses a multiple of the note's length, or
+		// where a jump lands on one (not twice within two vectors: ch 16)
+		q = spos * ppb;
+		qi = floor(q);
+		xing = xok * (qi != floor(opos * ppb));
+		snc = peek(vs, v, 16);
+		lnd = lok * ((q - qi) < tol * ppb) * (snc > nlate);
+		pnote = isnote * max(xing, lnd);
+		// Man: any change of the voice's trigger counter (not the reset's own sample)
+		tv = peek(pv, v, 6);
+		pman = (sc > 14.5) * (tv != peek(vs, v, 13)) * (1 - rst);
+		pls = max(pnote, pman);
+		cnt = peek(vs, v, 15) + pls;
+		cnt2 = (cnt > 65535.5) ? 0 : cnt;
+		snc2 = pnote ? 0 : min(snc + 1, 1000000);
+		poke(vs, tv, v, 13, 0);
+		poke(vs, pls, v, 14, 0);
+		poke(vs, cnt2, v, 15, 0);
+		poke(vs, snc2, v, 16, 0);
+		// the tempo-derived FM value: BPMToFMFreq(BPM x Sync Length x div), div = 8 x pulses per beat
+		fmbpm = SC0 + (bpm * slen * 8 * ppb - SCX0) * SCK;
+		// adapter (signal-flow 2): c_k = value x factor_k (the X/Y factors stand in for the original's
+		// Mult knobs); corr(x, s) = (1 - s) x^4 + s x^(1/4)
+		c1 = peek(pv, v, 0) * fx1;
+		c2 = peek(pv, v, 1) * fx2;
+		c3 = peek(pv, v, 2) * fx3;
+		c4 = peek(pv, v, 3) * fx4;
 		frxt = 8 * ((1 - alt) * c1 * c1 * c1 * c1 + alt * sqrt(sqrt(c1)));
 		arxt = 8 * ((1 - alt) * sqrt(sqrt(c2)) + alt * c2 * c2 * c2 * c2);
 		fmp = min(216 * ((1 - power) * c3 * c3 * c3 * c3 + power * sqrt(sqrt(c3))) - 80, 250);
 		fmt = 440 * exp2((fmp - 69) / 12);
 		smp = 216 * c4 - 80;
-		// sort 1, 2, 5: 500 ms smoothers on frx, fm (= FMOut without sync, sort 3) and arx
+		// sort 1, 2, 5: 500 ms smoothers on frx, fm and arx
 		frx = lramp(sm, v, 0, frxt, n500, rst);
 		arx = lramp(sm, v, 4, arxt, n500, rst);
-		fmo = lramp(sm, v, 8, fmt, n500, rst);
+		fms = lramp(sm, v, 8, fmt, n500, rst);
+		// sort 3: FMOut = the tempo-derived value on a note value (an event: it steps), else the
+		// smoothed free fm (Off and Man)
+		fmo = isnote ? fmbpm : fms;
 		// sort 6: AmpTable read, before any write of this sample
 		a = tread(tbl, arx);
 		// sort 7: A = Crossfade(X = a; 1, 0)
 		ac = (xfclip > 0.5) ? clamp(a, 0, 1) : a;
 		amp = 1 - ac;
 		// sort 8: Par FM, fed the F of the previous sample ("Z" at its F input)
-		phf = wrap(peek(vs, v, 0) + 2 * (FB + peek(vs, v, 2)) / sr, -1, 1);
+		// (development switch xsyncfm: the sync pulse resets it too; the original's Par FM has no sync)
+		phfa = wrap(peek(vs, v, 0) + 2 * (FB + peek(vs, v, 2)) / sr, -1, 1);
+		phf = (resfm * pls) ? phreset : phfa;
 		oscf = amp * par(phf);
 		// sort 4, 9: OldNewParaSwitch: Par FM above 1 Hz, else Par Sync of the previous sample
 		osc = (fmo > 1) ? oscf : peek(vs, v, 3);
@@ -303,6 +484,7 @@ if (run) {
 		poke(vs, s, v, 9, 0);
 		poke(vs, frx, v, 11, 0);
 		poke(vs, fmo, v, 12, 0);
+		poke(vs, arx, v, 17, 0);
 	}
 
 	// ---- Step B (sort 14): the FreqTable writes slot v and reads f at frx; values clipped to +-1 ----
@@ -342,9 +524,12 @@ if (run) {
 		fcl = (xfclip > 0.5) ? clamp(f, 0, 1) : f;
 		// sort 15: F = Crossfade(X = f; FMOut, 0)
 		ff = peek(vs, v, 12) * (1 - fcl);
-		// sort 16: Par Sync, fed this sample's F (no sync pulses in v0.1); its output reaches the
-		// switch in the next sample
-		phs = wrap(peek(vs, v, 1) + 2 * (FB + ff) / sr, -1, 1);
+		// sort 16: Par Sync, fed this sample's F; a sync pulse (Snc) sets its phase to Sync Phase (Ph)
+		// instead of advancing it; its output reaches the switch in the next sample
+		plc = peek(vs, v, 14);
+		phsa = wrap(peek(vs, v, 1) + 2 * (FB + ff) / sr, -1, 1);
+		phs = plc ? phreset : phsa;
+		pmask += plc * exp2(v);
 		oscs = peek(vs, v, 8) * par(phs);
 		poke(vs, phs, v, 1, 0);
 		poke(vs, ff, v, 2, 0);
@@ -380,9 +565,55 @@ if (run) {
 	yl = (zl + wdc * (hl - zl)) * g;
 	yr = (zr + wdc * (hr - zr)) * g;
 	tap = 0.5 * (suml + sumr) * g;
+
+	// ---- Scope ring (docs/engine-interface.md 5.2): (f, a) of the 8 voices every sd samples ----
+	dc2 = dctr + 1;
+	dosc = dc2 >= sd;
+	wi = swi;
+	if (dosc) {
+		for (v = 0; v < NV; v += 1) {
+			scf = peek(vs, v, 10);
+			sca = peek(vs, v, 7);
+			poke(tgscope, scf, wi + v, 0);
+			poke(tgscope, sca, wi + v, 1);
+		}
+	}
+	wi2 = wi + NV;
+	dctr = dosc ? 0 : dc2;
+	swi = dosc ? ((wi2 >= SCOPE_N) ? 0 : wi2) : wi;
+}
+
+// ---- State frame for the displays (docs/engine-interface.md 5.1): every STATE_N samples, also
+// while Off (the X/Y factors, the tempo and the transport stay live) ----
+sc2 = sctr + 1;
+dost = sc2 >= STATE_N;
+sctr = dost ? 0 : sc2;
+if (dost) {
+	for (v = 0; v < NV; v += 1) {
+		st0 = peek(vs, v, 3);
+		st1 = peek(tbl, v, 0);
+		st2 = peek(vs, v, 11);
+		st3 = peek(vs, v, 17);
+		st4 = peek(vs, v, 15);
+		poke(tgstate, st0, v, 0);
+		poke(tgstate, st1, 8 + v, 0);
+		poke(tgstate, st2, 16 + v, 0);
+		poke(tgstate, st3, 24 + v, 0);
+		poke(tgstate, st4, 36 + v, 0);
+	}
+	poke(tgstate, fx1, 32, 0);
+	poke(tgstate, fx2, 33, 0);
+	poke(tgstate, fx3, 34, 0);
+	poke(tgstate, fx4, 35, 0);
+	swn = swi;
+	poke(tgstate, swn, 44, 0);
+	poke(tgstate, sd, 45, 0);
+	poke(tgstate, bpm, 46, 0);
+	poke(tgstate, playing, 47, 0);
 }
 
 // Safety stage (development builds): no NaN/inf/denormals, hard clip to -1 .. 1.
 out1 = clip(fixdenorm(fixnan(yl)), -1, 1);
 out2 = clip(fixdenorm(fixnan(yr)), -1, 1);
 out3 = fixnan(tap);
+out4 = pmask;
