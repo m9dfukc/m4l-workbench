@@ -56,8 +56,10 @@ Presets are Live presets (`.adv`) generated from versioned JSON in `devices/<nam
 
 1. The user saves one `.adv` per device from the frozen device in `dist/` as the template, if the
    committed template is missing or Live's preset schema changed.
-2. Claude generates the presets into `dist/<Device Name>/Presets/` (or beside the device, as the
-   probe decided) and scrubs absolute paths.
+2. Claude generates the presets: `python3 tools/m4l_presets.py make devices/<name> <face>
+   "dist/<Device Name>/Presets" --device-ref "../<Device Name>.amxd" --number` (layout measured
+   in the aliasing probe t20: next to the device or in `Presets/` with `../` load; the bare file
+   name from `Presets/` does not).
 3. They load in the fresh-set test of §2: values right, console clean.
 
 ## 3. Publish (only on the user's explicit command naming the action)

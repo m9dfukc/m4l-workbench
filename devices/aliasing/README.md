@@ -414,6 +414,11 @@ written and read at different speeds by five voices, the errors shaped by filter
 own instrument around it: DSP, controls, modulation, tone section and GUI are new, not an emulation or a
 port.
 
+**Presets, a tribute:** thirteen presets in each device (Quak, Machine Room, Fett Hummel, Saw, Kernel,
+Excited Kinkong, Killer Bass, Anal Bs, Oral Bs, Helicopta, Berliner Ring 2050, Zeppelin Kanzel, Singing
+Metal) are based on snapshots of **aliasing Synth**, D. Pank's originals and our own variations made in
+that ensemble, carried over to this instrument. They sound related, not the same.
+
 The **Rungler** in Aliasing Rungler follows the circuit of that name in **Rob Hordijk**'s Benjolin: a
 shift register clocked by one oscillator and fed by the other, its last stages read as a stepped value
 that goes back into the oscillators. Here the two oscillators are a voice's write and read pointer; the

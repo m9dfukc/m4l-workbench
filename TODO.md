@@ -28,9 +28,19 @@ Start here. Status first, then open items, then the done log. Evidence markers a
      rms −17.9 … −24.2 dBFS after level matching, peaks ≤ −4.7 dBFS; v0.2 Alias bit-identical to the
      host test's alias render (so shell → gen~ mapping and defaults agree); Rungler Steps repeats bar by
      bar (centroid correlation 1.0). Nobody has listened yet. [measured: offline renders 2026-11-30]
-  5. [ ] User: freeze both devices under the release names into `dist/`, save one template `.adv` each.
-  6. [ ] User: adjust the proposals and save own sounds as `.adv` → JSON (10–12 per device in all).
-  7. [ ] Probe (D103, user or harness): next to the device / `Presets/`, values, Table, after a re-freeze.
+  5. [x] User: froze both devices with Live's bundled Max 9.1.5 into `dist/` and saved one `.adv` each
+     (2026-11-30); templates committed scrubbed. Findings (Live copies the device into the User
+     Library's `Imported/`, Stored Only parameters and the Table live in the Blob): v0.4-design.md.
+  6. [ ] **User (next):** listen to the 14 corrected presets in `dist/<Device>/Presets/` (keep / drop /
+     start from), build own sounds on the frozen devices and save them with Save Preset → Claude
+     reads them (`m4l_presets.py read`) into JSON, 10–12 per device in all. Kept of Claude's
+     proposals (user 2026-11-30): A Init, v0.2 Alias, Sub Scan, Grain Clock; R Init, v0.2 Alias,
+     Twin Choir, Rungler Steps, Chaos Engine. Listening points: the original's 38 snapshots converted
+     locally (`build/aliasing/reaktor-snapshots/`, inventory.md "Local outputs"); 13 of them go into both
+     devices (D110), A 17 and R 18 presets now. Order (user): Init, v0.2 Alias, snapshots (`1NN-`), generated (`2NN-`), the user's own (`3NN-`).
+  7. [x] Probe D103 (t20): next to the device and `Presets/` with `../` load, the bare name from
+     `Presets/` does not, a re-freeze keeps them; exponent values fixed and re-checked; info text
+     shows. Layout chosen: `Presets/` + `../`, numbered names. A table in a preset: not tested.
   8. [ ] Release checks (D107): bundled Max 9.1.5, CPU, sample-exact Anti, frozen devices in a fresh Set.
   9. [ ] Zips, notes, tag, release — only on the user's explicit command.
 - [ ] **Spike (later, D109):** automated freeze — a scripted freeze in standalone Max, or writing the

@@ -174,7 +174,7 @@ at its top (port documents: `[observed: parser]`, `[observed: <screenshot>]`).
 | `reference/` | `m4l-production-guidelines.md`, `patch-code-standard.md` (Ableton), `m4l.md` (compact `live.*` reference) |
 | `build/`, `dist/`, `testlog/` | gen~ exports and test output; frozen release builds; test logs of the `live-test` skill — all local only, gitignored |
 | `_tmp/` | User's scratch space; ignored, never delete |
-| `.claude/` | `rules/` (`gen.md`, `max-patch.md`, `v8-js.md`, `device-readme.md`, by path; `counterparts.md`, always), `skills/` (own: `live-test`, `live-harness`, `reaktor-port`, `m4l-release`, `fresh-review`; from `mattpocock/skills` @ `5863806`: `grill-me`/`grilling`, `research`, `handoff` — the last adapted to save in `docs/handoffs/`), `agents/` (`fresh-reviewer.md`, `gemini-counterpart.md`) |
+| `.claude/` | `rules/` (`gen.md`, `max-patch.md`, `v8-js.md`, `device-readme.md`, by path; `counterparts.md`, always), `skills/` (own: `live-test`, `live-harness`, `reaktor-port`, `m4l-release`, `fresh-review`, `preset-import`; from `mattpocock/skills` @ `5863806`: `grill-me`/`grilling`, `research`, `handoff` — the last adapted to save in `docs/handoffs/`), `agents/` (`fresh-reviewer.md`, `gemini-counterpart.md`) |
 | `.agents/skills` | Symlink to `.claude/skills` for agents that read `.agents/` (Antigravity) |
 | `.mcp.json` | Project MCP servers: `gemini` (`m9dfukc/antigravity-mcp`, pinned commit) |
 

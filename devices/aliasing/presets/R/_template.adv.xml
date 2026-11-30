@@ -1,0 +1,6264 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Ableton MajorVersion="5" MinorVersion="12.0_12402" SchemaChangeCount="5" Creator="Ableton Live 12.4.16" Revision="e33287a1c79501580a1e0f9f907e320757d3be44">
+	<MxDeviceInstrument>
+		<LomId Value="0" />
+		<LomIdView Value="0" />
+		<IsExpanded Value="true" />
+		<BreakoutIsExpanded Value="false" />
+		<On>
+			<LomId Value="0" />
+			<Manual Value="true" />
+			<AutomationTarget Id="0">
+				<LockEnvelope Value="0" />
+			</AutomationTarget>
+			<MidiCCOnOffThresholds>
+				<Min Value="64" />
+				<Max Value="127" />
+			</MidiCCOnOffThresholds>
+		</On>
+		<ModulationSourceCount Value="0" />
+		<ParametersListWrapper LomId="0" />
+		<Pointee Id="0" />
+		<LastSelectedTimeableIndex Value="0" />
+		<LastSelectedClipEnvelopeIndex Value="0" />
+		<LastPresetRef>
+			<Value />
+		</LastPresetRef>
+		<LockedScripts />
+		<IsFolded Value="false" />
+		<ShouldShowPresetName Value="true" />
+		<UserName Value="" />
+		<Annotation Value="" />
+		<SourceContext>
+			<Value />
+		</SourceContext>
+		<MpePitchBendUsesTuning Value="true" />
+		<ViewData Value="{}" />
+		<OverwriteProtectionNumber Value="3076" />
+		<AudioOutputsListWrapper LomId="0" />
+		<AudioInputsListWrapper LomId="0" />
+		<MidiOutputsListWrapper LomId="0" />
+		<MidiInputsListWrapper LomId="0" />
+		<PatchSlot>
+			<Value>
+				<MxPatchRef Id="1">
+					<FileRef>
+						<RelativePathType Value="1" />
+						<RelativePath Value="Aliasing Rungler.amxd" />
+						<LivePackName Value="" />
+						<LivePackId Value="" />
+						<OriginalFileSize Value="836415" />
+						<OriginalCrc Value="28016" />
+						<SourceHint Value="" />
+					</FileRef>
+					<LastModDate Value="1796039764" />
+					<SourceContext />
+					<SampleUsageHint Value="0" />
+				</MxPatchRef>
+			</Value>
+		</PatchSlot>
+		<ParameterList>
+			<ParameterList>
+				<MxDFloatParameter Id="0">
+					<Index Value="0" />
+					<Type Value="0" />
+					<Name Value="Band Center" />
+					<ShortName Value="Center" />
+					<MinValue Value="20" />
+					<MaxValue Value="20000" />
+					<Default Value="8378.61816" />
+					<ModType Value="2" />
+					<MinMod Value="-1" />
+					<MaxMod Value="1" />
+					<IsUndoable Value="true" />
+					<IsStored Value="true" />
+					<Timeable>
+						<LomId Value="0" />
+						<Manual Value="8378.61816" />
+						<MidiControllerRange>
+							<Min Value="20" />
+							<Max Value="20" />
+						</MidiControllerRange>
+						<AutomationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</AutomationTarget>
+						<ModulationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</ModulationTarget>
+					</Timeable>
+				</MxDFloatParameter>
+				<MxDFloatParameter Id="1">
+					<Index Value="1" />
+					<Type Value="0" />
+					<Name Value="Band Colour" />
+					<ShortName Value="Colour" />
+					<MinValue Value="0" />
+					<MaxValue Value="100" />
+					<Default Value="0" />
+					<ModType Value="2" />
+					<MinMod Value="-1" />
+					<MaxMod Value="1" />
+					<IsUndoable Value="true" />
+					<IsStored Value="true" />
+					<Timeable>
+						<LomId Value="0" />
+						<Manual Value="0" />
+						<MidiControllerRange>
+							<Min Value="0" />
+							<Max Value="1" />
+						</MidiControllerRange>
+						<AutomationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</AutomationTarget>
+						<ModulationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</ModulationTarget>
+					</Timeable>
+				</MxDFloatParameter>
+				<MxDFloatParameter Id="2">
+					<Index Value="2" />
+					<Type Value="0" />
+					<Name Value="Band FM" />
+					<ShortName Value="FM" />
+					<MinValue Value="0" />
+					<MaxValue Value="100" />
+					<Default Value="0" />
+					<ModType Value="2" />
+					<MinMod Value="-1" />
+					<MaxMod Value="1" />
+					<IsUndoable Value="true" />
+					<IsStored Value="true" />
+					<Timeable>
+						<LomId Value="0" />
+						<Manual Value="0" />
+						<MidiControllerRange>
+							<Min Value="0" />
+							<Max Value="1" />
+						</MidiControllerRange>
+						<AutomationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</AutomationTarget>
+						<ModulationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</ModulationTarget>
+					</Timeable>
+				</MxDFloatParameter>
+				<MxDEnumParameter Id="3">
+					<Index Value="3" />
+					<Type Value="2" />
+					<Name Value="Band Mode" />
+					<ShortName Value="B Mode" />
+					<MinValue Value="0" />
+					<MaxValue Value="2" />
+					<Default Value="0" />
+					<ModType Value="0" />
+					<MinMod Value="-1" />
+					<MaxMod Value="1" />
+					<IsUndoable Value="true" />
+					<IsStored Value="true" />
+					<Timeable>
+						<LomId Value="0" />
+						<Manual Value="0" />
+						<AutomationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</AutomationTarget>
+					</Timeable>
+					<Names>
+						<Name Id="0">
+							<Name Value="Twin" />
+						</Name>
+						<Name Id="1">
+							<Name Value="Pass" />
+						</Name>
+						<Name Id="2">
+							<Name Value="Reject" />
+						</Name>
+					</Names>
+				</MxDEnumParameter>
+				<MxDEnumParameter Id="4">
+					<Index Value="4" />
+					<Type Value="2" />
+					<Name Value="Band On" />
+					<ShortName Value="Band On" />
+					<MinValue Value="0" />
+					<MaxValue Value="1" />
+					<Default Value="1" />
+					<ModType Value="0" />
+					<MinMod Value="-1" />
+					<MaxMod Value="1" />
+					<IsUndoable Value="true" />
+					<IsStored Value="true" />
+					<Timeable>
+						<LomId Value="0" />
+						<Manual Value="1" />
+						<AutomationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</AutomationTarget>
+					</Timeable>
+					<Names>
+						<Name Id="0">
+							<Name Value="Off" />
+						</Name>
+						<Name Id="1">
+							<Name Value="On" />
+						</Name>
+					</Names>
+				</MxDEnumParameter>
+				<MxDFloatParameter Id="5">
+					<Index Value="5" />
+					<Type Value="0" />
+					<Name Value="Band Res" />
+					<ShortName Value="Res" />
+					<MinValue Value="0" />
+					<MaxValue Value="100" />
+					<Default Value="0" />
+					<ModType Value="2" />
+					<MinMod Value="-1" />
+					<MaxMod Value="1" />
+					<IsUndoable Value="true" />
+					<IsStored Value="true" />
+					<Timeable>
+						<LomId Value="0" />
+						<Manual Value="0" />
+						<MidiControllerRange>
+							<Min Value="0" />
+							<Max Value="1" />
+						</MidiControllerRange>
+						<AutomationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</AutomationTarget>
+						<ModulationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</ModulationTarget>
+					</Timeable>
+				</MxDFloatParameter>
+				<MxDEnumParameter Id="6">
+					<Index Value="6" />
+					<Type Value="2" />
+					<Name Value="Band Slope" />
+					<ShortName Value="B Slope" />
+					<MinValue Value="0" />
+					<MaxValue Value="1" />
+					<Default Value="1" />
+					<ModType Value="0" />
+					<MinMod Value="-1" />
+					<MaxMod Value="1" />
+					<IsUndoable Value="true" />
+					<IsStored Value="true" />
+					<Timeable>
+						<LomId Value="0" />
+						<Manual Value="1" />
+						<AutomationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</AutomationTarget>
+					</Timeable>
+					<Names>
+						<Name Id="0">
+							<Name Value="12" />
+						</Name>
+						<Name Id="1">
+							<Name Value="18/24" />
+						</Name>
+					</Names>
+				</MxDEnumParameter>
+				<MxDFloatParameter Id="7">
+					<Index Value="7" />
+					<Type Value="0" />
+					<Name Value="Band Spread" />
+					<ShortName Value="Spread" />
+					<MinValue Value="0" />
+					<MaxValue Value="100" />
+					<Default Value="25" />
+					<ModType Value="2" />
+					<MinMod Value="-1" />
+					<MaxMod Value="1" />
+					<IsUndoable Value="true" />
+					<IsStored Value="true" />
+					<Timeable>
+						<LomId Value="0" />
+						<Manual Value="25" />
+						<MidiControllerRange>
+							<Min Value="0" />
+							<Max Value="1" />
+						</MidiControllerRange>
+						<AutomationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</AutomationTarget>
+						<ModulationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</ModulationTarget>
+					</Timeable>
+				</MxDFloatParameter>
+				<MxDFloatParameter Id="8">
+					<Index Value="8" />
+					<Type Value="0" />
+					<Name Value="Band Width" />
+					<ShortName Value="Width" />
+					<MinValue Value="-10" />
+					<MaxValue Value="10" />
+					<Default Value="10" />
+					<ModType Value="2" />
+					<MinMod Value="-1" />
+					<MaxMod Value="1" />
+					<IsUndoable Value="true" />
+					<IsStored Value="true" />
+					<Timeable>
+						<LomId Value="0" />
+						<Manual Value="10" />
+						<MidiControllerRange>
+							<Min Value="0" />
+							<Max Value="1" />
+						</MidiControllerRange>
+						<AutomationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</AutomationTarget>
+						<ModulationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</ModulationTarget>
+					</Timeable>
+				</MxDFloatParameter>
+				<MxDFloatParameter Id="9">
+					<Index Value="9" />
+					<Type Value="0" />
+					<Name Value="Ceiling" />
+					<ShortName Value="Ceiling" />
+					<MinValue Value="-12" />
+					<MaxValue Value="0" />
+					<Default Value="-0.3000000119" />
+					<ModType Value="2" />
+					<MinMod Value="-1" />
+					<MaxMod Value="1" />
+					<IsUndoable Value="true" />
+					<IsStored Value="true" />
+					<Timeable>
+						<LomId Value="0" />
+						<Manual Value="-0.3000000119" />
+						<MidiControllerRange>
+							<Min Value="0" />
+							<Max Value="0" />
+						</MidiControllerRange>
+						<AutomationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</AutomationTarget>
+						<ModulationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</ModulationTarget>
+					</Timeable>
+				</MxDFloatParameter>
+				<MxDFloatParameter Id="10">
+					<Index Value="10" />
+					<Type Value="0" />
+					<Name Value="Color" />
+					<ShortName Value="Color" />
+					<MinValue Value="-100" />
+					<MaxValue Value="100" />
+					<Default Value="0" />
+					<ModType Value="2" />
+					<MinMod Value="-1" />
+					<MaxMod Value="1" />
+					<IsUndoable Value="true" />
+					<IsStored Value="true" />
+					<Timeable>
+						<LomId Value="0" />
+						<Manual Value="0" />
+						<MidiControllerRange>
+							<Min Value="0" />
+							<Max Value="1" />
+						</MidiControllerRange>
+						<AutomationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</AutomationTarget>
+						<ModulationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</ModulationTarget>
+					</Timeable>
+				</MxDFloatParameter>
+				<MxDFloatParameter Id="11">
+					<Index Value="11" />
+					<Type Value="0" />
+					<Name Value="Drive" />
+					<ShortName Value="Amount" />
+					<MinValue Value="0" />
+					<MaxValue Value="24" />
+					<Default Value="0" />
+					<ModType Value="2" />
+					<MinMod Value="-1" />
+					<MaxMod Value="1" />
+					<IsUndoable Value="true" />
+					<IsStored Value="true" />
+					<Timeable>
+						<LomId Value="0" />
+						<Manual Value="0" />
+						<MidiControllerRange>
+							<Min Value="0" />
+							<Max Value="1" />
+						</MidiControllerRange>
+						<AutomationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</AutomationTarget>
+						<ModulationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</ModulationTarget>
+					</Timeable>
+				</MxDFloatParameter>
+				<MxDEnumParameter Id="12">
+					<Index Value="12" />
+					<Type Value="2" />
+					<Name Value="Drive On" />
+					<ShortName Value="Drive On" />
+					<MinValue Value="0" />
+					<MaxValue Value="1" />
+					<Default Value="1" />
+					<ModType Value="0" />
+					<MinMod Value="-1" />
+					<MaxMod Value="1" />
+					<IsUndoable Value="true" />
+					<IsStored Value="true" />
+					<Timeable>
+						<LomId Value="0" />
+						<Manual Value="1" />
+						<AutomationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</AutomationTarget>
+					</Timeable>
+					<Names>
+						<Name Id="0">
+							<Name Value="Off" />
+						</Name>
+						<Name Id="1">
+							<Name Value="On" />
+						</Name>
+					</Names>
+				</MxDEnumParameter>
+				<MxDFloatParameter Id="13">
+					<Index Value="13" />
+					<Type Value="0" />
+					<Name Value="Env &gt; Band Center" />
+					<ShortName Value="Env&gt;Ctr" />
+					<MinValue Value="-100" />
+					<MaxValue Value="100" />
+					<Default Value="0" />
+					<ModType Value="2" />
+					<MinMod Value="-1" />
+					<MaxMod Value="1" />
+					<IsUndoable Value="true" />
+					<IsStored Value="true" />
+					<Timeable>
+						<LomId Value="0" />
+						<Manual Value="0" />
+						<MidiControllerRange>
+							<Min Value="0" />
+							<Max Value="1" />
+						</MidiControllerRange>
+						<AutomationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</AutomationTarget>
+						<ModulationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</ModulationTarget>
+					</Timeable>
+				</MxDFloatParameter>
+				<MxDFloatParameter Id="14">
+					<Index Value="14" />
+					<Type Value="0" />
+					<Name Value="Env &gt; Band Res" />
+					<ShortName Value="Env&gt;BRes" />
+					<MinValue Value="-100" />
+					<MaxValue Value="100" />
+					<Default Value="0" />
+					<ModType Value="2" />
+					<MinMod Value="-1" />
+					<MaxMod Value="1" />
+					<IsUndoable Value="true" />
+					<IsStored Value="true" />
+					<Timeable>
+						<LomId Value="0" />
+						<Manual Value="0" />
+						<MidiControllerRange>
+							<Min Value="0" />
+							<Max Value="1" />
+						</MidiControllerRange>
+						<AutomationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</AutomationTarget>
+						<ModulationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</ModulationTarget>
+					</Timeable>
+				</MxDFloatParameter>
+				<MxDFloatParameter Id="15">
+					<Index Value="15" />
+					<Type Value="0" />
+					<Name Value="Env &gt; Band Width" />
+					<ShortName Value="Env&gt;BWid" />
+					<MinValue Value="-100" />
+					<MaxValue Value="100" />
+					<Default Value="0" />
+					<ModType Value="2" />
+					<MinMod Value="-1" />
+					<MaxMod Value="1" />
+					<IsUndoable Value="true" />
+					<IsStored Value="true" />
+					<Timeable>
+						<LomId Value="0" />
+						<Manual Value="0" />
+						<MidiControllerRange>
+							<Min Value="0" />
+							<Max Value="1" />
+						</MidiControllerRange>
+						<AutomationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</AutomationTarget>
+						<ModulationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</ModulationTarget>
+					</Timeable>
+				</MxDFloatParameter>
+				<MxDFloatParameter Id="16">
+					<Index Value="16" />
+					<Type Value="0" />
+					<Name Value="Env &gt; LFO Rate" />
+					<ShortName Value="Env&gt;LRate" />
+					<MinValue Value="-100" />
+					<MaxValue Value="100" />
+					<Default Value="0" />
+					<ModType Value="2" />
+					<MinMod Value="-1" />
+					<MaxMod Value="1" />
+					<IsUndoable Value="true" />
+					<IsStored Value="true" />
+					<Timeable>
+						<LomId Value="0" />
+						<Manual Value="0" />
+						<MidiControllerRange>
+							<Min Value="0" />
+							<Max Value="1" />
+						</MidiControllerRange>
+						<AutomationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</AutomationTarget>
+						<ModulationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</ModulationTarget>
+					</Timeable>
+				</MxDFloatParameter>
+				<MxDFloatParameter Id="17">
+					<Index Value="17" />
+					<Type Value="0" />
+					<Name Value="Env &gt; Level" />
+					<ShortName Value="Env&gt;Lvl" />
+					<MinValue Value="-100" />
+					<MaxValue Value="100" />
+					<Default Value="0" />
+					<ModType Value="2" />
+					<MinMod Value="-1" />
+					<MaxMod Value="1" />
+					<IsUndoable Value="true" />
+					<IsStored Value="true" />
+					<Timeable>
+						<LomId Value="0" />
+						<Manual Value="0" />
+						<MidiControllerRange>
+							<Min Value="0" />
+							<Max Value="1" />
+						</MidiControllerRange>
+						<AutomationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</AutomationTarget>
+						<ModulationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</ModulationTarget>
+					</Timeable>
+				</MxDFloatParameter>
+				<MxDFloatParameter Id="18">
+					<Index Value="18" />
+					<Type Value="0" />
+					<Name Value="Env &gt; Offset" />
+					<ShortName Value="Env&gt;Ofs" />
+					<MinValue Value="-100" />
+					<MaxValue Value="100" />
+					<Default Value="0" />
+					<ModType Value="2" />
+					<MinMod Value="-1" />
+					<MaxMod Value="1" />
+					<IsUndoable Value="true" />
+					<IsStored Value="true" />
+					<Timeable>
+						<LomId Value="0" />
+						<Manual Value="0" />
+						<MidiControllerRange>
+							<Min Value="0" />
+							<Max Value="1" />
+						</MidiControllerRange>
+						<AutomationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</AutomationTarget>
+						<ModulationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</ModulationTarget>
+					</Timeable>
+				</MxDFloatParameter>
+				<MxDFloatParameter Id="19">
+					<Index Value="19" />
+					<Type Value="0" />
+					<Name Value="Env &gt; Pan Rotate" />
+					<ShortName Value="Env&gt;PRot" />
+					<MinValue Value="-100" />
+					<MaxValue Value="100" />
+					<Default Value="0" />
+					<ModType Value="2" />
+					<MinMod Value="-1" />
+					<MaxMod Value="1" />
+					<IsUndoable Value="true" />
+					<IsStored Value="true" />
+					<Timeable>
+						<LomId Value="0" />
+						<Manual Value="0" />
+						<MidiControllerRange>
+							<Min Value="0" />
+							<Max Value="1" />
+						</MidiControllerRange>
+						<AutomationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</AutomationTarget>
+						<ModulationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</ModulationTarget>
+					</Timeable>
+				</MxDFloatParameter>
+				<MxDFloatParameter Id="20">
+					<Index Value="20" />
+					<Type Value="0" />
+					<Name Value="Env &gt; Read Pitch" />
+					<ShortName Value="Env&gt;RPit" />
+					<MinValue Value="-100" />
+					<MaxValue Value="100" />
+					<Default Value="0" />
+					<ModType Value="2" />
+					<MinMod Value="-1" />
+					<MaxMod Value="1" />
+					<IsUndoable Value="true" />
+					<IsStored Value="true" />
+					<Timeable>
+						<LomId Value="0" />
+						<Manual Value="0" />
+						<MidiControllerRange>
+							<Min Value="0" />
+							<Max Value="1" />
+						</MidiControllerRange>
+						<AutomationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</AutomationTarget>
+						<ModulationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</ModulationTarget>
+					</Timeable>
+				</MxDFloatParameter>
+				<MxDFloatParameter Id="21">
+					<Index Value="21" />
+					<Type Value="0" />
+					<Name Value="Env &gt; Read Spread" />
+					<ShortName Value="Env&gt;Sprd" />
+					<MinValue Value="-100" />
+					<MaxValue Value="100" />
+					<Default Value="0" />
+					<ModType Value="2" />
+					<MinMod Value="-1" />
+					<MaxMod Value="1" />
+					<IsUndoable Value="true" />
+					<IsStored Value="true" />
+					<Timeable>
+						<LomId Value="0" />
+						<Manual Value="0" />
+						<MidiControllerRange>
+							<Min Value="0" />
+							<Max Value="1" />
+						</MidiControllerRange>
+						<AutomationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</AutomationTarget>
+						<ModulationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</ModulationTarget>
+					</Timeable>
+				</MxDFloatParameter>
+				<MxDFloatParameter Id="22">
+					<Index Value="22" />
+					<Type Value="0" />
+					<Name Value="Env &gt; Res Freq" />
+					<ShortName Value="Env&gt;RFrq" />
+					<MinValue Value="-100" />
+					<MaxValue Value="100" />
+					<Default Value="0" />
+					<ModType Value="2" />
+					<MinMod Value="-1" />
+					<MaxMod Value="1" />
+					<IsUndoable Value="true" />
+					<IsStored Value="true" />
+					<Timeable>
+						<LomId Value="0" />
+						<Manual Value="0" />
+						<MidiControllerRange>
+							<Min Value="0" />
+							<Max Value="1" />
+						</MidiControllerRange>
+						<AutomationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</AutomationTarget>
+						<ModulationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</ModulationTarget>
+					</Timeable>
+				</MxDFloatParameter>
+				<MxDFloatParameter Id="23">
+					<Index Value="23" />
+					<Type Value="0" />
+					<Name Value="Env &gt; Rungler Change" />
+					<ShortName Value="Env&gt;RgChg" />
+					<MinValue Value="-100" />
+					<MaxValue Value="100" />
+					<Default Value="0" />
+					<ModType Value="2" />
+					<MinMod Value="-1" />
+					<MaxMod Value="1" />
+					<IsUndoable Value="true" />
+					<IsStored Value="true" />
+					<Timeable>
+						<LomId Value="0" />
+						<Manual Value="0" />
+						<MidiControllerRange>
+							<Min Value="0" />
+							<Max Value="1" />
+						</MidiControllerRange>
+						<AutomationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</AutomationTarget>
+						<ModulationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</ModulationTarget>
+					</Timeable>
+				</MxDFloatParameter>
+				<MxDFloatParameter Id="24">
+					<Index Value="24" />
+					<Type Value="0" />
+					<Name Value="Env &gt; Rungler Divide" />
+					<ShortName Value="Env&gt;RgDiv" />
+					<MinValue Value="-100" />
+					<MaxValue Value="100" />
+					<Default Value="0" />
+					<ModType Value="2" />
+					<MinMod Value="-1" />
+					<MaxMod Value="1" />
+					<IsUndoable Value="true" />
+					<IsStored Value="true" />
+					<Timeable>
+						<LomId Value="0" />
+						<Manual Value="0" />
+						<MidiControllerRange>
+							<Min Value="0" />
+							<Max Value="1" />
+						</MidiControllerRange>
+						<AutomationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</AutomationTarget>
+						<ModulationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</ModulationTarget>
+					</Timeable>
+				</MxDFloatParameter>
+				<MxDFloatParameter Id="25">
+					<Index Value="25" />
+					<Type Value="0" />
+					<Name Value="Env &gt; Size" />
+					<ShortName Value="Env&gt;Size" />
+					<MinValue Value="-100" />
+					<MaxValue Value="100" />
+					<Default Value="0" />
+					<ModType Value="2" />
+					<MinMod Value="-1" />
+					<MaxMod Value="1" />
+					<IsUndoable Value="true" />
+					<IsStored Value="true" />
+					<Timeable>
+						<LomId Value="0" />
+						<Manual Value="0" />
+						<MidiControllerRange>
+							<Min Value="0" />
+							<Max Value="1" />
+						</MidiControllerRange>
+						<AutomationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</AutomationTarget>
+						<ModulationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</ModulationTarget>
+					</Timeable>
+				</MxDFloatParameter>
+				<MxDFloatParameter Id="26">
+					<Index Value="26" />
+					<Type Value="0" />
+					<Name Value="Env &gt; Sync Rate" />
+					<ShortName Value="Env&gt;SRate" />
+					<MinValue Value="-100" />
+					<MaxValue Value="100" />
+					<Default Value="0" />
+					<ModType Value="2" />
+					<MinMod Value="-1" />
+					<MaxMod Value="1" />
+					<IsUndoable Value="true" />
+					<IsStored Value="true" />
+					<Timeable>
+						<LomId Value="0" />
+						<Manual Value="0" />
+						<MidiControllerRange>
+							<Min Value="0" />
+							<Max Value="1" />
+						</MidiControllerRange>
+						<AutomationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</AutomationTarget>
+						<ModulationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</ModulationTarget>
+					</Timeable>
+				</MxDFloatParameter>
+				<MxDFloatParameter Id="27">
+					<Index Value="27" />
+					<Type Value="0" />
+					<Name Value="Env &gt; Transpose" />
+					<ShortName Value="Env&gt;Trsp" />
+					<MinValue Value="-100" />
+					<MaxValue Value="100" />
+					<Default Value="0" />
+					<ModType Value="2" />
+					<MinMod Value="-1" />
+					<MaxMod Value="1" />
+					<IsUndoable Value="true" />
+					<IsStored Value="true" />
+					<Timeable>
+						<LomId Value="0" />
+						<Manual Value="0" />
+						<MidiControllerRange>
+							<Min Value="0" />
+							<Max Value="1" />
+						</MidiControllerRange>
+						<AutomationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</AutomationTarget>
+						<ModulationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</ModulationTarget>
+					</Timeable>
+				</MxDFloatParameter>
+				<MxDFloatParameter Id="28">
+					<Index Value="28" />
+					<Type Value="0" />
+					<Name Value="Env &gt; Write Pitch" />
+					<ShortName Value="Env&gt;WPit" />
+					<MinValue Value="-100" />
+					<MaxValue Value="100" />
+					<Default Value="0" />
+					<ModType Value="2" />
+					<MinMod Value="-1" />
+					<MaxMod Value="1" />
+					<IsUndoable Value="true" />
+					<IsStored Value="true" />
+					<Timeable>
+						<LomId Value="0" />
+						<Manual Value="0" />
+						<MidiControllerRange>
+							<Min Value="0" />
+							<Max Value="1" />
+						</MidiControllerRange>
+						<AutomationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</AutomationTarget>
+						<ModulationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</ModulationTarget>
+					</Timeable>
+				</MxDFloatParameter>
+				<MxDFloatParameter Id="29">
+					<Index Value="29" />
+					<Type Value="0" />
+					<Name Value="Env &gt; Write Sym" />
+					<ShortName Value="Env&gt;Sym" />
+					<MinValue Value="-100" />
+					<MaxValue Value="100" />
+					<Default Value="0" />
+					<ModType Value="2" />
+					<MinMod Value="-1" />
+					<MaxMod Value="1" />
+					<IsUndoable Value="true" />
+					<IsStored Value="true" />
+					<Timeable>
+						<LomId Value="0" />
+						<Manual Value="0" />
+						<MidiControllerRange>
+							<Min Value="0" />
+							<Max Value="1" />
+						</MidiControllerRange>
+						<AutomationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</AutomationTarget>
+						<ModulationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</ModulationTarget>
+					</Timeable>
+				</MxDFloatParameter>
+				<MxDFloatParameter Id="30">
+					<Index Value="30" />
+					<Type Value="0" />
+					<Name Value="Env Attack" />
+					<ShortName Value="Attack" />
+					<MinValue Value="0.1000000015" />
+					<MaxValue Value="100" />
+					<Default Value="36.6686592" />
+					<ModType Value="2" />
+					<MinMod Value="-1" />
+					<MaxMod Value="1" />
+					<IsUndoable Value="true" />
+					<IsStored Value="true" />
+					<Timeable>
+						<LomId Value="0" />
+						<Manual Value="36.6686592" />
+						<MidiControllerRange>
+							<Min Value="0.1000000015" />
+							<Max Value="1" />
+						</MidiControllerRange>
+						<AutomationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</AutomationTarget>
+						<ModulationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</ModulationTarget>
+					</Timeable>
+				</MxDFloatParameter>
+				<MxDFloatParameter Id="31">
+					<Index Value="31" />
+					<Type Value="0" />
+					<Name Value="Env Gain" />
+					<ShortName Value="Gain" />
+					<MinValue Value="-24" />
+					<MaxValue Value="24" />
+					<Default Value="12" />
+					<ModType Value="2" />
+					<MinMod Value="-1" />
+					<MaxMod Value="1" />
+					<IsUndoable Value="true" />
+					<IsStored Value="true" />
+					<Timeable>
+						<LomId Value="0" />
+						<Manual Value="12" />
+						<MidiControllerRange>
+							<Min Value="0" />
+							<Max Value="1" />
+						</MidiControllerRange>
+						<AutomationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</AutomationTarget>
+						<ModulationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</ModulationTarget>
+					</Timeable>
+				</MxDFloatParameter>
+				<MxDFloatParameter Id="32">
+					<Index Value="32" />
+					<Type Value="0" />
+					<Name Value="Env Release" />
+					<ShortName Value="Release" />
+					<MinValue Value="10" />
+					<MaxValue Value="2000" />
+					<Default Value="831.507263" />
+					<ModType Value="2" />
+					<MinMod Value="-1" />
+					<MaxMod Value="1" />
+					<IsUndoable Value="true" />
+					<IsStored Value="true" />
+					<Timeable>
+						<LomId Value="0" />
+						<Manual Value="831.507263" />
+						<MidiControllerRange>
+							<Min Value="10" />
+							<Max Value="10" />
+						</MidiControllerRange>
+						<AutomationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</AutomationTarget>
+						<ModulationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</ModulationTarget>
+					</Timeable>
+				</MxDFloatParameter>
+				<MxDEnumParameter Id="33">
+					<Index Value="33" />
+					<Type Value="2" />
+					<Name Value="Gate" />
+					<ShortName Value="Gate" />
+					<MinValue Value="0" />
+					<MaxValue Value="1" />
+					<Default Value="0" />
+					<ModType Value="0" />
+					<MinMod Value="-1" />
+					<MaxMod Value="1" />
+					<IsUndoable Value="true" />
+					<IsStored Value="true" />
+					<Timeable>
+						<LomId Value="0" />
+						<Manual Value="0" />
+						<AutomationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</AutomationTarget>
+					</Timeable>
+					<Names>
+						<Name Id="0">
+							<Name Value="Drone" />
+						</Name>
+						<Name Id="1">
+							<Name Value="MIDI" />
+						</Name>
+					</Names>
+				</MxDEnumParameter>
+				<MxDFloatParameter Id="34">
+					<Index Value="34" />
+					<Type Value="0" />
+					<Name Value="LFO &gt; Band Center" />
+					<ShortName Value="LFO&gt;Ctr" />
+					<MinValue Value="-100" />
+					<MaxValue Value="100" />
+					<Default Value="0" />
+					<ModType Value="2" />
+					<MinMod Value="-1" />
+					<MaxMod Value="1" />
+					<IsUndoable Value="true" />
+					<IsStored Value="true" />
+					<Timeable>
+						<LomId Value="0" />
+						<Manual Value="0" />
+						<MidiControllerRange>
+							<Min Value="0" />
+							<Max Value="1" />
+						</MidiControllerRange>
+						<AutomationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</AutomationTarget>
+						<ModulationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</ModulationTarget>
+					</Timeable>
+				</MxDFloatParameter>
+				<MxDFloatParameter Id="35">
+					<Index Value="35" />
+					<Type Value="0" />
+					<Name Value="LFO &gt; Band Res" />
+					<ShortName Value="LFO&gt;BRes" />
+					<MinValue Value="-100" />
+					<MaxValue Value="100" />
+					<Default Value="0" />
+					<ModType Value="2" />
+					<MinMod Value="-1" />
+					<MaxMod Value="1" />
+					<IsUndoable Value="true" />
+					<IsStored Value="true" />
+					<Timeable>
+						<LomId Value="0" />
+						<Manual Value="0" />
+						<MidiControllerRange>
+							<Min Value="0" />
+							<Max Value="1" />
+						</MidiControllerRange>
+						<AutomationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</AutomationTarget>
+						<ModulationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</ModulationTarget>
+					</Timeable>
+				</MxDFloatParameter>
+				<MxDFloatParameter Id="36">
+					<Index Value="36" />
+					<Type Value="0" />
+					<Name Value="LFO &gt; Band Width" />
+					<ShortName Value="LFO&gt;BWid" />
+					<MinValue Value="-100" />
+					<MaxValue Value="100" />
+					<Default Value="0" />
+					<ModType Value="2" />
+					<MinMod Value="-1" />
+					<MaxMod Value="1" />
+					<IsUndoable Value="true" />
+					<IsStored Value="true" />
+					<Timeable>
+						<LomId Value="0" />
+						<Manual Value="0" />
+						<MidiControllerRange>
+							<Min Value="0" />
+							<Max Value="1" />
+						</MidiControllerRange>
+						<AutomationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</AutomationTarget>
+						<ModulationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</ModulationTarget>
+					</Timeable>
+				</MxDFloatParameter>
+				<MxDFloatParameter Id="37">
+					<Index Value="37" />
+					<Type Value="0" />
+					<Name Value="LFO &gt; LFO Rate" />
+					<ShortName Value="LFO&gt;LRate" />
+					<MinValue Value="-100" />
+					<MaxValue Value="100" />
+					<Default Value="0" />
+					<ModType Value="2" />
+					<MinMod Value="-1" />
+					<MaxMod Value="1" />
+					<IsUndoable Value="true" />
+					<IsStored Value="true" />
+					<Timeable>
+						<LomId Value="0" />
+						<Manual Value="0" />
+						<MidiControllerRange>
+							<Min Value="0" />
+							<Max Value="1" />
+						</MidiControllerRange>
+						<AutomationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</AutomationTarget>
+						<ModulationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</ModulationTarget>
+					</Timeable>
+				</MxDFloatParameter>
+				<MxDFloatParameter Id="38">
+					<Index Value="38" />
+					<Type Value="0" />
+					<Name Value="LFO &gt; Level" />
+					<ShortName Value="LFO&gt;Lvl" />
+					<MinValue Value="-100" />
+					<MaxValue Value="100" />
+					<Default Value="0" />
+					<ModType Value="2" />
+					<MinMod Value="-1" />
+					<MaxMod Value="1" />
+					<IsUndoable Value="true" />
+					<IsStored Value="true" />
+					<Timeable>
+						<LomId Value="0" />
+						<Manual Value="0" />
+						<MidiControllerRange>
+							<Min Value="0" />
+							<Max Value="1" />
+						</MidiControllerRange>
+						<AutomationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</AutomationTarget>
+						<ModulationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</ModulationTarget>
+					</Timeable>
+				</MxDFloatParameter>
+				<MxDFloatParameter Id="39">
+					<Index Value="39" />
+					<Type Value="0" />
+					<Name Value="LFO &gt; Offset" />
+					<ShortName Value="LFO&gt;Ofs" />
+					<MinValue Value="-100" />
+					<MaxValue Value="100" />
+					<Default Value="0" />
+					<ModType Value="2" />
+					<MinMod Value="-1" />
+					<MaxMod Value="1" />
+					<IsUndoable Value="true" />
+					<IsStored Value="true" />
+					<Timeable>
+						<LomId Value="0" />
+						<Manual Value="0" />
+						<MidiControllerRange>
+							<Min Value="0" />
+							<Max Value="1" />
+						</MidiControllerRange>
+						<AutomationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</AutomationTarget>
+						<ModulationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</ModulationTarget>
+					</Timeable>
+				</MxDFloatParameter>
+				<MxDFloatParameter Id="40">
+					<Index Value="40" />
+					<Type Value="0" />
+					<Name Value="LFO &gt; Pan Rotate" />
+					<ShortName Value="LFO&gt;PRot" />
+					<MinValue Value="-100" />
+					<MaxValue Value="100" />
+					<Default Value="0" />
+					<ModType Value="2" />
+					<MinMod Value="-1" />
+					<MaxMod Value="1" />
+					<IsUndoable Value="true" />
+					<IsStored Value="true" />
+					<Timeable>
+						<LomId Value="0" />
+						<Manual Value="0" />
+						<MidiControllerRange>
+							<Min Value="0" />
+							<Max Value="1" />
+						</MidiControllerRange>
+						<AutomationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</AutomationTarget>
+						<ModulationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</ModulationTarget>
+					</Timeable>
+				</MxDFloatParameter>
+				<MxDFloatParameter Id="41">
+					<Index Value="41" />
+					<Type Value="0" />
+					<Name Value="LFO &gt; Read Pitch" />
+					<ShortName Value="LFO&gt;RPit" />
+					<MinValue Value="-100" />
+					<MaxValue Value="100" />
+					<Default Value="0" />
+					<ModType Value="2" />
+					<MinMod Value="-1" />
+					<MaxMod Value="1" />
+					<IsUndoable Value="true" />
+					<IsStored Value="true" />
+					<Timeable>
+						<LomId Value="0" />
+						<Manual Value="0" />
+						<MidiControllerRange>
+							<Min Value="0" />
+							<Max Value="1" />
+						</MidiControllerRange>
+						<AutomationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</AutomationTarget>
+						<ModulationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</ModulationTarget>
+					</Timeable>
+				</MxDFloatParameter>
+				<MxDFloatParameter Id="42">
+					<Index Value="42" />
+					<Type Value="0" />
+					<Name Value="LFO &gt; Read Spread" />
+					<ShortName Value="LFO&gt;Sprd" />
+					<MinValue Value="-100" />
+					<MaxValue Value="100" />
+					<Default Value="0" />
+					<ModType Value="2" />
+					<MinMod Value="-1" />
+					<MaxMod Value="1" />
+					<IsUndoable Value="true" />
+					<IsStored Value="true" />
+					<Timeable>
+						<LomId Value="0" />
+						<Manual Value="0" />
+						<MidiControllerRange>
+							<Min Value="0" />
+							<Max Value="1" />
+						</MidiControllerRange>
+						<AutomationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</AutomationTarget>
+						<ModulationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</ModulationTarget>
+					</Timeable>
+				</MxDFloatParameter>
+				<MxDFloatParameter Id="43">
+					<Index Value="43" />
+					<Type Value="0" />
+					<Name Value="LFO &gt; Res Freq" />
+					<ShortName Value="LFO&gt;RFrq" />
+					<MinValue Value="-100" />
+					<MaxValue Value="100" />
+					<Default Value="0" />
+					<ModType Value="2" />
+					<MinMod Value="-1" />
+					<MaxMod Value="1" />
+					<IsUndoable Value="true" />
+					<IsStored Value="true" />
+					<Timeable>
+						<LomId Value="0" />
+						<Manual Value="0" />
+						<MidiControllerRange>
+							<Min Value="0" />
+							<Max Value="1" />
+						</MidiControllerRange>
+						<AutomationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</AutomationTarget>
+						<ModulationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</ModulationTarget>
+					</Timeable>
+				</MxDFloatParameter>
+				<MxDFloatParameter Id="44">
+					<Index Value="44" />
+					<Type Value="0" />
+					<Name Value="LFO &gt; Rungler Change" />
+					<ShortName Value="LFO&gt;RgChg" />
+					<MinValue Value="-100" />
+					<MaxValue Value="100" />
+					<Default Value="0" />
+					<ModType Value="2" />
+					<MinMod Value="-1" />
+					<MaxMod Value="1" />
+					<IsUndoable Value="true" />
+					<IsStored Value="true" />
+					<Timeable>
+						<LomId Value="0" />
+						<Manual Value="0" />
+						<MidiControllerRange>
+							<Min Value="0" />
+							<Max Value="1" />
+						</MidiControllerRange>
+						<AutomationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</AutomationTarget>
+						<ModulationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</ModulationTarget>
+					</Timeable>
+				</MxDFloatParameter>
+				<MxDFloatParameter Id="45">
+					<Index Value="45" />
+					<Type Value="0" />
+					<Name Value="LFO &gt; Rungler Divide" />
+					<ShortName Value="LFO&gt;RgDiv" />
+					<MinValue Value="-100" />
+					<MaxValue Value="100" />
+					<Default Value="0" />
+					<ModType Value="2" />
+					<MinMod Value="-1" />
+					<MaxMod Value="1" />
+					<IsUndoable Value="true" />
+					<IsStored Value="true" />
+					<Timeable>
+						<LomId Value="0" />
+						<Manual Value="0" />
+						<MidiControllerRange>
+							<Min Value="0" />
+							<Max Value="1" />
+						</MidiControllerRange>
+						<AutomationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</AutomationTarget>
+						<ModulationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</ModulationTarget>
+					</Timeable>
+				</MxDFloatParameter>
+				<MxDFloatParameter Id="46">
+					<Index Value="46" />
+					<Type Value="0" />
+					<Name Value="LFO &gt; Size" />
+					<ShortName Value="LFO&gt;Size" />
+					<MinValue Value="-100" />
+					<MaxValue Value="100" />
+					<Default Value="0" />
+					<ModType Value="2" />
+					<MinMod Value="-1" />
+					<MaxMod Value="1" />
+					<IsUndoable Value="true" />
+					<IsStored Value="true" />
+					<Timeable>
+						<LomId Value="0" />
+						<Manual Value="0" />
+						<MidiControllerRange>
+							<Min Value="0" />
+							<Max Value="1" />
+						</MidiControllerRange>
+						<AutomationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</AutomationTarget>
+						<ModulationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</ModulationTarget>
+					</Timeable>
+				</MxDFloatParameter>
+				<MxDFloatParameter Id="47">
+					<Index Value="47" />
+					<Type Value="0" />
+					<Name Value="LFO &gt; Sync Rate" />
+					<ShortName Value="LFO&gt;SRate" />
+					<MinValue Value="-100" />
+					<MaxValue Value="100" />
+					<Default Value="0" />
+					<ModType Value="2" />
+					<MinMod Value="-1" />
+					<MaxMod Value="1" />
+					<IsUndoable Value="true" />
+					<IsStored Value="true" />
+					<Timeable>
+						<LomId Value="0" />
+						<Manual Value="0" />
+						<MidiControllerRange>
+							<Min Value="0" />
+							<Max Value="1" />
+						</MidiControllerRange>
+						<AutomationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</AutomationTarget>
+						<ModulationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</ModulationTarget>
+					</Timeable>
+				</MxDFloatParameter>
+				<MxDFloatParameter Id="48">
+					<Index Value="48" />
+					<Type Value="0" />
+					<Name Value="LFO &gt; Transpose" />
+					<ShortName Value="LFO&gt;Trsp" />
+					<MinValue Value="-100" />
+					<MaxValue Value="100" />
+					<Default Value="0" />
+					<ModType Value="2" />
+					<MinMod Value="-1" />
+					<MaxMod Value="1" />
+					<IsUndoable Value="true" />
+					<IsStored Value="true" />
+					<Timeable>
+						<LomId Value="0" />
+						<Manual Value="0" />
+						<MidiControllerRange>
+							<Min Value="0" />
+							<Max Value="1" />
+						</MidiControllerRange>
+						<AutomationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</AutomationTarget>
+						<ModulationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</ModulationTarget>
+					</Timeable>
+				</MxDFloatParameter>
+				<MxDFloatParameter Id="49">
+					<Index Value="49" />
+					<Type Value="0" />
+					<Name Value="LFO &gt; Write Pitch" />
+					<ShortName Value="LFO&gt;WPit" />
+					<MinValue Value="-100" />
+					<MaxValue Value="100" />
+					<Default Value="0" />
+					<ModType Value="2" />
+					<MinMod Value="-1" />
+					<MaxMod Value="1" />
+					<IsUndoable Value="true" />
+					<IsStored Value="true" />
+					<Timeable>
+						<LomId Value="0" />
+						<Manual Value="0" />
+						<MidiControllerRange>
+							<Min Value="0" />
+							<Max Value="1" />
+						</MidiControllerRange>
+						<AutomationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</AutomationTarget>
+						<ModulationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</ModulationTarget>
+					</Timeable>
+				</MxDFloatParameter>
+				<MxDFloatParameter Id="50">
+					<Index Value="50" />
+					<Type Value="0" />
+					<Name Value="LFO &gt; Write Sym" />
+					<ShortName Value="LFO&gt;Sym" />
+					<MinValue Value="-100" />
+					<MaxValue Value="100" />
+					<Default Value="0" />
+					<ModType Value="2" />
+					<MinMod Value="-1" />
+					<MaxMod Value="1" />
+					<IsUndoable Value="true" />
+					<IsStored Value="true" />
+					<Timeable>
+						<LomId Value="0" />
+						<Manual Value="0" />
+						<MidiControllerRange>
+							<Min Value="0" />
+							<Max Value="1" />
+						</MidiControllerRange>
+						<AutomationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</AutomationTarget>
+						<ModulationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</ModulationTarget>
+					</Timeable>
+				</MxDFloatParameter>
+				<MxDEnumParameter Id="51">
+					<Index Value="51" />
+					<Type Value="2" />
+					<Name Value="LFO Mode" />
+					<ShortName Value="L Mode" />
+					<MinValue Value="0" />
+					<MaxValue Value="1" />
+					<Default Value="0" />
+					<ModType Value="0" />
+					<MinMod Value="-1" />
+					<MaxMod Value="1" />
+					<IsUndoable Value="true" />
+					<IsStored Value="true" />
+					<Timeable>
+						<LomId Value="0" />
+						<Manual Value="0" />
+						<AutomationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</AutomationTarget>
+					</Timeable>
+					<Names>
+						<Name Id="0">
+							<Name Value="Hz" />
+						</Name>
+						<Name Id="1">
+							<Name Value="Sync" />
+						</Name>
+					</Names>
+				</MxDEnumParameter>
+				<MxDFloatParameter Id="52">
+					<Index Value="52" />
+					<Type Value="0" />
+					<Name Value="LFO Phase" />
+					<ShortName Value="Phase" />
+					<MinValue Value="0" />
+					<MaxValue Value="360" />
+					<Default Value="0" />
+					<ModType Value="2" />
+					<MinMod Value="-1" />
+					<MaxMod Value="1" />
+					<IsUndoable Value="true" />
+					<IsStored Value="true" />
+					<Timeable>
+						<LomId Value="0" />
+						<Manual Value="0" />
+						<MidiControllerRange>
+							<Min Value="0" />
+							<Max Value="1" />
+						</MidiControllerRange>
+						<AutomationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</AutomationTarget>
+						<ModulationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</ModulationTarget>
+					</Timeable>
+				</MxDFloatParameter>
+				<MxDFloatParameter Id="53">
+					<Index Value="53" />
+					<Type Value="0" />
+					<Name Value="LFO Rate" />
+					<ShortName Value="Rate" />
+					<MinValue Value="0.009999999776" />
+					<MaxValue Value="20" />
+					<Default Value="3.83458686" />
+					<ModType Value="2" />
+					<MinMod Value="-1" />
+					<MaxMod Value="1" />
+					<IsUndoable Value="true" />
+					<IsStored Value="true" />
+					<Timeable>
+						<LomId Value="0" />
+						<Manual Value="3.83458686" />
+						<MidiControllerRange>
+							<Min Value="0.009999999776" />
+							<Max Value="1" />
+						</MidiControllerRange>
+						<AutomationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</AutomationTarget>
+						<ModulationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</ModulationTarget>
+					</Timeable>
+				</MxDFloatParameter>
+				<MxDEnumParameter Id="54">
+					<Index Value="54" />
+					<Type Value="2" />
+					<Name Value="LFO Retrig" />
+					<ShortName Value="L Retrig" />
+					<MinValue Value="0" />
+					<MaxValue Value="2" />
+					<Default Value="0" />
+					<ModType Value="0" />
+					<MinMod Value="-1" />
+					<MaxMod Value="1" />
+					<IsUndoable Value="true" />
+					<IsStored Value="true" />
+					<Timeable>
+						<LomId Value="0" />
+						<Manual Value="0" />
+						<AutomationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</AutomationTarget>
+					</Timeable>
+					<Names>
+						<Name Id="0">
+							<Name Value="Off" />
+						</Name>
+						<Name Id="1">
+							<Name Value="Note" />
+						</Name>
+						<Name Id="2">
+							<Name Value="Sync" />
+						</Name>
+					</Names>
+				</MxDEnumParameter>
+				<MxDEnumParameter Id="55">
+					<Index Value="55" />
+					<Type Value="2" />
+					<Name Value="LFO Retrig Interval" />
+					<ShortName Value="Interval" />
+					<MinValue Value="0" />
+					<MaxValue Value="18" />
+					<Default Value="3" />
+					<ModType Value="0" />
+					<MinMod Value="-1" />
+					<MaxMod Value="1" />
+					<IsUndoable Value="true" />
+					<IsStored Value="true" />
+					<Timeable>
+						<LomId Value="0" />
+						<Manual Value="3" />
+						<AutomationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</AutomationTarget>
+					</Timeable>
+					<Names>
+						<Name Id="0">
+							<Name Value="8 bars" />
+						</Name>
+						<Name Id="1">
+							<Name Value="4 bars" />
+						</Name>
+						<Name Id="2">
+							<Name Value="2 bars" />
+						</Name>
+						<Name Id="3">
+							<Name Value="1 bar" />
+						</Name>
+						<Name Id="4">
+							<Name Value="1/2" />
+						</Name>
+						<Name Id="5">
+							<Name Value="1/2D" />
+						</Name>
+						<Name Id="6">
+							<Name Value="1/2T" />
+						</Name>
+						<Name Id="7">
+							<Name Value="1/4" />
+						</Name>
+						<Name Id="8">
+							<Name Value="1/4D" />
+						</Name>
+						<Name Id="9">
+							<Name Value="1/4T" />
+						</Name>
+						<Name Id="10">
+							<Name Value="1/8" />
+						</Name>
+						<Name Id="11">
+							<Name Value="1/8D" />
+						</Name>
+						<Name Id="12">
+							<Name Value="1/8T" />
+						</Name>
+						<Name Id="13">
+							<Name Value="1/16" />
+						</Name>
+						<Name Id="14">
+							<Name Value="1/16D" />
+						</Name>
+						<Name Id="15">
+							<Name Value="1/16T" />
+						</Name>
+						<Name Id="16">
+							<Name Value="1/32" />
+						</Name>
+						<Name Id="17">
+							<Name Value="1/32T" />
+						</Name>
+						<Name Id="18">
+							<Name Value="1/64" />
+						</Name>
+					</Names>
+				</MxDEnumParameter>
+				<MxDIntParameter Id="56">
+					<Index Value="56" />
+					<Type Value="1" />
+					<Name Value="LFO Retrig Mult" />
+					<ShortName Value="Mult" />
+					<MinValue Value="1" />
+					<MaxValue Value="32" />
+					<Default Value="1" />
+					<ModType Value="4" />
+					<MinMod Value="0" />
+					<MaxMod Value="127" />
+					<IsUndoable Value="true" />
+					<IsStored Value="true" />
+					<Timeable>
+						<LomId Value="0" />
+						<Manual Value="1" />
+						<MidiControllerRange>
+							<Min Value="1" />
+							<Max Value="1" />
+						</MidiControllerRange>
+						<AutomationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</AutomationTarget>
+						<ModulationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</ModulationTarget>
+					</Timeable>
+					<ScrollPosArranger Value="-1073741824" />
+					<ScrollPosEnvelope Value="-1073741824" />
+				</MxDIntParameter>
+				<MxDEnumParameter Id="57">
+					<Index Value="57" />
+					<Type Value="2" />
+					<Name Value="LFO Shape" />
+					<ShortName Value="L Shape" />
+					<MinValue Value="0" />
+					<MaxValue Value="5" />
+					<Default Value="0" />
+					<ModType Value="0" />
+					<MinMod Value="-1" />
+					<MaxMod Value="1" />
+					<IsUndoable Value="true" />
+					<IsStored Value="true" />
+					<Timeable>
+						<LomId Value="0" />
+						<Manual Value="0" />
+						<AutomationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</AutomationTarget>
+					</Timeable>
+					<Names>
+						<Name Id="0">
+							<Name Value="Sine" />
+						</Name>
+						<Name Id="1">
+							<Name Value="Tri" />
+						</Name>
+						<Name Id="2">
+							<Name Value="Saw" />
+						</Name>
+						<Name Id="3">
+							<Name Value="Square" />
+						</Name>
+						<Name Id="4">
+							<Name Value="S&amp;H" />
+						</Name>
+						<Name Id="5">
+							<Name Value="Random" />
+						</Name>
+					</Names>
+				</MxDEnumParameter>
+				<MxDFloatParameter Id="58">
+					<Index Value="58" />
+					<Type Value="0" />
+					<Name Value="LFO Spread" />
+					<ShortName Value="Spread" />
+					<MinValue Value="0" />
+					<MaxValue Value="100" />
+					<Default Value="50" />
+					<ModType Value="2" />
+					<MinMod Value="-1" />
+					<MaxMod Value="1" />
+					<IsUndoable Value="true" />
+					<IsStored Value="true" />
+					<Timeable>
+						<LomId Value="0" />
+						<Manual Value="50" />
+						<MidiControllerRange>
+							<Min Value="0" />
+							<Max Value="1" />
+						</MidiControllerRange>
+						<AutomationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</AutomationTarget>
+						<ModulationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</ModulationTarget>
+					</Timeable>
+				</MxDFloatParameter>
+				<MxDEnumParameter Id="59">
+					<Index Value="59" />
+					<Type Value="2" />
+					<Name Value="LFO Sync Rate" />
+					<ShortName Value="Rate" />
+					<MinValue Value="0" />
+					<MaxValue Value="18" />
+					<Default Value="7" />
+					<ModType Value="0" />
+					<MinMod Value="-1" />
+					<MaxMod Value="1" />
+					<IsUndoable Value="true" />
+					<IsStored Value="true" />
+					<Timeable>
+						<LomId Value="0" />
+						<Manual Value="7" />
+						<AutomationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</AutomationTarget>
+					</Timeable>
+					<Names>
+						<Name Id="0">
+							<Name Value="8 bars" />
+						</Name>
+						<Name Id="1">
+							<Name Value="4 bars" />
+						</Name>
+						<Name Id="2">
+							<Name Value="2 bars" />
+						</Name>
+						<Name Id="3">
+							<Name Value="1 bar" />
+						</Name>
+						<Name Id="4">
+							<Name Value="1/2" />
+						</Name>
+						<Name Id="5">
+							<Name Value="1/2D" />
+						</Name>
+						<Name Id="6">
+							<Name Value="1/2T" />
+						</Name>
+						<Name Id="7">
+							<Name Value="1/4" />
+						</Name>
+						<Name Id="8">
+							<Name Value="1/4D" />
+						</Name>
+						<Name Id="9">
+							<Name Value="1/4T" />
+						</Name>
+						<Name Id="10">
+							<Name Value="1/8" />
+						</Name>
+						<Name Id="11">
+							<Name Value="1/8D" />
+						</Name>
+						<Name Id="12">
+							<Name Value="1/8T" />
+						</Name>
+						<Name Id="13">
+							<Name Value="1/16" />
+						</Name>
+						<Name Id="14">
+							<Name Value="1/16D" />
+						</Name>
+						<Name Id="15">
+							<Name Value="1/16T" />
+						</Name>
+						<Name Id="16">
+							<Name Value="1/32" />
+						</Name>
+						<Name Id="17">
+							<Name Value="1/32T" />
+						</Name>
+						<Name Id="18">
+							<Name Value="1/64" />
+						</Name>
+					</Names>
+				</MxDEnumParameter>
+				<MxDFloatParameter Id="60">
+					<Index Value="60" />
+					<Type Value="0" />
+					<Name Value="Limiter Gain" />
+					<ShortName Value="Gain" />
+					<MinValue Value="0" />
+					<MaxValue Value="24" />
+					<Default Value="0" />
+					<ModType Value="2" />
+					<MinMod Value="-1" />
+					<MaxMod Value="1" />
+					<IsUndoable Value="true" />
+					<IsStored Value="true" />
+					<Timeable>
+						<LomId Value="0" />
+						<Manual Value="0" />
+						<MidiControllerRange>
+							<Min Value="0" />
+							<Max Value="1" />
+						</MidiControllerRange>
+						<AutomationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</AutomationTarget>
+						<ModulationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</ModulationTarget>
+					</Timeable>
+				</MxDFloatParameter>
+				<MxDEnumParameter Id="61">
+					<Index Value="61" />
+					<Type Value="2" />
+					<Name Value="Limiter On" />
+					<ShortName Value="Limiter On" />
+					<MinValue Value="0" />
+					<MaxValue Value="1" />
+					<Default Value="1" />
+					<ModType Value="0" />
+					<MinMod Value="-1" />
+					<MaxMod Value="1" />
+					<IsUndoable Value="true" />
+					<IsStored Value="true" />
+					<Timeable>
+						<LomId Value="0" />
+						<Manual Value="1" />
+						<AutomationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</AutomationTarget>
+					</Timeable>
+					<Names>
+						<Name Id="0">
+							<Name Value="Off" />
+						</Name>
+						<Name Id="1">
+							<Name Value="On" />
+						</Name>
+					</Names>
+				</MxDEnumParameter>
+				<MxDFloatParameter Id="62">
+					<Index Value="62" />
+					<Type Value="0" />
+					<Name Value="Limiter Release" />
+					<ShortName Value="Release" />
+					<MinValue Value="1" />
+					<MaxValue Value="1000" />
+					<Default Value="463.298035" />
+					<ModType Value="2" />
+					<MinMod Value="-1" />
+					<MaxMod Value="1" />
+					<IsUndoable Value="true" />
+					<IsStored Value="true" />
+					<Timeable>
+						<LomId Value="0" />
+						<Manual Value="463.298035" />
+						<MidiControllerRange>
+							<Min Value="1" />
+							<Max Value="1" />
+						</MidiControllerRange>
+						<AutomationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</AutomationTarget>
+						<ModulationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</ModulationTarget>
+					</Timeable>
+				</MxDFloatParameter>
+				<MxDFloatParameter Id="63">
+					<Index Value="63" />
+					<Type Value="0" />
+					<Name Value="Mod Wheel &gt; Band Center" />
+					<ShortName Value="MW&gt;Ctr" />
+					<MinValue Value="-100" />
+					<MaxValue Value="100" />
+					<Default Value="0" />
+					<ModType Value="2" />
+					<MinMod Value="-1" />
+					<MaxMod Value="1" />
+					<IsUndoable Value="true" />
+					<IsStored Value="true" />
+					<Timeable>
+						<LomId Value="0" />
+						<Manual Value="0" />
+						<MidiControllerRange>
+							<Min Value="0" />
+							<Max Value="1" />
+						</MidiControllerRange>
+						<AutomationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</AutomationTarget>
+						<ModulationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</ModulationTarget>
+					</Timeable>
+				</MxDFloatParameter>
+				<MxDFloatParameter Id="64">
+					<Index Value="64" />
+					<Type Value="0" />
+					<Name Value="Mod Wheel &gt; Band Res" />
+					<ShortName Value="MW&gt;BRes" />
+					<MinValue Value="-100" />
+					<MaxValue Value="100" />
+					<Default Value="0" />
+					<ModType Value="2" />
+					<MinMod Value="-1" />
+					<MaxMod Value="1" />
+					<IsUndoable Value="true" />
+					<IsStored Value="true" />
+					<Timeable>
+						<LomId Value="0" />
+						<Manual Value="0" />
+						<MidiControllerRange>
+							<Min Value="0" />
+							<Max Value="1" />
+						</MidiControllerRange>
+						<AutomationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</AutomationTarget>
+						<ModulationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</ModulationTarget>
+					</Timeable>
+				</MxDFloatParameter>
+				<MxDFloatParameter Id="65">
+					<Index Value="65" />
+					<Type Value="0" />
+					<Name Value="Mod Wheel &gt; Band Width" />
+					<ShortName Value="MW&gt;BWid" />
+					<MinValue Value="-100" />
+					<MaxValue Value="100" />
+					<Default Value="0" />
+					<ModType Value="2" />
+					<MinMod Value="-1" />
+					<MaxMod Value="1" />
+					<IsUndoable Value="true" />
+					<IsStored Value="true" />
+					<Timeable>
+						<LomId Value="0" />
+						<Manual Value="0" />
+						<MidiControllerRange>
+							<Min Value="0" />
+							<Max Value="1" />
+						</MidiControllerRange>
+						<AutomationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</AutomationTarget>
+						<ModulationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</ModulationTarget>
+					</Timeable>
+				</MxDFloatParameter>
+				<MxDFloatParameter Id="66">
+					<Index Value="66" />
+					<Type Value="0" />
+					<Name Value="Mod Wheel &gt; LFO Rate" />
+					<ShortName Value="MW&gt;LRate" />
+					<MinValue Value="-100" />
+					<MaxValue Value="100" />
+					<Default Value="0" />
+					<ModType Value="2" />
+					<MinMod Value="-1" />
+					<MaxMod Value="1" />
+					<IsUndoable Value="true" />
+					<IsStored Value="true" />
+					<Timeable>
+						<LomId Value="0" />
+						<Manual Value="0" />
+						<MidiControllerRange>
+							<Min Value="0" />
+							<Max Value="1" />
+						</MidiControllerRange>
+						<AutomationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</AutomationTarget>
+						<ModulationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</ModulationTarget>
+					</Timeable>
+				</MxDFloatParameter>
+				<MxDFloatParameter Id="67">
+					<Index Value="67" />
+					<Type Value="0" />
+					<Name Value="Mod Wheel &gt; Level" />
+					<ShortName Value="MW&gt;Lvl" />
+					<MinValue Value="-100" />
+					<MaxValue Value="100" />
+					<Default Value="0" />
+					<ModType Value="2" />
+					<MinMod Value="-1" />
+					<MaxMod Value="1" />
+					<IsUndoable Value="true" />
+					<IsStored Value="true" />
+					<Timeable>
+						<LomId Value="0" />
+						<Manual Value="0" />
+						<MidiControllerRange>
+							<Min Value="0" />
+							<Max Value="1" />
+						</MidiControllerRange>
+						<AutomationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</AutomationTarget>
+						<ModulationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</ModulationTarget>
+					</Timeable>
+				</MxDFloatParameter>
+				<MxDFloatParameter Id="68">
+					<Index Value="68" />
+					<Type Value="0" />
+					<Name Value="Mod Wheel &gt; Offset" />
+					<ShortName Value="MW&gt;Ofs" />
+					<MinValue Value="-100" />
+					<MaxValue Value="100" />
+					<Default Value="0" />
+					<ModType Value="2" />
+					<MinMod Value="-1" />
+					<MaxMod Value="1" />
+					<IsUndoable Value="true" />
+					<IsStored Value="true" />
+					<Timeable>
+						<LomId Value="0" />
+						<Manual Value="0" />
+						<MidiControllerRange>
+							<Min Value="0" />
+							<Max Value="1" />
+						</MidiControllerRange>
+						<AutomationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</AutomationTarget>
+						<ModulationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</ModulationTarget>
+					</Timeable>
+				</MxDFloatParameter>
+				<MxDFloatParameter Id="69">
+					<Index Value="69" />
+					<Type Value="0" />
+					<Name Value="Mod Wheel &gt; Pan Rotate" />
+					<ShortName Value="MW&gt;PRot" />
+					<MinValue Value="-100" />
+					<MaxValue Value="100" />
+					<Default Value="0" />
+					<ModType Value="2" />
+					<MinMod Value="-1" />
+					<MaxMod Value="1" />
+					<IsUndoable Value="true" />
+					<IsStored Value="true" />
+					<Timeable>
+						<LomId Value="0" />
+						<Manual Value="0" />
+						<MidiControllerRange>
+							<Min Value="0" />
+							<Max Value="1" />
+						</MidiControllerRange>
+						<AutomationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</AutomationTarget>
+						<ModulationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</ModulationTarget>
+					</Timeable>
+				</MxDFloatParameter>
+				<MxDFloatParameter Id="70">
+					<Index Value="70" />
+					<Type Value="0" />
+					<Name Value="Mod Wheel &gt; Read Pitch" />
+					<ShortName Value="MW&gt;RPit" />
+					<MinValue Value="-100" />
+					<MaxValue Value="100" />
+					<Default Value="0" />
+					<ModType Value="2" />
+					<MinMod Value="-1" />
+					<MaxMod Value="1" />
+					<IsUndoable Value="true" />
+					<IsStored Value="true" />
+					<Timeable>
+						<LomId Value="0" />
+						<Manual Value="0" />
+						<MidiControllerRange>
+							<Min Value="0" />
+							<Max Value="1" />
+						</MidiControllerRange>
+						<AutomationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</AutomationTarget>
+						<ModulationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</ModulationTarget>
+					</Timeable>
+				</MxDFloatParameter>
+				<MxDFloatParameter Id="71">
+					<Index Value="71" />
+					<Type Value="0" />
+					<Name Value="Mod Wheel &gt; Read Spread" />
+					<ShortName Value="MW&gt;Sprd" />
+					<MinValue Value="-100" />
+					<MaxValue Value="100" />
+					<Default Value="0" />
+					<ModType Value="2" />
+					<MinMod Value="-1" />
+					<MaxMod Value="1" />
+					<IsUndoable Value="true" />
+					<IsStored Value="true" />
+					<Timeable>
+						<LomId Value="0" />
+						<Manual Value="0" />
+						<MidiControllerRange>
+							<Min Value="0" />
+							<Max Value="1" />
+						</MidiControllerRange>
+						<AutomationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</AutomationTarget>
+						<ModulationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</ModulationTarget>
+					</Timeable>
+				</MxDFloatParameter>
+				<MxDFloatParameter Id="72">
+					<Index Value="72" />
+					<Type Value="0" />
+					<Name Value="Mod Wheel &gt; Res Freq" />
+					<ShortName Value="MW&gt;RFrq" />
+					<MinValue Value="-100" />
+					<MaxValue Value="100" />
+					<Default Value="0" />
+					<ModType Value="2" />
+					<MinMod Value="-1" />
+					<MaxMod Value="1" />
+					<IsUndoable Value="true" />
+					<IsStored Value="true" />
+					<Timeable>
+						<LomId Value="0" />
+						<Manual Value="0" />
+						<MidiControllerRange>
+							<Min Value="0" />
+							<Max Value="1" />
+						</MidiControllerRange>
+						<AutomationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</AutomationTarget>
+						<ModulationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</ModulationTarget>
+					</Timeable>
+				</MxDFloatParameter>
+				<MxDFloatParameter Id="73">
+					<Index Value="73" />
+					<Type Value="0" />
+					<Name Value="Mod Wheel &gt; Rungler Change" />
+					<ShortName Value="MW&gt;RgChg" />
+					<MinValue Value="-100" />
+					<MaxValue Value="100" />
+					<Default Value="0" />
+					<ModType Value="2" />
+					<MinMod Value="-1" />
+					<MaxMod Value="1" />
+					<IsUndoable Value="true" />
+					<IsStored Value="true" />
+					<Timeable>
+						<LomId Value="0" />
+						<Manual Value="0" />
+						<MidiControllerRange>
+							<Min Value="0" />
+							<Max Value="1" />
+						</MidiControllerRange>
+						<AutomationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</AutomationTarget>
+						<ModulationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</ModulationTarget>
+					</Timeable>
+				</MxDFloatParameter>
+				<MxDFloatParameter Id="74">
+					<Index Value="74" />
+					<Type Value="0" />
+					<Name Value="Mod Wheel &gt; Rungler Divide" />
+					<ShortName Value="MW&gt;RgDiv" />
+					<MinValue Value="-100" />
+					<MaxValue Value="100" />
+					<Default Value="0" />
+					<ModType Value="2" />
+					<MinMod Value="-1" />
+					<MaxMod Value="1" />
+					<IsUndoable Value="true" />
+					<IsStored Value="true" />
+					<Timeable>
+						<LomId Value="0" />
+						<Manual Value="0" />
+						<MidiControllerRange>
+							<Min Value="0" />
+							<Max Value="1" />
+						</MidiControllerRange>
+						<AutomationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</AutomationTarget>
+						<ModulationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</ModulationTarget>
+					</Timeable>
+				</MxDFloatParameter>
+				<MxDFloatParameter Id="75">
+					<Index Value="75" />
+					<Type Value="0" />
+					<Name Value="Mod Wheel &gt; Size" />
+					<ShortName Value="MW&gt;Size" />
+					<MinValue Value="-100" />
+					<MaxValue Value="100" />
+					<Default Value="0" />
+					<ModType Value="2" />
+					<MinMod Value="-1" />
+					<MaxMod Value="1" />
+					<IsUndoable Value="true" />
+					<IsStored Value="true" />
+					<Timeable>
+						<LomId Value="0" />
+						<Manual Value="0" />
+						<MidiControllerRange>
+							<Min Value="0" />
+							<Max Value="1" />
+						</MidiControllerRange>
+						<AutomationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</AutomationTarget>
+						<ModulationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</ModulationTarget>
+					</Timeable>
+				</MxDFloatParameter>
+				<MxDFloatParameter Id="76">
+					<Index Value="76" />
+					<Type Value="0" />
+					<Name Value="Mod Wheel &gt; Sync Rate" />
+					<ShortName Value="MW&gt;SRate" />
+					<MinValue Value="-100" />
+					<MaxValue Value="100" />
+					<Default Value="0" />
+					<ModType Value="2" />
+					<MinMod Value="-1" />
+					<MaxMod Value="1" />
+					<IsUndoable Value="true" />
+					<IsStored Value="true" />
+					<Timeable>
+						<LomId Value="0" />
+						<Manual Value="0" />
+						<MidiControllerRange>
+							<Min Value="0" />
+							<Max Value="1" />
+						</MidiControllerRange>
+						<AutomationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</AutomationTarget>
+						<ModulationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</ModulationTarget>
+					</Timeable>
+				</MxDFloatParameter>
+				<MxDFloatParameter Id="77">
+					<Index Value="77" />
+					<Type Value="0" />
+					<Name Value="Mod Wheel &gt; Transpose" />
+					<ShortName Value="MW&gt;Trsp" />
+					<MinValue Value="-100" />
+					<MaxValue Value="100" />
+					<Default Value="0" />
+					<ModType Value="2" />
+					<MinMod Value="-1" />
+					<MaxMod Value="1" />
+					<IsUndoable Value="true" />
+					<IsStored Value="true" />
+					<Timeable>
+						<LomId Value="0" />
+						<Manual Value="0" />
+						<MidiControllerRange>
+							<Min Value="0" />
+							<Max Value="1" />
+						</MidiControllerRange>
+						<AutomationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</AutomationTarget>
+						<ModulationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</ModulationTarget>
+					</Timeable>
+				</MxDFloatParameter>
+				<MxDFloatParameter Id="78">
+					<Index Value="78" />
+					<Type Value="0" />
+					<Name Value="Mod Wheel &gt; Write Pitch" />
+					<ShortName Value="MW&gt;WPit" />
+					<MinValue Value="-100" />
+					<MaxValue Value="100" />
+					<Default Value="0" />
+					<ModType Value="2" />
+					<MinMod Value="-1" />
+					<MaxMod Value="1" />
+					<IsUndoable Value="true" />
+					<IsStored Value="true" />
+					<Timeable>
+						<LomId Value="0" />
+						<Manual Value="0" />
+						<MidiControllerRange>
+							<Min Value="0" />
+							<Max Value="1" />
+						</MidiControllerRange>
+						<AutomationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</AutomationTarget>
+						<ModulationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</ModulationTarget>
+					</Timeable>
+				</MxDFloatParameter>
+				<MxDFloatParameter Id="79">
+					<Index Value="79" />
+					<Type Value="0" />
+					<Name Value="Mod Wheel &gt; Write Sym" />
+					<ShortName Value="MW&gt;Sym" />
+					<MinValue Value="-100" />
+					<MaxValue Value="100" />
+					<Default Value="0" />
+					<ModType Value="2" />
+					<MinMod Value="-1" />
+					<MaxMod Value="1" />
+					<IsUndoable Value="true" />
+					<IsStored Value="true" />
+					<Timeable>
+						<LomId Value="0" />
+						<Manual Value="0" />
+						<MidiControllerRange>
+							<Min Value="0" />
+							<Max Value="1" />
+						</MidiControllerRange>
+						<AutomationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</AutomationTarget>
+						<ModulationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</ModulationTarget>
+					</Timeable>
+				</MxDFloatParameter>
+				<MxDFloatParameter Id="80">
+					<Index Value="80" />
+					<Type Value="0" />
+					<Name Value="Neighbour &gt; Band Center" />
+					<ShortName Value="Next&gt;Ctr" />
+					<MinValue Value="-100" />
+					<MaxValue Value="100" />
+					<Default Value="0" />
+					<ModType Value="2" />
+					<MinMod Value="-1" />
+					<MaxMod Value="1" />
+					<IsUndoable Value="true" />
+					<IsStored Value="true" />
+					<Timeable>
+						<LomId Value="0" />
+						<Manual Value="0" />
+						<MidiControllerRange>
+							<Min Value="0" />
+							<Max Value="1" />
+						</MidiControllerRange>
+						<AutomationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</AutomationTarget>
+						<ModulationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</ModulationTarget>
+					</Timeable>
+				</MxDFloatParameter>
+				<MxDFloatParameter Id="81">
+					<Index Value="81" />
+					<Type Value="0" />
+					<Name Value="Neighbour &gt; Band Res" />
+					<ShortName Value="Next&gt;BRes" />
+					<MinValue Value="-100" />
+					<MaxValue Value="100" />
+					<Default Value="0" />
+					<ModType Value="2" />
+					<MinMod Value="-1" />
+					<MaxMod Value="1" />
+					<IsUndoable Value="true" />
+					<IsStored Value="true" />
+					<Timeable>
+						<LomId Value="0" />
+						<Manual Value="0" />
+						<MidiControllerRange>
+							<Min Value="0" />
+							<Max Value="1" />
+						</MidiControllerRange>
+						<AutomationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</AutomationTarget>
+						<ModulationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</ModulationTarget>
+					</Timeable>
+				</MxDFloatParameter>
+				<MxDFloatParameter Id="82">
+					<Index Value="82" />
+					<Type Value="0" />
+					<Name Value="Neighbour &gt; Band Width" />
+					<ShortName Value="Next&gt;BWid" />
+					<MinValue Value="-100" />
+					<MaxValue Value="100" />
+					<Default Value="0" />
+					<ModType Value="2" />
+					<MinMod Value="-1" />
+					<MaxMod Value="1" />
+					<IsUndoable Value="true" />
+					<IsStored Value="true" />
+					<Timeable>
+						<LomId Value="0" />
+						<Manual Value="0" />
+						<MidiControllerRange>
+							<Min Value="0" />
+							<Max Value="1" />
+						</MidiControllerRange>
+						<AutomationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</AutomationTarget>
+						<ModulationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</ModulationTarget>
+					</Timeable>
+				</MxDFloatParameter>
+				<MxDFloatParameter Id="83">
+					<Index Value="83" />
+					<Type Value="0" />
+					<Name Value="Neighbour &gt; LFO Rate" />
+					<ShortName Value="Next&gt;LRate" />
+					<MinValue Value="-100" />
+					<MaxValue Value="100" />
+					<Default Value="0" />
+					<ModType Value="2" />
+					<MinMod Value="-1" />
+					<MaxMod Value="1" />
+					<IsUndoable Value="true" />
+					<IsStored Value="true" />
+					<Timeable>
+						<LomId Value="0" />
+						<Manual Value="0" />
+						<MidiControllerRange>
+							<Min Value="0" />
+							<Max Value="1" />
+						</MidiControllerRange>
+						<AutomationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</AutomationTarget>
+						<ModulationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</ModulationTarget>
+					</Timeable>
+				</MxDFloatParameter>
+				<MxDFloatParameter Id="84">
+					<Index Value="84" />
+					<Type Value="0" />
+					<Name Value="Neighbour &gt; Level" />
+					<ShortName Value="Next&gt;Lvl" />
+					<MinValue Value="-100" />
+					<MaxValue Value="100" />
+					<Default Value="0" />
+					<ModType Value="2" />
+					<MinMod Value="-1" />
+					<MaxMod Value="1" />
+					<IsUndoable Value="true" />
+					<IsStored Value="true" />
+					<Timeable>
+						<LomId Value="0" />
+						<Manual Value="0" />
+						<MidiControllerRange>
+							<Min Value="0" />
+							<Max Value="1" />
+						</MidiControllerRange>
+						<AutomationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</AutomationTarget>
+						<ModulationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</ModulationTarget>
+					</Timeable>
+				</MxDFloatParameter>
+				<MxDFloatParameter Id="85">
+					<Index Value="85" />
+					<Type Value="0" />
+					<Name Value="Neighbour &gt; Offset" />
+					<ShortName Value="Next&gt;Ofs" />
+					<MinValue Value="-100" />
+					<MaxValue Value="100" />
+					<Default Value="0" />
+					<ModType Value="2" />
+					<MinMod Value="-1" />
+					<MaxMod Value="1" />
+					<IsUndoable Value="true" />
+					<IsStored Value="true" />
+					<Timeable>
+						<LomId Value="0" />
+						<Manual Value="0" />
+						<MidiControllerRange>
+							<Min Value="0" />
+							<Max Value="1" />
+						</MidiControllerRange>
+						<AutomationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</AutomationTarget>
+						<ModulationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</ModulationTarget>
+					</Timeable>
+				</MxDFloatParameter>
+				<MxDFloatParameter Id="86">
+					<Index Value="86" />
+					<Type Value="0" />
+					<Name Value="Neighbour &gt; Pan Rotate" />
+					<ShortName Value="Next&gt;PRot" />
+					<MinValue Value="-100" />
+					<MaxValue Value="100" />
+					<Default Value="0" />
+					<ModType Value="2" />
+					<MinMod Value="-1" />
+					<MaxMod Value="1" />
+					<IsUndoable Value="true" />
+					<IsStored Value="true" />
+					<Timeable>
+						<LomId Value="0" />
+						<Manual Value="0" />
+						<MidiControllerRange>
+							<Min Value="0" />
+							<Max Value="1" />
+						</MidiControllerRange>
+						<AutomationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</AutomationTarget>
+						<ModulationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</ModulationTarget>
+					</Timeable>
+				</MxDFloatParameter>
+				<MxDFloatParameter Id="87">
+					<Index Value="87" />
+					<Type Value="0" />
+					<Name Value="Neighbour &gt; Read Pitch" />
+					<ShortName Value="Next&gt;RPit" />
+					<MinValue Value="-100" />
+					<MaxValue Value="100" />
+					<Default Value="0" />
+					<ModType Value="2" />
+					<MinMod Value="-1" />
+					<MaxMod Value="1" />
+					<IsUndoable Value="true" />
+					<IsStored Value="true" />
+					<Timeable>
+						<LomId Value="0" />
+						<Manual Value="0" />
+						<MidiControllerRange>
+							<Min Value="0" />
+							<Max Value="1" />
+						</MidiControllerRange>
+						<AutomationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</AutomationTarget>
+						<ModulationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</ModulationTarget>
+					</Timeable>
+				</MxDFloatParameter>
+				<MxDFloatParameter Id="88">
+					<Index Value="88" />
+					<Type Value="0" />
+					<Name Value="Neighbour &gt; Read Spread" />
+					<ShortName Value="Next&gt;Sprd" />
+					<MinValue Value="-100" />
+					<MaxValue Value="100" />
+					<Default Value="0" />
+					<ModType Value="2" />
+					<MinMod Value="-1" />
+					<MaxMod Value="1" />
+					<IsUndoable Value="true" />
+					<IsStored Value="true" />
+					<Timeable>
+						<LomId Value="0" />
+						<Manual Value="0" />
+						<MidiControllerRange>
+							<Min Value="0" />
+							<Max Value="1" />
+						</MidiControllerRange>
+						<AutomationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</AutomationTarget>
+						<ModulationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</ModulationTarget>
+					</Timeable>
+				</MxDFloatParameter>
+				<MxDFloatParameter Id="89">
+					<Index Value="89" />
+					<Type Value="0" />
+					<Name Value="Neighbour &gt; Res Freq" />
+					<ShortName Value="Next&gt;RFrq" />
+					<MinValue Value="-100" />
+					<MaxValue Value="100" />
+					<Default Value="0" />
+					<ModType Value="2" />
+					<MinMod Value="-1" />
+					<MaxMod Value="1" />
+					<IsUndoable Value="true" />
+					<IsStored Value="true" />
+					<Timeable>
+						<LomId Value="0" />
+						<Manual Value="0" />
+						<MidiControllerRange>
+							<Min Value="0" />
+							<Max Value="1" />
+						</MidiControllerRange>
+						<AutomationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</AutomationTarget>
+						<ModulationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</ModulationTarget>
+					</Timeable>
+				</MxDFloatParameter>
+				<MxDFloatParameter Id="90">
+					<Index Value="90" />
+					<Type Value="0" />
+					<Name Value="Neighbour &gt; Rungler Change" />
+					<ShortName Value="Next&gt;RgChg" />
+					<MinValue Value="-100" />
+					<MaxValue Value="100" />
+					<Default Value="0" />
+					<ModType Value="2" />
+					<MinMod Value="-1" />
+					<MaxMod Value="1" />
+					<IsUndoable Value="true" />
+					<IsStored Value="true" />
+					<Timeable>
+						<LomId Value="0" />
+						<Manual Value="0" />
+						<MidiControllerRange>
+							<Min Value="0" />
+							<Max Value="1" />
+						</MidiControllerRange>
+						<AutomationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</AutomationTarget>
+						<ModulationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</ModulationTarget>
+					</Timeable>
+				</MxDFloatParameter>
+				<MxDFloatParameter Id="91">
+					<Index Value="91" />
+					<Type Value="0" />
+					<Name Value="Neighbour &gt; Rungler Divide" />
+					<ShortName Value="Next&gt;RgDiv" />
+					<MinValue Value="-100" />
+					<MaxValue Value="100" />
+					<Default Value="0" />
+					<ModType Value="2" />
+					<MinMod Value="-1" />
+					<MaxMod Value="1" />
+					<IsUndoable Value="true" />
+					<IsStored Value="true" />
+					<Timeable>
+						<LomId Value="0" />
+						<Manual Value="0" />
+						<MidiControllerRange>
+							<Min Value="0" />
+							<Max Value="1" />
+						</MidiControllerRange>
+						<AutomationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</AutomationTarget>
+						<ModulationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</ModulationTarget>
+					</Timeable>
+				</MxDFloatParameter>
+				<MxDFloatParameter Id="92">
+					<Index Value="92" />
+					<Type Value="0" />
+					<Name Value="Neighbour &gt; Size" />
+					<ShortName Value="Next&gt;Size" />
+					<MinValue Value="-100" />
+					<MaxValue Value="100" />
+					<Default Value="0" />
+					<ModType Value="2" />
+					<MinMod Value="-1" />
+					<MaxMod Value="1" />
+					<IsUndoable Value="true" />
+					<IsStored Value="true" />
+					<Timeable>
+						<LomId Value="0" />
+						<Manual Value="0" />
+						<MidiControllerRange>
+							<Min Value="0" />
+							<Max Value="1" />
+						</MidiControllerRange>
+						<AutomationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</AutomationTarget>
+						<ModulationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</ModulationTarget>
+					</Timeable>
+				</MxDFloatParameter>
+				<MxDFloatParameter Id="93">
+					<Index Value="93" />
+					<Type Value="0" />
+					<Name Value="Neighbour &gt; Sync Rate" />
+					<ShortName Value="Next&gt;SRate" />
+					<MinValue Value="-100" />
+					<MaxValue Value="100" />
+					<Default Value="0" />
+					<ModType Value="2" />
+					<MinMod Value="-1" />
+					<MaxMod Value="1" />
+					<IsUndoable Value="true" />
+					<IsStored Value="true" />
+					<Timeable>
+						<LomId Value="0" />
+						<Manual Value="0" />
+						<MidiControllerRange>
+							<Min Value="0" />
+							<Max Value="1" />
+						</MidiControllerRange>
+						<AutomationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</AutomationTarget>
+						<ModulationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</ModulationTarget>
+					</Timeable>
+				</MxDFloatParameter>
+				<MxDFloatParameter Id="94">
+					<Index Value="94" />
+					<Type Value="0" />
+					<Name Value="Neighbour &gt; Transpose" />
+					<ShortName Value="Next&gt;Trsp" />
+					<MinValue Value="-100" />
+					<MaxValue Value="100" />
+					<Default Value="0" />
+					<ModType Value="2" />
+					<MinMod Value="-1" />
+					<MaxMod Value="1" />
+					<IsUndoable Value="true" />
+					<IsStored Value="true" />
+					<Timeable>
+						<LomId Value="0" />
+						<Manual Value="0" />
+						<MidiControllerRange>
+							<Min Value="0" />
+							<Max Value="1" />
+						</MidiControllerRange>
+						<AutomationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</AutomationTarget>
+						<ModulationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</ModulationTarget>
+					</Timeable>
+				</MxDFloatParameter>
+				<MxDFloatParameter Id="95">
+					<Index Value="95" />
+					<Type Value="0" />
+					<Name Value="Neighbour &gt; Write Pitch" />
+					<ShortName Value="Next&gt;WPit" />
+					<MinValue Value="-100" />
+					<MaxValue Value="100" />
+					<Default Value="0" />
+					<ModType Value="2" />
+					<MinMod Value="-1" />
+					<MaxMod Value="1" />
+					<IsUndoable Value="true" />
+					<IsStored Value="true" />
+					<Timeable>
+						<LomId Value="0" />
+						<Manual Value="0" />
+						<MidiControllerRange>
+							<Min Value="0" />
+							<Max Value="1" />
+						</MidiControllerRange>
+						<AutomationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</AutomationTarget>
+						<ModulationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</ModulationTarget>
+					</Timeable>
+				</MxDFloatParameter>
+				<MxDFloatParameter Id="96">
+					<Index Value="96" />
+					<Type Value="0" />
+					<Name Value="Neighbour &gt; Write Sym" />
+					<ShortName Value="Next&gt;Sym" />
+					<MinValue Value="-100" />
+					<MaxValue Value="100" />
+					<Default Value="0" />
+					<ModType Value="2" />
+					<MinMod Value="-1" />
+					<MaxMod Value="1" />
+					<IsUndoable Value="true" />
+					<IsStored Value="true" />
+					<Timeable>
+						<LomId Value="0" />
+						<Manual Value="0" />
+						<MidiControllerRange>
+							<Min Value="0" />
+							<Max Value="1" />
+						</MidiControllerRange>
+						<AutomationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</AutomationTarget>
+						<ModulationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</ModulationTarget>
+					</Timeable>
+				</MxDFloatParameter>
+				<MxDFloatParameter Id="97">
+					<Index Value="97" />
+					<Type Value="0" />
+					<Name Value="Offset" />
+					<ShortName Value="Offset" />
+					<MinValue Value="0" />
+					<MaxValue Value="100" />
+					<Default Value="0" />
+					<ModType Value="2" />
+					<MinMod Value="-1" />
+					<MaxMod Value="1" />
+					<IsUndoable Value="true" />
+					<IsStored Value="true" />
+					<Timeable>
+						<LomId Value="0" />
+						<Manual Value="0" />
+						<MidiControllerRange>
+							<Min Value="0" />
+							<Max Value="1" />
+						</MidiControllerRange>
+						<AutomationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</AutomationTarget>
+						<ModulationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</ModulationTarget>
+					</Timeable>
+				</MxDFloatParameter>
+				<MxDFloatParameter Id="98">
+					<Index Value="98" />
+					<Type Value="0" />
+					<Name Value="Output" />
+					<ShortName Value="Output" />
+					<MinValue Value="-36" />
+					<MaxValue Value="0" />
+					<Default Value="-6" />
+					<ModType Value="2" />
+					<MinMod Value="-1" />
+					<MaxMod Value="1" />
+					<IsUndoable Value="true" />
+					<IsStored Value="true" />
+					<Timeable>
+						<LomId Value="0" />
+						<Manual Value="-6" />
+						<MidiControllerRange>
+							<Min Value="0" />
+							<Max Value="0" />
+						</MidiControllerRange>
+						<AutomationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</AutomationTarget>
+						<ModulationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</ModulationTarget>
+					</Timeable>
+				</MxDFloatParameter>
+				<MxDFloatParameter Id="99">
+					<Index Value="99" />
+					<Type Value="0" />
+					<Name Value="Pan Rotate" />
+					<ShortName Value="Rotate" />
+					<MinValue Value="-2.5" />
+					<MaxValue Value="2.5" />
+					<Default Value="0" />
+					<ModType Value="2" />
+					<MinMod Value="-1" />
+					<MaxMod Value="1" />
+					<IsUndoable Value="true" />
+					<IsStored Value="true" />
+					<Timeable>
+						<LomId Value="0" />
+						<Manual Value="0" />
+						<MidiControllerRange>
+							<Min Value="0" />
+							<Max Value="1" />
+						</MidiControllerRange>
+						<AutomationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</AutomationTarget>
+						<ModulationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</ModulationTarget>
+					</Timeable>
+				</MxDFloatParameter>
+				<MxDEnumParameter Id="100">
+					<Index Value="100" />
+					<Type Value="2" />
+					<Name Value="Ramp AA" />
+					<ShortName Value="Ramp AA" />
+					<MinValue Value="0" />
+					<MaxValue Value="1" />
+					<Default Value="0" />
+					<ModType Value="0" />
+					<MinMod Value="-1" />
+					<MaxMod Value="1" />
+					<IsUndoable Value="true" />
+					<IsStored Value="true" />
+					<Timeable>
+						<LomId Value="0" />
+						<Manual Value="0" />
+						<AutomationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</AutomationTarget>
+					</Timeable>
+					<Names>
+						<Name Id="0">
+							<Name Value="Off" />
+						</Name>
+						<Name Id="1">
+							<Name Value="On" />
+						</Name>
+					</Names>
+				</MxDEnumParameter>
+				<MxDIntParameter Id="101">
+					<Index Value="101" />
+					<Type Value="1" />
+					<Name Value="Read Div" />
+					<ShortName Value="Div" />
+					<MinValue Value="1" />
+					<MaxValue Value="32" />
+					<Default Value="1" />
+					<ModType Value="4" />
+					<MinMod Value="0" />
+					<MaxMod Value="127" />
+					<IsUndoable Value="true" />
+					<IsStored Value="true" />
+					<Timeable>
+						<LomId Value="0" />
+						<Manual Value="1" />
+						<MidiControllerRange>
+							<Min Value="1" />
+							<Max Value="1" />
+						</MidiControllerRange>
+						<AutomationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</AutomationTarget>
+						<ModulationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</ModulationTarget>
+					</Timeable>
+					<ScrollPosArranger Value="-1073741824" />
+					<ScrollPosEnvelope Value="-1073741824" />
+				</MxDIntParameter>
+				<MxDFloatParameter Id="102">
+					<Index Value="102" />
+					<Type Value="0" />
+					<Name Value="Read Fine" />
+					<ShortName Value="Fine" />
+					<MinValue Value="-1" />
+					<MaxValue Value="1" />
+					<Default Value="0" />
+					<ModType Value="2" />
+					<MinMod Value="-1" />
+					<MaxMod Value="1" />
+					<IsUndoable Value="true" />
+					<IsStored Value="true" />
+					<Timeable>
+						<LomId Value="0" />
+						<Manual Value="0" />
+						<MidiControllerRange>
+							<Min Value="0" />
+							<Max Value="1" />
+						</MidiControllerRange>
+						<AutomationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</AutomationTarget>
+						<ModulationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</ModulationTarget>
+					</Timeable>
+				</MxDFloatParameter>
+				<MxDEnumParameter Id="103">
+					<Index Value="103" />
+					<Type Value="2" />
+					<Name Value="Read Mode" />
+					<ShortName Value="R Mode" />
+					<MinValue Value="0" />
+					<MaxValue Value="1" />
+					<Default Value="0" />
+					<ModType Value="0" />
+					<MinMod Value="-1" />
+					<MaxMod Value="1" />
+					<IsUndoable Value="true" />
+					<IsStored Value="true" />
+					<Timeable>
+						<LomId Value="0" />
+						<Manual Value="0" />
+						<AutomationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</AutomationTarget>
+					</Timeable>
+					<Names>
+						<Name Id="0">
+							<Name Value="Hz" />
+						</Name>
+						<Name Id="1">
+							<Name Value="Sync" />
+						</Name>
+					</Names>
+				</MxDEnumParameter>
+				<MxDIntParameter Id="104">
+					<Index Value="104" />
+					<Type Value="1" />
+					<Name Value="Read Mult" />
+					<ShortName Value="Mult" />
+					<MinValue Value="1" />
+					<MaxValue Value="128" />
+					<Default Value="1" />
+					<ModType Value="4" />
+					<MinMod Value="0" />
+					<MaxMod Value="127" />
+					<IsUndoable Value="true" />
+					<IsStored Value="true" />
+					<Timeable>
+						<LomId Value="0" />
+						<Manual Value="1" />
+						<MidiControllerRange>
+							<Min Value="1" />
+							<Max Value="1" />
+						</MidiControllerRange>
+						<AutomationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</AutomationTarget>
+						<ModulationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</ModulationTarget>
+					</Timeable>
+					<ScrollPosArranger Value="-1073741824" />
+					<ScrollPosEnvelope Value="-1073741824" />
+				</MxDIntParameter>
+				<MxDFloatParameter Id="105">
+					<Index Value="105" />
+					<Type Value="0" />
+					<Name Value="Read Osc &gt; Band Center" />
+					<ShortName Value="ROsc&gt;Ctr" />
+					<MinValue Value="-100" />
+					<MaxValue Value="100" />
+					<Default Value="0" />
+					<ModType Value="2" />
+					<MinMod Value="-1" />
+					<MaxMod Value="1" />
+					<IsUndoable Value="true" />
+					<IsStored Value="true" />
+					<Timeable>
+						<LomId Value="0" />
+						<Manual Value="0" />
+						<MidiControllerRange>
+							<Min Value="0" />
+							<Max Value="1" />
+						</MidiControllerRange>
+						<AutomationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</AutomationTarget>
+						<ModulationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</ModulationTarget>
+					</Timeable>
+				</MxDFloatParameter>
+				<MxDFloatParameter Id="106">
+					<Index Value="106" />
+					<Type Value="0" />
+					<Name Value="Read Osc &gt; Band Res" />
+					<ShortName Value="ROsc&gt;BRes" />
+					<MinValue Value="-100" />
+					<MaxValue Value="100" />
+					<Default Value="0" />
+					<ModType Value="2" />
+					<MinMod Value="-1" />
+					<MaxMod Value="1" />
+					<IsUndoable Value="true" />
+					<IsStored Value="true" />
+					<Timeable>
+						<LomId Value="0" />
+						<Manual Value="0" />
+						<MidiControllerRange>
+							<Min Value="0" />
+							<Max Value="1" />
+						</MidiControllerRange>
+						<AutomationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</AutomationTarget>
+						<ModulationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</ModulationTarget>
+					</Timeable>
+				</MxDFloatParameter>
+				<MxDFloatParameter Id="107">
+					<Index Value="107" />
+					<Type Value="0" />
+					<Name Value="Read Osc &gt; Band Width" />
+					<ShortName Value="ROsc&gt;BWid" />
+					<MinValue Value="-100" />
+					<MaxValue Value="100" />
+					<Default Value="0" />
+					<ModType Value="2" />
+					<MinMod Value="-1" />
+					<MaxMod Value="1" />
+					<IsUndoable Value="true" />
+					<IsStored Value="true" />
+					<Timeable>
+						<LomId Value="0" />
+						<Manual Value="0" />
+						<MidiControllerRange>
+							<Min Value="0" />
+							<Max Value="1" />
+						</MidiControllerRange>
+						<AutomationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</AutomationTarget>
+						<ModulationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</ModulationTarget>
+					</Timeable>
+				</MxDFloatParameter>
+				<MxDFloatParameter Id="108">
+					<Index Value="108" />
+					<Type Value="0" />
+					<Name Value="Read Osc &gt; LFO Rate" />
+					<ShortName Value="ROsc&gt;LRate" />
+					<MinValue Value="-100" />
+					<MaxValue Value="100" />
+					<Default Value="0" />
+					<ModType Value="2" />
+					<MinMod Value="-1" />
+					<MaxMod Value="1" />
+					<IsUndoable Value="true" />
+					<IsStored Value="true" />
+					<Timeable>
+						<LomId Value="0" />
+						<Manual Value="0" />
+						<MidiControllerRange>
+							<Min Value="0" />
+							<Max Value="1" />
+						</MidiControllerRange>
+						<AutomationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</AutomationTarget>
+						<ModulationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</ModulationTarget>
+					</Timeable>
+				</MxDFloatParameter>
+				<MxDFloatParameter Id="109">
+					<Index Value="109" />
+					<Type Value="0" />
+					<Name Value="Read Osc &gt; Level" />
+					<ShortName Value="ROsc&gt;Lvl" />
+					<MinValue Value="-100" />
+					<MaxValue Value="100" />
+					<Default Value="0" />
+					<ModType Value="2" />
+					<MinMod Value="-1" />
+					<MaxMod Value="1" />
+					<IsUndoable Value="true" />
+					<IsStored Value="true" />
+					<Timeable>
+						<LomId Value="0" />
+						<Manual Value="0" />
+						<MidiControllerRange>
+							<Min Value="0" />
+							<Max Value="1" />
+						</MidiControllerRange>
+						<AutomationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</AutomationTarget>
+						<ModulationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</ModulationTarget>
+					</Timeable>
+				</MxDFloatParameter>
+				<MxDFloatParameter Id="110">
+					<Index Value="110" />
+					<Type Value="0" />
+					<Name Value="Read Osc &gt; Offset" />
+					<ShortName Value="ROsc&gt;Ofs" />
+					<MinValue Value="-100" />
+					<MaxValue Value="100" />
+					<Default Value="0" />
+					<ModType Value="2" />
+					<MinMod Value="-1" />
+					<MaxMod Value="1" />
+					<IsUndoable Value="true" />
+					<IsStored Value="true" />
+					<Timeable>
+						<LomId Value="0" />
+						<Manual Value="0" />
+						<MidiControllerRange>
+							<Min Value="0" />
+							<Max Value="1" />
+						</MidiControllerRange>
+						<AutomationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</AutomationTarget>
+						<ModulationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</ModulationTarget>
+					</Timeable>
+				</MxDFloatParameter>
+				<MxDFloatParameter Id="111">
+					<Index Value="111" />
+					<Type Value="0" />
+					<Name Value="Read Osc &gt; Pan Rotate" />
+					<ShortName Value="ROsc&gt;PRot" />
+					<MinValue Value="-100" />
+					<MaxValue Value="100" />
+					<Default Value="0" />
+					<ModType Value="2" />
+					<MinMod Value="-1" />
+					<MaxMod Value="1" />
+					<IsUndoable Value="true" />
+					<IsStored Value="true" />
+					<Timeable>
+						<LomId Value="0" />
+						<Manual Value="0" />
+						<MidiControllerRange>
+							<Min Value="0" />
+							<Max Value="1" />
+						</MidiControllerRange>
+						<AutomationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</AutomationTarget>
+						<ModulationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</ModulationTarget>
+					</Timeable>
+				</MxDFloatParameter>
+				<MxDFloatParameter Id="112">
+					<Index Value="112" />
+					<Type Value="0" />
+					<Name Value="Read Osc &gt; Read Pitch" />
+					<ShortName Value="ROsc&gt;RPit" />
+					<MinValue Value="-100" />
+					<MaxValue Value="100" />
+					<Default Value="0" />
+					<ModType Value="2" />
+					<MinMod Value="-1" />
+					<MaxMod Value="1" />
+					<IsUndoable Value="true" />
+					<IsStored Value="true" />
+					<Timeable>
+						<LomId Value="0" />
+						<Manual Value="0" />
+						<MidiControllerRange>
+							<Min Value="0" />
+							<Max Value="1" />
+						</MidiControllerRange>
+						<AutomationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</AutomationTarget>
+						<ModulationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</ModulationTarget>
+					</Timeable>
+				</MxDFloatParameter>
+				<MxDFloatParameter Id="113">
+					<Index Value="113" />
+					<Type Value="0" />
+					<Name Value="Read Osc &gt; Read Spread" />
+					<ShortName Value="ROsc&gt;Sprd" />
+					<MinValue Value="-100" />
+					<MaxValue Value="100" />
+					<Default Value="0" />
+					<ModType Value="2" />
+					<MinMod Value="-1" />
+					<MaxMod Value="1" />
+					<IsUndoable Value="true" />
+					<IsStored Value="true" />
+					<Timeable>
+						<LomId Value="0" />
+						<Manual Value="0" />
+						<MidiControllerRange>
+							<Min Value="0" />
+							<Max Value="1" />
+						</MidiControllerRange>
+						<AutomationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</AutomationTarget>
+						<ModulationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</ModulationTarget>
+					</Timeable>
+				</MxDFloatParameter>
+				<MxDFloatParameter Id="114">
+					<Index Value="114" />
+					<Type Value="0" />
+					<Name Value="Read Osc &gt; Res Freq" />
+					<ShortName Value="ROsc&gt;RFrq" />
+					<MinValue Value="-100" />
+					<MaxValue Value="100" />
+					<Default Value="0" />
+					<ModType Value="2" />
+					<MinMod Value="-1" />
+					<MaxMod Value="1" />
+					<IsUndoable Value="true" />
+					<IsStored Value="true" />
+					<Timeable>
+						<LomId Value="0" />
+						<Manual Value="0" />
+						<MidiControllerRange>
+							<Min Value="0" />
+							<Max Value="1" />
+						</MidiControllerRange>
+						<AutomationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</AutomationTarget>
+						<ModulationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</ModulationTarget>
+					</Timeable>
+				</MxDFloatParameter>
+				<MxDFloatParameter Id="115">
+					<Index Value="115" />
+					<Type Value="0" />
+					<Name Value="Read Osc &gt; Rungler Change" />
+					<ShortName Value="ROsc&gt;RgChg" />
+					<MinValue Value="-100" />
+					<MaxValue Value="100" />
+					<Default Value="0" />
+					<ModType Value="2" />
+					<MinMod Value="-1" />
+					<MaxMod Value="1" />
+					<IsUndoable Value="true" />
+					<IsStored Value="true" />
+					<Timeable>
+						<LomId Value="0" />
+						<Manual Value="0" />
+						<MidiControllerRange>
+							<Min Value="0" />
+							<Max Value="1" />
+						</MidiControllerRange>
+						<AutomationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</AutomationTarget>
+						<ModulationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</ModulationTarget>
+					</Timeable>
+				</MxDFloatParameter>
+				<MxDFloatParameter Id="116">
+					<Index Value="116" />
+					<Type Value="0" />
+					<Name Value="Read Osc &gt; Rungler Divide" />
+					<ShortName Value="ROsc&gt;RgDiv" />
+					<MinValue Value="-100" />
+					<MaxValue Value="100" />
+					<Default Value="0" />
+					<ModType Value="2" />
+					<MinMod Value="-1" />
+					<MaxMod Value="1" />
+					<IsUndoable Value="true" />
+					<IsStored Value="true" />
+					<Timeable>
+						<LomId Value="0" />
+						<Manual Value="0" />
+						<MidiControllerRange>
+							<Min Value="0" />
+							<Max Value="1" />
+						</MidiControllerRange>
+						<AutomationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</AutomationTarget>
+						<ModulationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</ModulationTarget>
+					</Timeable>
+				</MxDFloatParameter>
+				<MxDFloatParameter Id="117">
+					<Index Value="117" />
+					<Type Value="0" />
+					<Name Value="Read Osc &gt; Size" />
+					<ShortName Value="ROsc&gt;Size" />
+					<MinValue Value="-100" />
+					<MaxValue Value="100" />
+					<Default Value="0" />
+					<ModType Value="2" />
+					<MinMod Value="-1" />
+					<MaxMod Value="1" />
+					<IsUndoable Value="true" />
+					<IsStored Value="true" />
+					<Timeable>
+						<LomId Value="0" />
+						<Manual Value="0" />
+						<MidiControllerRange>
+							<Min Value="0" />
+							<Max Value="1" />
+						</MidiControllerRange>
+						<AutomationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</AutomationTarget>
+						<ModulationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</ModulationTarget>
+					</Timeable>
+				</MxDFloatParameter>
+				<MxDFloatParameter Id="118">
+					<Index Value="118" />
+					<Type Value="0" />
+					<Name Value="Read Osc &gt; Sync Rate" />
+					<ShortName Value="ROsc&gt;SRate" />
+					<MinValue Value="-100" />
+					<MaxValue Value="100" />
+					<Default Value="0" />
+					<ModType Value="2" />
+					<MinMod Value="-1" />
+					<MaxMod Value="1" />
+					<IsUndoable Value="true" />
+					<IsStored Value="true" />
+					<Timeable>
+						<LomId Value="0" />
+						<Manual Value="0" />
+						<MidiControllerRange>
+							<Min Value="0" />
+							<Max Value="1" />
+						</MidiControllerRange>
+						<AutomationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</AutomationTarget>
+						<ModulationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</ModulationTarget>
+					</Timeable>
+				</MxDFloatParameter>
+				<MxDFloatParameter Id="119">
+					<Index Value="119" />
+					<Type Value="0" />
+					<Name Value="Read Osc &gt; Transpose" />
+					<ShortName Value="ROsc&gt;Trsp" />
+					<MinValue Value="-100" />
+					<MaxValue Value="100" />
+					<Default Value="0" />
+					<ModType Value="2" />
+					<MinMod Value="-1" />
+					<MaxMod Value="1" />
+					<IsUndoable Value="true" />
+					<IsStored Value="true" />
+					<Timeable>
+						<LomId Value="0" />
+						<Manual Value="0" />
+						<MidiControllerRange>
+							<Min Value="0" />
+							<Max Value="1" />
+						</MidiControllerRange>
+						<AutomationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</AutomationTarget>
+						<ModulationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</ModulationTarget>
+					</Timeable>
+				</MxDFloatParameter>
+				<MxDFloatParameter Id="120">
+					<Index Value="120" />
+					<Type Value="0" />
+					<Name Value="Read Osc &gt; Write Pitch" />
+					<ShortName Value="ROsc&gt;WPit" />
+					<MinValue Value="-100" />
+					<MaxValue Value="100" />
+					<Default Value="0" />
+					<ModType Value="2" />
+					<MinMod Value="-1" />
+					<MaxMod Value="1" />
+					<IsUndoable Value="true" />
+					<IsStored Value="true" />
+					<Timeable>
+						<LomId Value="0" />
+						<Manual Value="0" />
+						<MidiControllerRange>
+							<Min Value="0" />
+							<Max Value="1" />
+						</MidiControllerRange>
+						<AutomationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</AutomationTarget>
+						<ModulationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</ModulationTarget>
+					</Timeable>
+				</MxDFloatParameter>
+				<MxDFloatParameter Id="121">
+					<Index Value="121" />
+					<Type Value="0" />
+					<Name Value="Read Osc &gt; Write Sym" />
+					<ShortName Value="ROsc&gt;Sym" />
+					<MinValue Value="-100" />
+					<MaxValue Value="100" />
+					<Default Value="0" />
+					<ModType Value="2" />
+					<MinMod Value="-1" />
+					<MaxMod Value="1" />
+					<IsUndoable Value="true" />
+					<IsStored Value="true" />
+					<Timeable>
+						<LomId Value="0" />
+						<Manual Value="0" />
+						<MidiControllerRange>
+							<Min Value="0" />
+							<Max Value="1" />
+						</MidiControllerRange>
+						<AutomationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</AutomationTarget>
+						<ModulationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</ModulationTarget>
+					</Timeable>
+				</MxDFloatParameter>
+				<MxDIntParameter Id="122">
+					<Index Value="122" />
+					<Type Value="1" />
+					<Name Value="Read Pitch" />
+					<ShortName Value="Pitch" />
+					<MinValue Value="-64" />
+					<MaxValue Value="130" />
+					<Default Value="0" />
+					<ModType Value="4" />
+					<MinMod Value="0" />
+					<MaxMod Value="127" />
+					<IsUndoable Value="true" />
+					<IsStored Value="true" />
+					<Timeable>
+						<LomId Value="0" />
+						<Manual Value="0" />
+						<MidiControllerRange>
+							<Min Value="0" />
+							<Max Value="1" />
+						</MidiControllerRange>
+						<AutomationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</AutomationTarget>
+						<ModulationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</ModulationTarget>
+					</Timeable>
+					<ScrollPosArranger Value="-1073741824" />
+					<ScrollPosEnvelope Value="-1073741824" />
+				</MxDIntParameter>
+				<MxDEnumParameter Id="123">
+					<Index Value="123" />
+					<Type Value="2" />
+					<Name Value="Read Rate" />
+					<ShortName Value="Rate" />
+					<MinValue Value="0" />
+					<MaxValue Value="18" />
+					<Default Value="13" />
+					<ModType Value="0" />
+					<MinMod Value="-1" />
+					<MaxMod Value="1" />
+					<IsUndoable Value="true" />
+					<IsStored Value="true" />
+					<Timeable>
+						<LomId Value="0" />
+						<Manual Value="13" />
+						<AutomationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</AutomationTarget>
+					</Timeable>
+					<Names>
+						<Name Id="0">
+							<Name Value="8 bars" />
+						</Name>
+						<Name Id="1">
+							<Name Value="4 bars" />
+						</Name>
+						<Name Id="2">
+							<Name Value="2 bars" />
+						</Name>
+						<Name Id="3">
+							<Name Value="1 bar" />
+						</Name>
+						<Name Id="4">
+							<Name Value="1/2" />
+						</Name>
+						<Name Id="5">
+							<Name Value="1/2D" />
+						</Name>
+						<Name Id="6">
+							<Name Value="1/2T" />
+						</Name>
+						<Name Id="7">
+							<Name Value="1/4" />
+						</Name>
+						<Name Id="8">
+							<Name Value="1/4D" />
+						</Name>
+						<Name Id="9">
+							<Name Value="1/4T" />
+						</Name>
+						<Name Id="10">
+							<Name Value="1/8" />
+						</Name>
+						<Name Id="11">
+							<Name Value="1/8D" />
+						</Name>
+						<Name Id="12">
+							<Name Value="1/8T" />
+						</Name>
+						<Name Id="13">
+							<Name Value="1/16" />
+						</Name>
+						<Name Id="14">
+							<Name Value="1/16D" />
+						</Name>
+						<Name Id="15">
+							<Name Value="1/16T" />
+						</Name>
+						<Name Id="16">
+							<Name Value="1/32" />
+						</Name>
+						<Name Id="17">
+							<Name Value="1/32T" />
+						</Name>
+						<Name Id="18">
+							<Name Value="1/64" />
+						</Name>
+					</Names>
+				</MxDEnumParameter>
+				<MxDEnumParameter Id="124">
+					<Index Value="124" />
+					<Type Value="2" />
+					<Name Value="Read Shape" />
+					<ShortName Value="R Shape" />
+					<MinValue Value="0" />
+					<MaxValue Value="1" />
+					<Default Value="0" />
+					<ModType Value="0" />
+					<MinMod Value="-1" />
+					<MaxMod Value="1" />
+					<IsUndoable Value="true" />
+					<IsStored Value="true" />
+					<Timeable>
+						<LomId Value="0" />
+						<Manual Value="0" />
+						<AutomationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</AutomationTarget>
+					</Timeable>
+					<Names>
+						<Name Id="0">
+							<Name Value="Ramp" />
+						</Name>
+						<Name Id="1">
+							<Name Value="Tri" />
+						</Name>
+					</Names>
+				</MxDEnumParameter>
+				<MxDFloatParameter Id="125">
+					<Index Value="125" />
+					<Type Value="0" />
+					<Name Value="Read Spread" />
+					<ShortName Value="Spread" />
+					<MinValue Value="0" />
+					<MaxValue Value="96" />
+					<Default Value="26.4154186" />
+					<ModType Value="2" />
+					<MinMod Value="-1" />
+					<MaxMod Value="1" />
+					<IsUndoable Value="true" />
+					<IsStored Value="true" />
+					<Timeable>
+						<LomId Value="0" />
+						<Manual Value="26.4154186" />
+						<MidiControllerRange>
+							<Min Value="0" />
+							<Max Value="1" />
+						</MidiControllerRange>
+						<AutomationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</AutomationTarget>
+						<ModulationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</ModulationTarget>
+					</Timeable>
+				</MxDFloatParameter>
+				<MxDFloatParameter Id="126">
+					<Index Value="126" />
+					<Type Value="0" />
+					<Name Value="Res Feedback" />
+					<ShortName Value="Fdbk" />
+					<MinValue Value="-95" />
+					<MaxValue Value="95" />
+					<Default Value="50" />
+					<ModType Value="2" />
+					<MinMod Value="-1" />
+					<MaxMod Value="1" />
+					<IsUndoable Value="true" />
+					<IsStored Value="true" />
+					<Timeable>
+						<LomId Value="0" />
+						<Manual Value="50" />
+						<MidiControllerRange>
+							<Min Value="0" />
+							<Max Value="1" />
+						</MidiControllerRange>
+						<AutomationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</AutomationTarget>
+						<ModulationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</ModulationTarget>
+					</Timeable>
+				</MxDFloatParameter>
+				<MxDFloatParameter Id="127">
+					<Index Value="127" />
+					<Type Value="0" />
+					<Name Value="Res Freq" />
+					<ShortName Value="Freq" />
+					<MinValue Value="20" />
+					<MaxValue Value="5000" />
+					<Default Value="1458.401" />
+					<ModType Value="2" />
+					<MinMod Value="-1" />
+					<MaxMod Value="1" />
+					<IsUndoable Value="true" />
+					<IsStored Value="true" />
+					<Timeable>
+						<LomId Value="0" />
+						<Manual Value="1458.401" />
+						<MidiControllerRange>
+							<Min Value="20" />
+							<Max Value="20" />
+						</MidiControllerRange>
+						<AutomationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</AutomationTarget>
+						<ModulationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</ModulationTarget>
+					</Timeable>
+				</MxDFloatParameter>
+				<MxDFloatParameter Id="128">
+					<Index Value="128" />
+					<Type Value="0" />
+					<Name Value="Res Mix" />
+					<ShortName Value="Mix" />
+					<MinValue Value="0" />
+					<MaxValue Value="100" />
+					<Default Value="50" />
+					<ModType Value="2" />
+					<MinMod Value="-1" />
+					<MaxMod Value="1" />
+					<IsUndoable Value="true" />
+					<IsStored Value="true" />
+					<Timeable>
+						<LomId Value="0" />
+						<Manual Value="50" />
+						<MidiControllerRange>
+							<Min Value="0" />
+							<Max Value="1" />
+						</MidiControllerRange>
+						<AutomationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</AutomationTarget>
+						<ModulationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</ModulationTarget>
+					</Timeable>
+				</MxDFloatParameter>
+				<MxDEnumParameter Id="129">
+					<Index Value="129" />
+					<Type Value="2" />
+					<Name Value="Res On" />
+					<ShortName Value="Res On" />
+					<MinValue Value="0" />
+					<MaxValue Value="1" />
+					<Default Value="0" />
+					<ModType Value="0" />
+					<MinMod Value="-1" />
+					<MaxMod Value="1" />
+					<IsUndoable Value="true" />
+					<IsStored Value="true" />
+					<Timeable>
+						<LomId Value="0" />
+						<Manual Value="0" />
+						<AutomationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</AutomationTarget>
+					</Timeable>
+					<Names>
+						<Name Id="0">
+							<Name Value="Off" />
+						</Name>
+						<Name Id="1">
+							<Name Value="On" />
+						</Name>
+					</Names>
+				</MxDEnumParameter>
+				<MxDEnumParameter Id="130">
+					<Index Value="130" />
+					<Type Value="2" />
+					<Name Value="Res Track" />
+					<ShortName Value="Track" />
+					<MinValue Value="0" />
+					<MaxValue Value="1" />
+					<Default Value="1" />
+					<ModType Value="0" />
+					<MinMod Value="-1" />
+					<MaxMod Value="1" />
+					<IsUndoable Value="true" />
+					<IsStored Value="true" />
+					<Timeable>
+						<LomId Value="0" />
+						<Manual Value="1" />
+						<AutomationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</AutomationTarget>
+					</Timeable>
+					<Names>
+						<Name Id="0">
+							<Name Value="Off" />
+						</Name>
+						<Name Id="1">
+							<Name Value="On" />
+						</Name>
+					</Names>
+				</MxDEnumParameter>
+				<MxDEnumParameter Id="131">
+					<Index Value="131" />
+					<Type Value="2" />
+					<Name Value="Resync" />
+					<ShortName Value="Resync" />
+					<MinValue Value="0" />
+					<MaxValue Value="4" />
+					<Default Value="0" />
+					<ModType Value="0" />
+					<MinMod Value="-1" />
+					<MaxMod Value="1" />
+					<IsUndoable Value="true" />
+					<IsStored Value="true" />
+					<Timeable>
+						<LomId Value="0" />
+						<Manual Value="0" />
+						<AutomationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</AutomationTarget>
+					</Timeable>
+					<Names>
+						<Name Id="0">
+							<Name Value="Off" />
+						</Name>
+						<Name Id="1">
+							<Name Value="1" />
+						</Name>
+						<Name Id="2">
+							<Name Value="2" />
+						</Name>
+						<Name Id="3">
+							<Name Value="4" />
+						</Name>
+						<Name Id="4">
+							<Name Value="8" />
+						</Name>
+					</Names>
+				</MxDEnumParameter>
+				<MxDFloatParameter Id="132">
+					<Index Value="132" />
+					<Type Value="0" />
+					<Name Value="Rungler &gt; Band Center" />
+					<ShortName Value="Rung&gt;Ctr" />
+					<MinValue Value="-100" />
+					<MaxValue Value="100" />
+					<Default Value="0" />
+					<ModType Value="2" />
+					<MinMod Value="-1" />
+					<MaxMod Value="1" />
+					<IsUndoable Value="true" />
+					<IsStored Value="true" />
+					<Timeable>
+						<LomId Value="0" />
+						<Manual Value="0" />
+						<MidiControllerRange>
+							<Min Value="0" />
+							<Max Value="1" />
+						</MidiControllerRange>
+						<AutomationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</AutomationTarget>
+						<ModulationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</ModulationTarget>
+					</Timeable>
+				</MxDFloatParameter>
+				<MxDFloatParameter Id="133">
+					<Index Value="133" />
+					<Type Value="0" />
+					<Name Value="Rungler &gt; Band Res" />
+					<ShortName Value="Rung&gt;BRes" />
+					<MinValue Value="-100" />
+					<MaxValue Value="100" />
+					<Default Value="0" />
+					<ModType Value="2" />
+					<MinMod Value="-1" />
+					<MaxMod Value="1" />
+					<IsUndoable Value="true" />
+					<IsStored Value="true" />
+					<Timeable>
+						<LomId Value="0" />
+						<Manual Value="0" />
+						<MidiControllerRange>
+							<Min Value="0" />
+							<Max Value="1" />
+						</MidiControllerRange>
+						<AutomationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</AutomationTarget>
+						<ModulationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</ModulationTarget>
+					</Timeable>
+				</MxDFloatParameter>
+				<MxDFloatParameter Id="134">
+					<Index Value="134" />
+					<Type Value="0" />
+					<Name Value="Rungler &gt; Band Width" />
+					<ShortName Value="Rung&gt;BWid" />
+					<MinValue Value="-100" />
+					<MaxValue Value="100" />
+					<Default Value="0" />
+					<ModType Value="2" />
+					<MinMod Value="-1" />
+					<MaxMod Value="1" />
+					<IsUndoable Value="true" />
+					<IsStored Value="true" />
+					<Timeable>
+						<LomId Value="0" />
+						<Manual Value="0" />
+						<MidiControllerRange>
+							<Min Value="0" />
+							<Max Value="1" />
+						</MidiControllerRange>
+						<AutomationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</AutomationTarget>
+						<ModulationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</ModulationTarget>
+					</Timeable>
+				</MxDFloatParameter>
+				<MxDFloatParameter Id="135">
+					<Index Value="135" />
+					<Type Value="0" />
+					<Name Value="Rungler &gt; LFO Rate" />
+					<ShortName Value="Rung&gt;LRate" />
+					<MinValue Value="-100" />
+					<MaxValue Value="100" />
+					<Default Value="0" />
+					<ModType Value="2" />
+					<MinMod Value="-1" />
+					<MaxMod Value="1" />
+					<IsUndoable Value="true" />
+					<IsStored Value="true" />
+					<Timeable>
+						<LomId Value="0" />
+						<Manual Value="0" />
+						<MidiControllerRange>
+							<Min Value="0" />
+							<Max Value="1" />
+						</MidiControllerRange>
+						<AutomationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</AutomationTarget>
+						<ModulationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</ModulationTarget>
+					</Timeable>
+				</MxDFloatParameter>
+				<MxDFloatParameter Id="136">
+					<Index Value="136" />
+					<Type Value="0" />
+					<Name Value="Rungler &gt; Level" />
+					<ShortName Value="Rung&gt;Lvl" />
+					<MinValue Value="-100" />
+					<MaxValue Value="100" />
+					<Default Value="0" />
+					<ModType Value="2" />
+					<MinMod Value="-1" />
+					<MaxMod Value="1" />
+					<IsUndoable Value="true" />
+					<IsStored Value="true" />
+					<Timeable>
+						<LomId Value="0" />
+						<Manual Value="0" />
+						<MidiControllerRange>
+							<Min Value="0" />
+							<Max Value="1" />
+						</MidiControllerRange>
+						<AutomationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</AutomationTarget>
+						<ModulationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</ModulationTarget>
+					</Timeable>
+				</MxDFloatParameter>
+				<MxDFloatParameter Id="137">
+					<Index Value="137" />
+					<Type Value="0" />
+					<Name Value="Rungler &gt; Offset" />
+					<ShortName Value="Rung&gt;Ofs" />
+					<MinValue Value="-100" />
+					<MaxValue Value="100" />
+					<Default Value="0" />
+					<ModType Value="2" />
+					<MinMod Value="-1" />
+					<MaxMod Value="1" />
+					<IsUndoable Value="true" />
+					<IsStored Value="true" />
+					<Timeable>
+						<LomId Value="0" />
+						<Manual Value="0" />
+						<MidiControllerRange>
+							<Min Value="0" />
+							<Max Value="1" />
+						</MidiControllerRange>
+						<AutomationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</AutomationTarget>
+						<ModulationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</ModulationTarget>
+					</Timeable>
+				</MxDFloatParameter>
+				<MxDFloatParameter Id="138">
+					<Index Value="138" />
+					<Type Value="0" />
+					<Name Value="Rungler &gt; Pan Rotate" />
+					<ShortName Value="Rung&gt;PRot" />
+					<MinValue Value="-100" />
+					<MaxValue Value="100" />
+					<Default Value="0" />
+					<ModType Value="2" />
+					<MinMod Value="-1" />
+					<MaxMod Value="1" />
+					<IsUndoable Value="true" />
+					<IsStored Value="true" />
+					<Timeable>
+						<LomId Value="0" />
+						<Manual Value="0" />
+						<MidiControllerRange>
+							<Min Value="0" />
+							<Max Value="1" />
+						</MidiControllerRange>
+						<AutomationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</AutomationTarget>
+						<ModulationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</ModulationTarget>
+					</Timeable>
+				</MxDFloatParameter>
+				<MxDFloatParameter Id="139">
+					<Index Value="139" />
+					<Type Value="0" />
+					<Name Value="Rungler &gt; Read Pitch" />
+					<ShortName Value="Rung&gt;RPit" />
+					<MinValue Value="-100" />
+					<MaxValue Value="100" />
+					<Default Value="0" />
+					<ModType Value="2" />
+					<MinMod Value="-1" />
+					<MaxMod Value="1" />
+					<IsUndoable Value="true" />
+					<IsStored Value="true" />
+					<Timeable>
+						<LomId Value="0" />
+						<Manual Value="0" />
+						<MidiControllerRange>
+							<Min Value="0" />
+							<Max Value="1" />
+						</MidiControllerRange>
+						<AutomationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</AutomationTarget>
+						<ModulationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</ModulationTarget>
+					</Timeable>
+				</MxDFloatParameter>
+				<MxDFloatParameter Id="140">
+					<Index Value="140" />
+					<Type Value="0" />
+					<Name Value="Rungler &gt; Read Spread" />
+					<ShortName Value="Rung&gt;Sprd" />
+					<MinValue Value="-100" />
+					<MaxValue Value="100" />
+					<Default Value="0" />
+					<ModType Value="2" />
+					<MinMod Value="-1" />
+					<MaxMod Value="1" />
+					<IsUndoable Value="true" />
+					<IsStored Value="true" />
+					<Timeable>
+						<LomId Value="0" />
+						<Manual Value="0" />
+						<MidiControllerRange>
+							<Min Value="0" />
+							<Max Value="1" />
+						</MidiControllerRange>
+						<AutomationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</AutomationTarget>
+						<ModulationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</ModulationTarget>
+					</Timeable>
+				</MxDFloatParameter>
+				<MxDFloatParameter Id="141">
+					<Index Value="141" />
+					<Type Value="0" />
+					<Name Value="Rungler &gt; Res Freq" />
+					<ShortName Value="Rung&gt;RFrq" />
+					<MinValue Value="-100" />
+					<MaxValue Value="100" />
+					<Default Value="0" />
+					<ModType Value="2" />
+					<MinMod Value="-1" />
+					<MaxMod Value="1" />
+					<IsUndoable Value="true" />
+					<IsStored Value="true" />
+					<Timeable>
+						<LomId Value="0" />
+						<Manual Value="0" />
+						<MidiControllerRange>
+							<Min Value="0" />
+							<Max Value="1" />
+						</MidiControllerRange>
+						<AutomationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</AutomationTarget>
+						<ModulationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</ModulationTarget>
+					</Timeable>
+				</MxDFloatParameter>
+				<MxDFloatParameter Id="142">
+					<Index Value="142" />
+					<Type Value="0" />
+					<Name Value="Rungler &gt; Rungler Change" />
+					<ShortName Value="Rung&gt;RgChg" />
+					<MinValue Value="-100" />
+					<MaxValue Value="100" />
+					<Default Value="0" />
+					<ModType Value="2" />
+					<MinMod Value="-1" />
+					<MaxMod Value="1" />
+					<IsUndoable Value="true" />
+					<IsStored Value="true" />
+					<Timeable>
+						<LomId Value="0" />
+						<Manual Value="0" />
+						<MidiControllerRange>
+							<Min Value="0" />
+							<Max Value="1" />
+						</MidiControllerRange>
+						<AutomationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</AutomationTarget>
+						<ModulationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</ModulationTarget>
+					</Timeable>
+				</MxDFloatParameter>
+				<MxDFloatParameter Id="143">
+					<Index Value="143" />
+					<Type Value="0" />
+					<Name Value="Rungler &gt; Rungler Divide" />
+					<ShortName Value="Rung&gt;RgDiv" />
+					<MinValue Value="-100" />
+					<MaxValue Value="100" />
+					<Default Value="0" />
+					<ModType Value="2" />
+					<MinMod Value="-1" />
+					<MaxMod Value="1" />
+					<IsUndoable Value="true" />
+					<IsStored Value="true" />
+					<Timeable>
+						<LomId Value="0" />
+						<Manual Value="0" />
+						<MidiControllerRange>
+							<Min Value="0" />
+							<Max Value="1" />
+						</MidiControllerRange>
+						<AutomationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</AutomationTarget>
+						<ModulationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</ModulationTarget>
+					</Timeable>
+				</MxDFloatParameter>
+				<MxDFloatParameter Id="144">
+					<Index Value="144" />
+					<Type Value="0" />
+					<Name Value="Rungler &gt; Size" />
+					<ShortName Value="Rung&gt;Size" />
+					<MinValue Value="-100" />
+					<MaxValue Value="100" />
+					<Default Value="0" />
+					<ModType Value="2" />
+					<MinMod Value="-1" />
+					<MaxMod Value="1" />
+					<IsUndoable Value="true" />
+					<IsStored Value="true" />
+					<Timeable>
+						<LomId Value="0" />
+						<Manual Value="0" />
+						<MidiControllerRange>
+							<Min Value="0" />
+							<Max Value="1" />
+						</MidiControllerRange>
+						<AutomationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</AutomationTarget>
+						<ModulationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</ModulationTarget>
+					</Timeable>
+				</MxDFloatParameter>
+				<MxDFloatParameter Id="145">
+					<Index Value="145" />
+					<Type Value="0" />
+					<Name Value="Rungler &gt; Sync Rate" />
+					<ShortName Value="Rung&gt;SRate" />
+					<MinValue Value="-100" />
+					<MaxValue Value="100" />
+					<Default Value="0" />
+					<ModType Value="2" />
+					<MinMod Value="-1" />
+					<MaxMod Value="1" />
+					<IsUndoable Value="true" />
+					<IsStored Value="true" />
+					<Timeable>
+						<LomId Value="0" />
+						<Manual Value="0" />
+						<MidiControllerRange>
+							<Min Value="0" />
+							<Max Value="1" />
+						</MidiControllerRange>
+						<AutomationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</AutomationTarget>
+						<ModulationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</ModulationTarget>
+					</Timeable>
+				</MxDFloatParameter>
+				<MxDFloatParameter Id="146">
+					<Index Value="146" />
+					<Type Value="0" />
+					<Name Value="Rungler &gt; Transpose" />
+					<ShortName Value="Rung&gt;Trsp" />
+					<MinValue Value="-100" />
+					<MaxValue Value="100" />
+					<Default Value="0" />
+					<ModType Value="2" />
+					<MinMod Value="-1" />
+					<MaxMod Value="1" />
+					<IsUndoable Value="true" />
+					<IsStored Value="true" />
+					<Timeable>
+						<LomId Value="0" />
+						<Manual Value="0" />
+						<MidiControllerRange>
+							<Min Value="0" />
+							<Max Value="1" />
+						</MidiControllerRange>
+						<AutomationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</AutomationTarget>
+						<ModulationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</ModulationTarget>
+					</Timeable>
+				</MxDFloatParameter>
+				<MxDFloatParameter Id="147">
+					<Index Value="147" />
+					<Type Value="0" />
+					<Name Value="Rungler &gt; Write Pitch" />
+					<ShortName Value="Rung&gt;WPit" />
+					<MinValue Value="-100" />
+					<MaxValue Value="100" />
+					<Default Value="0" />
+					<ModType Value="2" />
+					<MinMod Value="-1" />
+					<MaxMod Value="1" />
+					<IsUndoable Value="true" />
+					<IsStored Value="true" />
+					<Timeable>
+						<LomId Value="0" />
+						<Manual Value="0" />
+						<MidiControllerRange>
+							<Min Value="0" />
+							<Max Value="1" />
+						</MidiControllerRange>
+						<AutomationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</AutomationTarget>
+						<ModulationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</ModulationTarget>
+					</Timeable>
+				</MxDFloatParameter>
+				<MxDFloatParameter Id="148">
+					<Index Value="148" />
+					<Type Value="0" />
+					<Name Value="Rungler &gt; Write Sym" />
+					<ShortName Value="Rung&gt;Sym" />
+					<MinValue Value="-100" />
+					<MaxValue Value="100" />
+					<Default Value="0" />
+					<ModType Value="2" />
+					<MinMod Value="-1" />
+					<MaxMod Value="1" />
+					<IsUndoable Value="true" />
+					<IsStored Value="true" />
+					<Timeable>
+						<LomId Value="0" />
+						<Manual Value="0" />
+						<MidiControllerRange>
+							<Min Value="0" />
+							<Max Value="1" />
+						</MidiControllerRange>
+						<AutomationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</AutomationTarget>
+						<ModulationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</ModulationTarget>
+					</Timeable>
+				</MxDFloatParameter>
+				<MxDFloatParameter Id="149">
+					<Index Value="149" />
+					<Type Value="0" />
+					<Name Value="Rungler Change" />
+					<ShortName Value="Change" />
+					<MinValue Value="-100" />
+					<MaxValue Value="100" />
+					<Default Value="0" />
+					<ModType Value="2" />
+					<MinMod Value="-1" />
+					<MaxMod Value="1" />
+					<IsUndoable Value="true" />
+					<IsStored Value="true" />
+					<Timeable>
+						<LomId Value="0" />
+						<Manual Value="0" />
+						<MidiControllerRange>
+							<Min Value="0" />
+							<Max Value="1" />
+						</MidiControllerRange>
+						<AutomationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</AutomationTarget>
+						<ModulationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</ModulationTarget>
+					</Timeable>
+				</MxDFloatParameter>
+				<MxDEnumParameter Id="150">
+					<Index Value="150" />
+					<Type Value="2" />
+					<Name Value="Rungler Clock" />
+					<ShortName Value="Rg Clock" />
+					<MinValue Value="0" />
+					<MaxValue Value="1" />
+					<Default Value="0" />
+					<ModType Value="0" />
+					<MinMod Value="-1" />
+					<MaxMod Value="1" />
+					<IsUndoable Value="true" />
+					<IsStored Value="true" />
+					<Timeable>
+						<LomId Value="0" />
+						<Manual Value="0" />
+						<AutomationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</AutomationTarget>
+					</Timeable>
+					<Names>
+						<Name Id="0">
+							<Name Value="Write" />
+						</Name>
+						<Name Id="1">
+							<Name Value="Read" />
+						</Name>
+					</Names>
+				</MxDEnumParameter>
+				<MxDEnumParameter Id="151">
+					<Index Value="151" />
+					<Type Value="2" />
+					<Name Value="Rungler Divide" />
+					<ShortName Value="Divide" />
+					<MinValue Value="0" />
+					<MaxValue Value="12" />
+					<Default Value="0" />
+					<ModType Value="0" />
+					<MinMod Value="-1" />
+					<MaxMod Value="1" />
+					<IsUndoable Value="true" />
+					<IsStored Value="true" />
+					<Timeable>
+						<LomId Value="0" />
+						<Manual Value="0" />
+						<AutomationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</AutomationTarget>
+					</Timeable>
+					<Names>
+						<Name Id="0">
+							<Name Value="÷1" />
+						</Name>
+						<Name Id="1">
+							<Name Value="÷2" />
+						</Name>
+						<Name Id="2">
+							<Name Value="÷4" />
+						</Name>
+						<Name Id="3">
+							<Name Value="÷8" />
+						</Name>
+						<Name Id="4">
+							<Name Value="÷16" />
+						</Name>
+						<Name Id="5">
+							<Name Value="÷32" />
+						</Name>
+						<Name Id="6">
+							<Name Value="÷64" />
+						</Name>
+						<Name Id="7">
+							<Name Value="÷128" />
+						</Name>
+						<Name Id="8">
+							<Name Value="÷256" />
+						</Name>
+						<Name Id="9">
+							<Name Value="÷512" />
+						</Name>
+						<Name Id="10">
+							<Name Value="÷1024" />
+						</Name>
+						<Name Id="11">
+							<Name Value="÷2048" />
+						</Name>
+						<Name Id="12">
+							<Name Value="÷4096" />
+						</Name>
+					</Names>
+				</MxDEnumParameter>
+				<MxDEnumParameter Id="152">
+					<Index Value="152" />
+					<Type Value="2" />
+					<Name Value="Rungler Reset" />
+					<ShortName Value="Rg Reset" />
+					<MinValue Value="0" />
+					<MaxValue Value="2" />
+					<Default Value="0" />
+					<ModType Value="0" />
+					<MinMod Value="-1" />
+					<MaxMod Value="1" />
+					<IsUndoable Value="true" />
+					<IsStored Value="true" />
+					<Timeable>
+						<LomId Value="0" />
+						<Manual Value="0" />
+						<AutomationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</AutomationTarget>
+					</Timeable>
+					<Names>
+						<Name Id="0">
+							<Name Value="Off" />
+						</Name>
+						<Name Id="1">
+							<Name Value="Note" />
+						</Name>
+						<Name Id="2">
+							<Name Value="Sync" />
+						</Name>
+					</Names>
+				</MxDEnumParameter>
+				<MxDEnumParameter Id="153">
+					<Index Value="153" />
+					<Type Value="2" />
+					<Name Value="Rungler Reset Interval" />
+					<ShortName Value="Interval" />
+					<MinValue Value="0" />
+					<MaxValue Value="18" />
+					<Default Value="3" />
+					<ModType Value="0" />
+					<MinMod Value="-1" />
+					<MaxMod Value="1" />
+					<IsUndoable Value="true" />
+					<IsStored Value="true" />
+					<Timeable>
+						<LomId Value="0" />
+						<Manual Value="3" />
+						<AutomationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</AutomationTarget>
+					</Timeable>
+					<Names>
+						<Name Id="0">
+							<Name Value="8 bars" />
+						</Name>
+						<Name Id="1">
+							<Name Value="4 bars" />
+						</Name>
+						<Name Id="2">
+							<Name Value="2 bars" />
+						</Name>
+						<Name Id="3">
+							<Name Value="1 bar" />
+						</Name>
+						<Name Id="4">
+							<Name Value="1/2" />
+						</Name>
+						<Name Id="5">
+							<Name Value="1/2D" />
+						</Name>
+						<Name Id="6">
+							<Name Value="1/2T" />
+						</Name>
+						<Name Id="7">
+							<Name Value="1/4" />
+						</Name>
+						<Name Id="8">
+							<Name Value="1/4D" />
+						</Name>
+						<Name Id="9">
+							<Name Value="1/4T" />
+						</Name>
+						<Name Id="10">
+							<Name Value="1/8" />
+						</Name>
+						<Name Id="11">
+							<Name Value="1/8D" />
+						</Name>
+						<Name Id="12">
+							<Name Value="1/8T" />
+						</Name>
+						<Name Id="13">
+							<Name Value="1/16" />
+						</Name>
+						<Name Id="14">
+							<Name Value="1/16D" />
+						</Name>
+						<Name Id="15">
+							<Name Value="1/16T" />
+						</Name>
+						<Name Id="16">
+							<Name Value="1/32" />
+						</Name>
+						<Name Id="17">
+							<Name Value="1/32T" />
+						</Name>
+						<Name Id="18">
+							<Name Value="1/64" />
+						</Name>
+					</Names>
+				</MxDEnumParameter>
+				<MxDIntParameter Id="154">
+					<Index Value="154" />
+					<Type Value="1" />
+					<Name Value="Rungler Reset Mult" />
+					<ShortName Value="Mult" />
+					<MinValue Value="1" />
+					<MaxValue Value="32" />
+					<Default Value="1" />
+					<ModType Value="4" />
+					<MinMod Value="0" />
+					<MaxMod Value="127" />
+					<IsUndoable Value="true" />
+					<IsStored Value="true" />
+					<Timeable>
+						<LomId Value="0" />
+						<Manual Value="1" />
+						<MidiControllerRange>
+							<Min Value="1" />
+							<Max Value="1" />
+						</MidiControllerRange>
+						<AutomationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</AutomationTarget>
+						<ModulationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</ModulationTarget>
+					</Timeable>
+					<ScrollPosArranger Value="-1073741824" />
+					<ScrollPosEnvelope Value="-1073741824" />
+				</MxDIntParameter>
+				<MxDFloatParameter Id="155">
+					<Index Value="155" />
+					<Type Value="0" />
+					<Name Value="Saturation" />
+					<ShortName Value="Sat" />
+					<MinValue Value="0" />
+					<MaxValue Value="100" />
+					<Default Value="0" />
+					<ModType Value="2" />
+					<MinMod Value="-1" />
+					<MaxMod Value="1" />
+					<IsUndoable Value="true" />
+					<IsStored Value="true" />
+					<Timeable>
+						<LomId Value="0" />
+						<Manual Value="0" />
+						<MidiControllerRange>
+							<Min Value="0" />
+							<Max Value="1" />
+						</MidiControllerRange>
+						<AutomationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</AutomationTarget>
+						<ModulationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</ModulationTarget>
+					</Timeable>
+				</MxDFloatParameter>
+				<MxDFloatParameter Id="156">
+					<Index Value="156" />
+					<Type Value="0" />
+					<Name Value="Size" />
+					<ShortName Value="Size" />
+					<MinValue Value="0.1000000015" />
+					<MaxValue Value="100" />
+					<Default Value="31.5485287" />
+					<ModType Value="2" />
+					<MinMod Value="-1" />
+					<MaxMod Value="1" />
+					<IsUndoable Value="true" />
+					<IsStored Value="true" />
+					<Timeable>
+						<LomId Value="0" />
+						<Manual Value="31.5485287" />
+						<MidiControllerRange>
+							<Min Value="0.1000000015" />
+							<Max Value="1" />
+						</MidiControllerRange>
+						<AutomationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</AutomationTarget>
+						<ModulationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</ModulationTarget>
+					</Timeable>
+				</MxDFloatParameter>
+				<MxDEnumParameter Id="157">
+					<Index Value="157" />
+					<Type Value="2" />
+					<Name Value="Smooth" />
+					<ShortName Value="Smooth" />
+					<MinValue Value="0" />
+					<MaxValue Value="1" />
+					<Default Value="0" />
+					<ModType Value="0" />
+					<MinMod Value="-1" />
+					<MaxMod Value="1" />
+					<IsUndoable Value="true" />
+					<IsStored Value="true" />
+					<Timeable>
+						<LomId Value="0" />
+						<Manual Value="0" />
+						<AutomationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</AutomationTarget>
+					</Timeable>
+					<Names>
+						<Name Id="0">
+							<Name Value="Off" />
+						</Name>
+						<Name Id="1">
+							<Name Value="On" />
+						</Name>
+					</Names>
+				</MxDEnumParameter>
+				<MxDEnumParameter Id="158">
+					<Index Value="158" />
+					<Type Value="2" />
+					<Name Value="Sync" />
+					<ShortName Value="Sync" />
+					<MinValue Value="0" />
+					<MaxValue Value="1" />
+					<Default Value="0" />
+					<ModType Value="0" />
+					<MinMod Value="-1" />
+					<MaxMod Value="1" />
+					<IsUndoable Value="true" />
+					<IsStored Value="true" />
+					<Timeable>
+						<LomId Value="0" />
+						<Manual Value="0" />
+						<AutomationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</AutomationTarget>
+					</Timeable>
+					<Names>
+						<Name Id="0">
+							<Name Value="Off" />
+						</Name>
+						<Name Id="1">
+							<Name Value="On" />
+						</Name>
+					</Names>
+				</MxDEnumParameter>
+				<MxDEnumParameter Id="159">
+					<Index Value="159" />
+					<Type Value="2" />
+					<Name Value="Sync Rate" />
+					<ShortName Value="Rate" />
+					<MinValue Value="0" />
+					<MaxValue Value="8" />
+					<Default Value="4" />
+					<ModType Value="0" />
+					<MinMod Value="-1" />
+					<MaxMod Value="1" />
+					<IsUndoable Value="true" />
+					<IsStored Value="true" />
+					<Timeable>
+						<LomId Value="0" />
+						<Manual Value="4" />
+						<AutomationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</AutomationTarget>
+					</Timeable>
+					<Names>
+						<Name Id="0">
+							<Name Value="÷16" />
+						</Name>
+						<Name Id="1">
+							<Name Value="÷8" />
+						</Name>
+						<Name Id="2">
+							<Name Value="÷4" />
+						</Name>
+						<Name Id="3">
+							<Name Value="÷2" />
+						</Name>
+						<Name Id="4">
+							<Name Value="×1" />
+						</Name>
+						<Name Id="5">
+							<Name Value="×2" />
+						</Name>
+						<Name Id="6">
+							<Name Value="×4" />
+						</Name>
+						<Name Id="7">
+							<Name Value="×8" />
+						</Name>
+						<Name Id="8">
+							<Name Value="×16" />
+						</Name>
+					</Names>
+				</MxDEnumParameter>
+				<MxDIntParameter Id="160">
+					<Index Value="160" />
+					<Type Value="1" />
+					<Name Value="Transpose" />
+					<ShortName Value="Transp" />
+					<MinValue Value="-48" />
+					<MaxValue Value="48" />
+					<Default Value="0" />
+					<ModType Value="4" />
+					<MinMod Value="0" />
+					<MaxMod Value="127" />
+					<IsUndoable Value="true" />
+					<IsStored Value="true" />
+					<Timeable>
+						<LomId Value="0" />
+						<Manual Value="0" />
+						<MidiControllerRange>
+							<Min Value="0" />
+							<Max Value="1" />
+						</MidiControllerRange>
+						<AutomationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</AutomationTarget>
+						<ModulationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</ModulationTarget>
+					</Timeable>
+					<ScrollPosArranger Value="-1073741824" />
+					<ScrollPosEnvelope Value="-1073741824" />
+				</MxDIntParameter>
+				<MxDFloatParameter Id="161">
+					<Index Value="161" />
+					<Type Value="0" />
+					<Name Value="Velocity &gt; Band Center" />
+					<ShortName Value="Vel&gt;Ctr" />
+					<MinValue Value="-100" />
+					<MaxValue Value="100" />
+					<Default Value="0" />
+					<ModType Value="2" />
+					<MinMod Value="-1" />
+					<MaxMod Value="1" />
+					<IsUndoable Value="true" />
+					<IsStored Value="true" />
+					<Timeable>
+						<LomId Value="0" />
+						<Manual Value="0" />
+						<MidiControllerRange>
+							<Min Value="0" />
+							<Max Value="1" />
+						</MidiControllerRange>
+						<AutomationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</AutomationTarget>
+						<ModulationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</ModulationTarget>
+					</Timeable>
+				</MxDFloatParameter>
+				<MxDFloatParameter Id="162">
+					<Index Value="162" />
+					<Type Value="0" />
+					<Name Value="Velocity &gt; Band Res" />
+					<ShortName Value="Vel&gt;BRes" />
+					<MinValue Value="-100" />
+					<MaxValue Value="100" />
+					<Default Value="0" />
+					<ModType Value="2" />
+					<MinMod Value="-1" />
+					<MaxMod Value="1" />
+					<IsUndoable Value="true" />
+					<IsStored Value="true" />
+					<Timeable>
+						<LomId Value="0" />
+						<Manual Value="0" />
+						<MidiControllerRange>
+							<Min Value="0" />
+							<Max Value="1" />
+						</MidiControllerRange>
+						<AutomationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</AutomationTarget>
+						<ModulationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</ModulationTarget>
+					</Timeable>
+				</MxDFloatParameter>
+				<MxDFloatParameter Id="163">
+					<Index Value="163" />
+					<Type Value="0" />
+					<Name Value="Velocity &gt; Band Width" />
+					<ShortName Value="Vel&gt;BWid" />
+					<MinValue Value="-100" />
+					<MaxValue Value="100" />
+					<Default Value="0" />
+					<ModType Value="2" />
+					<MinMod Value="-1" />
+					<MaxMod Value="1" />
+					<IsUndoable Value="true" />
+					<IsStored Value="true" />
+					<Timeable>
+						<LomId Value="0" />
+						<Manual Value="0" />
+						<MidiControllerRange>
+							<Min Value="0" />
+							<Max Value="1" />
+						</MidiControllerRange>
+						<AutomationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</AutomationTarget>
+						<ModulationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</ModulationTarget>
+					</Timeable>
+				</MxDFloatParameter>
+				<MxDFloatParameter Id="164">
+					<Index Value="164" />
+					<Type Value="0" />
+					<Name Value="Velocity &gt; LFO Rate" />
+					<ShortName Value="Vel&gt;LRate" />
+					<MinValue Value="-100" />
+					<MaxValue Value="100" />
+					<Default Value="0" />
+					<ModType Value="2" />
+					<MinMod Value="-1" />
+					<MaxMod Value="1" />
+					<IsUndoable Value="true" />
+					<IsStored Value="true" />
+					<Timeable>
+						<LomId Value="0" />
+						<Manual Value="0" />
+						<MidiControllerRange>
+							<Min Value="0" />
+							<Max Value="1" />
+						</MidiControllerRange>
+						<AutomationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</AutomationTarget>
+						<ModulationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</ModulationTarget>
+					</Timeable>
+				</MxDFloatParameter>
+				<MxDFloatParameter Id="165">
+					<Index Value="165" />
+					<Type Value="0" />
+					<Name Value="Velocity &gt; Level" />
+					<ShortName Value="Vel&gt;Lvl" />
+					<MinValue Value="-100" />
+					<MaxValue Value="100" />
+					<Default Value="0" />
+					<ModType Value="2" />
+					<MinMod Value="-1" />
+					<MaxMod Value="1" />
+					<IsUndoable Value="true" />
+					<IsStored Value="true" />
+					<Timeable>
+						<LomId Value="0" />
+						<Manual Value="0" />
+						<MidiControllerRange>
+							<Min Value="0" />
+							<Max Value="1" />
+						</MidiControllerRange>
+						<AutomationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</AutomationTarget>
+						<ModulationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</ModulationTarget>
+					</Timeable>
+				</MxDFloatParameter>
+				<MxDFloatParameter Id="166">
+					<Index Value="166" />
+					<Type Value="0" />
+					<Name Value="Velocity &gt; Offset" />
+					<ShortName Value="Vel&gt;Ofs" />
+					<MinValue Value="-100" />
+					<MaxValue Value="100" />
+					<Default Value="0" />
+					<ModType Value="2" />
+					<MinMod Value="-1" />
+					<MaxMod Value="1" />
+					<IsUndoable Value="true" />
+					<IsStored Value="true" />
+					<Timeable>
+						<LomId Value="0" />
+						<Manual Value="0" />
+						<MidiControllerRange>
+							<Min Value="0" />
+							<Max Value="1" />
+						</MidiControllerRange>
+						<AutomationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</AutomationTarget>
+						<ModulationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</ModulationTarget>
+					</Timeable>
+				</MxDFloatParameter>
+				<MxDFloatParameter Id="167">
+					<Index Value="167" />
+					<Type Value="0" />
+					<Name Value="Velocity &gt; Pan Rotate" />
+					<ShortName Value="Vel&gt;PRot" />
+					<MinValue Value="-100" />
+					<MaxValue Value="100" />
+					<Default Value="0" />
+					<ModType Value="2" />
+					<MinMod Value="-1" />
+					<MaxMod Value="1" />
+					<IsUndoable Value="true" />
+					<IsStored Value="true" />
+					<Timeable>
+						<LomId Value="0" />
+						<Manual Value="0" />
+						<MidiControllerRange>
+							<Min Value="0" />
+							<Max Value="1" />
+						</MidiControllerRange>
+						<AutomationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</AutomationTarget>
+						<ModulationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</ModulationTarget>
+					</Timeable>
+				</MxDFloatParameter>
+				<MxDFloatParameter Id="168">
+					<Index Value="168" />
+					<Type Value="0" />
+					<Name Value="Velocity &gt; Read Pitch" />
+					<ShortName Value="Vel&gt;RPit" />
+					<MinValue Value="-100" />
+					<MaxValue Value="100" />
+					<Default Value="0" />
+					<ModType Value="2" />
+					<MinMod Value="-1" />
+					<MaxMod Value="1" />
+					<IsUndoable Value="true" />
+					<IsStored Value="true" />
+					<Timeable>
+						<LomId Value="0" />
+						<Manual Value="0" />
+						<MidiControllerRange>
+							<Min Value="0" />
+							<Max Value="1" />
+						</MidiControllerRange>
+						<AutomationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</AutomationTarget>
+						<ModulationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</ModulationTarget>
+					</Timeable>
+				</MxDFloatParameter>
+				<MxDFloatParameter Id="169">
+					<Index Value="169" />
+					<Type Value="0" />
+					<Name Value="Velocity &gt; Read Spread" />
+					<ShortName Value="Vel&gt;Sprd" />
+					<MinValue Value="-100" />
+					<MaxValue Value="100" />
+					<Default Value="0" />
+					<ModType Value="2" />
+					<MinMod Value="-1" />
+					<MaxMod Value="1" />
+					<IsUndoable Value="true" />
+					<IsStored Value="true" />
+					<Timeable>
+						<LomId Value="0" />
+						<Manual Value="0" />
+						<MidiControllerRange>
+							<Min Value="0" />
+							<Max Value="1" />
+						</MidiControllerRange>
+						<AutomationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</AutomationTarget>
+						<ModulationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</ModulationTarget>
+					</Timeable>
+				</MxDFloatParameter>
+				<MxDFloatParameter Id="170">
+					<Index Value="170" />
+					<Type Value="0" />
+					<Name Value="Velocity &gt; Res Freq" />
+					<ShortName Value="Vel&gt;RFrq" />
+					<MinValue Value="-100" />
+					<MaxValue Value="100" />
+					<Default Value="0" />
+					<ModType Value="2" />
+					<MinMod Value="-1" />
+					<MaxMod Value="1" />
+					<IsUndoable Value="true" />
+					<IsStored Value="true" />
+					<Timeable>
+						<LomId Value="0" />
+						<Manual Value="0" />
+						<MidiControllerRange>
+							<Min Value="0" />
+							<Max Value="1" />
+						</MidiControllerRange>
+						<AutomationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</AutomationTarget>
+						<ModulationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</ModulationTarget>
+					</Timeable>
+				</MxDFloatParameter>
+				<MxDFloatParameter Id="171">
+					<Index Value="171" />
+					<Type Value="0" />
+					<Name Value="Velocity &gt; Rungler Change" />
+					<ShortName Value="Vel&gt;RgChg" />
+					<MinValue Value="-100" />
+					<MaxValue Value="100" />
+					<Default Value="0" />
+					<ModType Value="2" />
+					<MinMod Value="-1" />
+					<MaxMod Value="1" />
+					<IsUndoable Value="true" />
+					<IsStored Value="true" />
+					<Timeable>
+						<LomId Value="0" />
+						<Manual Value="0" />
+						<MidiControllerRange>
+							<Min Value="0" />
+							<Max Value="1" />
+						</MidiControllerRange>
+						<AutomationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</AutomationTarget>
+						<ModulationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</ModulationTarget>
+					</Timeable>
+				</MxDFloatParameter>
+				<MxDFloatParameter Id="172">
+					<Index Value="172" />
+					<Type Value="0" />
+					<Name Value="Velocity &gt; Rungler Divide" />
+					<ShortName Value="Vel&gt;RgDiv" />
+					<MinValue Value="-100" />
+					<MaxValue Value="100" />
+					<Default Value="0" />
+					<ModType Value="2" />
+					<MinMod Value="-1" />
+					<MaxMod Value="1" />
+					<IsUndoable Value="true" />
+					<IsStored Value="true" />
+					<Timeable>
+						<LomId Value="0" />
+						<Manual Value="0" />
+						<MidiControllerRange>
+							<Min Value="0" />
+							<Max Value="1" />
+						</MidiControllerRange>
+						<AutomationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</AutomationTarget>
+						<ModulationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</ModulationTarget>
+					</Timeable>
+				</MxDFloatParameter>
+				<MxDFloatParameter Id="173">
+					<Index Value="173" />
+					<Type Value="0" />
+					<Name Value="Velocity &gt; Size" />
+					<ShortName Value="Vel&gt;Size" />
+					<MinValue Value="-100" />
+					<MaxValue Value="100" />
+					<Default Value="0" />
+					<ModType Value="2" />
+					<MinMod Value="-1" />
+					<MaxMod Value="1" />
+					<IsUndoable Value="true" />
+					<IsStored Value="true" />
+					<Timeable>
+						<LomId Value="0" />
+						<Manual Value="0" />
+						<MidiControllerRange>
+							<Min Value="0" />
+							<Max Value="1" />
+						</MidiControllerRange>
+						<AutomationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</AutomationTarget>
+						<ModulationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</ModulationTarget>
+					</Timeable>
+				</MxDFloatParameter>
+				<MxDFloatParameter Id="174">
+					<Index Value="174" />
+					<Type Value="0" />
+					<Name Value="Velocity &gt; Sync Rate" />
+					<ShortName Value="Vel&gt;SRate" />
+					<MinValue Value="-100" />
+					<MaxValue Value="100" />
+					<Default Value="0" />
+					<ModType Value="2" />
+					<MinMod Value="-1" />
+					<MaxMod Value="1" />
+					<IsUndoable Value="true" />
+					<IsStored Value="true" />
+					<Timeable>
+						<LomId Value="0" />
+						<Manual Value="0" />
+						<MidiControllerRange>
+							<Min Value="0" />
+							<Max Value="1" />
+						</MidiControllerRange>
+						<AutomationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</AutomationTarget>
+						<ModulationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</ModulationTarget>
+					</Timeable>
+				</MxDFloatParameter>
+				<MxDFloatParameter Id="175">
+					<Index Value="175" />
+					<Type Value="0" />
+					<Name Value="Velocity &gt; Transpose" />
+					<ShortName Value="Vel&gt;Trsp" />
+					<MinValue Value="-100" />
+					<MaxValue Value="100" />
+					<Default Value="0" />
+					<ModType Value="2" />
+					<MinMod Value="-1" />
+					<MaxMod Value="1" />
+					<IsUndoable Value="true" />
+					<IsStored Value="true" />
+					<Timeable>
+						<LomId Value="0" />
+						<Manual Value="0" />
+						<MidiControllerRange>
+							<Min Value="0" />
+							<Max Value="1" />
+						</MidiControllerRange>
+						<AutomationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</AutomationTarget>
+						<ModulationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</ModulationTarget>
+					</Timeable>
+				</MxDFloatParameter>
+				<MxDFloatParameter Id="176">
+					<Index Value="176" />
+					<Type Value="0" />
+					<Name Value="Velocity &gt; Write Pitch" />
+					<ShortName Value="Vel&gt;WPit" />
+					<MinValue Value="-100" />
+					<MaxValue Value="100" />
+					<Default Value="0" />
+					<ModType Value="2" />
+					<MinMod Value="-1" />
+					<MaxMod Value="1" />
+					<IsUndoable Value="true" />
+					<IsStored Value="true" />
+					<Timeable>
+						<LomId Value="0" />
+						<Manual Value="0" />
+						<MidiControllerRange>
+							<Min Value="0" />
+							<Max Value="1" />
+						</MidiControllerRange>
+						<AutomationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</AutomationTarget>
+						<ModulationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</ModulationTarget>
+					</Timeable>
+				</MxDFloatParameter>
+				<MxDFloatParameter Id="177">
+					<Index Value="177" />
+					<Type Value="0" />
+					<Name Value="Velocity &gt; Write Sym" />
+					<ShortName Value="Vel&gt;Sym" />
+					<MinValue Value="-100" />
+					<MaxValue Value="100" />
+					<Default Value="0" />
+					<ModType Value="2" />
+					<MinMod Value="-1" />
+					<MaxMod Value="1" />
+					<IsUndoable Value="true" />
+					<IsStored Value="true" />
+					<Timeable>
+						<LomId Value="0" />
+						<Manual Value="0" />
+						<MidiControllerRange>
+							<Min Value="0" />
+							<Max Value="1" />
+						</MidiControllerRange>
+						<AutomationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</AutomationTarget>
+						<ModulationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</ModulationTarget>
+					</Timeable>
+				</MxDFloatParameter>
+				<MxDFloatParameter Id="178">
+					<Index Value="178" />
+					<Type Value="0" />
+					<Name Value="Voice &gt; Band Center" />
+					<ShortName Value="Voice&gt;Ctr" />
+					<MinValue Value="-100" />
+					<MaxValue Value="100" />
+					<Default Value="0" />
+					<ModType Value="2" />
+					<MinMod Value="-1" />
+					<MaxMod Value="1" />
+					<IsUndoable Value="true" />
+					<IsStored Value="true" />
+					<Timeable>
+						<LomId Value="0" />
+						<Manual Value="0" />
+						<MidiControllerRange>
+							<Min Value="0" />
+							<Max Value="1" />
+						</MidiControllerRange>
+						<AutomationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</AutomationTarget>
+						<ModulationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</ModulationTarget>
+					</Timeable>
+				</MxDFloatParameter>
+				<MxDFloatParameter Id="179">
+					<Index Value="179" />
+					<Type Value="0" />
+					<Name Value="Voice &gt; Band Res" />
+					<ShortName Value="Voice&gt;BRes" />
+					<MinValue Value="-100" />
+					<MaxValue Value="100" />
+					<Default Value="0" />
+					<ModType Value="2" />
+					<MinMod Value="-1" />
+					<MaxMod Value="1" />
+					<IsUndoable Value="true" />
+					<IsStored Value="true" />
+					<Timeable>
+						<LomId Value="0" />
+						<Manual Value="0" />
+						<MidiControllerRange>
+							<Min Value="0" />
+							<Max Value="1" />
+						</MidiControllerRange>
+						<AutomationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</AutomationTarget>
+						<ModulationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</ModulationTarget>
+					</Timeable>
+				</MxDFloatParameter>
+				<MxDFloatParameter Id="180">
+					<Index Value="180" />
+					<Type Value="0" />
+					<Name Value="Voice &gt; Band Width" />
+					<ShortName Value="Voice&gt;BWid" />
+					<MinValue Value="-100" />
+					<MaxValue Value="100" />
+					<Default Value="0" />
+					<ModType Value="2" />
+					<MinMod Value="-1" />
+					<MaxMod Value="1" />
+					<IsUndoable Value="true" />
+					<IsStored Value="true" />
+					<Timeable>
+						<LomId Value="0" />
+						<Manual Value="0" />
+						<MidiControllerRange>
+							<Min Value="0" />
+							<Max Value="1" />
+						</MidiControllerRange>
+						<AutomationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</AutomationTarget>
+						<ModulationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</ModulationTarget>
+					</Timeable>
+				</MxDFloatParameter>
+				<MxDFloatParameter Id="181">
+					<Index Value="181" />
+					<Type Value="0" />
+					<Name Value="Voice &gt; LFO Rate" />
+					<ShortName Value="Voice&gt;LRate" />
+					<MinValue Value="-100" />
+					<MaxValue Value="100" />
+					<Default Value="0" />
+					<ModType Value="2" />
+					<MinMod Value="-1" />
+					<MaxMod Value="1" />
+					<IsUndoable Value="true" />
+					<IsStored Value="true" />
+					<Timeable>
+						<LomId Value="0" />
+						<Manual Value="0" />
+						<MidiControllerRange>
+							<Min Value="0" />
+							<Max Value="1" />
+						</MidiControllerRange>
+						<AutomationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</AutomationTarget>
+						<ModulationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</ModulationTarget>
+					</Timeable>
+				</MxDFloatParameter>
+				<MxDFloatParameter Id="182">
+					<Index Value="182" />
+					<Type Value="0" />
+					<Name Value="Voice &gt; Level" />
+					<ShortName Value="Voice&gt;Lvl" />
+					<MinValue Value="-100" />
+					<MaxValue Value="100" />
+					<Default Value="0" />
+					<ModType Value="2" />
+					<MinMod Value="-1" />
+					<MaxMod Value="1" />
+					<IsUndoable Value="true" />
+					<IsStored Value="true" />
+					<Timeable>
+						<LomId Value="0" />
+						<Manual Value="0" />
+						<MidiControllerRange>
+							<Min Value="0" />
+							<Max Value="1" />
+						</MidiControllerRange>
+						<AutomationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</AutomationTarget>
+						<ModulationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</ModulationTarget>
+					</Timeable>
+				</MxDFloatParameter>
+				<MxDFloatParameter Id="183">
+					<Index Value="183" />
+					<Type Value="0" />
+					<Name Value="Voice &gt; Offset" />
+					<ShortName Value="Voice&gt;Ofs" />
+					<MinValue Value="-100" />
+					<MaxValue Value="100" />
+					<Default Value="0" />
+					<ModType Value="2" />
+					<MinMod Value="-1" />
+					<MaxMod Value="1" />
+					<IsUndoable Value="true" />
+					<IsStored Value="true" />
+					<Timeable>
+						<LomId Value="0" />
+						<Manual Value="0" />
+						<MidiControllerRange>
+							<Min Value="0" />
+							<Max Value="1" />
+						</MidiControllerRange>
+						<AutomationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</AutomationTarget>
+						<ModulationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</ModulationTarget>
+					</Timeable>
+				</MxDFloatParameter>
+				<MxDFloatParameter Id="184">
+					<Index Value="184" />
+					<Type Value="0" />
+					<Name Value="Voice &gt; Pan Rotate" />
+					<ShortName Value="Voice&gt;PRot" />
+					<MinValue Value="-100" />
+					<MaxValue Value="100" />
+					<Default Value="0" />
+					<ModType Value="2" />
+					<MinMod Value="-1" />
+					<MaxMod Value="1" />
+					<IsUndoable Value="true" />
+					<IsStored Value="true" />
+					<Timeable>
+						<LomId Value="0" />
+						<Manual Value="0" />
+						<MidiControllerRange>
+							<Min Value="0" />
+							<Max Value="1" />
+						</MidiControllerRange>
+						<AutomationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</AutomationTarget>
+						<ModulationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</ModulationTarget>
+					</Timeable>
+				</MxDFloatParameter>
+				<MxDFloatParameter Id="185">
+					<Index Value="185" />
+					<Type Value="0" />
+					<Name Value="Voice &gt; Read Pitch" />
+					<ShortName Value="Voice&gt;RPit" />
+					<MinValue Value="-100" />
+					<MaxValue Value="100" />
+					<Default Value="0" />
+					<ModType Value="2" />
+					<MinMod Value="-1" />
+					<MaxMod Value="1" />
+					<IsUndoable Value="true" />
+					<IsStored Value="true" />
+					<Timeable>
+						<LomId Value="0" />
+						<Manual Value="0" />
+						<MidiControllerRange>
+							<Min Value="0" />
+							<Max Value="1" />
+						</MidiControllerRange>
+						<AutomationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</AutomationTarget>
+						<ModulationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</ModulationTarget>
+					</Timeable>
+				</MxDFloatParameter>
+				<MxDFloatParameter Id="186">
+					<Index Value="186" />
+					<Type Value="0" />
+					<Name Value="Voice &gt; Read Spread" />
+					<ShortName Value="Voice&gt;Sprd" />
+					<MinValue Value="-100" />
+					<MaxValue Value="100" />
+					<Default Value="0" />
+					<ModType Value="2" />
+					<MinMod Value="-1" />
+					<MaxMod Value="1" />
+					<IsUndoable Value="true" />
+					<IsStored Value="true" />
+					<Timeable>
+						<LomId Value="0" />
+						<Manual Value="0" />
+						<MidiControllerRange>
+							<Min Value="0" />
+							<Max Value="1" />
+						</MidiControllerRange>
+						<AutomationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</AutomationTarget>
+						<ModulationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</ModulationTarget>
+					</Timeable>
+				</MxDFloatParameter>
+				<MxDFloatParameter Id="187">
+					<Index Value="187" />
+					<Type Value="0" />
+					<Name Value="Voice &gt; Res Freq" />
+					<ShortName Value="Voice&gt;RFrq" />
+					<MinValue Value="-100" />
+					<MaxValue Value="100" />
+					<Default Value="0" />
+					<ModType Value="2" />
+					<MinMod Value="-1" />
+					<MaxMod Value="1" />
+					<IsUndoable Value="true" />
+					<IsStored Value="true" />
+					<Timeable>
+						<LomId Value="0" />
+						<Manual Value="0" />
+						<MidiControllerRange>
+							<Min Value="0" />
+							<Max Value="1" />
+						</MidiControllerRange>
+						<AutomationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</AutomationTarget>
+						<ModulationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</ModulationTarget>
+					</Timeable>
+				</MxDFloatParameter>
+				<MxDFloatParameter Id="188">
+					<Index Value="188" />
+					<Type Value="0" />
+					<Name Value="Voice &gt; Rungler Change" />
+					<ShortName Value="Voice&gt;RgChg" />
+					<MinValue Value="-100" />
+					<MaxValue Value="100" />
+					<Default Value="0" />
+					<ModType Value="2" />
+					<MinMod Value="-1" />
+					<MaxMod Value="1" />
+					<IsUndoable Value="true" />
+					<IsStored Value="true" />
+					<Timeable>
+						<LomId Value="0" />
+						<Manual Value="0" />
+						<MidiControllerRange>
+							<Min Value="0" />
+							<Max Value="1" />
+						</MidiControllerRange>
+						<AutomationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</AutomationTarget>
+						<ModulationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</ModulationTarget>
+					</Timeable>
+				</MxDFloatParameter>
+				<MxDFloatParameter Id="189">
+					<Index Value="189" />
+					<Type Value="0" />
+					<Name Value="Voice &gt; Rungler Divide" />
+					<ShortName Value="Voice&gt;RgDiv" />
+					<MinValue Value="-100" />
+					<MaxValue Value="100" />
+					<Default Value="0" />
+					<ModType Value="2" />
+					<MinMod Value="-1" />
+					<MaxMod Value="1" />
+					<IsUndoable Value="true" />
+					<IsStored Value="true" />
+					<Timeable>
+						<LomId Value="0" />
+						<Manual Value="0" />
+						<MidiControllerRange>
+							<Min Value="0" />
+							<Max Value="1" />
+						</MidiControllerRange>
+						<AutomationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</AutomationTarget>
+						<ModulationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</ModulationTarget>
+					</Timeable>
+				</MxDFloatParameter>
+				<MxDFloatParameter Id="190">
+					<Index Value="190" />
+					<Type Value="0" />
+					<Name Value="Voice &gt; Size" />
+					<ShortName Value="Voice&gt;Size" />
+					<MinValue Value="-100" />
+					<MaxValue Value="100" />
+					<Default Value="0" />
+					<ModType Value="2" />
+					<MinMod Value="-1" />
+					<MaxMod Value="1" />
+					<IsUndoable Value="true" />
+					<IsStored Value="true" />
+					<Timeable>
+						<LomId Value="0" />
+						<Manual Value="0" />
+						<MidiControllerRange>
+							<Min Value="0" />
+							<Max Value="1" />
+						</MidiControllerRange>
+						<AutomationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</AutomationTarget>
+						<ModulationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</ModulationTarget>
+					</Timeable>
+				</MxDFloatParameter>
+				<MxDFloatParameter Id="191">
+					<Index Value="191" />
+					<Type Value="0" />
+					<Name Value="Voice &gt; Sync Rate" />
+					<ShortName Value="Voice&gt;SRate" />
+					<MinValue Value="-100" />
+					<MaxValue Value="100" />
+					<Default Value="0" />
+					<ModType Value="2" />
+					<MinMod Value="-1" />
+					<MaxMod Value="1" />
+					<IsUndoable Value="true" />
+					<IsStored Value="true" />
+					<Timeable>
+						<LomId Value="0" />
+						<Manual Value="0" />
+						<MidiControllerRange>
+							<Min Value="0" />
+							<Max Value="1" />
+						</MidiControllerRange>
+						<AutomationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</AutomationTarget>
+						<ModulationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</ModulationTarget>
+					</Timeable>
+				</MxDFloatParameter>
+				<MxDFloatParameter Id="192">
+					<Index Value="192" />
+					<Type Value="0" />
+					<Name Value="Voice &gt; Transpose" />
+					<ShortName Value="Voice&gt;Trsp" />
+					<MinValue Value="-100" />
+					<MaxValue Value="100" />
+					<Default Value="0" />
+					<ModType Value="2" />
+					<MinMod Value="-1" />
+					<MaxMod Value="1" />
+					<IsUndoable Value="true" />
+					<IsStored Value="true" />
+					<Timeable>
+						<LomId Value="0" />
+						<Manual Value="0" />
+						<MidiControllerRange>
+							<Min Value="0" />
+							<Max Value="1" />
+						</MidiControllerRange>
+						<AutomationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</AutomationTarget>
+						<ModulationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</ModulationTarget>
+					</Timeable>
+				</MxDFloatParameter>
+				<MxDFloatParameter Id="193">
+					<Index Value="193" />
+					<Type Value="0" />
+					<Name Value="Voice &gt; Write Pitch" />
+					<ShortName Value="Voice&gt;WPit" />
+					<MinValue Value="-100" />
+					<MaxValue Value="100" />
+					<Default Value="0" />
+					<ModType Value="2" />
+					<MinMod Value="-1" />
+					<MaxMod Value="1" />
+					<IsUndoable Value="true" />
+					<IsStored Value="true" />
+					<Timeable>
+						<LomId Value="0" />
+						<Manual Value="0" />
+						<MidiControllerRange>
+							<Min Value="0" />
+							<Max Value="1" />
+						</MidiControllerRange>
+						<AutomationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</AutomationTarget>
+						<ModulationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</ModulationTarget>
+					</Timeable>
+				</MxDFloatParameter>
+				<MxDFloatParameter Id="194">
+					<Index Value="194" />
+					<Type Value="0" />
+					<Name Value="Voice &gt; Write Sym" />
+					<ShortName Value="Voice&gt;Sym" />
+					<MinValue Value="-100" />
+					<MaxValue Value="100" />
+					<Default Value="0" />
+					<ModType Value="2" />
+					<MinMod Value="-1" />
+					<MaxMod Value="1" />
+					<IsUndoable Value="true" />
+					<IsStored Value="true" />
+					<Timeable>
+						<LomId Value="0" />
+						<Manual Value="0" />
+						<MidiControllerRange>
+							<Min Value="0" />
+							<Max Value="1" />
+						</MidiControllerRange>
+						<AutomationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</AutomationTarget>
+						<ModulationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</ModulationTarget>
+					</Timeable>
+				</MxDFloatParameter>
+				<MxDFloatParameter Id="195">
+					<Index Value="195" />
+					<Type Value="0" />
+					<Name Value="Width" />
+					<ShortName Value="Width" />
+					<MinValue Value="0" />
+					<MaxValue Value="200" />
+					<Default Value="100" />
+					<ModType Value="2" />
+					<MinMod Value="-1" />
+					<MaxMod Value="1" />
+					<IsUndoable Value="true" />
+					<IsStored Value="true" />
+					<Timeable>
+						<LomId Value="0" />
+						<Manual Value="100" />
+						<MidiControllerRange>
+							<Min Value="0" />
+							<Max Value="1" />
+						</MidiControllerRange>
+						<AutomationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</AutomationTarget>
+						<ModulationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</ModulationTarget>
+					</Timeable>
+				</MxDFloatParameter>
+				<MxDIntParameter Id="196">
+					<Index Value="196" />
+					<Type Value="1" />
+					<Name Value="Write Div" />
+					<ShortName Value="Div" />
+					<MinValue Value="1" />
+					<MaxValue Value="32" />
+					<Default Value="1" />
+					<ModType Value="4" />
+					<MinMod Value="0" />
+					<MaxMod Value="127" />
+					<IsUndoable Value="true" />
+					<IsStored Value="true" />
+					<Timeable>
+						<LomId Value="0" />
+						<Manual Value="1" />
+						<MidiControllerRange>
+							<Min Value="1" />
+							<Max Value="1" />
+						</MidiControllerRange>
+						<AutomationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</AutomationTarget>
+						<ModulationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</ModulationTarget>
+					</Timeable>
+					<ScrollPosArranger Value="-1073741824" />
+					<ScrollPosEnvelope Value="-1073741824" />
+				</MxDIntParameter>
+				<MxDFloatParameter Id="197">
+					<Index Value="197" />
+					<Type Value="0" />
+					<Name Value="Write Fine" />
+					<ShortName Value="Fine" />
+					<MinValue Value="-1" />
+					<MaxValue Value="1" />
+					<Default Value="0" />
+					<ModType Value="2" />
+					<MinMod Value="-1" />
+					<MaxMod Value="1" />
+					<IsUndoable Value="true" />
+					<IsStored Value="true" />
+					<Timeable>
+						<LomId Value="0" />
+						<Manual Value="0" />
+						<MidiControllerRange>
+							<Min Value="0" />
+							<Max Value="1" />
+						</MidiControllerRange>
+						<AutomationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</AutomationTarget>
+						<ModulationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</ModulationTarget>
+					</Timeable>
+				</MxDFloatParameter>
+				<MxDEnumParameter Id="198">
+					<Index Value="198" />
+					<Type Value="2" />
+					<Name Value="Write Mode" />
+					<ShortName Value="W Mode" />
+					<MinValue Value="0" />
+					<MaxValue Value="1" />
+					<Default Value="0" />
+					<ModType Value="0" />
+					<MinMod Value="-1" />
+					<MaxMod Value="1" />
+					<IsUndoable Value="true" />
+					<IsStored Value="true" />
+					<Timeable>
+						<LomId Value="0" />
+						<Manual Value="0" />
+						<AutomationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</AutomationTarget>
+					</Timeable>
+					<Names>
+						<Name Id="0">
+							<Name Value="Hz" />
+						</Name>
+						<Name Id="1">
+							<Name Value="Sync" />
+						</Name>
+					</Names>
+				</MxDEnumParameter>
+				<MxDIntParameter Id="199">
+					<Index Value="199" />
+					<Type Value="1" />
+					<Name Value="Write Mult" />
+					<ShortName Value="Mult" />
+					<MinValue Value="1" />
+					<MaxValue Value="128" />
+					<Default Value="1" />
+					<ModType Value="4" />
+					<MinMod Value="0" />
+					<MaxMod Value="127" />
+					<IsUndoable Value="true" />
+					<IsStored Value="true" />
+					<Timeable>
+						<LomId Value="0" />
+						<Manual Value="1" />
+						<MidiControllerRange>
+							<Min Value="1" />
+							<Max Value="1" />
+						</MidiControllerRange>
+						<AutomationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</AutomationTarget>
+						<ModulationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</ModulationTarget>
+					</Timeable>
+					<ScrollPosArranger Value="-1073741824" />
+					<ScrollPosEnvelope Value="-1073741824" />
+				</MxDIntParameter>
+				<MxDIntParameter Id="200">
+					<Index Value="200" />
+					<Type Value="1" />
+					<Name Value="Write Pitch" />
+					<ShortName Value="Pitch" />
+					<MinValue Value="-64" />
+					<MaxValue Value="130" />
+					<Default Value="0" />
+					<ModType Value="4" />
+					<MinMod Value="0" />
+					<MaxMod Value="127" />
+					<IsUndoable Value="true" />
+					<IsStored Value="true" />
+					<Timeable>
+						<LomId Value="0" />
+						<Manual Value="0" />
+						<MidiControllerRange>
+							<Min Value="0" />
+							<Max Value="1" />
+						</MidiControllerRange>
+						<AutomationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</AutomationTarget>
+						<ModulationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</ModulationTarget>
+					</Timeable>
+					<ScrollPosArranger Value="-1073741824" />
+					<ScrollPosEnvelope Value="-1073741824" />
+				</MxDIntParameter>
+				<MxDEnumParameter Id="201">
+					<Index Value="201" />
+					<Type Value="2" />
+					<Name Value="Write Rate" />
+					<ShortName Value="Rate" />
+					<MinValue Value="0" />
+					<MaxValue Value="18" />
+					<Default Value="13" />
+					<ModType Value="0" />
+					<MinMod Value="-1" />
+					<MaxMod Value="1" />
+					<IsUndoable Value="true" />
+					<IsStored Value="true" />
+					<Timeable>
+						<LomId Value="0" />
+						<Manual Value="13" />
+						<AutomationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</AutomationTarget>
+					</Timeable>
+					<Names>
+						<Name Id="0">
+							<Name Value="8 bars" />
+						</Name>
+						<Name Id="1">
+							<Name Value="4 bars" />
+						</Name>
+						<Name Id="2">
+							<Name Value="2 bars" />
+						</Name>
+						<Name Id="3">
+							<Name Value="1 bar" />
+						</Name>
+						<Name Id="4">
+							<Name Value="1/2" />
+						</Name>
+						<Name Id="5">
+							<Name Value="1/2D" />
+						</Name>
+						<Name Id="6">
+							<Name Value="1/2T" />
+						</Name>
+						<Name Id="7">
+							<Name Value="1/4" />
+						</Name>
+						<Name Id="8">
+							<Name Value="1/4D" />
+						</Name>
+						<Name Id="9">
+							<Name Value="1/4T" />
+						</Name>
+						<Name Id="10">
+							<Name Value="1/8" />
+						</Name>
+						<Name Id="11">
+							<Name Value="1/8D" />
+						</Name>
+						<Name Id="12">
+							<Name Value="1/8T" />
+						</Name>
+						<Name Id="13">
+							<Name Value="1/16" />
+						</Name>
+						<Name Id="14">
+							<Name Value="1/16D" />
+						</Name>
+						<Name Id="15">
+							<Name Value="1/16T" />
+						</Name>
+						<Name Id="16">
+							<Name Value="1/32" />
+						</Name>
+						<Name Id="17">
+							<Name Value="1/32T" />
+						</Name>
+						<Name Id="18">
+							<Name Value="1/64" />
+						</Name>
+					</Names>
+				</MxDEnumParameter>
+				<MxDEnumParameter Id="202">
+					<Index Value="202" />
+					<Type Value="2" />
+					<Name Value="Write Shape" />
+					<ShortName Value="W Shape" />
+					<MinValue Value="0" />
+					<MaxValue Value="4" />
+					<Default Value="1" />
+					<ModType Value="0" />
+					<MinMod Value="-1" />
+					<MaxMod Value="1" />
+					<IsUndoable Value="true" />
+					<IsStored Value="true" />
+					<Timeable>
+						<LomId Value="0" />
+						<Manual Value="1" />
+						<AutomationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</AutomationTarget>
+					</Timeable>
+					<Names>
+						<Name Id="0">
+							<Name Value="Ramp" />
+						</Name>
+						<Name Id="1">
+							<Name Value="Tri" />
+						</Name>
+						<Name Id="2">
+							<Name Value="Pulsar" />
+						</Name>
+						<Name Id="3">
+							<Name Value="Spike" />
+						</Name>
+						<Name Id="4">
+							<Name Value="Noise" />
+						</Name>
+					</Names>
+				</MxDEnumParameter>
+				<MxDEnumParameter Id="203">
+					<Index Value="203" />
+					<Type Value="2" />
+					<Name Value="Write State" />
+					<ShortName Value="W State" />
+					<MinValue Value="0" />
+					<MaxValue Value="2" />
+					<Default Value="1" />
+					<ModType Value="0" />
+					<MinMod Value="-1" />
+					<MaxMod Value="1" />
+					<IsUndoable Value="true" />
+					<IsStored Value="true" />
+					<Timeable>
+						<LomId Value="0" />
+						<Manual Value="1" />
+						<AutomationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</AutomationTarget>
+					</Timeable>
+					<Names>
+						<Name Id="0">
+							<Name Value="Freeze" />
+						</Name>
+						<Name Id="1">
+							<Name Value="Write" />
+						</Name>
+						<Name Id="2">
+							<Name Value="Clean" />
+						</Name>
+					</Names>
+				</MxDEnumParameter>
+				<MxDFloatParameter Id="204">
+					<Index Value="204" />
+					<Type Value="0" />
+					<Name Value="Write Sym" />
+					<ShortName Value="Sym" />
+					<MinValue Value="-1" />
+					<MaxValue Value="1" />
+					<Default Value="0" />
+					<ModType Value="2" />
+					<MinMod Value="-1" />
+					<MaxMod Value="1" />
+					<IsUndoable Value="true" />
+					<IsStored Value="true" />
+					<Timeable>
+						<LomId Value="0" />
+						<Manual Value="0" />
+						<MidiControllerRange>
+							<Min Value="0" />
+							<Max Value="1" />
+						</MidiControllerRange>
+						<AutomationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</AutomationTarget>
+						<ModulationTarget Id="0">
+							<LockEnvelope Value="0" />
+						</ModulationTarget>
+					</Timeable>
+				</MxDFloatParameter>
+			</ParameterList>
+		</ParameterList>
+		<FileDropList>
+			<FileDropList>
+				<MxDEmptyFileDrop Id="2">
+					<Name Value="Sample Drop" />
+				</MxDEmptyFileDrop>
+			</FileDropList>
+		</FileDropList>
+		<IdRefList>
+			<IdRefList />
+		</IdRefList>
+		<BlobSlot>
+			<Value>
+				<MxDBlob Id="3">
+					<Blob>
+						7B0A2020202022446973706C6179204D6F6465223A205B2030205D2C0A202020202244726F702046
+						6974223A205B2030205D2C0A20202020224D6F6420546172676574223A205B2030205D2C0A202020
+						202250616765223A205B2030205D2C0A20202020225461626C65223A205B0A20202020202020207B
+						20202020202020207D0A202020205D0A7D00
+					</Blob>
+					<HasData Value="true" />
+				</MxDBlob>
+			</Value>
+		</BlobSlot>
+		<Routables>
+			<InRoutings>
+				<MxDInRoutable Id="0">
+					<Routable>
+						<Target Value="AudioIn/None" />
+						<UpperDisplayString Value="No Output" />
+						<LowerDisplayString Value="" />
+						<MpeSettings>
+							<ZoneType Value="0" />
+							<FirstNoteChannel Value="1" />
+							<LastNoteChannel Value="15" />
+						</MpeSettings>
+						<MpePitchBendUsesTuning Value="true" />
+					</Routable>
+					<LomId Value="0" />
+				</MxDInRoutable>
+			</InRoutings>
+			<OutRoutings>
+				<MxDOutRoutable Id="0">
+					<Routable>
+						<Target Value="AudioOut/None" />
+						<UpperDisplayString Value="No Output" />
+						<LowerDisplayString Value="" />
+						<MpeSettings>
+							<ZoneType Value="0" />
+							<FirstNoteChannel Value="1" />
+							<LastNoteChannel Value="15" />
+						</MpeSettings>
+						<MpePitchBendUsesTuning Value="true" />
+					</Routable>
+					<LomId Value="0" />
+				</MxDOutRoutable>
+			</OutRoutings>
+			<MidiInRoutings />
+			<MidiOutRoutings />
+		</Routables>
+		<MpeEnabled Value="false" />
+		<MpeTuningEnabled Value="false" />
+	</MxDeviceInstrument>
+</Ableton>

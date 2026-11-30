@@ -5,6 +5,11 @@ never released; their decisions are in `docs/`.
 
 ## Unreleased
 
+- **Presets:** Live presets for both devices (17 in Aliasing Anti, 18 in Aliasing Rungler), in a
+  `Presets` folder next to each device: Init, the v0.2 start sound, new sounds, and thirteen sounds based
+  on snapshots of the Reaktor ensemble aliasing Synth by D. Pank (a tribute, see the README's credits).
+  The device files no longer carry a version in their name, so presets and Sets keep finding them after
+  an update.
 - **Pan Rotate** (both devices): moves the five voices around the stereo field by places, like a
   carousel. At +1 every voice sits one place further right and the rightmost comes in from the left; at ±2
   the lowest and highest voice sit side by side near the centre. The voice that changes sides sweeps across

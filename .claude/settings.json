@@ -30,6 +30,7 @@
       "Skill(m4l-release)",
       "Skill(fresh-review)",
       "Skill(live-harness)",
+      "Skill(preset-import)",
       "Skill(max-gen-helper:gen-pitfalls)",
       "mcp__gemini__gemini",
       "mcp__gemini__gemini-reply",

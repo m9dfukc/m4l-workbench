@@ -28,8 +28,11 @@ Commands:
 The template keeps everything Live wrote except: the device reference points to "<release>.amxd"
 relative to the preset (RelativePathType 1, no absolute Path, as reported by an Ableton developer,
 research note m4l-presets-names-steps-2026-11-29.md section 1.6, untested here), LastPresetRef and
-BrowserContentPath are dropped, and the Blob (the dict "Table") is emptied. Whether Live loads such a
-preset next to the device is the probe D103 [open].
+BrowserContentPath are dropped. Live 12 keeps automatable parameters as value elements and every
+Stored Only parameter (UI state, the dict "Table") as hex JSON in the device's Blob; the template must
+come from a fresh device (UI state at its defaults, an empty Table) and its Blob is kept as is, so a
+generated preset sets no UI state and no table. Whether Live loads such a preset next to the device
+is the probe D103 [open].
 """
 
 from __future__ import annotations
@@ -81,8 +84,14 @@ def shell_params(device_dir: Path, shell: str) -> dict[str, dict]:
 
 
 def stored(vo: dict) -> bool:
-    """Parameters a Live preset holds as a value element (Blob and file are separate)."""
-    return vo.get("parameter_type") in (T_FLOAT, T_INT, T_ENUM) and vo.get("parameter_invisible", 0) != 2
+    """Parameters a Live preset holds as a value element: the automatable ones. Stored Only
+    parameters sit in the Blob instead (Live 12.4.16, measured on the templates 2026-11-30)."""
+    return vo.get("parameter_type") in (T_FLOAT, T_INT, T_ENUM) and not vo.get("parameter_invisible", 0)
+
+
+def stored_only(vo: dict) -> bool:
+    """Parameters a Live preset holds in the Blob (parameter_invisible 1, files excluded)."""
+    return vo.get("parameter_invisible", 0) == 1 and vo.get("parameter_type") != T_FILE
 
 
 def default_of(vo: dict) -> float:
@@ -95,10 +104,47 @@ def preset_files(device_dir: Path, face: str) -> list[Path]:
 
 
 def to_live(vo: dict, v) -> float:
-    """A JSON value as the number Live stores (enum: the item index)."""
+    """A JSON value as the parameter's value (enum: the item index)."""
     if vo.get("parameter_type") == T_ENUM:
         return vo.get("parameter_enum", []).index(v)
     return v
+
+
+def to_manual(vo: dict, x: float) -> float:
+    """A parameter value as Live writes it into an .adv (Timeable › Manual): for a dial with an
+    exponent the value before the curve, min + range · ((x − min) / range)^(1/exp)
+    [measured: both templates, all 9 exponent parameters to 6 digits; t20 probe, 2026-11-30]."""
+    e = vo.get("parameter_exponent", 1) or 1
+    if vo.get("parameter_type") == T_ENUM or e == 1:
+        return x
+    lo, hi = vo.get("parameter_mmin", 0), vo.get("parameter_mmax", 1)
+    n = min(max((x - lo) / (hi - lo), 0.0), 1.0)
+    return lo + (hi - lo) * n ** (1 / e)
+
+
+def from_manual(vo: dict, m: float) -> float:
+    e = vo.get("parameter_exponent", 1) or 1
+    if vo.get("parameter_type") == T_ENUM or e == 1:
+        return m
+    lo, hi = vo.get("parameter_mmin", 0), vo.get("parameter_mmax", 1)
+    n = min(max((m - lo) / (hi - lo), 0.0), 1.0)
+    return lo + (hi - lo) * n ** e
+
+
+def check_template_values(xml: str, params: dict[str, dict]) -> None:
+    """A template from a fresh device holds every default: each must match to_manual(default), so the
+    value mapping (exponents, enums, ints) is the one Live uses."""
+    got = adv_params(xml)
+    bad = []
+    for k, vo in params.items():
+        if not stored(vo) or k not in got:
+            continue
+        want = to_manual(vo, default_of(vo))
+        if abs(got[k] - want) > 1e-5 * max(1.0, abs(want)):
+            bad.append(f"{k}: {got[k]:.6g} in the .adv, {want:.6g} expected")
+    if bad:
+        raise PresetError("template values differ from the defaults as Live stores them (a device not "
+                          f"fresh, or a value mapping missing): {bad[:6]}")
 
 
 def validate(device_dir: Path) -> list[str]:
@@ -145,7 +191,8 @@ def validate(device_dir: Path) -> list[str]:
                     continue
                 t = vo.get("parameter_type")
                 if not stored(vo):
-                    errors.append(f"{where}: type {t} cannot be set by a preset value")
+                    errors.append(f"{where}: not automatable (type {t}, visibility "
+                                  f"{vo.get('parameter_invisible', 0)}): a preset sets no value for it")
                     continue
                 if t == T_ENUM:
                     items = [str(e) for e in vo.get("parameter_enum", [])]
@@ -220,12 +267,40 @@ def scrub(xml: str, release: str) -> str:
         raise PresetError("no PatchSlot (device reference) found")
     xml = re.sub(r"(<LastPresetRef>).*?(</LastPresetRef>)", r"\1\n\t\t\t<Value />\n\t\t\2", xml, count=1, flags=re.S)
     xml = re.sub(r"\n\s*<BrowserContentPath [^>]*/>", "", xml)
-    xml = re.sub(r"(<Blob>).*?(</Blob>)", r"\1\2", xml, flags=re.S)
-    xml = re.sub(r'(<MxDBlob\b[^>]*>.*?<HasData Value=")true(")', r"\1false\2", xml, flags=re.S)
     bad = [i + 1 for i, line in enumerate(xml.splitlines()) if PRIVATE.search(line)]
+    if PRIVATE.search(json.dumps(blob(xml))):
+        bad.append("Blob")
     if bad:
         raise PresetError(f"private paths left on lines {bad[:10]}")
     return xml
+
+
+def blob(xml: str) -> dict:
+    """The device's Blob: hex-encoded JSON of every Stored Only parameter (Live 12: not as value
+    elements), one list per Long Name; a dict parameter is a list holding one object."""
+    m = re.search(r"<MxDBlob\b[^>]*>\s*<Blob>(.*?)</Blob>", xml, re.S)
+    if not m or not m.group(1).strip():
+        return {}
+    raw = bytes.fromhex(re.sub(r"\s", "", m.group(1))).rstrip(b"\x00").decode("utf-8")
+    return json.loads(raw) if raw.strip() else {}
+
+
+def check_blob(xml: str, params: dict[str, dict]) -> None:
+    """The template's Blob must hold exactly the shell's Stored Only parameters, at their defaults,
+    with an empty dict for each dict parameter (a fresh device): a generated preset keeps it as is."""
+    b = blob(xml)
+    want = {k for k, vo in params.items() if stored_only(vo)}
+    if set(b) != want:
+        raise PresetError(f"template Blob keys {sorted(b)} != the shell's Stored Only parameters "
+                          f"{sorted(want)}: save a new template")
+    for k, v in b.items():
+        vo = params[k]
+        if vo.get("parameter_type") == T_BLOB:
+            if v not in ([{}], [], {}):
+                raise PresetError(f"template Blob: {k!r} holds data; save the template from a fresh device")
+        elif not v or v[0] != default_of(vo):
+            raise PresetError(f"template Blob: {k!r} = {v}, default {default_of(vo)}; save the template "
+                              "from a fresh device (UI state at its defaults)")
 
 
 def fill(template: str, values: dict[str, float]) -> str:
@@ -255,36 +330,63 @@ def template_path(device_dir: Path, face: str) -> Path:
     return device_dir / "presets" / face / "_template.adv.xml"
 
 
-def make(device_dir: Path, face: str, out_dir: Path, template: str | None = None) -> list[Path]:
+def make(device_dir: Path, face: str, out_dir: Path, template: str | None = None,
+         device_ref: str | None = None, number: bool = False) -> list[Path]:
+    """Write one .adv per preset; device_ref replaces the device's RelativePath (default: the release
+    file name, i.e. the device lies next to the presets); number prefixes the file names with the
+    preset's position ("01 Init.adv"), since Live's browser sorts by file name."""
     if template is None:
         tp = template_path(device_dir, face)
         if not tp.exists():
             raise PresetError(f"{tp}: no template yet (command 'template' with an .adv saved in Live)")
         template = tp.read_text()
+    m = manifest(device_dir)
+    check_blob(template, shell_params(device_dir, m["faces"][face]["shell"]))  # kept as is: UI defaults, no table
+    if device_ref is not None:
+        template = re.sub(r'(<PatchSlot>.*?<RelativePath Value=")[^"]*(")',
+                          lambda mt: mt.group(1) + escape(device_ref) + mt.group(2), template, count=1, flags=re.S)
     out_dir.mkdir(parents=True, exist_ok=True)
     written = []
-    for p in preset_files(device_dir, face):
+    for i, p in enumerate(preset_files(device_dir, face), 1):
         preset = json.loads(p.read_text())
-        xml = fill(template, values_for(device_dir, face, preset))
+        params = shell_params(device_dir, m["faces"][face]["shell"])
+        xml = fill(template, {k: to_manual(params[k], v) for k, v in values_for(device_dir, face, preset).items()})
         # the preset's info text: Live shows a device's Annotation in the Info View
         note = escape(preset.get("info", ""), {'"': "&quot;"})
         xml = re.sub(r'<Annotation Value="[^"]*" />', lambda _: f'<Annotation Value="{note}" />', xml, count=1)
-        dst = out_dir / f"{preset['name']}.adv"
+        dst = out_dir / (f"{i:02d} {preset['name']}.adv" if number else f"{preset['name']}.adv")
         dst.write_bytes(gzip.compress(xml.encode("utf-8"), mtime=0))
         written.append(dst)
     return written
 
 
+def detect_face(m: dict, xml: str) -> str:
+    """The face whose release or shell file name the preset's device reference ends with."""
+    ps = re.search(r"<PatchSlot>.*?</PatchSlot>", xml, re.S)
+    ref = re.search(r'<RelativePath Value="([^"]*)"', ps.group(0)) if ps else None
+    name = html.unescape(ref.group(1)).rsplit("/", 1)[-1] if ref else ""
+    for face, f in m["faces"].items():
+        if name in (f"{f['release']}.amxd", f["shell"]):
+            return face
+    raise PresetError(f"device {name!r} is none of the manifest's devices")
+
+
 def read(device_dir: Path, face: str, adv: Path, name: str) -> dict:
     m = manifest(device_dir)
     params = shell_params(device_dir, m["faces"][face]["shell"])
-    got = adv_params(load_adv(adv))
+    xml = load_adv(adv)
+    got = adv_params(xml)
+    for k, v in blob(xml).items():
+        vo = params.get(k)
+        if vo and vo.get("parameter_type") == T_BLOB and v not in ([{}], [], {}):
+            print(f"note: {adv.name} holds a {k!r}; presets carry no table yet (D102), it is left out",
+                  file=sys.stderr)
     values = {}
     for k, vo in params.items():
         if not stored(vo) or k in m["ui_state"] or k not in got:
             continue
-        x = got[k]
-        if abs(x - default_of(vo)) < 1e-9:
+        x = from_manual(vo, got[k])
+        if abs(x - default_of(vo)) < 1e-6 * max(1.0, abs(default_of(vo))):
             continue
         t = vo.get("parameter_type")
         if t == T_ENUM:
@@ -314,6 +416,9 @@ def synthetic_template(device_dir: Path, face: str) -> str:
                       f'\t\t\t\t\t<Timeable>\n\t\t\t\t\t\t<Manual Value="0" />\n\t\t\t\t\t</Timeable>\n'
                       f'\t\t\t\t</{tag}>')
     body = "\n".join(blocks)
+    b = {k: ([{}] if vo.get("parameter_type") == T_BLOB else [default_of(vo)])
+         for k, vo in sorted(params.items()) if stored_only(vo)}
+    hexed = (json.dumps(b, indent=4).encode() + b"\x00").hex().upper()
     return ('<?xml version="1.0" encoding="UTF-8"?>\n<Ableton MajorVersion="5">\n\t<MxDeviceInstrument>\n'
             '\t\t<LastPresetRef>\n\t\t\t<Value>\n\t\t\t\t<Path Value="/Users/x/User Library/a.adv" />\n'
             '\t\t\t</Value>\n\t\t</LastPresetRef>\n'
@@ -322,7 +427,7 @@ def synthetic_template(device_dir: Path, face: str) -> str:
             '\t\t\t\t\t\t<Path Value="/Users/x/Dev.amxd" />\n\t\t\t\t\t\t<Type Value="2" />\n'
             '\t\t\t\t\t</FileRef>\n\t\t\t\t</MxPatchRef>\n\t\t\t</Value>\n\t\t</PatchSlot>\n'
             f'\t\t<ParameterList>\n\t\t\t<ParameterList>\n{body}\n\t\t\t</ParameterList>\n\t\t</ParameterList>\n'
-            '\t\t<BlobSlot><Value><MxDBlob Id="9"><Blob>7B7D00</Blob><HasData Value="true" /></MxDBlob></Value></BlobSlot>\n'
+            f'\t\t<BlobSlot><Value><MxDBlob Id="9"><Blob>{hexed}</Blob><HasData Value="true" /></MxDBlob></Value></BlobSlot>\n'
             '\t</MxDeviceInstrument>\n</Ableton>\n')
 
 
@@ -358,9 +463,12 @@ def main(argv: list[str] | None = None) -> int:
     k.add_argument("device_dir", type=Path)
     k.add_argument("face")
     k.add_argument("out_dir", type=Path)
+    k.add_argument("--device-ref", help="the device's path relative to the presets "
+                   "(default: '<release>.amxd', the device next to them; e.g. '../<release>.amxd')")
+    k.add_argument("--number", action="store_true", help="prefix the file names with the position (01 Init.adv)")
     r = sub.add_parser("read", help="turn an .adv saved in Live into preset JSON")
     r.add_argument("device_dir", type=Path)
-    r.add_argument("face")
+    r.add_argument("face", help="a face of the manifest, or 'auto' (from the device file the preset names)")
     r.add_argument("adv", type=Path)
     r.add_argument("--name", help="preset name (default: the file name)")
     r.add_argument("--out", type=Path, help="write the JSON here instead of stdout")
@@ -372,16 +480,21 @@ def main(argv: list[str] | None = None) -> int:
                 print(f"presets: {e}")
             return 1 if errs else 0
         m = manifest(a.device_dir)
+        if a.cmd == "read" and a.face == "auto":
+            a.face = detect_face(m, load_adv(a.adv))
+            print(f"note: {a.adv.name} is a preset of {m['faces'][a.face]['release']} ({a.face})", file=sys.stderr)
         if a.face not in m["faces"]:
             raise PresetError(f"face {a.face!r} not in the manifest ({', '.join(m['faces'])})")
         if a.cmd == "template":
             xml = scrub(load_adv(a.saved), m["faces"][a.face]["release"])
             fill(xml, values_for(a.device_dir, a.face, {}))  # fails if template and shell differ
+            check_blob(xml, shell_params(a.device_dir, m["faces"][a.face]["shell"]))
+            check_template_values(xml, shell_params(a.device_dir, m["faces"][a.face]["shell"]))
             dst = template_path(a.device_dir, a.face)
             dst.write_text(xml)
             print(f"{dst}: written ({len(adv_params(xml))} parameters)")
         elif a.cmd == "make":
-            for p in make(a.device_dir, a.face, a.out_dir):
+            for p in make(a.device_dir, a.face, a.out_dir, device_ref=a.device_ref, number=a.number):
                 print(p)
         elif a.cmd == "read":
             data = read(a.device_dir, a.face, a.adv, a.name or a.adv.stem)
