@@ -1,0 +1,142 @@
+// scope_model: geometry and hit-testing of tg's scope / network display (tg_scope.ts, v8ui 160 x 157
+// at 380 6, gui.md §4.2). Pure: no Max API; unit-tested in js/test/scope_model.test.ts.
+// Coordinates are local to the box (face x - 380, face y - 6).
+
+import { MACRO_MAX, NV } from "./engine_model.ts";
+
+export const W = 160;
+export const H = 157;
+
+export interface Rect {
+	x: number;
+	y: number;
+	w: number;
+	h: number;
+}
+
+export function inRect(x: number, y: number, r: Rect): boolean {
+	return x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h;
+}
+
+export function clamp(x: number, lo: number, hi: number): number {
+	return x < lo ? lo : x > hi ? hi : x;
+}
+
+/** Header (y 0-15): "SCOPE" and "NET" as click targets, baseline 12; the Center pill at the right. */
+export const HEADER_BASE = 12;
+export const SCOPE_TAB: Rect = { x: 2, y: 0, w: 37, h: 16 };
+export const NET_TAB: Rect = { x: 39, y: 0, w: 26, h: 16 };
+export const SCOPE_TEXT_X = 5;
+export const NET_TEXT_X = 41;
+export const CENTER_PILL: Rect = { x: 115, y: 3, w: 41, h: 12 };
+/** The scope square (face 395 22 130 130). */
+export const SQUARE: Rect = { x: 15, y: 16, w: 130, h: 130 };
+/** Footer baseline (face y 160). */
+export const FOOTER_BASE = 154;
+export const FOOTER_X = 5;
+export const FOOTER_W = W - 8;
+
+export const VIEW_SCOPE = 0;
+export const VIEW_NET = 1;
+
+/** f, a (-1 .. 1) to a point in the square; y up. */
+export function scopePoint(f: number, a: number): [number, number] {
+	return [SQUARE.x + ((clamp(f, -1, 1) + 1) / 2) * SQUARE.w, SQUARE.y + (1 - (clamp(a, -1, 1) + 1) / 2) * SQUARE.h];
+}
+
+/** The crosshair at (Macro X, Macro Y), both 0 .. 0.7, mapped onto the square; y up. */
+export function crossPoint(mx: number, my: number): [number, number] {
+	return [SQUARE.x + clamp(mx / MACRO_MAX, 0, 1) * SQUARE.w, SQUARE.y + (1 - clamp(my / MACRO_MAX, 0, 1)) * SQUARE.h];
+}
+
+/** Macro X / Y from a point (dragging in the square; outside it the values clip to the edges). */
+export function macroAt(x: number, y: number): [number, number] {
+	const nx = clamp((x - SQUARE.x) / SQUARE.w, 0, 1);
+	const ny = clamp(1 - (y - SQUARE.y) / SQUARE.h, 0, 1);
+	return [round5(nx * MACRO_MAX), round5(ny * MACRO_MAX)];
+}
+
+function round5(x: number): number {
+	return Math.round(x * 1e5) / 1e5;
+}
+
+export type HeaderHit = "scope" | "net" | "center" | null;
+
+/** What a click in the header hits (the Center pill only in the scope view). */
+export function headerHit(x: number, y: number, view: number): HeaderHit {
+	if (inRect(x, y, SCOPE_TAB)) return "scope";
+	if (inRect(x, y, NET_TAB)) return "net";
+	if (view === VIEW_SCOPE && inRect(x, y, CENTER_PILL)) return "center";
+	return null;
+}
+
+// ---- network view (round 1 ring: 8 voice nodes and the empty slot at the top) ----
+
+export const NET_CX = 80;
+export const NET_CY = 82;
+export const NET_R = 54;
+export const NODE_R = 7.5;
+
+/** Angle of ring position pos (0 .. 8; 8 = the empty slot at the top): -90° + (pos + 1) 40°. */
+export function ringAngle(pos: number): number {
+	return ((-90 + (clamp(pos, 0, 8) + 1) * 40) * Math.PI) / 180;
+}
+
+export function ringPoint(pos: number, r = NET_R): [number, number] {
+	const a = ringAngle(pos);
+	return [NET_CX + Math.cos(a) * r, NET_CY + Math.sin(a) * r];
+}
+
+/** The empty slot (∅) sits at the top. */
+export function nullPoint(): [number, number] {
+	return [NET_CX, NET_CY - NET_R];
+}
+
+/** The node of voice k (0-based) under (x, y), or -1 (a 2-px margin around the node). */
+export function nodeAt(x: number, y: number): number {
+	for (let k = 0; k < NV; k++) {
+		const [nx, ny] = ringPoint(k);
+		if ((x - nx) * (x - nx) + (y - ny) * (y - ny) <= (NODE_R + 2) * (NODE_R + 2)) return k;
+	}
+	return -1;
+}
+
+/**
+ * An arrow from read position pos to voice k's node: a quadratic curve pulled towards the centre,
+ * flattened to n + 1 points.
+ */
+export function arrowPath(pos: number, k: number, n = 24): number[][] {
+	const [sx, sy] = ringPoint(pos);
+	const [tx, ty] = ringPoint(k, NET_R - 8);
+	const mx = (sx + tx) / 2;
+	const my = (sy + ty) / 2;
+	const qx = mx + (NET_CX - mx) * 0.55;
+	const qy = my + (NET_CY - my) * 0.55;
+	const pts: number[][] = [];
+	for (let i = 0; i <= n; i++) {
+		const t = i / n;
+		const u = 1 - t;
+		pts.push([u * u * sx + 2 * u * t * qx + t * t * tx, u * u * sy + 2 * u * t * qy + t * t * ty]);
+	}
+	return pts;
+}
+
+/** Alternate segments of a polyline (dashes of two segments on, two off). */
+export function dashes(pts: number[][], on = 2, off = 2): number[][][] {
+	const out: number[][][] = [];
+	for (let i = 0; i + 1 < pts.length; i++) {
+		if (i % (on + off) < on) out.push([pts[i], pts[i + 1]]);
+	}
+	return out;
+}
+
+/** Brightness of a voice's dots by age (0 oldest .. 1 newest), as the mock-up: 0.25 .. 0.85. */
+export function dotLevel(age: number): number {
+	return 0.25 + 0.6 * clamp(age, 0, 1);
+}
+
+/** Bucket of an age for batching the dots into a few fills per voice. */
+export const AGE_BUCKETS = 6;
+export function ageBucket(age: number): number {
+	return Math.min(AGE_BUCKETS - 1, Math.floor(clamp(age, 0, 1) * AGE_BUCKETS));
+}

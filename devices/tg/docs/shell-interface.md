@@ -1,0 +1,187 @@
+# tg — shell interface of the scripts (displays and painters)
+
+What the shell generator needs to wire tg's JavaScript into `tg A.amxd`: every runtime file, the
+boxes that load it, its inlets and outlets, the messages in and out, and the attributes the painters
+read. Written with the scripts (2026-12-01); the sources are `devices/tg/js/src/` (headers there
+repeat each script's interface). The face itself (rects, names, ranges) is `gui.md` §3; the engine's
+Params and buffers are `engine-interface.md`.
+
+Evidence: everything here is **[code]**: built (`tools/js-build.mjs`), unit-tested in Node
+(`js/test/models.test.ts`, `js/test/entries.test.ts`) and drawn in the offline preview
+(`test/preview/render_preview.py`); nothing has run in Max or Live yet. Items marked **[hypothesis]**
+are Max/Live behaviour the scripts rely on.
+
+## 1. Runtime files
+
+All flat in `devices/tg/`, generated from `js/src/` (never edit them). List every one in the device
+project (`patcher.project.contents.code`, `{"kind": "javascript", "local": 1}`), or Freeze misses it
+(`.claude/rules/max-patch.md`).
+
+| File | Kind | Loaded by |
+|---|---|---|
+| `tg_voices.js` | `v8ui` script | the voices display, `v8ui` `@filename tg_voices.js`, presentation 48 7 288 94 |
+| `tg_scope.js` | `v8ui` script | the scope / network display, `v8ui` `@filename tg_scope.js`, presentation 380 6 160 157 |
+| `tg_paint_dial.js` | `jspainterfile` | every `live.dial`: X, Y, FM, Read, Size, Decay, Mod, Mix, Damping, Output (48-px boxes) and the eight Level dials (Tiny, 25 × 23) |
+| `tg_paint_tab.js` | `jspainterfile` | the two vertical `live.tab`s: Edit Channel (FM · Freq · Amp · Band) and Edit Mode (Draw · Morph · Rand, drawn as icons) |
+| `tg_paint_number.js` | `jspainterfile` | every LCD `live.numbox`: the 32 Value twins, Sync Length, Sync Phase, Reverb Lo Cut, Reverb Hi Cut |
+| `tg_paint_sync.js` | `jspainterfile` | the eight Sync `live.menu`s |
+| `tg_paint_toggle.js` | `jspainterfile` | the `live.text`s Trig (button), Run and DC Block (toggles) |
+
+`Display View` (hidden-box `live.tab`, off the face) needs no painter.
+
+## 2. Shared conventions
+
+- **Parameter messages.** Both displays take the same `<name> <value>` messages gen~ gets
+  (`engine-interface.md` §4): connect the output of each parameter's `prepend <name>` to gen~ **and**
+  to the display(s) listed below. Names: `fm1..8`, `fr1..8`, `ar1..8`, `bd1..8`, `lvl1..8`, `power`,
+  `alt`, `macx`, `macy`. Unknown names are ignored, so feeding a display more than it needs is safe.
+  The scripts read them through their `anything` handler and `messagename`.
+- **Buffer names by message**, never `---` inside JS: a message box `buffers ---tgstate` (voices)
+  and `buffers ---tgstate ---tgscope` (scope); the patch substitutes `---`. Send them from
+  `live.thisdevice` (left outlet, bang) after the `buffer~`s exist. `buffers` starts each display's
+  30 fps timer (`Task`, 33 ms).
+- **Initial state.** The displays start with the engine defaults (every channel value 0.5, Level 1,
+  curves 0.504, X/Y at the centre, channel 0, mode 0, view 0) and must then receive the recalled
+  values. Each `live.*` object's output already feeds its `prepend`; on `live.thisdevice` (after the
+  `buffers` messages) send `bang` to each `live.*` object once so its current value reaches gen~
+  and the displays, including
+  `channel`, `editmode` and `view` from the three stored tabs [hypothesis: a `live.*` object outputs
+  its value on `bang`].
+- **Indices.** Voices in messages are 1-based (1 … 8), 0 = none; channels and modes are 0-based (the
+  `live.tab` values).
+- **Theme.** The scripts read Live's theme themselves (`max.getcolor("live_control_fg")` for dark /
+  light, `max.getcolor("live_control_selection")` for the accent). Optional overrides (not needed for
+  v0.1): `rolecolor <role> r g b [a]` with role `disp text label freq amp accent track field`, and
+  `dark <0|1>`.
+- **Handlers avoid box messages** (`size`, `color`, …; `tools/js-build.mjs` RESERVED): hence
+  `rolecolor`, not `color`.
+
+## 3. `tg_voices.js` — `v8ui`, 1 inlet, 4 outlets
+
+Presentation 48 7 288 94; `presentation 1`; no border/background attributes needed (the script paints
+its own rounded `disp` surface). `ignoreclick 0`.
+
+### Inlet 0, messages in
+
+| Message | From | Effect |
+|---|---|---|
+| `buffers <state>` | message box `buffers ---tgstate` on `live.thisdevice` | binds `buffer~ ---tgstate`, starts the timer |
+| `channel <0..3>` | Edit Channel `live.tab` → `prepend channel` | page shown: 0 FM, 1 Freq, 2 Amp, 3 Band |
+| `editmode <0..2>` | Edit Mode `live.tab` → `prepend editmode` | 0 Draw, 1 Morph, 2 Rand |
+| `fm1..8 fr1..8 ar1..8 bd1..8 <v>` | the 32 Value twins' `prepend <name>` | bar values |
+| `lvl1..8 <v>` | the Level dials' `prepend lvl<k>` | (kept for parity; not drawn) |
+| `power <v>`, `alt <v>` | FM Curve, Read Curve `prepend` | zone-line positions |
+| `hover <0..8>`, `select <0..8>` | `tg_scope.js` outlet 2 (directly) | the scope's hovered / selected voice |
+| `bang` | optional | read the buffer and redraw once |
+
+### Outlets, messages out
+
+| Outlet | Message | Route in the shell |
+|---|---|---|
+| 0 | `<name> <value>` (e.g. `ar3 0.4213`) during a drag, each changed bar per mouse event | **directly to gen~'s left inlet** (no `live.*` in between: the sound follows, no undo entries) |
+| 1 | `<name> <value>` at mouse-up, once per bar whose value changed in the gesture; also on double-click | `route fm1 … bd8` (32 outlets) → each to its Value twin `live.numbox` (left inlet, a plain float: the twin sets, outputs, its `prepend` re-sends to gen~ and both displays). Check 13 counts the undo steps |
+| 2 | `hover <0..8>`, `select <0..8>` | **directly to `tg_scope.js` inlet 0** |
+| 3 | `flash <k 1..8> <1\|0>` | `route flash xy` → left: `route 1 2 3 4 5 6 7 8` → per menu k: `sel 1 0` → `tricolor 1. 0. 1. 1.` / `tricolor 1. 0. 1. 0.` message boxes → Sync menu k (§7) |
+| 3 | `xy <text>` (e.g. `xy ×1.12`) when the selected channel's X/Y factor text changes | `route flash xy` → middle: `prepend set` → the factor `live.comment` at 340 68 30 13 |
+
+Gestures (gui.md §5), for reference: Draw = freehand across bars; Shift = straight line from the press
+point; Cmd (Ctrl on Windows) = the pressed bar only, fine (× 0.1); double-click a bar = 0.5. Morph =
+all bars by the same vertical delta, folded at 0 / 1. Rand = every bar k by w_k · delta, w_k drawn in
+[−1, 1] at the press (the pressed bar w = 1), folded. A press above the bars (oscillator strip, table
+bands) only selects the voice. Hover (`onidle`) sends `hover`; a press sends `select`.
+
+The flash timing: the script compares the eight sync-reset counters (`tgstate` frames 36–43) on every
+timer tick; a change sends `flash k 1`, and the first tick ≥ 80 ms later sends `flash k 0` (about
+99 ms at a 33-ms tick).
+
+## 4. `tg_scope.js` — `v8ui`, 1 inlet, 3 outlets
+
+Presentation 380 6 160 157; `presentation 1`; `ignoreclick 0`.
+
+### Inlet 0, messages in
+
+| Message | From | Effect |
+|---|---|---|
+| `buffers <state> <scope>` | message box `buffers ---tgstate ---tgscope` on `live.thisdevice` | binds both `buffer~`s, starts the timer |
+| `view <0\|1>` | Display View hidden `live.tab` → `prepend view` | 0 Scope, 1 Net (recall and echo; no output back) |
+| `persist <frames>` | optional | ring frames drawn per redraw, 8 … 2048, default 1200 (= 50 ms, `engine-interface.md` §5.2); lower if check 16 finds the cost too high |
+| `fm1..8 fr1..8 ar1..8 bd1..8 lvl1..8 <v>` | the twins' and Level dials' `prepend`s | footer units, network fallback when the DSP is off |
+| `power <v>`, `alt <v>` | FM Curve, Read Curve | footer units |
+| `macx <v>`, `macy <v>` | Macro X, Macro Y dials' `prepend` | the crosshair (ignored while the pad is being dragged) |
+| `hover <0..8>`, `select <0..8>` | `tg_voices.js` outlet 2 (directly) | focus voice |
+| `bang` | optional | read the buffers and redraw once |
+
+### Outlets, messages out
+
+| Outlet | Message | Route in the shell |
+|---|---|---|
+| 0 | `macx <v>`, `macy <v>` (0 … 0.7, 5 decimals) on pad drag, double-click (centre) and Center | `route macx macy` → the Macro X / Macro Y `live.dial`s (left inlet, float): the dials output and their `prepend`s reach gen~ and the display. Each drag event writes the parameters (as dragging the dial would) |
+| 1 | `view <0\|1>` when SCOPE / NET is clicked | `route view` → the plain int into the hidden Display View `live.tab` (not `set`: the tab must store the value, aliasing D45 pattern); its output comes back as `view <n>`, which the script takes without re-sending |
+| 2 | `hover <0..8>`, `select <0..8>` (node hover / click in the network view) | **directly to `tg_voices.js` inlet 0** |
+
+The two displays' outlet 2 → other's inlet 0 is a loop-free pair: a received `hover` / `select` is
+never sent on.
+
+## 5. Buffers
+
+Created by the shell exactly as `engine-interface.md` §1: `buffer~ ---tgstate @samps 48 1`,
+`buffer~ ---tgscope @samps 2048 2`, and `gen~ @gen tg @tgstate ---tgstate @tgscope ---tgscope`.
+The scripts read with `Buffer.peek` only (never write). Layout used: `tgstate` frames 0–7 oscillator,
+8–15 table slots, 16–23 `frx`, 24–31 `arx`, 32–35 X/Y factors in the engine order Freq, Amp, FM, Band
+(the scripts reorder them to the face's FM, Freq, Amp, Band), 36–43 reset counters, 44 ring write
+index, 45 D, 46 BPM, 47 playing; `tgscope` channel 1 = f, channel 2 = a, frame n = voice n mod 8 + 1.
+With the DSP off (all factors 0) the scripts use factor 1 and the parameter values.
+
+## 6. Painters: what each box must carry
+
+All painters: `jspainterfile <file>`; Live's parameter attributes are read through `box.getattr`
+(`_parameter_range`, `_parameter_type`, `_parameter_shortname`, `_parameter_unitstyle`,
+`_parameter_units`, `_parameter_exponent`) and `box.getvalueof()`; `active` greys a box.
+`jspainterautomation 1` is set by the painters themselves (Live's automation dots).
+
+| Painter | Boxes | Required attributes / conventions |
+|---|---|---|
+| `tg_paint_dial.js` | `live.dial` | 48-px layout needs `showname 1`, `shownumber 1` (name from the Short Name, value from the unit style); the Level dials `appearance 1` (Tiny), `showname 0`, `shownumber 0` → ring only (any box below 32 px). **Damping's scripting name (`varname`) must be `damping`**: that dial alone draws its arc and needle in the theme accent (gui.md G15); all others use the dial accent |
+| `tg_paint_tab.js` | `live.tab` | vertical: `multiline 1`, `num_lines_presentation` = item count (4 for Edit Channel, 3 for Edit Mode); Edit Mode's enum items must be exactly `Draw`, `Morph`, `Rand` (they select the pencil, fold and dice icons); other labels are drawn as text |
+| `tg_paint_number.js` | `live.numbox` | value text from type / unit style / enum (Value twins: Float, 2 decimals → unit style Float; Sync Length: enum `×8 ×4 ×2 ×1 ×½ ×¼ ×⅛`) |
+| `tg_paint_toggle.js` | `live.text` | `text` / `texton` give the label (`Trig`, `Run`, `DC`); on = filled pill |
+| `tg_paint_sync.js` | `live.menu` | enum of 16 items in the order of `engine-interface.md` §4: `1/32T 1/16T 1/8T 1/4T 1/2T 1/1T 1/32 1/16 1/8 1/4 1/2 1/1 2/1 4/1 Off` and item 15 **`Man <note>`** with the voice's note (`Man C`, `Man C♯`, `Man D`, `Man D♯`, `Man E`, `Man F`, `Man F♯`, `Man G` for voices 1 … 8): the closed menu shows only the note, in the accent. **`tricolor` saved as `[1, 0, 1, 0]`** (magenta, alpha 0 = no flash); the flash sets alpha 1 and back (§3 outlet 3) |
+
+### 6.1 The sync flash (gui.md §4.3, check 14)
+
+The painter lights the menu's outline in the theme accent while `tricolor` is `1 0 1 a` with a > 0,
+with strength a; any other `tricolor` (a theme colour) never lights it. Setting the attribute from the
+patch is expected to repaint the box [hypothesis, check 14]; no parameter changes, so no undo entries.
+Fallback if it does not repaint: flash the native `bordercolor` (no painter change needed for that
+path; the painter then needs a one-line change to read `bordercolor` instead).
+
+## 7. Wiring summary (per display)
+
+```
+live.thisdevice ─► [buffers ---tgstate(  ─► tg_voices
+                ─► [buffers ---tgstate ---tgscope(  ─► tg_scope
+
+<each parameter> ─► prepend <name> ─┬─► gen~ (left inlet)
+                                    ├─► tg_voices   (fm*, fr*, ar*, bd*, lvl*, power, alt)
+                                    └─► tg_scope    (the same + macx, macy)
+
+Edit Channel tab ─► prepend channel ─► tg_voices
+Edit Mode tab    ─► prepend editmode ─► tg_voices
+Display View tab ─► prepend view    ─► tg_scope
+
+tg_voices out0 ─► gen~ (left inlet)
+tg_voices out1 ─► route fm1 … bd8 ─► the 32 Value live.numbox twins
+tg_voices out2 ─► tg_scope
+tg_voices out3 ─► route flash xy ─► (flash) route 1 … 8 ─► per k: sel 1 0 ─► [tricolor 1. 0. 1. 1.( / [tricolor 1. 0. 1. 0.( ─► Sync menu k
+                                 └► (xy) prepend set ─► factor live.comment
+tg_scope out0 ─► route macx macy ─► Macro X dial, Macro Y dial
+tg_scope out1 ─► route view ─► Display View live.tab (plain int)
+tg_scope out2 ─► tg_voices
+```
+
+(`route view` on outlet 1 strips the selector, so the hidden tab gets a plain int.)
+
+## 8. Not covered here
+
+MIDI note → `trg1..8` counters, Trig, the Push banks and the info texts are shell logic without
+scripts (gui.md §7, §8, §11). The X/Y factor comment's "XY" label is a static `live.comment`.
