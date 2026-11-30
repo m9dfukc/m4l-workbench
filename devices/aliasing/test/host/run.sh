@@ -89,6 +89,21 @@ BAND=(--set rpitch=12 --set rspread=0 --set bcenter=1000 --set bspread=0 --set b
 $R "$OUT/band_open.wav" --seconds 3 "${BAND[@]}"
 $R "$OUT/band_pass.wav" --seconds 3 "${BAND[@]}" --set bwidth=1
 $R "$OUT/band_reject.wav" --seconds 3 "${BAND[@]}" --set bwidth=1 --set bmode=1
+# 8b Aliasing R's mode Param (D84): bmoder 1 = Pass, 2 = Reject, sample-exact as A's bmode 0 / 1
+$R "$OUT/band_pass_r.wav" --seconds 3 "${BAND[@]}" --set bwidth=1 --set bmoder=1
+$R "$OUT/band_reject_r.wav" --seconds 3 "${BAND[@]}" --set bwidth=1 --set bmoder=2
+# 8c Twin (D65, D68, D88, D89): open at Width 10 / Res 0, a band at Width 1, crossed peaks = inverted
+#    polarity, both slopes at Res 100, Colour
+$R "$OUT/twin_open.wav" --seconds 3 "${BAND[@]}" --set bmoder=0
+$R "$OUT/twin_pass.wav" --seconds 3 "${BAND[@]}" --set bmoder=0 --set bwidth=1
+$R "$OUT/twin_cross.wav" --seconds 3 "${BAND[@]}" --set bmoder=0 --set bwidth=-1
+$R "$OUT/twin12_res.wav" --seconds 3 "${BAND[@]}" --set bmoder=0 --set bslope=0 --set bwidth=2 --set bres=100
+$R "$OUT/twin18_res.wav" --seconds 3 "${BAND[@]}" --set bmoder=0 --set bwidth=2 --set bres=100
+$R "$OUT/twin18_mid.wav" --seconds 3 "${BAND[@]}" --set bmoder=0 --set bwidth=2 --set bres=60
+$R "$OUT/twin18_colour.wav" --seconds 3 "${BAND[@]}" --set bmoder=0 --set bwidth=2 --set bres=60 --set bcolour=100
+# 8d R's new targets (D87): Band Width / Band Res from the Mod Wheel
+$R "$OUT/twin_modw.wav" --seconds 3 "${BAND[@]}" --set bmoder=0 --set modwheel=1 --set mx_mw_bw=-90
+$R "$OUT/twin_modr.wav" --seconds 3 "${BAND[@]}" --set bmoder=0 --set bwidth=2 --set modwheel=1 --set mx_mw_br=60
 # 9 aa: anti-aliased ramps differ from naive ones and stay finite
 $R "$OUT/aa.wav" --seconds 2 --set aaramp=1 --set wshape=0
 $R "$OUT/naive.wav" --seconds 2 --set aaramp=0 --set wshape=0

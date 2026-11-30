@@ -16,7 +16,7 @@
 //
 // Argument: the face (v8 aliasing_pages.js hybrid | r). Messages in: face <hybrid|r> (also applies) |
 //   page n | target n | wmode n | rmode n | l1mode n | l2mode n | wshape n | track n | wactive n |
-//   drvon n | bandon n | reson n | limon n | l1retrig n | l2retrig n | rgreset n | bang (re-apply all) |
+//   drvon n | bandon n | bmode n (face r: Colour, D89) | reson n | limon n | l1retrig n | l2retrig n | rgreset n | bang (re-apply all) |
 //   surface <name> r g b a (Live's device background from live.colors) |
 //   mx_<source>_<target> v (face r: a matrix depth) | clearmod (face r: reset the shown target).
 
@@ -213,6 +213,11 @@ function drvon(v: number): void {
 
 function bandon(v: number): void {
 	act.bandon = Number(v) || 0;
+	apply();
+}
+
+function bmode(v: number): void {
+	act.bmode = Number(v) || 0;
 	apply();
 }
 

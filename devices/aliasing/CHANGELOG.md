@@ -5,6 +5,16 @@ never released; their decisions are in `docs/`.
 
 ## Unreleased
 
+- **Twin band mode** (Aliasing Rungler, now its default): after Rob Hordijk's Twin Peak resonator in the
+  Blippoo Box, two resonant low-passes, one subtracted from the other, leave a band with a peak at each
+  edge. Slope 12 dB (two state-variable low-passes) or 18 dB (two 3-pole ladders that ring on by
+  themselves at full Res; Pass and Reject keep 24 dB there). New control **Band Colour**: each peak's
+  frequency follows its own filter (self-FM), from overtones to chaos; greyed outside Twin. **Band Width**
+  in Aliasing Rungler now goes from −10 to +10 octaves: below 0 Twin's peaks cross and the band's
+  polarity flips (Pass and Reject use the magnitude). The display's double-click in the band steps through
+  Twin, Pass and Reject. **Drive** moved to the Res page in Aliasing Rungler (its column holds Colour).
+- **Mod targets Band Width and Band Res** (Aliasing Rungler, after Band Center). Band Res's upward
+  modulation is pulled back while a voice keeps ringing far above its input; short pings stay.
 - **Layout: one grid per area.** Aliasing Anti's four pages share three columns (dials no longer change
   width and position between LFO · Env, Tone and Global), their first lines sit at one height; Aliasing
   Rungler's side pages all use the same six dial columns (Band was narrower); margins, gutters and label

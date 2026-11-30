@@ -125,7 +125,7 @@ function boxMock(b) {
 }
 // ---- mirror of pages_model.ts (faces, strip, Sym groups, greying, theme colours) ----
 const FACES = { hybrid: { pages: ["lfo", "mod", "tone", "out"], tone: [2] }, r: { pages: ["lfo1", "rung", "env", "band", "res", "lim", "out"], tone: [3, 4] } };
-const TARGETS = ["wp", "sy", "rp", "sp", "tr", "sr", "sz", "of", "bc", "rf", "lr", "rc", "rd", "ou"]; // face r: TARGETS_R (D60, D63)
+const TARGETS = ["wp", "sy", "rp", "sp", "tr", "sr", "sz", "of", "bc", "bw", "br", "rf", "lr", "rc", "rd", "ou"]; // face r: TARGETS_R (D60, D63, D66)
 const SYM = ["curve", "skew", "duty", "width", "smooth"];
 function lum(c) { return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; }
 function panelColor(bg) { return lum(bg) > 0.5 ? bg.map((x) => x * 0.92) : bg.map((x) => x + (1 - x) * 0.06); }
@@ -161,6 +161,7 @@ function idle(b, st) {
   if (key === "transpose") return st.wmode === 1 && st.rmode === 1;
   if (key === "syncrate") return st.wmode === 0 && st.rmode === 0;
   if (key === "drive") return !on("_drive_on", 1);
+  if (key === "band_colour") return !on("_band_on", 1) || v("band_band_mode", 0) !== 0; // D89: Twin only (R's mode 0)
   if (key.startsWith("band_")) return !on("_band_on", 1);
   if (key === "res_freq") return !on("_res_on", 0) || !!on("_res_track", 1);
   if (key.startsWith("res_")) return !on("_res_on", 0);
@@ -174,7 +175,7 @@ function markerCol(t, dark, panel) {
   const l = dark ? [0.69, 0.69, 0.69] : [0.149, 0.149, 0.149];
   return rgb(panel.map((x, i) => x + (l[i] - x) * 0.45));
 }
-const NAMES = ["Write Pitch", "Write Sym", "Read Pitch", "Read Spread", "Transpose", "Sync Rate", "Size", "Offset", "Band Center", "Res Freq", "LFO Rate",
+const NAMES = ["Write Pitch", "Write Sym", "Read Pitch", "Read Spread", "Transpose", "Sync Rate", "Size", "Offset", "Band Center", "Band Width", "Band Res", "Res Freq", "LFO Rate",
   "Rungler Change", "Rungler Divide", "Level"];
 function menuLabels(st) {
   const v = st.values || {};
@@ -228,8 +229,8 @@ function render(title, st, dark) {
         class Dict { constructor(n) { this.name = n || "d"; } parse() {} get() { return null; } }
         class Task { constructor() { this.running = false; } repeat() {} cancel() {} }
         const api = new Function("mgraphics", "Buffer", "Dict", "Task", "outlet", "post", "max", "inlets", "outlets",
-          DISPLAY + "\\n;return { paint, buffers, page, mode, pv, tonepages };")(mg, Buffer, Dict, Task, () => {}, () => {}, max, 0, 0);
-        api.buffers("atab", "aheads"); api.tonepages(...FACES[FACE].tone); api.page(st.page); api.mode(st.view || 0);
+          DISPLAY + "\\n;return { paint, buffers, page, mode, pv, tonepages, face };")(mg, Buffer, Dict, Task, () => {}, () => {}, max, 0, 0);
+        api.buffers("atab", "aheads"); api.face(FACE); api.tonepages(...FACES[FACE].tone); api.page(st.page); api.mode(st.view || 0);
         for (const [k, v] of Object.entries(st.pv || {})) api.pv(k, v);
         api.paint();
       } else if (b.jspainterfile && PAINTERS[b.jspainterfile]) {
@@ -272,7 +273,10 @@ Promise.all([document.fonts.load("10px AbletonSansMedium"), document.fonts.load(
   render("Clean (light): write controls greyed, Spike", { ...base, wshape: 3, values: { w_shape: 3, w_active: 2 } }, false);
   render("Freeze, Offset 25 % (dark): write path greyed (D62), the Offset field (D61)", { ...base, values: { w_active: 0, tbl_offset: 25 }, pv: { offset: 25, wactive: 0 } }, true);
   if (FACE === "r") {
-    render("Strip on Level, Band page, Reject, band off (dark)", { ...base, page: 3, target: TARGETS.indexOf("ou"), values: { ...mx, page: 3, mod_target: TARGETS.indexOf("ou"), band_band_on: 0, band_band_mode: 1 }, pv: { center: 900, bwidth: 1, bmode: 1, bandon: 0 } }, true);
+    render("Strip on Level, Band page, Reject, band off (dark)", { ...base, page: 3, target: TARGETS.indexOf("ou"), values: { ...mx, page: 3, mod_target: TARGETS.indexOf("ou"), band_band_on: 0, band_band_mode: 2 }, pv: { center: 900, bwidth: 1, bmode: 2, bandon: 0 } }, true);
+    render("Twin 18, Width 2 oct, Res 70 %, Colour 40 % (dark)", { ...base, page: 3, values: { ...mx, page: 3, band_band_width: 2, band_band_res: 70, band_band_colour: 40 }, pv: { center: 900, bwidth: 2, bres: 70, bmode: 0, bslope: 1 } }, true);
+    render("Twin 12 crossed, Width -1.5 oct (light)", { ...base, page: 3, values: { ...mx, page: 3, band_band_width: -1.5, band_band_res: 50, band_band_slope: 0 }, pv: { center: 900, bwidth: -1.5, bres: 50, bmode: 0, bslope: 0 } }, false);
+    render("Pass on the Band page: Colour greyed (dark)", { ...base, page: 3, values: { ...mx, page: 3, band_band_mode: 1, band_band_width: 1 }, pv: { center: 900, bwidth: 1, bmode: 1 } }, true);
     render("Strip on Size, Res page, resonator on (light)", { ...base, page: 4, target: TARGETS.indexOf("sz"), values: { ...mx, page: 4, mod_target: TARGETS.indexOf("sz"), res_res_on: 1 }, pv: { reson: 1 } }, false);
   } else {
     render("Tone page, Reject, 12 dB, band off (light)", { ...base, page: 2, pv: { center: 900, bwidth: 1, bres: 30, bmode: 1, bslope: 0, bandon: 0 }, values: { page: 2, tone_band_on: 0, tone_band_mode: 1, tone_band_slope: 0 } }, false);

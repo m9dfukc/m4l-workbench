@@ -20,7 +20,7 @@
 // (the errors are the sound); an anti-aliased ramp is an option (R24). The write shape sets the
 // write head's path (5 shapes, D34); the write state is Freeze / Write / Clean (D5); a mod matrix
 // (D36) modulates the pointers, the window, the tone and the level per voice.
-// Per voice after the core: Drive -> Band (coupled HP + LP, FM from the core) -> Resonator (comb),
+// Per voice after the core: Drive -> Band (coupled HP + LP, or Twin Peak in R; FM from the core) -> Resonator (comb),
 // each switchable (D17) -> pan. Then sum, Output, DC blocker, envelope follower tap (D16), color
 // limiter (D19), safety stage.
 //
@@ -155,73 +155,86 @@ Param rgchange(0, min = -100, max = 100); // G5: data threshold: 0 chaotic, +100
 Param rgreset(0, min = 0, max = 2);       // G6: Off, Note, Sync: back to the voice's start pattern
 Param rgrnote(3, min = 0, max = 18);      // D56: Sync reset every note value x N
 Param rgrmult(1, min = 1, max = 32);
-// Mod matrix (D26, D36, D57): mx_<source>_<target>, depth in percent; 9 sources x 14 targets = 126.
+// Mod matrix (D26, D36, D57, D66): mx_<source>_<target>, depth in percent; 9 sources x 16 targets = 144.
 // Each device drives its own part and leaves the rest at 0: Aliasing A has no source rg and none of
-// the targets tr sr lr rc rd of (8 x 8 = 64); Aliasing R has no source l2 (8 x 14 = 112).
+// the targets tr sr lr rc rd bw br (8 x 9 = 72); Aliasing R has no source l2 (8 x 16 = 128).
 // The Write Gate target (wa, D15) is gone since D63: a voice writes in Write / Clean while its gate is open.
 // Sources: l1 LFO 1, l2 LFO 2, rg Rungler (1 sample late), en Env follower, ve Velocity, mw Mod Wheel,
 //          vo Voice (own raw core, 1 sample late), nb Neighbour (next voice's raw core), ro Read Osc.
 // Targets: wp Write Pitch, sy Write Sym, rp Read Pitch, sp Read Spread, sz Size,
 //          bc Band Center, rf Res Freq, ou Level (the voice's level, before the sum and the limiter),
 //          tr Transpose (Hz pointers), sr Sync Rate (synced pointers, whole octaves), lr LFO 1 Rate,
-//          rc Rungler Change, rd Rungler Divide, of Offset (the window's place in the row, wraps).
+//          rc Rungler Change, rd Rungler Divide, of Offset (the window's place in the row, wraps),
+//          bw Band Width, br Band Res (D66, D87; Band Res's positive share has the guard of D86).
 Param mx_l1_wp(0, min = -100, max = 100); Param mx_l1_sy(0, min = -100, max = 100);
 Param mx_l1_rp(0, min = -100, max = 100); Param mx_l1_sp(0, min = -100, max = 100); Param mx_l1_sz(0, min = -100, max = 100);
 Param mx_l1_bc(0, min = -100, max = 100); Param mx_l1_rf(0, min = -100, max = 100); Param mx_l1_ou(0, min = -100, max = 100);
 Param mx_l1_tr(0, min = -100, max = 100); Param mx_l1_sr(0, min = -100, max = 100); Param mx_l1_lr(0, min = -100, max = 100);
 Param mx_l1_rc(0, min = -100, max = 100); Param mx_l1_rd(0, min = -100, max = 100); Param mx_l1_of(0, min = -100, max = 100);
+Param mx_l1_bw(0, min = -100, max = 100); Param mx_l1_br(0, min = -100, max = 100);
 Param mx_l2_wp(0, min = -100, max = 100); Param mx_l2_sy(0, min = -100, max = 100);
 Param mx_l2_rp(0, min = -100, max = 100); Param mx_l2_sp(0, min = -100, max = 100); Param mx_l2_sz(0, min = -100, max = 100);
 Param mx_l2_bc(0, min = -100, max = 100); Param mx_l2_rf(0, min = -100, max = 100); Param mx_l2_ou(0, min = -100, max = 100);
 Param mx_l2_tr(0, min = -100, max = 100); Param mx_l2_sr(0, min = -100, max = 100); Param mx_l2_lr(0, min = -100, max = 100);
 Param mx_l2_rc(0, min = -100, max = 100); Param mx_l2_rd(0, min = -100, max = 100); Param mx_l2_of(0, min = -100, max = 100);
+Param mx_l2_bw(0, min = -100, max = 100); Param mx_l2_br(0, min = -100, max = 100);
 Param mx_rg_wp(0, min = -100, max = 100); Param mx_rg_sy(0, min = -100, max = 100);
 Param mx_rg_rp(0, min = -100, max = 100); Param mx_rg_sp(0, min = -100, max = 100); Param mx_rg_sz(0, min = -100, max = 100);
 Param mx_rg_bc(0, min = -100, max = 100); Param mx_rg_rf(0, min = -100, max = 100); Param mx_rg_ou(0, min = -100, max = 100);
 Param mx_rg_tr(0, min = -100, max = 100); Param mx_rg_sr(0, min = -100, max = 100); Param mx_rg_lr(0, min = -100, max = 100);
 Param mx_rg_rc(0, min = -100, max = 100); Param mx_rg_rd(0, min = -100, max = 100); Param mx_rg_of(0, min = -100, max = 100);
+Param mx_rg_bw(0, min = -100, max = 100); Param mx_rg_br(0, min = -100, max = 100);
 Param mx_en_wp(0, min = -100, max = 100); Param mx_en_sy(0, min = -100, max = 100);
 Param mx_en_rp(0, min = -100, max = 100); Param mx_en_sp(0, min = -100, max = 100); Param mx_en_sz(0, min = -100, max = 100);
 Param mx_en_bc(0, min = -100, max = 100); Param mx_en_rf(0, min = -100, max = 100); Param mx_en_ou(0, min = -100, max = 100);
 Param mx_en_tr(0, min = -100, max = 100); Param mx_en_sr(0, min = -100, max = 100); Param mx_en_lr(0, min = -100, max = 100);
 Param mx_en_rc(0, min = -100, max = 100); Param mx_en_rd(0, min = -100, max = 100); Param mx_en_of(0, min = -100, max = 100);
+Param mx_en_bw(0, min = -100, max = 100); Param mx_en_br(0, min = -100, max = 100);
 Param mx_ve_wp(0, min = -100, max = 100); Param mx_ve_sy(0, min = -100, max = 100);
 Param mx_ve_rp(0, min = -100, max = 100); Param mx_ve_sp(0, min = -100, max = 100); Param mx_ve_sz(0, min = -100, max = 100);
 Param mx_ve_bc(0, min = -100, max = 100); Param mx_ve_rf(0, min = -100, max = 100); Param mx_ve_ou(0, min = -100, max = 100);
 Param mx_ve_tr(0, min = -100, max = 100); Param mx_ve_sr(0, min = -100, max = 100); Param mx_ve_lr(0, min = -100, max = 100);
 Param mx_ve_rc(0, min = -100, max = 100); Param mx_ve_rd(0, min = -100, max = 100); Param mx_ve_of(0, min = -100, max = 100);
+Param mx_ve_bw(0, min = -100, max = 100); Param mx_ve_br(0, min = -100, max = 100);
 Param mx_mw_wp(0, min = -100, max = 100); Param mx_mw_sy(0, min = -100, max = 100);
 Param mx_mw_rp(0, min = -100, max = 100); Param mx_mw_sp(0, min = -100, max = 100); Param mx_mw_sz(0, min = -100, max = 100);
 Param mx_mw_bc(0, min = -100, max = 100); Param mx_mw_rf(0, min = -100, max = 100); Param mx_mw_ou(0, min = -100, max = 100);
 Param mx_mw_tr(0, min = -100, max = 100); Param mx_mw_sr(0, min = -100, max = 100); Param mx_mw_lr(0, min = -100, max = 100);
 Param mx_mw_rc(0, min = -100, max = 100); Param mx_mw_rd(0, min = -100, max = 100); Param mx_mw_of(0, min = -100, max = 100);
+Param mx_mw_bw(0, min = -100, max = 100); Param mx_mw_br(0, min = -100, max = 100);
 Param mx_vo_wp(0, min = -100, max = 100); Param mx_vo_sy(0, min = -100, max = 100);
 Param mx_vo_rp(0, min = -100, max = 100); Param mx_vo_sp(0, min = -100, max = 100); Param mx_vo_sz(0, min = -100, max = 100);
 Param mx_vo_bc(0, min = -100, max = 100); Param mx_vo_rf(0, min = -100, max = 100); Param mx_vo_ou(0, min = -100, max = 100);
 Param mx_vo_tr(0, min = -100, max = 100); Param mx_vo_sr(0, min = -100, max = 100); Param mx_vo_lr(0, min = -100, max = 100);
 Param mx_vo_rc(0, min = -100, max = 100); Param mx_vo_rd(0, min = -100, max = 100); Param mx_vo_of(0, min = -100, max = 100);
+Param mx_vo_bw(0, min = -100, max = 100); Param mx_vo_br(0, min = -100, max = 100);
 Param mx_nb_wp(0, min = -100, max = 100); Param mx_nb_sy(0, min = -100, max = 100);
 Param mx_nb_rp(0, min = -100, max = 100); Param mx_nb_sp(0, min = -100, max = 100); Param mx_nb_sz(0, min = -100, max = 100);
 Param mx_nb_bc(0, min = -100, max = 100); Param mx_nb_rf(0, min = -100, max = 100); Param mx_nb_ou(0, min = -100, max = 100);
 Param mx_nb_tr(0, min = -100, max = 100); Param mx_nb_sr(0, min = -100, max = 100); Param mx_nb_lr(0, min = -100, max = 100);
 Param mx_nb_rc(0, min = -100, max = 100); Param mx_nb_rd(0, min = -100, max = 100); Param mx_nb_of(0, min = -100, max = 100);
+Param mx_nb_bw(0, min = -100, max = 100); Param mx_nb_br(0, min = -100, max = 100);
 Param mx_ro_wp(0, min = -100, max = 100); Param mx_ro_sy(0, min = -100, max = 100);
 Param mx_ro_rp(0, min = -100, max = 100); Param mx_ro_sp(0, min = -100, max = 100); Param mx_ro_sz(0, min = -100, max = 100);
 Param mx_ro_bc(0, min = -100, max = 100); Param mx_ro_rf(0, min = -100, max = 100); Param mx_ro_ou(0, min = -100, max = 100);
 Param mx_ro_tr(0, min = -100, max = 100); Param mx_ro_sr(0, min = -100, max = 100); Param mx_ro_lr(0, min = -100, max = 100);
 Param mx_ro_rc(0, min = -100, max = 100); Param mx_ro_rd(0, min = -100, max = 100); Param mx_ro_of(0, min = -100, max = 100);
+Param mx_ro_bw(0, min = -100, max = 100); Param mx_ro_br(0, min = -100, max = 100);
 // Tone (R16-R18, D17)
 Param drvon(1, min = 0, max = 1);            // section switches (D17)
 Param bandon(1, min = 0, max = 1);
 Param reson(0, min = 0, max = 1);
 Param drive(0, min = 0, max = 24);           // dB
 Param bcenter(632, min = 20, max = 20000);   // Hz
-Param bwidth(10, min = 0.2, max = 10);       // octaves; 10 = open
+Param bwidth(10, min = -10, max = 10);       // octaves; 10 = open. A's dial 0.2 .. 10, R's -10 .. 10 (D68):
+                                             // Twin crosses the peaks below 0, Pass / Reject use |width|
 Param bres(0, min = 0, max = 100);           // percent
 Param bfm(0, min = 0, max = 100);            // percent: 100 = +-4 octaves per unit of core signal
 Param bspread(25, min = 0, max = 100);       // percent: 100 = centres +-2 octaves across the voices
 Param bslope(1, min = 0, max = 1);           // 12 dB, 24 dB
-Param bmode(0, min = 0, max = 1);            // Pass, Reject
+Param bmode(0, min = 0, max = 2);            // A's tab: 0 Pass, 1 Reject (2 = Twin, not on A's face)
+Param bmoder(-1, min = -1, max = 2);         // R's tab (D84): 0 Twin, 1 Pass, 2 Reject; -1 = not driven (A)
+Param bcolour(0, min = 0, max = 100);        // R (D89): Twin's self-FM, percent
 Param rsfreq(140, min = 20, max = 5000);     // Hz (fixed mode)
 Param rsfb(50, min = -95, max = 95);         // percent: + peaks, - notches
 Param rsmix(50, min = 0, max = 100);         // percent (the section switch bypasses, D17)
@@ -240,8 +253,12 @@ Data rnd(8, 9);
 // Raw core signal per voice for the Voice / Neighbour sources (D12): ch 0 previous sample, ch 1
 // this sample (copied to ch 0 after the voice loop, so every voice sees the same previous sample).
 Data yfb(8, 2);
-// Per voice filter states: 4 SVF stages x 2 (A1, A2 = lower edge, B1, B2 = upper edge).
-Data flt(8, 8);
+// Per voice filter states: ch 0-7 Pass / Reject, 4 SVF stages x 2 (A1, A2 = lower edge, B1, B2 = upper
+// edge); ch 8-13 Twin (12 dB: two SVFs x 2 states, 18 dB: two 3-pole ladders x 3 states); ch 14, 15 the
+// Colour self-FM signal of Twin's two filters (one sample late).
+Data flt(8, 16);
+// Band Res guard per voice (D86): ch 0 input level, ch 1 output level (one-pole followers), ch 2 gain g.
+Data bgd(8, 3);
 // Resonator delay lines, one channel per voice (16384 samples: 20 Hz down to 327 kHz).
 Data cbuf(16384, 5);
 // Note values in quarter-note beats (bars = 4/4).
@@ -276,6 +293,7 @@ History lpl2(0);
 History lpr2(0);
 History sdrv(1);     // section switches, smoothed (D17)
 History sband(1);
+History ptwin(0);    // band mode was Twin on the previous sample (D91: states cleared on a mode change)
 History sres(0);
 History slim(1);
 
@@ -323,6 +341,7 @@ if (first) {
 		// would stay constant in a locked loop of 8
 		poke(rnd, (37 + 71 * v) % 256, v, 7, 0);
 		poke(rnd, 0, v, 8, 0);
+		poke(bgd, 1, v, 2, 0);                       // guard open
 	}
 }
 
@@ -533,6 +552,24 @@ c_mw_of = mx_mw_of * 0.01;
 c_vo_of = mx_vo_of * 0.01;
 c_nb_of = mx_nb_of * 0.01;
 c_ro_of = mx_ro_of * 0.01;
+c_l1_bw = mx_l1_bw * 0.01;
+c_l2_bw = mx_l2_bw * 0.01;
+c_rg_bw = mx_rg_bw * 0.01;
+c_en_bw = mx_en_bw * 0.01;
+c_ve_bw = mx_ve_bw * 0.01;
+c_mw_bw = mx_mw_bw * 0.01;
+c_vo_bw = mx_vo_bw * 0.01;
+c_nb_bw = mx_nb_bw * 0.01;
+c_ro_bw = mx_ro_bw * 0.01;
+c_l1_br = mx_l1_br * 0.01;
+c_l2_br = mx_l2_br * 0.01;
+c_rg_br = mx_rg_br * 0.01;
+c_en_br = mx_en_br * 0.01;
+c_ve_br = mx_ve_br * 0.01;
+c_mw_br = mx_mw_br * 0.01;
+c_vo_br = mx_vo_br * 0.01;
+c_nb_br = mx_nb_br * 0.01;
+c_ro_br = mx_ro_br * 0.01;
 g_wp = c_en_wp * envs + c_ve_wp * vel + c_mw_wp * mw;
 g_sy = c_en_sy * envs + c_ve_sy * vel + c_mw_sy * mw;
 g_rp = c_en_rp * envs + c_ve_rp * vel + c_mw_rp * mw;
@@ -547,6 +584,8 @@ g_lr = c_en_lr * envs + c_ve_lr * vel + c_mw_lr * mw;
 g_rc = c_en_rc * envs + c_ve_rc * vel + c_mw_rc * mw;
 g_rd = c_en_rd * envs + c_ve_rd * vel + c_mw_rd * mw;
 g_of = c_en_of * envs + c_ve_of * vel + c_mw_of * mw;
+g_bw = c_en_bw * envs + c_ve_bw * vel + c_mw_bw * mw;
+g_br = c_en_br * envs + c_ve_br * vel + c_mw_br * mw;
 
 // ---- section switches (D17) and the limiter switch: 5 ms one-pole, snapped to exactly 0 / 1; at load
 // they start at their stored state (no fade from the History defaults) ----
@@ -566,13 +605,17 @@ wlim = (abs(tlim - xlim) < 0.00001) ? tlim : xlim;
 
 // ---- tone constants ----
 nyq = 0.45 * samplerate;
-rq = bres * 0.01;
 s24 = bslope > 0.5;
-rej = bmode > 0.5;
-// SVF damping k = 1/Q: 24 dB = Butterworth stage (Q 0.5412) + resonant stage (Q 1.3066 .. 18);
-// 12 dB = one resonant stage (Q 0.7071 .. 18).
-kres = s24 ? 1 / (1.3066 * pow(18 / 1.3066, rq)) : 1 / (0.7071 * pow(18 / 0.7071, rq));
-kst1 = s24 ? 1.8478 : kres;
+// band mode (D84): A drives bmode (0 Pass, 1 Reject), R drives bmoder (0 Twin, 1 Pass, 2 Reject)
+bmd = (bmoder < -0.5) ? floor(bmode + 0.5) : ((bmoder < 0.5) ? 2 : floor(bmoder + 0.5) - 1);
+twin = bmd > 1.5;
+rej = bmd > 0.5 && bmd < 1.5;
+tent = twin && ptwin < 0.5;                      // entering Twin: its states start at 0 (D91)
+tleave = ptwin > 0.5 && twin < 0.5;              // leaving it: Pass / Reject's states start at 0
+qres = s24 ? 1.3066 : 0.7071;                    // the resonant stage's Q at Res 0
+colfm = 0.02 * bcolour;                          // D89: octaves per unit of the self-FM signal (100 % = 2)
+kgf = 1 - exp(-1 / (0.05 * samplerate));         // guard (D86): followers and fall 50 ms, recovery 300 ms
+kgr = 1 - exp(-1 / (0.3 * samplerate));
 fbk = rsfb * 0.01;
 cmix = rsmix * 0.01;
 rdel = cwi;
@@ -629,6 +672,8 @@ for (v = 0; v < NV; v += 1) {
 	m_rc = g_rc + c_l1_rc * lv1 + c_l2_rc * lv2 + c_rg_rc * rgv + c_vo_rc * yv + c_nb_rc * yn + c_ro_rc * ro;
 	m_rd = g_rd + c_l1_rd * lv1 + c_l2_rd * lv2 + c_rg_rd * rgv + c_vo_rd * yv + c_nb_rd * yn + c_ro_rd * ro;
 	m_of = g_of + c_l1_of * lv1 + c_l2_of * lv2 + c_rg_of * rgv + c_vo_of * yv + c_nb_of * yn + c_ro_of * ro;
+	m_bw = g_bw + c_l1_bw * lv1 + c_l2_bw * lv2 + c_rg_bw * rgv + c_vo_bw * yv + c_nb_bw * yn + c_ro_bw * ro;
+	m_br = g_br + c_l1_br * lv1 + c_l2_br * lv2 + c_rg_br * rgv + c_vo_br * yv + c_nb_br * yn + c_ro_br * ro;
 
 	// LFOs advance: per-voice rate spread up to +-half an octave; LFO 1 Rate target +-4 octaves (D57)
 	n1 = lp1 + f1 * exp2(l1spread * 0.005 * pos + 4 * m_lr) / samplerate;
@@ -761,74 +806,193 @@ for (v = 0; v < NV; v += 1) {
 	ydr = y + clamp(drd * 0.5, 0, 1) * (tanh(y * dg) / tanh(dg) - y);
 	yd = y + wdrv * (ydr - y);                       // section switch (D17)
 
-	// ---- Band (R16, R17): lower edge filter A, upper edge filter B, TPT SVFs (Zavalishin) ----
+	// ---- Band (R16, R17; D65-D68, D86-D89): Pass = lower edge HP -> upper edge LP, Reject = their LP + HP
+	// in parallel, Twin = two resonant low-passes, the lower peak's subtracted from the upper's ----
 	cen0 = bcenter * exp2(bspread * 0.02 * pos + 4 * m_bc);
 	cen = cen0 * exp2(bfm * 0.04 * y);               // audio-rate FM from the unfiltered core
-	wid = bwidth;
-	flo = clamp(cen * exp2(-0.5 * wid), 10, nyq);
-	fhi = clamp(cen * exp2(0.5 * wid), 10, nyq);
-	ga = tan(pi * flo / samplerate);
-	gb = tan(pi * fhi / samplerate);
-	// coefficients: stage 1 (k = kst1), stage 2 (k = kres)
-	aa1 = 1 / (1 + ga * (ga + kst1));
-	aa2 = ga * aa1;
-	aa3 = ga * aa2;
-	ab1 = 1 / (1 + ga * (ga + kres));
-	ab2 = ga * ab1;
-	ab3 = ga * ab2;
-	ba1 = 1 / (1 + gb * (gb + kst1));
-	ba2 = gb * ba1;
-	ba3 = gb * ba2;
-	bb1 = 1 / (1 + gb * (gb + kres));
-	bb2 = gb * bb1;
-	bb3 = gb * bb2;
-	// filter A stage 1 (input yd): Pass uses its HP, Reject its LP
-	sA1 = peek(flt, v, 0, interp = "none", boundmode = "ignore");
-	sA2 = peek(flt, v, 1, interp = "none", boundmode = "ignore");
-	x3 = yd - sA2;
-	x1 = aa1 * sA1 + aa2 * x3;
-	x2 = sA2 + aa2 * sA1 + aa3 * x3;
-	nA1 = fixdenorm(2 * x1 - sA1);
-	nA2 = fixdenorm(2 * x2 - sA2);
-	oA1 = rej ? x2 : yd - kst1 * x1 - x2;
-	poke(flt, nA1, v, 0, 0);
-	poke(flt, nA2, v, 1, 0);
-	// filter A stage 2
-	sB1 = peek(flt, v, 2, interp = "none", boundmode = "ignore");
-	sB2 = peek(flt, v, 3, interp = "none", boundmode = "ignore");
-	x3 = oA1 - sB2;
-	x1 = ab1 * sB1 + ab2 * x3;
-	x2 = sB2 + ab2 * sB1 + ab3 * x3;
-	nB1 = fixdenorm(2 * x1 - sB1);
-	nB2 = fixdenorm(2 * x2 - sB2);
-	oA2 = rej ? x2 : oA1 - kres * x1 - x2;
-	poke(flt, nB1, v, 2, 0);
-	poke(flt, nB2, v, 3, 0);
-	outA = s24 ? oA2 : oA1;
-	// filter B: Pass = LP of filter A's output, Reject = HP of the driven signal (parallel)
-	inB = rej ? yd : outA;
-	sC1 = peek(flt, v, 4, interp = "none", boundmode = "ignore");
-	sC2 = peek(flt, v, 5, interp = "none", boundmode = "ignore");
-	x3 = inB - sC2;
-	x1 = ba1 * sC1 + ba2 * x3;
-	x2 = sC2 + ba2 * sC1 + ba3 * x3;
-	nC1 = fixdenorm(2 * x1 - sC1);
-	nC2 = fixdenorm(2 * x2 - sC2);
-	oB1 = rej ? inB - kst1 * x1 - x2 : x2;
-	poke(flt, nC1, v, 4, 0);
-	poke(flt, nC2, v, 5, 0);
-	sD1 = peek(flt, v, 6, interp = "none", boundmode = "ignore");
-	sD2 = peek(flt, v, 7, interp = "none", boundmode = "ignore");
-	x3 = oB1 - sD2;
-	x1 = bb1 * sD1 + bb2 * x3;
-	x2 = sD2 + bb2 * sD1 + bb3 * x3;
-	nD1 = fixdenorm(2 * x1 - sD1);
-	nD2 = fixdenorm(2 * x2 - sD2);
-	oB2 = rej ? oB1 - kres * x1 - x2 : x2;
-	poke(flt, nD1, v, 6, 0);
-	poke(flt, nD2, v, 7, 0);
-	outB = s24 ? oB2 : oB1;
-	bnd = rej ? outA + outB : outB;
+	wid = clamp(bwidth + 10 * m_bw, -10, 10);        // signed (D68); Band Width target +-10 octaves (D87)
+	// Res per voice: the Band Res target's positive share passes the guard gain (D86, D87)
+	gg = peek(bgd, v, 2, interp = "none", boundmode = "ignore");
+	resv = clamp(bres + 100 * max(m_br, 0) * gg + 100 * min(m_br, 0), 0, 100);
+	rq = resv * 0.01;
+	// SVF damping k = 1/Q: 24 dB = Butterworth stage (Q 0.5412) + resonant stage (Q 1.3066 .. 18);
+	// 12 dB (and Twin 12) = one resonant stage (Q 0.7071 .. 18).
+	kres = 1 / (qres * pow(18 / qres, rq));
+	kst1 = s24 ? 1.8478 : kres;
+	bnd = 0;
+	lvo = 0;                                         // output level the guard measures
+	if (twin) {
+		// Twin Peak, after Rob Hordijk's Blippoo Box (D65, D88, D89). Peak a at centre x 2^(-w/2), peak b at
+		// x 2^(+w/2); out = LP(b) - LP(a): a band between the peaks, crossed (w < 0) with inverted polarity.
+		// Colour: each filter's cutoff follows its own inner signal of the previous sample (tanh-bounded).
+		fma = tent ? 0 : peek(flt, v, 14, interp = "none", boundmode = "ignore");
+		fmb = tent ? 0 : peek(flt, v, 15, interp = "none", boundmode = "ignore");
+		pka = clamp(cen * exp2(-0.5 * wid + colfm * fma), 10, nyq);
+		pkb = clamp(cen * exp2(0.5 * wid + colfm * fmb), 10, nyq);
+		t1 = tent ? 0 : peek(flt, v, 8, interp = "none", boundmode = "ignore");
+		t2 = tent ? 0 : peek(flt, v, 9, interp = "none", boundmode = "ignore");
+		t3 = tent ? 0 : peek(flt, v, 10, interp = "none", boundmode = "ignore");
+		t4 = tent ? 0 : peek(flt, v, 11, interp = "none", boundmode = "ignore");
+		t5 = tent ? 0 : peek(flt, v, 12, interp = "none", boundmode = "ignore");
+		t6 = tent ? 0 : peek(flt, v, 13, interp = "none", boundmode = "ignore");
+		ya = 0;
+		yb = 0;
+		nfa = 0;
+		nfb = 0;
+		if (s24) {
+			// 18 dB: two 3-pole ZDF ladders (one-pole TPT stages, G = g / (1 + g)), feedback k through tanh,
+			// semi-implicit: the linear solve estimates y3, the loop input uses tanh of it. k 0 .. 8.4:
+			// self-oscillation from 8. g is pre-warped at the edge and scaled to the poles: at k = 0 the edge
+			// is the -3 dB point of three equal poles (sqrt(2^(1/3) - 1) = 0.5098 x the pole), at k = 8 the
+			// peak (sqrt(3) x the pole), linear in between (Width 10 stays open at Res 0).
+			kl = 8.4 * rq;                               // self-oscillation from Res ~95 % (offline sim)
+			lpr = 1.9615 + (0.57735 - 1.9615) * min(kl * 0.125, 1);
+			xin = yd * (1 + 0.5 * kl);                   // part of the DC loss 1 / (1 + k) made up (D88)
+			lga = tan(pi * pka / samplerate) * lpr;
+			lGa = lga / (1 + lga);
+			lba = 1 / (1 + lga);
+			lsa = lGa * lGa * lba * t1 + lGa * lba * t2 + lba * t3;
+			yla = (lGa * lGa * lGa * xin + lsa) / (1 + kl * lGa * lGa * lGa);
+			ua = xin - kl * tanh(yla);
+			va = (ua - t1) * lGa;
+			y1a = va + t1;
+			n1 = y1a + va;
+			va = (y1a - t2) * lGa;
+			y2a = va + t2;
+			n2 = y2a + va;
+			va = (y2a - t3) * lGa;
+			ya = va + t3;
+			n3 = ya + va;
+			lgb = tan(pi * pkb / samplerate) * lpr;
+			lGb = lgb / (1 + lgb);
+			lbb = 1 / (1 + lgb);
+			lsb = lGb * lGb * lbb * t4 + lGb * lbb * t5 + lbb * t6;
+			ylb = (lGb * lGb * lGb * xin + lsb) / (1 + kl * lGb * lGb * lGb);
+			ub = xin - kl * tanh(ylb);
+			vb = (ub - t4) * lGb;
+			y1b = vb + t4;
+			n4 = y1b + vb;
+			vb = (y1b - t5) * lGb;
+			y2b = vb + t5;
+			n5 = y2b + vb;
+			vb = (y2b - t6) * lGb;
+			yb = vb + t6;
+			n6 = yb + vb;
+			nfa = tanh(y2a);                             // Blippoo: pole 2 to its own cutoff
+			nfb = tanh(y2b);
+			poke(flt, fixdenorm(n1), v, 8, 0);
+			poke(flt, fixdenorm(n2), v, 9, 0);
+			poke(flt, fixdenorm(n3), v, 10, 0);
+			poke(flt, fixdenorm(n4), v, 11, 0);
+			poke(flt, fixdenorm(n5), v, 12, 0);
+			poke(flt, fixdenorm(n6), v, 13, 0);
+		} else {
+			// 12 dB: two TPT SVF low-passes with the shared damping of Pass 12
+			sga = tan(pi * pka / samplerate);
+			sa1 = 1 / (1 + sga * (sga + kres));
+			sa2 = sga * sa1;
+			sa3 = sga * sa2;
+			x3 = yd - t2;
+			x1 = sa1 * t1 + sa2 * x3;
+			x2 = t2 + sa2 * t1 + sa3 * x3;
+			poke(flt, fixdenorm(2 * x1 - t1), v, 8, 0);
+			poke(flt, fixdenorm(2 * x2 - t2), v, 9, 0);
+			ya = x2;
+			nfa = tanh(kres * x1);                       // Benjolin: the normalised band-pass (first pole)
+			sgb = tan(pi * pkb / samplerate);
+			sb1 = 1 / (1 + sgb * (sgb + kres));
+			sb2 = sgb * sb1;
+			sb3 = sgb * sb2;
+			x3 = yd - t4;
+			x1 = sb1 * t3 + sb2 * x3;
+			x2 = t4 + sb2 * t3 + sb3 * x3;
+			poke(flt, fixdenorm(2 * x1 - t3), v, 10, 0);
+			poke(flt, fixdenorm(2 * x2 - t4), v, 11, 0);
+			yb = x2;
+			nfb = tanh(kres * x1);
+		}
+		poke(flt, nfa, v, 14, 0);
+		poke(flt, nfb, v, 15, 0);
+		bnd = yb - ya;
+		lvo = max(abs(ya), abs(yb));                     // D86: the inner low-passes (bnd cancels at w ~ 0)
+	} else {
+		widm = max(abs(wid), 0.2);                       // Pass / Reject: the width's magnitude (D68)
+		flo = clamp(cen * exp2(-0.5 * widm), 10, nyq);
+		fhi = clamp(cen * exp2(0.5 * widm), 10, nyq);
+		ga = tan(pi * flo / samplerate);
+		gb = tan(pi * fhi / samplerate);
+		// coefficients: stage 1 (k = kst1), stage 2 (k = kres)
+		aa1 = 1 / (1 + ga * (ga + kst1));
+		aa2 = ga * aa1;
+		aa3 = ga * aa2;
+		ab1 = 1 / (1 + ga * (ga + kres));
+		ab2 = ga * ab1;
+		ab3 = ga * ab2;
+		ba1 = 1 / (1 + gb * (gb + kst1));
+		ba2 = gb * ba1;
+		ba3 = gb * ba2;
+		bb1 = 1 / (1 + gb * (gb + kres));
+		bb2 = gb * bb1;
+		bb3 = gb * bb2;
+		// filter A stage 1 (input yd): Pass uses its HP, Reject its LP
+		sA1 = tleave ? 0 : peek(flt, v, 0, interp = "none", boundmode = "ignore");
+		sA2 = tleave ? 0 : peek(flt, v, 1, interp = "none", boundmode = "ignore");
+		x3 = yd - sA2;
+		x1 = aa1 * sA1 + aa2 * x3;
+		x2 = sA2 + aa2 * sA1 + aa3 * x3;
+		nA1 = fixdenorm(2 * x1 - sA1);
+		nA2 = fixdenorm(2 * x2 - sA2);
+		oA1 = rej ? x2 : yd - kst1 * x1 - x2;
+		poke(flt, nA1, v, 0, 0);
+		poke(flt, nA2, v, 1, 0);
+		// filter A stage 2
+		sB1 = tleave ? 0 : peek(flt, v, 2, interp = "none", boundmode = "ignore");
+		sB2 = tleave ? 0 : peek(flt, v, 3, interp = "none", boundmode = "ignore");
+		x3 = oA1 - sB2;
+		x1 = ab1 * sB1 + ab2 * x3;
+		x2 = sB2 + ab2 * sB1 + ab3 * x3;
+		nB1 = fixdenorm(2 * x1 - sB1);
+		nB2 = fixdenorm(2 * x2 - sB2);
+		oA2 = rej ? x2 : oA1 - kres * x1 - x2;
+		poke(flt, nB1, v, 2, 0);
+		poke(flt, nB2, v, 3, 0);
+		outA = s24 ? oA2 : oA1;
+		// filter B: Pass = LP of filter A's output, Reject = HP of the driven signal (parallel)
+		inB = rej ? yd : outA;
+		sC1 = tleave ? 0 : peek(flt, v, 4, interp = "none", boundmode = "ignore");
+		sC2 = tleave ? 0 : peek(flt, v, 5, interp = "none", boundmode = "ignore");
+		x3 = inB - sC2;
+		x1 = ba1 * sC1 + ba2 * x3;
+		x2 = sC2 + ba2 * sC1 + ba3 * x3;
+		nC1 = fixdenorm(2 * x1 - sC1);
+		nC2 = fixdenorm(2 * x2 - sC2);
+		oB1 = rej ? inB - kst1 * x1 - x2 : x2;
+		poke(flt, nC1, v, 4, 0);
+		poke(flt, nC2, v, 5, 0);
+		sD1 = tleave ? 0 : peek(flt, v, 6, interp = "none", boundmode = "ignore");
+		sD2 = tleave ? 0 : peek(flt, v, 7, interp = "none", boundmode = "ignore");
+		x3 = oB1 - sD2;
+		x1 = bb1 * sD1 + bb2 * x3;
+		x2 = sD2 + bb2 * sD1 + bb3 * x3;
+		nD1 = fixdenorm(2 * x1 - sD1);
+		nD2 = fixdenorm(2 * x2 - sD2);
+		oB2 = rej ? oB1 - kres * x1 - x2 : x2;
+		poke(flt, nD1, v, 6, 0);
+		poke(flt, nD2, v, 7, 0);
+		outB = s24 ? oB2 : oB1;
+		bnd = rej ? outA + outB : outB;
+		lvo = abs(bnd);
+	}
+	// Band Res guard (D86): sustained output well above the input while a positive Res share acts closes g
+	gin = peek(bgd, v, 0, interp = "none", boundmode = "ignore");
+	gout = peek(bgd, v, 1, interp = "none", boundmode = "ignore");
+	gin = gin + kgf * (abs(yd) - gin);
+	gout = gout + kgf * (lvo - gout);
+	ghot = (m_br > 0) && (gout > 8 * gin) && (gout > 0.0316);
+	gg = ghot ? gg - kgf * gg : gg + kgr * (1 - gg);
+	poke(bgd, fixdenorm(gin), v, 0, 0);
+	poke(bgd, fixdenorm(gout), v, 1, 0);
+	poke(bgd, gg, v, 2, 0);
 	band = yd + wband * (bnd - yd);                  // section switch (D17); filters keep running
 
 	// ---- Resonator (R18): feedback comb, + peaks / - notches, output power-normalised ----
@@ -883,6 +1047,7 @@ smmw = mw;
 genv = env;
 sdrv = wdrv;
 sband = wband;
+ptwin = twin;
 sres = wres;
 slim = wlim;
 prevgate = gon;

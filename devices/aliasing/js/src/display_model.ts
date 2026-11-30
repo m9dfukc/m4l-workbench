@@ -350,10 +350,11 @@ export function fbOfY(y: number, rect: Rect): number {
 
 export interface Tone {
 	center: number; // Hz
-	width: number; // octaves 0.2..10
+	width: number; // octaves: hybrid 0.2..10, face r -10..10 (D68: Pass / Reject use the magnitude)
 	res: number; // %
-	slope24: boolean;
+	slope24: boolean; // the steep slope: 24 dB, in Twin 18 dB (D85)
 	reject: boolean;
+	twin?: boolean; // D65: Twin Peak (face r); reject is false then
 	rsFreq: number; // Hz (effective)
 	rsFb: number; // %
 	rsMix: number; // %
@@ -382,15 +383,65 @@ export function resQ(res: number, slope24: boolean): number {
 	return slope24 ? 1.3066 * Math.pow(18 / 1.3066, r) : 0.7071 * Math.pow(18 / 0.7071, r);
 }
 
+/** Twin 18's ladder feedback as in the GenExpr (D88): 0 .. 8.4, linear, self-oscillation from 8 (~95 %). */
+export function ladderK(res: number): number {
+	return (8.4 * clamp(res, 0, 100)) / 100;
+}
+
+/** Twin 18: the ladder's pole frequency per edge frequency (GenExpr): at k = 0 the edge is the -3 dB point
+ *  of three equal poles (sqrt(2^(1/3) - 1) = 0.5098 of the pole), at k = 8 it is the peak (sqrt(3) x the
+ *  pole), linear in between, so Width 10 stays open at Res 0. */
+export function ladderPoleRatio(k: number): number {
+	return 1.9615 + (0.57735 - 1.9615) * Math.min(Math.max(k, 0) / 8, 1);
+}
+
+/** Twin's low-pass at f with its edge (peak) at fp: Twin 12 = the 2-pole SVF of Pass 12, Twin 18 = a 3-pole
+ *  ladder (feedback k, input gain 1 + 0.5 k), linear: k is held below 8 for the drawing. */
+function twinLp(f: number, fp: number, t: Tone): C {
+	if (!t.slope24) return sec(f, fp, resQ(t.res, false), false);
+	const k = Math.min(ladderK(t.res), 7.9);
+	const pole = cdiv([1, 0], [1, f / (fp * ladderPoleRatio(ladderK(t.res)))]);
+	const g3 = cmul(pole, cmul(pole, pole));
+	return cmul([1 + 0.5 * k, 0], cdiv(g3, cadd([1, 0], [k * g3[0], k * g3[1]])));
+}
+
+/** Twin's two peaks (D65): a at centre x 2^(-w/2), b at x 2^(+w/2); crossed when w < 0. */
+export function twinPeaks(t: Tone, fs = 48000): { a: number; b: number } {
+	const nyq = 0.45 * fs;
+	return {
+		a: clamp(t.center * Math.pow(2, -0.5 * t.width), 10, nyq),
+		b: clamp(t.center * Math.pow(2, 0.5 * t.width), 10, nyq),
+	};
+}
+
+/** The width Pass and Reject use: its magnitude, at least 0.2 octaves (D68). */
+export function edgeWidth(t: Tone): number {
+	return t.twin ? Math.abs(t.width) : Math.max(Math.abs(t.width), 0.2);
+}
+
 /** Magnitude in dB of Band (+ Resonator) at f, following the GenExpr's structure. */
 export function toneDb(f: number, t: Tone, fs = 48000): number {
 	const nyq = 0.45 * fs;
-	const lo = clamp(t.center * Math.pow(2, -0.5 * t.width), 10, nyq);
-	const hi = clamp(t.center * Math.pow(2, 0.5 * t.width), 10, nyq);
+	const wm = edgeWidth(t);
+	const lo = clamp(t.center * Math.pow(2, -0.5 * wm), 10, nyq);
+	const hi = clamp(t.center * Math.pow(2, 0.5 * wm), 10, nyq);
 	const qr = resQ(t.res, t.slope24);
 	const edge = (fc: number, high: boolean): C =>
 		t.slope24 ? cmul(sec(f, fc, 0.5412, high), sec(f, fc, qr, high)) : sec(f, fc, qr, high);
-	let h: C = t.bandOn === false ? [1, 0] : t.reject ? cadd(edge(lo, false), edge(hi, true)) : cmul(edge(lo, true), edge(hi, false));
+	const twin = (): C => {
+		const pk = twinPeaks(t, fs);
+		const a = twinLp(f, pk.a, t);
+		const b = twinLp(f, pk.b, t);
+		return [b[0] - a[0], b[1] - a[1]];
+	};
+	let h: C =
+		t.bandOn === false
+			? [1, 0]
+			: t.twin
+				? twin()
+				: t.reject
+					? cadd(edge(lo, false), edge(hi, true))
+					: cmul(edge(lo, true), edge(hi, false));
 	if (t.resOn !== false && t.rsMix > 0) {
 		const g = clamp(t.rsFb, -95, 95) / 100;
 		const d = 1 / clamp(t.rsFreq, 20, 5000); // seconds
@@ -402,13 +453,36 @@ export function toneDb(f: number, t: Tone, fs = 48000): number {
 	return 20 * Math.log10(Math.max(1e-5, Math.hypot(h[0], h[1])));
 }
 
-/** Band edges in Hz (clamped like the DSP). */
+/** Band edges in Hz (clamped like the DSP), lower first; in Twin the two peaks, crossed or not. */
 export function bandEdges(t: Tone, fs = 48000): { lo: number; hi: number } {
 	const nyq = 0.45 * fs;
+	const wm = edgeWidth(t);
 	return {
-		lo: clamp(t.center * Math.pow(2, -0.5 * t.width), 10, nyq),
-		hi: clamp(t.center * Math.pow(2, 0.5 * t.width), 10, nyq),
+		lo: clamp(t.center * Math.pow(2, -0.5 * wm), 10, nyq),
+		hi: clamp(t.center * Math.pow(2, 0.5 * wm), 10, nyq),
 	};
+}
+
+/** D84: the Band Mode tab's index by face: face r 0 Twin, 1 Pass, 2 Reject; the hybrid 0 Pass, 1 Reject. */
+export function bandModeOf(index: number, face: string): "twin" | "pass" | "reject" {
+	const i = Math.round(Number(index)) || 0;
+	if (face === "r") return i === 0 ? "twin" : i === 2 ? "reject" : "pass";
+	return i > 0 ? "reject" : "pass";
+}
+
+/** D90: the next Band Mode index for a double-click in the band: face r cycles Twin -> Pass -> Reject, the
+ *  hybrid toggles Pass <-> Reject. */
+export function nextBandMode(index: number, face: string): number {
+	const i = Math.round(Number(index)) || 0;
+	return face === "r" ? (i + 1) % 3 : i > 0 ? 0 : 1;
+}
+
+/** The tone curve's band label (D81, D85): BAND OFF, REJECT, OPEN, PASS, or TWIN with its slope. */
+export function bandLabelOf(t: Tone): string {
+	if (t.bandOn === false) return "BAND OFF";
+	if (t.twin) return t.slope24 ? "TWIN 18" : "TWIN 12";
+	if (t.reject) return "REJECT";
+	return edgeWidth(t) >= 9.95 ? "OPEN" : "PASS";
 }
 
 export type CurveHit = "rs" | "body" | "edge" | null;

@@ -11,6 +11,9 @@ import {
 	VOICES,
 	W,
 	bandEdges,
+	bandLabelOf,
+	bandModeOf,
+	nextBandMode,
 	copyInto,
 	curveRect,
 	decimateMinMax,
@@ -154,6 +157,37 @@ test("tone curve: open band is flat, Pass and Reject behave, resonator adds peak
 	assert.ok(toneDb(200, comb) > toneDb(300, comb) + 6, "comb peak at the resonator frequency");
 	const e = bandEdges(pass);
 	assert.ok(Math.abs(e.lo - 707.1) < 0.5 && Math.abs(e.hi - 1414.2) < 0.5);
+});
+
+test("Twin Peak (D65, D68, D84, D85, D88, D90): a band between two peaks, crossing, labels, modes", () => {
+	const tw: Tone = { ...open, center: 1000, width: 2, res: 60, twin: true, slope24: false };
+	assert.ok(toneDb(1000, tw) > toneDb(50, tw) + 12, "Twin 12 passes between the peaks, not the lows");
+	assert.ok(toneDb(1000, tw) > toneDb(15000, tw) + 12, "nor the highs");
+	assert.ok(toneDb(500, tw) > toneDb(1000, tw) + 3, "a resonant peak at the lower edge");
+	const tw18: Tone = { ...tw, slope24: true };
+	const fall = (x: Tone): number => toneDb(8000, x) - toneDb(16000, x); // dB per octave above the band
+	assert.ok(fall(tw18) > fall(tw) + 4, "Twin 18 falls off steeper above the band");
+	assert.ok(fall(tw18) > 15 && fall(tw) < 13);
+	const crossed: Tone = { ...tw, width: -2 };
+	assert.ok(Math.abs(toneDb(700, crossed) - toneDb(700, tw)) < 1e-9, "crossing only flips the polarity");
+	const e = bandEdges(crossed);
+	assert.ok(Math.abs(e.lo - 500) < 0.5 && Math.abs(e.hi - 2000) < 0.5, "edges are the peaks, lower first");
+	assert.ok(toneDb(1000, { ...tw, width: 0.01, res: 0 }) < -20, "near-equal peaks almost close the band");
+	const passNeg: Tone = { ...open, center: 1000, width: -1 };
+	assert.ok(Math.abs(toneDb(1000, passNeg) - toneDb(1000, { ...passNeg, width: 1 })) < 1e-9, "Pass uses |width|");
+	assert.equal(bandModeOf(0, "r"), "twin");
+	assert.equal(bandModeOf(1, "r"), "pass");
+	assert.equal(bandModeOf(2, "r"), "reject");
+	assert.equal(bandModeOf(0, "hybrid"), "pass");
+	assert.equal(bandModeOf(1, "hybrid"), "reject");
+	assert.deepEqual([0, 1, 2].map((i) => nextBandMode(i, "r")), [1, 2, 0], "R cycles Twin -> Pass -> Reject");
+	assert.deepEqual([0, 1].map((i) => nextBandMode(i, "hybrid")), [1, 0], "A toggles");
+	assert.equal(bandLabelOf(tw), "TWIN 12");
+	assert.equal(bandLabelOf(tw18), "TWIN 18");
+	assert.equal(bandLabelOf({ ...tw, bandOn: false }), "BAND OFF");
+	assert.equal(bandLabelOf(open), "OPEN");
+	assert.equal(bandLabelOf({ ...open, width: -10 }), "OPEN");
+	assert.equal(bandLabelOf({ ...open, width: 1, reject: true }), "REJECT");
 });
 
 test("curve mapping round trips and hit tests", () => {
