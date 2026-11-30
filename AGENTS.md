@@ -190,13 +190,18 @@ at its top (port documents: `[observed: parser]`, `[observed: <screenshot>]`).
   `devices/<name>/docs/img/`.
 - Tool CLIs: English help texts, arguments instead of hard-coded paths.
 
-## Status (2026-11-26)
+## Status (2026-11-30)
 
 Only the version and the next step live here; everything else (open items, open checks, done
 log) is in `TODO.md`.
 
 - **`aliasing` 0.3.0-beta.1** released 2026-11-26 as a GitHub pre-release (tag
-  `aliasing-v0.3.0-beta.1`): two faces on one DSP, `Aliasing.amxd` ("Aliasing A") and
-  `Aliasing B.amxd` ("Aliasing B"). Design: `devices/aliasing/docs/v0.3-design.md`; changes:
+  `aliasing-v0.3.0-beta.1`): two faces on one DSP, then named `Aliasing.amxd` and `Aliasing B.amxd`.
+  **Since then (v0.4, unreleased, on `main` since 2026-11-30): two devices that both stay**, on one
+  DSP and shared runtime files in `devices/aliasing/`: *Aliasing Anti* = `Aliasing A.amxd` (the old
+  interface, two LFOs) and *Aliasing Rungler* = `Aliasing R.amxd` (the former B layout, one LFO and a
+  Rungler after Rob Hordijk). File names are the short forms; documents use the full names (user,
+  2026-11-29). Design: `devices/aliasing/docs/v0.4-design.md`, before that `v0.3-design.md`; changes:
   `devices/aliasing/CHANGELOG.md`.
-- **Next:** tests t5 and t6 in Live (the user picks the face for 1.0; real sample drags).
+- **Next:** the Twin Peak filter for Aliasing Rungler on a branch `twinpeak` from `main` (D65–D68 in
+  `devices/aliasing/docs/v0.4-design.md`). Open from before: real sample drags (t6).

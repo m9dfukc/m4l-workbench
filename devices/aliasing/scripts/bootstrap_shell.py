@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
-"""Bootstrap of the two Aliasing shells, v0.3b (D33, D40): the hybrid face as Aliasing.amxd and
-option (b) as Aliasing B.amxd, both on the same gen~ core, display, page script and painters.
+"""Bootstrap of the two Aliasing shells, v0.4 (D55): Aliasing Anti (Aliasing A.amxd, the hybrid face, two
+LFOs) and Aliasing Rungler (Aliasing R.amxd, the former option (b) face, one LFO and a Rungler), both on the
+same gen~ core, display, page script and painters.
 
 Starts from Live's own instrument template (Max Instrument.amxd), keeps its patcher settings and
 plugout~, and builds one face (docs/face-review-2026-11-25.md, sections "Hybrid" h.1 and "Option (b)"
@@ -8,8 +9,9 @@ b.2; decisions D33-D44 in docs/v0.3-design.md; layout tables docs/mockup-v0.3b/l
 layout-b.md, kept in sync with this file):
 - hybrid, 968 x 169: two pointer rows, the tall display with the Size slider, four pages (LFO · Env,
   Mod = the 72-cell matrix with destinations as rows, Tone, Global);
-- b, 800 x 169: display 496 x 85 + seven side pages, a modulation strip (the 8 depths of one target,
-  picked with a menu; the other 64 cells hidden at the same rects), a constant row of 48-px dials.
+- r, 800 x 169: display 496 x 85 + seven side pages (LFO, Rungler, Env, Band, Res, Limit, Global), a
+  modulation strip (the 8 depths of one of 14 targets, picked with a menu; the other cells hidden at the
+  same rects), a constant row of 48-px dials.
 Every dial is a 48-px live.dial with its name and value inside (showname 1: Live gives the painter
 48 px whatever the saved rect [measured: dial probe 2026-11-25]); single-line controls are 15 px, text
 9.5 pt. Every control is a real live.* parameter drawn by a jspainter script (aliasing_paint_*.js, R5);
@@ -29,10 +31,10 @@ since Live never shows the text of a panel or a comment. The device's descriptio
 title lines on the Global page. --sync-texts writes only the texts into an existing shell and leaves everything else
 as Max saved it (it adds no boxes).
 
-Usage: python3 devices/aliasing/scripts/bootstrap_shell.py [--face hybrid|b] [--template PATH] [--out PATH] [--force]
-       python3 devices/aliasing/scripts/bootstrap_shell.py --face b --sync-texts    (info texts only, in place)
-       python3 devices/aliasing/scripts/bootstrap_shell.py --face b --list-params   (parameter table, Markdown)
-       python3 devices/aliasing/scripts/bootstrap_shell.py --face b --list-layout   (layout table, Markdown)
+Usage: python3 devices/aliasing/scripts/bootstrap_shell.py [--face hybrid|r] [--template PATH] [--out PATH] [--force]
+       python3 devices/aliasing/scripts/bootstrap_shell.py --face r --sync-texts    (info texts only, in place)
+       python3 devices/aliasing/scripts/bootstrap_shell.py --face r --list-params   (parameter table, Markdown)
+       python3 devices/aliasing/scripts/bootstrap_shell.py --face r --list-layout   (layout table, Markdown)
 """
 
 from __future__ import annotations
@@ -51,12 +53,18 @@ TEMPLATE = Path("/Applications/Ableton Live 12 Suite.app/Contents/App-Resources/
 FONT = "Ableton Sans Medium"
 FONT_BOLD = "Ableton Sans Bold"
 FS = 9.5  # Ableton's label size (research note summary 2), D33
-VERSION = "v0.3b"
-FACES = ("hybrid", "b")
-FACE_WIDTH = {"hybrid": 918.0, "b": 800.0}  # hybrid: 968 - 50 since the compact pointer rows (D47)
-FACE_FILE = {"hybrid": "Aliasing.amxd", "b": "Aliasing B.amxd"}
-FACE_TITLE = {"hybrid": "Aliasing", "b": "Aliasing B"}
-FACE_NAME = {"hybrid": "Aliasing A", "b": "Aliasing B"}  # the device's name in the info texts
+VERSION = "v0.4"
+# Two devices on one DSP (D55): face "hybrid" = Aliasing Anti (two LFOs, the 72-cell matrix page), face "r" =
+# Aliasing Rungler (one LFO and a Rungler, side pages and a modulation strip; the layout of the former
+# face b, which is gone).
+FACES = ("hybrid", "r")
+STRIP_FACES = ("r",)  # faces with the modulation strip and side pages (layout_r)
+FACE_WIDTH = {"hybrid": 918.0, "r": 800.0}  # hybrid: 968 - 50 since the compact pointer rows (D47)
+# File names are short, the devices' names are spoken out in the texts and documents (user, 2026-11-29)
+FACE_FILE = {"hybrid": "Aliasing A.amxd", "r": "Aliasing R.amxd"}
+FACE_TITLE = {"hybrid": "Aliasing A", "r": "Aliasing R"}
+FACE_NAME = {"hybrid": "Aliasing Anti", "r": "Aliasing Rungler"}  # the device's name in the info texts
+GEN = "aliasing"  # gen~ @gen <name>: both devices run gen/aliasing.genexpr (D55)
 # ---- info texts -------------------------------------------------------------------------------------
 # Max's clue window and Live's Info View show a box's `annotation` under the title `annotation_name`;
 # Max mirrors both into a parameter's valueof as parameter_info / parameter_annotation_name [sourced:
@@ -79,7 +87,8 @@ SAMPLE_DROP_INFO = ("Drop an audio file onto the table display: it becomes the t
                     "1:1, see Drop Fit).")
 DISPLAY_INFO = ("The five voices' table rows with their write and read heads, as lines or as a 2D image (icons top "
                 "right). Drag in a lane to draw that row (Shift: all five, Alt: a straight line); a double-click "
-                "resets it to a ramp. Drop an audio file to make it the table (FIT or 1:1). On the tone pages it "
+                "resets it to a ramp. Drag the strip at the bottom, or Cmd-drag, to move the Size window through "
+                "the row (Offset). Drop an audio file to make it the table (FIT or 1:1). On the tone pages it "
                 "shows the tone curve: drag the band and the resonator.")
 DEVICE_INFO_HEAD = ("A 5-voice drone instrument. A write pointer records into a small table while a read pointer "
                     "plays it back, each at its own speed; the mismatch is the sound. Write and Read set pitch or "
@@ -87,8 +96,9 @@ DEVICE_INFO_HEAD = ("A 5-voice drone instrument. A write pointer records into a 
 DEVICE_INFO_FACE = {
     "hybrid": "The pages hold two LFOs and an envelope follower, a mod matrix, a tone section (drive, band, "
               "resonator) and the global settings with a limiter. ",
-    "b": "The side pages hold two LFOs, an envelope follower, band and drive, a resonator, a limiter and the "
-         "global settings; the Mod strip shows the eight modulation depths of one target. "}
+    "r": "The side pages hold an LFO, a Rungler driven by the two pointers, an envelope follower, band and "
+         "drive, a resonator, a limiter and the global settings; the Mod strip shows the eight modulation "
+         "depths of one target. "}
 DEVICE_INFO_TAIL = ("Draw into the table display or drop a sample onto it. Inspired by 'aliasing Synth' by "
                     "D. Pank.")
 # sections: (info title, text), shown by the section titles and group labels
@@ -101,8 +111,14 @@ SECTION_INFO = {
                       "the mod matrix."),
     "lfo2": ("LFO 2", "LFO 2, one copy per voice (Spread sets how far their rates differ). It only acts through "
                       "the mod matrix."),
+    "rung": ("Rungler", "A Rungler per voice, after Rob Hordijk's Benjolin: an 8-step shift register clocked by "
+                        "one pointer and fed by the other; its last three steps give a stepped value of 8 "
+                        "levels. It only acts through the mod matrix: send it to Write Pitch or Read Pitch and "
+                        "it changes the pointers that drive it."),
     "env": ("Env Follower", "Envelope follower on the device's own output: after the tone section and Output, "
                             "before the limiter. It only acts through the mod matrix; the bar shows its level."),
+    "lfo": ("LFO", "The LFO, one copy per voice (Spread sets how far their rates differ). It only acts through "
+                   "the mod matrix."),
     "mod": ("Mod", "Modulation strip: the eight depths of the target picked in the menu, one per source. A dot "
                    "in the menu marks every modulated target; Clear sets the shown depths to 0."),
     "tune": ("Tune", "Transpose moves both pointers in Hz mode; Rate multiplies every synced pointer rate by a "
@@ -121,18 +137,36 @@ SRC_INFO = {
     "ro": "Mod source: the voice's read pointer as a waveform, at audio rate: pitch-locked FM and phase "
           "distortion.",
 }
+SRC_INFO_R = {**SRC_INFO, "l1": "Mod source: the LFO, −1 … +1, one LFO per voice.",
+              "rg": "Mod source: the Rungler, 8 levels from −1 to +1, one Rungler per voice. It steps at the "
+                    "rate of its clock pointer divided by Divide."}
 TGT_INFO = {
     "wp": "Mod target: ±100 % moves Write Pitch by ±24 semitones (cubic: ±50 % = ±3 st).",
     "sy": "Mod target: ±100 % moves Write Sym by ±1 on its −1 … +1 scale.",
-    "wa": "Mod target: the write gate. A voice writes while Write State (Write or Clean) plus the modulation is "
-          "above the threshold: a positive depth opens writing in Freeze, a negative one pauses it in Write.",
     "rp": "Mod target: ±100 % moves Read Pitch by ±24 semitones (cubic: ±50 % = ±3 st).",
     "sp": "Mod target: ±100 % moves Read Spread by ±6 semitones.",
     "sz": "Mod target: ±100 % multiplies or divides Size by 8.",
     "bc": "Mod target: ±100 % moves Band Center by ±4 octaves.",
     "rf": "Mod target: ±100 % moves Res Freq by ±3 octaves.",
-    "ou": "Mod target: ±100 % moves Output by ±24 dB (at most +12 dB above the Output setting).",
+    "ou": "Mod target: ±100 % moves the voice's level by ±24 dB (at most +12 dB), before the voices are "
+          "summed and before the limiter.",
+    "tr": "Mod target: ±100 % transposes both pointers of the voice by ±24 semitones (cubic: ±50 % = ±3 st), "
+          "so their ratio stays. Acts on pointers in Hz mode, like Transpose.",
+    "sr": "Mod target: ±100 % shifts the voice's synced pointers by ±4 octaves, in whole octaves, so they "
+          "stay on the grid. Acts on pointers in Sync mode, like Sync Rate.",
+    "lr": "Mod target: ±100 % moves the LFO's rate by ±4 octaves.",
+    "rc": "Mod target: ±100 % moves Rungler Change across its whole range.",
+    "rd": "Mod target: ±100 % moves Rungler Divide by ±12 steps (each step halves or doubles the Rungler's "
+          "rate).",
+    "of": "Mod target: ±100 % moves the voice's window through the whole table row and around its end; with a "
+          "dropped sample it scans the sample.",
 }
+OFFSET_INFO = ("Where the Size window starts in the table row; it wraps around the row's end. Drag this field "
+               "or the strip at the bottom of the table display, or Cmd-drag in the display; a double-click on "
+               "the strip sets it back to 0.")
+# D61: the Offset field over the display's header, after "TABLE @" (display coordinates; = display_model.ts
+# OFFSET_FIELD)
+OFFSET_FIELD = (40.0, 2.0, 32.0, 12.0)
 # live.meter~ by gen~ outlet: (info title, text)
 METER_INFO = {
     0: ("Output Meter", "Output level of the left channel, after the limiter."),
@@ -167,10 +201,31 @@ W_SHAPES = ["Ramp", "Tri", "Pulsar", "Spike", "Noise"]  # D34, = Param wshape
 SRCS = [("l1", "LFO 1", "L1", "LFO 1"), ("l2", "LFO 2", "L2", "LFO 2"), ("en", "Env", "Env", "Env"),
         ("ve", "Velocity", "Vel", "Vel"), ("mw", "Mod Wheel", "MW", "Wheel"), ("vo", "Voice", "Voice", "Voice"),
         ("nb", "Neighbour", "Next", "Next"), ("ro", "Read Osc", "ROsc", "R Osc")]
-TGTS = [("wp", "Write Pitch", "WPit"), ("sy", "Write Sym", "Sym"), ("wa", "Write Gate", "Gate"),
-        ("rp", "Read Pitch", "RPit"), ("sp", "Read Spread", "Sprd"), ("sz", "Size", "Size"),
-        ("bc", "Band Center", "Ctr"), ("rf", "Res Freq", "RFrq"), ("ou", "Output", "Out")]
-TARGET_ROLE = {"wp": "write", "sy": "write", "wa": "write", "rp": "read", "sp": "read"}
+# Aliasing R: one LFO, and the Rungler (gen~ Params mx_rg_*) in LFO 2's place
+SRCS_R = [("l1", "LFO", "LFO", "LFO"), ("rg", "Rungler", "Rung", "Rungl")] + SRCS[2:]
+RG_DIVS = ["÷" + str(2 ** k) for k in range(13)]  # = Param rgdiv 0 ... 12
+
+
+def srcs_of(face: str) -> list[tuple[str, str, str, str]]:
+    return SRCS_R if face == "r" else SRCS
+
+
+_TGT = {"wp": ("Write Pitch", "WPit"), "sy": ("Write Sym", "Sym"), "rp": ("Read Pitch", "RPit"),
+        "sp": ("Read Spread", "Sprd"), "sz": ("Size", "Size"), "bc": ("Band Center", "Ctr"), "rf": ("Res Freq", "RFrq"),
+        "ou": ("Level", "Lvl"), "tr": ("Transpose", "Trsp"), "sr": ("Sync Rate", "SRate"), "lr": ("LFO Rate", "LRate"),
+        "rc": ("Rungler Change", "RgChg"), "rd": ("Rungler Divide", "RgDiv"), "of": ("Offset", "Ofs")}
+# Aliasing A: nine targets (the Write Gate target is gone, D63; Offset after Size, D72)
+TGTS = [(t, *_TGT[t]) for t in ("wp", "sy", "rp", "sp", "sz", "of", "bc", "rf", "ou")]
+# Aliasing R: six more (D57, D58), in the order of the signal flow with A's order as the skeleton, Level last
+# (D60); the strip shows one target at a time, so they cost no space. = pages_model.ts TARGETS_R
+TGTS_R = [(t, *_TGT[t]) for t in ("wp", "sy", "rp", "sp", "tr", "sr", "sz", "of", "bc", "rf", "lr", "rc", "rd", "ou")]
+
+
+def tgts_of(face: str) -> list[tuple[str, str, str]]:
+    return TGTS_R if face == "r" else TGTS
+
+
+TARGET_ROLE = {"wp": "write", "sy": "write", "rp": "read", "sp": "read"}
 SYM_GROUPS = ["curve", "skew", "duty", "width", "smooth"]  # = W_SHAPES (D6, D34)
 
 PAINTER = {"live.dial": "aliasing_paint_dial.js", "live.tab": "aliasing_paint_tab.js",
@@ -270,13 +325,13 @@ def enum(long: str, short: str, items: list[str], init: int, info: str) -> dict:
 
 # ---- the page / mode visibility rule (mirror of js/src/pages_model.ts) ------------------------------
 
-FACE_PAGES = {"hybrid": ["lfo", "mod", "tone", "out"], "b": ["lfo1", "lfo2", "env", "band", "res", "lim", "out"]}
-FACE_TONE_PAGES = {"hybrid": [2], "b": [3, 4]}
-TARGET_KEYS = [t[0] for t in TGTS]
+FACE_PAGES = {"hybrid": ["lfo", "mod", "tone", "out"], "r": ["lfo1", "rung", "env", "band", "res", "lim", "out"]}
+FACE_TONE_PAGES = {"hybrid": [2], "r": [3, 4]}
 
 
 def initial_state(face: str) -> dict:
-    return {"face": face, "page": 0, "target": 0, "wmode": 0, "rmode": 0, "l1mode": 0, "l2mode": 1, "wshape": 1}
+    return {"face": face, "page": 0, "target": 0, "wmode": 0, "rmode": 0, "l1mode": 0, "l2mode": 1, "wshape": 1,
+            "l1retrig": 0, "l2retrig": 2, "rgreset": 0}
 
 
 def sym_label_of(shape: int) -> str:
@@ -292,9 +347,10 @@ def visible_in(varname: str, st: dict) -> bool | None:
     face = st.get("face", "hybrid")
     area, cond = parts[0], parts[1]
     pages = FACE_PAGES[face]
-    if face == "b" and area == "mod":
+    if face in STRIP_FACES and area == "mod":
         t = parts[2] if len(parts) > 2 else ""
-        return None if t not in TARGET_KEYS else TARGET_KEYS.index(t) == st["target"]
+        keys = [k[0] for k in tgts_of(face)]
+        return None if t not in keys else keys.index(t) == st["target"]
     if area in pages:
         ok = pages.index(area) == st["page"]
     elif area == "tbl":
@@ -310,6 +366,8 @@ def visible_in(varname: str, st: dict) -> bool | None:
         c = (st["l1mode"] < 0.5) == (cond == "hz1")
     elif cond in ("hz2", "sy2"):
         c = (st["l2mode"] < 0.5) == (cond == "hz2")
+    elif cond in ("rs1", "rs2", "rsg"):  # the Sync interval of a Retrig / Reset shows on Sync only (D56)
+        c = st[{"rs1": "l1retrig", "rs2": "l2retrig", "rsg": "rgreset"}[cond]] > 1.5
     elif cond == "symlbl" and area == "w":
         c = sym_label_of(st["wshape"]) == (parts[2] if len(parts) > 2 else "")
     else:
@@ -409,11 +467,14 @@ def specs(face: str) -> dict[str, Ctl]:
     tab("w.active", enum(
         "Write State", "W State", ["Freeze", "Write", "Clean"], 1,
         "Freeze keeps the table, Write lets the write head change it, Clean writes where the read pointer "
-        "reads (the original's \"=read\": the plain read waveform; heals the table)."), "wactive", pages="wactive")
+        "reads (the original's \"=read\": the plain read waveform; heals the table)."), "wactive", pages="wactive",
+        pv="wactive")  # D64: leaving Freeze ends a dropped sample's name in the display's header
     dial("r.spread", valueof(
-        "Read Spread", "Spread", T_FLOAT, mmin=0.0, mmax=6.0, initial=2.0, unitstyle=U_CUSTOM,
-        units="%0.2f st", modmode=MOD_BIPOLAR, steps=601, info="Read pitch spread across the 5 voices."),
-        "rspread", accent=READ)
+        "Read Spread", "Spread", T_FLOAT, mmin=0.0, mmax=96.0, initial=2.0, unitstyle=U_CUSTOM,
+        units="%0.2f st", exponent=3.0, modmode=MOD_BIPOLAR,
+        info="Read pitch spread across the 5 voices: the middle voice keeps Read Pitch, voice 1 (left) lies "
+             "0.4 × Spread below it, voice 5 (right) 0.4 × Spread above. Fine at the start of the dial, up to "
+             "96 semitones for extreme ratios."), "rspread", accent=READ)
     tab("r.shape", enum(
         "Read Shape", "R Shape", ["Ramp", "Tri"], 0, "Read pointer: ramp, or triangle up and down."),
         "rshape")
@@ -432,37 +493,72 @@ def specs(face: str) -> dict[str, Ctl]:
 
     # ---- page selector (stored only) ----
     page_items = ["LFO · Env", "Mod", "Tone", "Global"] if face == "hybrid" else \
-        ["LFO 1", "LFO 2", "Env", "Band", "Res", "Limit", "Global"]
+        ["LFO", "Rungler", "Env", "Band", "Res", "Limit", "Global"]
     add("page", "live.tab", valueof("Page", "Page", T_ENUM, enum=page_items, invisible=STORED_ONLY,
                                     info="Shows one page of controls: " + ", ".join(page_items) + "."),
         pages="page", extra={"num_lines_patching": 1, "num_lines_presentation": 1, "multiline": 0})
 
+    def sync_interval(key, long, gen, what):
+        """Sync retrigger / reset interval (D56): a note value x N, counted from the transport start."""
+        add(f"{key}.rnote", "live.menu", enum(
+            f"{long} Interval", "Interval", NOTES, 3,
+            f"Sync: {what} every this note value × Mult while Live's transport runs (bars are 4/4), counted "
+            "from the transport's start."), f"{gen}rnote")
+        add(f"{key}.rmult", "live.numbox", int_param(
+            f"{long} Mult", "Mult", 1, 32, 1, unitstyle=U_CUSTOM, units="×%d", modmode=MOD_ABSOLUTE,
+            info="Sync: multiplies the interval, for lengths such as 3 bars or 5/16."), f"{gen}rmult")
+
+    # ---- Rungler (Aliasing R, docs/rungler-experiment.md G3-G6): in the place of LFO 2 ----
+    if face == "r":
+        tab("rung.clock", enum(
+            "Rungler Clock", "Rg Clock", ["Write", "Read"], 0,
+            "The pointer that clocks the Rungler: one step per cycle of it (see Divide). The other pointer "
+            "gives the data: where it stands in its cycle at each step."), "rgclock")
+        dial("rung.div", enum(
+            "Rungler Divide", "Divide", RG_DIVS, 0,
+            "The Rungler steps on every 2nd, 4th … 4096th cycle of its clock pointer: turns a pointer in the "
+            "audio range into a pattern you can follow."), "rgdiv")
+        dial("rung.change", valueof(
+            "Rungler Change", "Change", T_FLOAT, mmin=-100.0, mmax=100.0, initial=0.0, unitstyle=U_PCT,
+            modmode=MOD_BIPOLAR, steps=201,
+            info="How much new data enters the Rungler (the Benjolin's loop offset). 0: the most change. Fully "
+                 "right: none, the pattern repeats after 8 steps. Fully left: it repeats after 16 steps, the "
+                 "second half inverted. In between the data pointer changes it less and less often."), "rgchange")
+        tab("rung.reset", enum(
+            "Rungler Reset", "Rg Reset", ["Off", "Note", "Sync"], 0,
+            "Sets the Rungler back to its start pattern (a different one per voice): never, on every MIDI "
+            "note-on, or in sync: every Interval × Mult while Live's transport runs. With Resync at the same "
+            "length, a pattern then repeats exactly."), "rgreset", pages="rgreset")
+        sync_interval("rung", "Rungler Reset", "rg", "the Rungler is reset")
+
     # ---- LFOs (R3) and the envelope follower (D16) ----
-    for k in (1, 2):
+    for k in ((1,) if face == "r" else (1, 2)):
         free_hz, sync_init, shape_init, retrig_init, phase_init, mode_init = (
             (0.15, 7, 0, 0, 0.0, 0) if k == 1 else (0.07, 3, 5, 2, 90.0, 1))
-        tab(f"lfo{k}.mode", enum(f"LFO {k} Mode", f"L{k} Mode", ["Hz", "Sync"], mode_init,
-                                 f"LFO {k} rate: Hz or a note value."), f"l{k}mode", pages=f"l{k}mode")
-        tab(f"lfo{k}.shape", enum(f"LFO {k} Shape", f"L{k} Shape", LFO_SHAPES, shape_init, f"LFO {k} waveform."),
+        n, sh = ("LFO", "L") if face == "r" else (f"LFO {k}", f"L{k}")  # Aliasing R has one LFO: no number
+        tab(f"lfo{k}.mode", enum(f"{n} Mode", f"{sh} Mode", ["Hz", "Sync"], mode_init,
+                                 f"{n} rate: Hz or a note value."), f"l{k}mode", pages=f"l{k}mode")
+        tab(f"lfo{k}.shape", enum(f"{n} Shape", f"{sh} Shape", LFO_SHAPES, shape_init, f"{n} waveform."),
             f"l{k}shape")
         dial(f"lfo{k}.rate", valueof(
-            f"LFO {k} Rate", "Rate", T_FLOAT, mmin=0.01, mmax=20.0, initial=free_hz, unitstyle=U_HZ, exponent=3.0,
-            modmode=MOD_BIPOLAR, info=f"LFO {k} rate in Hz (each voice runs slightly faster or slower: Spread)."),
+            f"{n} Rate", "Rate", T_FLOAT, mmin=0.01, mmax=20.0, initial=free_hz, unitstyle=U_HZ, exponent=3.0,
+            modmode=MOD_BIPOLAR, info=f"{n} rate in Hz (each voice runs slightly faster or slower: Spread)."),
             f"l{k}rate")
-        dial(f"lfo{k}.note", enum(f"LFO {k} Sync Rate", "Rate", NOTES, sync_init,
-                                  f"LFO {k} note value at Live's tempo."), f"l{k}note")
+        dial(f"lfo{k}.note", enum(f"{n} Sync Rate", "Rate", NOTES, sync_init,
+                                  f"{n} note value at Live's tempo."), f"l{k}note")
         dial(f"lfo{k}.phase", valueof(
-            f"LFO {k} Phase", "Phase", T_FLOAT, mmin=0.0, mmax=360.0, initial=phase_init, unitstyle=U_CUSTOM,
-            units="%0.0f°", modmode=MOD_BIPOLAR, steps=361, info=f"LFO {k} start phase (used on retrigger)."),
+            f"{n} Phase", "Phase", T_FLOAT, mmin=0.0, mmax=360.0, initial=phase_init, unitstyle=U_CUSTOM,
+            units="%0.0f°", modmode=MOD_BIPOLAR, steps=361, info=f"{n} start phase (used on retrigger)."),
             f"l{k}phase")
         dial(f"lfo{k}.spread", valueof(
-            f"LFO {k} Spread", "Spread", T_FLOAT, mmin=0.0, mmax=100.0, initial=50.0, unitstyle=U_PCT,
-            modmode=MOD_BIPOLAR, info=f"LFO {k} rate spread across the 5 voices (100 % = ± half an octave)."),
+            f"{n} Spread", "Spread", T_FLOAT, mmin=0.0, mmax=100.0, initial=50.0, unitstyle=U_PCT,
+            modmode=MOD_BIPOLAR, info=f"{n} rate spread across the 5 voices (100 % = ± half an octave)."),
             f"l{k}spread")
         tab(f"lfo{k}.retrig", enum(
-            f"LFO {k} Retrig", f"L{k} Retrig", ["Off", "Note", "Bar"], retrig_init,
-            f"LFO {k} restart: never, on every MIDI note-on, or on every bar while Live's transport runs."),
-            f"l{k}retrig")
+            f"{n} Retrig", f"{sh} Retrig", ["Off", "Note", "Sync"], retrig_init,
+            f"{n} restart: never, on every MIDI note-on, or in sync: every Interval × Mult while Live's "
+            "transport runs."), f"l{k}retrig", pages=f"l{k}retrig")
+        sync_interval(f"lfo{k}", f"{n} Retrig", f"l{k}", f"{n} restarts")
     dial("env.att", valueof(
         "Env Attack", "Attack", T_FLOAT, mmin=0.1, mmax=100.0, initial=5.0, unitstyle=U_MS, exponent=3.0,
         modmode=MOD_BIPOLAR, info="Envelope follower attack (the follower reads the output before the limiter)."),
@@ -475,16 +571,16 @@ def specs(face: str) -> dict[str, Ctl]:
         info="Envelope follower gain: the source is the follower level × this, clipped to 0 … 1."), "engain")
 
     # ---- mod matrix (D25, D26, D36) ----
-    for s, sname, sshort, _ in SRCS:
-        for t, tlong, tshort in TGTS:
+    for s, sname, sshort, _ in srcs_of(face):
+        for t, tlong, tshort in tgts_of(face):
             add(f"mx.{s}.{t}", "live.numbox", valueof(
                 f"{sname} > {tlong}", f"{sshort}>{tshort}", T_FLOAT, mmin=-100.0, mmax=100.0, initial=0.0,
                 unitstyle=U_PCT, modmode=MOD_BIPOLAR, steps=2001,
                 info=f"Mod matrix: {sname} modulates {tlong} (depth in percent)."), f"mx_{s}_{t}",
                 painter=CELL_PAINTER)
-    if face == "b":
+    if face in STRIP_FACES:
         add("mod_target", "live.menu", valueof(
-            "Mod Target", "Mod Target", T_ENUM, enum=[t[1] for t in TGTS], invisible=STORED_ONLY,
+            "Mod Target", "Mod Target", T_ENUM, enum=[t[1] for t in tgts_of(face)], invisible=STORED_ONLY,
             info="The target whose eight modulation depths the strip shows; a dot marks the modulated "
                  "targets."), pages="target")
         clear_vo = enum("Mod Clear", "Clear", ["Off", "On"], 0,
@@ -594,11 +690,12 @@ def tip_text(tip: str, face: str, by_key: dict[str, Ctl]) -> tuple[str, str]:
         vo = by_key[key].vo
         return vo["parameter_longname"], vo["parameter_info"]
     if kind == "sec":
-        return SECTION_INFO[key]
+        return SECTION_INFO["lfo" if face == "r" and key == "lfo1" else key]
     if kind == "src":
-        return "Mod Source: " + next(s[1] for s in SRCS if s[0] == key), SRC_INFO[key]
+        return ("Mod Source: " + next(s[1] for s in srcs_of(face) if s[0] == key),
+                (SRC_INFO_R if face == "r" else SRC_INFO)[key])
     if kind == "tgt":
-        return "Mod Target: " + next(t[1] for t in TGTS if t[0] == key), TGT_INFO[key]
+        return "Mod Target: " + next(t[1] for t in tgts_of(face) if t[0] == key), TGT_INFO[key]
     if kind == "meter":
         return METER_INFO[int(key)]
     if kind == "device":
@@ -653,10 +750,11 @@ def layout_hybrid() -> Layout:
     C: list[Ctl] = []
     L: list[Label] = []
     for p, title, y0 in (("w", "Write", 4.0), ("r", "Read", 86.0)):
-        L.append(comment_at(title, 12, y0 + 13, 52, f"{p}_title", bold=True, tip=f"sec:{title.lower()}"))
-        place(sp, C, f"{p}.mode", f"{p}_mode", r(10, y0 + 18, 50, LINE_H))
-        place(sp, C, f"{p}.mult", f"{p}_sync_mult", r(10, y0 + 36, 24, LINE_H))
-        place(sp, C, f"{p}.div", f"{p}_sync_div", r(36, y0 + 36, 24, LINE_H))
+        # D80: the title's baseline = the dial names' (y0 + 14); the Hz / Sync tab on the State / Smooth line
+        L.append(comment_at(title, 12, y0 + 14, 52, f"{p}_title", bold=True, tip=f"sec:{title.lower()}"))
+        place(sp, C, f"{p}.mode", f"{p}_mode", r(10, y0 + 20, 50, LINE_H))
+        place(sp, C, f"{p}.mult", f"{p}_sync_mult", r(10, y0 + 38, 24, LINE_H))
+        place(sp, C, f"{p}.div", f"{p}_sync_div", r(36, y0 + 38, 24, LINE_H))
         d0 = place(sp, C, f"{p}.pitch", f"{p}_free_pitch", r(64, y0 + 4, 42, DIAL_H))
         place(sp, C, f"{p}.note", f"{p}_sync_note", list(d0))
         d1 = place(sp, C, f"{p}.fine", f"{p}_fine", r(106, y0 + 4, 42, DIAL_H))
@@ -670,37 +768,44 @@ def layout_hybrid() -> Layout:
             # D47: a drop-down next to the dials, its name in their name row (user, 2026-11-25: the 3-row
             # switch read as a hamburger menu)
             sp["w.active"].cls = "live.menu"
-            L.append(comment_at("State", 198, y0 + 14, 56, "w_statelbl", tip="ctl:w.active"))
-            place(sp, C, "w.active", "w_active", r(194, y0 + 20, 56, LINE_H))
+            L.append(comment_at("State", 196, y0 + 14, 56, "w_statelbl", tip="ctl:w.active"))
+            place(sp, C, "w.active", "w_active", r(192, y0 + 20, 56, LINE_H))  # D79: 4-px inset
             place(sp, C, "w.shape", "w_shape", r(64, y0 + 58, 24 * len(W_SHAPES), LINE_H))
         else:
             place(sp, C, "r.spread", "r_spread", r(148, y0 + 4, 42, DIAL_H))
-            place(sp, C, "r.smooth", "r_smooth", r(194, y0 + 20, 56, LINE_H))  # D47: same column and height
+            place(sp, C, "r.smooth", "r_smooth", r(192, y0 + 20, 56, LINE_H))  # D47: same column and height
             place(sp, C, "r.shape", "r_shape", r(64, y0 + 58, 56, LINE_H))
     place(sp, C, "size", "tbl_size", r(308, 145, 328, 18))
     place(sp, C, "page", "page", r(646, 8, 314, LINE_H))
 
-    # LFO · Env (dx = 0, 106)
+    # The page area (D76): three 102-px columns at PX (dividers in the 4-px gutters), each holding three
+    # 34-px dials (LFO · Env, Global) or two 51-px dials (Tone); the first line of every page at y 27 (D77).
+    # Unshifted coordinates (shift_x() moves them by HYBRID_SHIFT).
+    PX = (646.0, 752.0, 858.0)
+    # LFO · Env (one column per LFO, the third for the follower)
     for k in (1, 2):
-        dx = (k - 1) * 106.0
-        L.append(comment_at(f"LFO {k}", 648 + dx, 41, 44, f"lfo_l{k}title", bold=True, tip=f"sec:lfo{k}"))
-        place(sp, C, f"lfo{k}.mode", f"lfo_l{k}mode", r(698 + dx, 30, 50, LINE_H))
-        place(sp, C, f"lfo{k}.shape", f"lfo_l{k}shape", r(646 + dx, 50, 102, LINE_H))
-        place(sp, C, f"lfo{k}.rate", f"lfo_hz{k}_rate", r(646 + dx, 70, 34, DIAL_H))
-        place(sp, C, f"lfo{k}.note", f"lfo_sy{k}_note", r(646 + dx, 70, 34, DIAL_H))
-        place(sp, C, f"lfo{k}.phase", f"lfo_l{k}phase", r(680 + dx, 70, 34, DIAL_H))
-        place(sp, C, f"lfo{k}.spread", f"lfo_l{k}spread", r(714 + dx, 70, 34, DIAL_H))
-        L.append(comment_at("Retrig", 648 + dx, 139, 34, f"lfo_l{k}retriglbl", tip=f"ctl:lfo{k}.retrig"))
-        place(sp, C, f"lfo{k}.retrig", f"lfo_l{k}retrig", r(678 + dx, 128, 70, LINE_H))
-    L.append(comment_at("Env Follower", 862, 41, 98, "lfo_envtitle", bold=True, tip="sec:env"))
+        x = PX[k - 1]
+        L.append(comment_at(f"LFO {k}", x + 2, 38, 44, f"lfo_l{k}title", bold=True, tip=f"sec:lfo{k}"))
+        place(sp, C, f"lfo{k}.mode", f"lfo_l{k}mode", r(x + 52, 27, 50, LINE_H))
+        place(sp, C, f"lfo{k}.shape", f"lfo_l{k}shape", r(x, 47, 102, LINE_H))
+        place(sp, C, f"lfo{k}.rate", f"lfo_hz{k}_rate", r(x, 67, 34, DIAL_H))
+        place(sp, C, f"lfo{k}.note", f"lfo_sy{k}_note", r(x, 67, 34, DIAL_H))
+        place(sp, C, f"lfo{k}.phase", f"lfo_l{k}phase", r(x + 34, 67, 34, DIAL_H))
+        place(sp, C, f"lfo{k}.spread", f"lfo_l{k}spread", r(x + 68, 67, 34, DIAL_H))
+        L.append(comment_at("Retrig", x + 2, 139, 34, f"lfo_l{k}retriglbl", tip=f"ctl:lfo{k}.retrig"))
+        place(sp, C, f"lfo{k}.retrig", f"lfo_l{k}retrig", r(x + 32, 128, 70, LINE_H))
+        place(sp, C, f"lfo{k}.rnote", f"lfo_rs{k}_note", r(x + 32, 146, 42, LINE_H))  # D56: Interval x Mult,
+        place(sp, C, f"lfo{k}.rmult", f"lfo_rs{k}_mult", r(x + 76, 146, 26, LINE_H))  # shown on Sync only
+    L.append(comment_at("Env Follower", PX[2] + 2, 38, 98, "lfo_envtitle", bold=True, tip="sec:env"))
     for i, key in enumerate(("env.att", "env.rel", "env.gain")):
-        place(sp, C, key, f"lfo_env_{key[4:]}", r(858 + 34 * i, 70, 34, DIAL_H))
-    L.append(comment_at("post Tone · pre Limiter", 862, 139, 98, "lfo_envnote", tip="sec:env"))
+        place(sp, C, key, f"lfo_env_{key[4:]}", r(PX[2] + 34 * i, 67, 34, DIAL_H))
+    L.append(comment_at("post Tone · pre Limiter", PX[2] + 2, 139, 98, "lfo_envnote", tip="sec:env"))
 
-    # Mod: destinations as rows (face review §7 option A, D36)
-    xs = [710, 740, 770, 804, 834, 868, 898, 928]
+    # Mod: destinations as rows (face review §7 option A, D36); the last column ends at the page's right
+    # edge (D79)
+    xs = [714, 744, 774, 808, 838, 872, 902, 932]
     for (s, _, _, slabel), x in zip(SRCS, xs):
-        L.append(Label("MW" if s == "mw" else slabel, r(x - 1, 28, 30, 13), f"mod_cl_{s}", FS, False, 1,
+        L.append(Label("MW" if s == "mw" else slabel, r(x - 1, 27, 30, 13), f"mod_cl_{s}", FS, False, 1,
                        tip=f"src:{s}"))
     markers = []
     for row, (t, tlong, _) in enumerate(TGTS):
@@ -710,22 +815,23 @@ def layout_hybrid() -> Layout:
         for (s, _, _, _), x in zip(SRCS, xs):
             place(sp, C, f"mx.{s}.{t}", f"mod_{s}_{t}", r(x, y, 28, 12))
 
-    # Tone
-    place(sp, C, "drive.on", "tone_drive_on", r(646, 27, 44, LINE_H))
-    place(sp, C, "band.on", "tone_band_on", r(698, 27, 44, LINE_H))
-    place(sp, C, "band.mode", "tone_band_mode", r(748, 27, 84, LINE_H))
-    place(sp, C, "band.slope", "tone_band_slope", r(836, 27, 70, LINE_H))
-    place(sp, C, "drive", "tone_drive", r(646, 44, 44, DIAL_H))
+    # Tone: two 51-px dials per column (D76); the first line's switches start on the dial columns, 4 px apart
+    TX = [PX[i // 2] + 51 * (i % 2) for i in range(6)]  # 646 697 752 803 858 909
+    place(sp, C, "drive.on", "tone_drive_on", r(TX[0], 27, 47, LINE_H))
+    place(sp, C, "band.on", "tone_band_on", r(TX[1], 27, 51, LINE_H))
+    place(sp, C, "band.mode", "tone_band_mode", r(TX[2], 27, 102, LINE_H))
+    place(sp, C, "band.slope", "tone_band_slope", r(TX[4], 27, 70, LINE_H))
+    place(sp, C, "drive", "tone_drive", r(TX[0], 44, 51, DIAL_H))
     for i, key in enumerate(("center", "width", "res", "fm", "spread")):
-        place(sp, C, f"band.{key}", f"tone_band_{key}", r(698 + 44 * i, 44, 44, DIAL_H))
-    place(sp, C, "res.on", "tone_res_on", r(646, 96, 66, LINE_H))
-    place(sp, C, "res.track", "tone_res_track", r(716, 96, 66, LINE_H))
+        place(sp, C, f"band.{key}", f"tone_band_{key}", r(TX[1 + i], 44, 51, DIAL_H))
+    place(sp, C, "res.on", "tone_res_on", r(TX[0], 96, 66, LINE_H))
+    place(sp, C, "res.track", "tone_res_track", r(TX[0] + 70, 96, 66, LINE_H))
     for i, key in enumerate(("freq", "fb", "mix")):
-        place(sp, C, f"res.{key}", f"tone_res_{key}", r(646 + 44 * i, 113, 44, DIAL_H))
+        place(sp, C, f"res.{key}", f"tone_res_{key}", r(TX[i], 113, 51, DIAL_H))
 
     # Global: the version lines on top, Gate / Resync / buttons aligned to the bottom of the dial rows
     # (y 161) (user, 2026-11-25, D46)
-    L.append(comment_at(f"Aliasing {VERSION}", 648, 38, 104, "out_info1", h=13, tip="device"))
+    L.append(comment_at(f"{FACE_NAME['hybrid']} {VERSION}", 648, 38, 104, "out_info1", h=13, tip="device"))
     L.append(comment_at("after D. Pank", 648, 51, 104, "out_info2", h=13, tip="device"))
     L.append(comment_at("Gate", 648, 86, 100, "out_lgate", tip="ctl:gate"))
     place(sp, C, "gate", "out_gate", r(646, 90, 100, LINE_H))
@@ -733,129 +839,154 @@ def layout_hybrid() -> Layout:
     place(sp, C, "resync", "out_resync", r(646, 123, 100, LINE_H))
     place(sp, C, "syncnow", "out_syncnow", r(646, 146, 48, LINE_H))
     place(sp, C, "aa", "out_aa", r(698, 146, 48, LINE_H))
-    place(sp, C, "lim.on", "out_lim_on", r(754, 27, 52, LINE_H))
+    # the limiter, Tune and Output on the 34-px columns of the LFO · Env page (D76)
+    GX = [PX[1 + i // 3] + 34 * (i % 3) for i in range(6)]  # 752 786 820 858 892 926
+    place(sp, C, "lim.on", "out_lim_on", r(GX[0], 27, 52, LINE_H))
     for i, key in enumerate(("gain", "sat", "color", "rel", "ceil")):
-        place(sp, C, f"lim.{key}", f"out_lim_{key}", r(754 + 36 * i, 44, 36, DIAL_H))
-    L.append(comment_at("Tune", 756, 107, 46, "out_ltune", tip="sec:tune"))
-    place(sp, C, "transpose", "out_transpose", r(752, 113, 46, DIAL_H))
-    place(sp, C, "syncrate", "out_syncrate", r(800, 113, 36, DIAL_H))
-    L.append(comment_at("Output", 864, 107, 70, "out_lout", tip="sec:output"))
-    place(sp, C, "width", "out_width", r(862, 113, 36, DIAL_H))
-    place(sp, C, "output", "out_output", r(898, 113, 36, DIAL_H))
+        place(sp, C, f"lim.{key}", f"out_lim_{key}", r(GX[i], 44, 34, DIAL_H))
+    L.append(comment_at("Tune", GX[0] + 2, 107, 46, "out_ltune", tip="sec:tune"))
+    place(sp, C, "transpose", "out_transpose", r(GX[0], 113, 34, DIAL_H))
+    place(sp, C, "syncrate", "out_syncrate", r(GX[1], 113, 34, DIAL_H))
+    L.append(comment_at("Output", GX[3] + 2, 107, 70, "out_lout", tip="sec:output"))
+    place(sp, C, "width", "out_width", r(GX[3], 113, 34, DIAL_H))
+    place(sp, C, "output", "out_output", r(GX[4], 113, 34, DIAL_H))
     for c in C:
         c.rect = shift_x(c.rect)
     for lb in L:
         lb.rect = shift_x(lb.rect)
     return Layout(
         "hybrid", FACE_WIDTH["hybrid"], C, L,
-        lines=[(shift_x(rc), v) for rc, v in [(r(749, 30, 3, 114), "lfo_div1"), (r(855, 30, 3, 114), "lfo_div2"),
-                                              (r(748, 30, 3, 130), "out_div")]],
-        panels=[(r(4, 4, 250, 79), "panel_w"), (r(4, 86, 250, 79), "panel_r"),  # D47: 300 -> 250
+        lines=[(shift_x(rc), v) for rc, v in [(r(749, 27, 3, 117), "lfo_div1"), (r(855, 27, 3, 117), "lfo_div2"),
+                                              (r(749, 27, 3, 133), "out_div")]],
+        # D47: 300 -> 250; D79: 248 x 80 (4-px gutter to the display, 2 px between the rows)
+        panels=[(r(4, 4, 248, 80), "panel_w"), (r(4, 86, 248, 79), "panel_r"),
                 (shift_x(r(306, 4, 332, 161)), "panel_disp"), (shift_x(r(642, 4, 322, 161)), "panel_page")],
         markers=[(shift_x(rc), v) for rc, v in markers],
         meters=[(shift_x(rc), v, o) for rc, v, o in [
             (r(942, 29, 8, 132), "out_meterl", 0), (r(952, 29, 8, 132), "out_meterr", 1),
-            # from the "E" of "Env Follower" (text x 862) to the right edge of the Gain ring (943 + 12.5
+            # from the "E" of "Env Follower" (text x 860) to the right edge of the Gain ring (943 + 12.5
             # + 1.25 = 957) (user, 2026-11-25, D46)
-            (r(862, 54, 95, 7), "lfo_envmeter", 2)]],
+            (r(860, 51, 97, 7), "lfo_envmeter", 2)]],
         display=shift_x(r(308, 6, 328, 136)))
 
 
-def layout_b() -> Layout:
-    """Face review "Option (b)" b.2: display + side page / modulation strip / constant dial row, 800 x 169."""
-    sp = specs("b")
+def layout_r() -> Layout:
+    """Aliasing R: face review "Option (b)" b.2 - display + side page / modulation strip / constant dial row,
+    800 x 169 - with one LFO page and the Rungler page."""
+    face = "r"
+    sp = specs(face)
     C: list[Ctl] = []
     L: list[Label] = []
-    # band 3: the constant dial row
+    # band 3: the constant dial row; bands 2 and 3 sit 2 px higher than up to v0.4 (D79: 3-px bottom margin,
+    # the sync fields 4 px from the panel edge); the titles' baseline = the dial names' (D80)
+    BY = 117.0  # dial row y
     for p, title, x0, dx in (("w", "Write", 4.0, 0.0), ("r", "Read", 334.0, 330.0)):
-        L.append(comment_at(title, x0 + 6, 130, 50, f"{p}_title", bold=True, tip=f"sec:{title.lower()}"))
-        place(sp, C, f"{p}.mode", f"{p}_mode", r(8 + dx, 135, 56, LINE_H))
-        place(sp, C, f"{p}.mult", f"{p}_sync_mult", r(8 + dx, 152, 27, LINE_H))
-        place(sp, C, f"{p}.div", f"{p}_sync_div", r(37 + dx, 152, 27, LINE_H))
-    for p, xs in (("w", (68, 116, 164)), ("r", (398, 446, 494))):
-        d0 = place(sp, C, f"{p}.pitch", f"{p}_free_pitch", r(xs[0], 119, 48, DIAL_H))
+        L.append(comment_at(title, x0 + 6, BY + 10, 50, f"{p}_title", bold=True, h=13, tip=f"sec:{title.lower()}"))
+        place(sp, C, f"{p}.mode", f"{p}_mode", r(8 + dx, BY + 13, 56, LINE_H))
+        place(sp, C, f"{p}.mult", f"{p}_sync_mult", r(8 + dx, BY + 30, 27, LINE_H))
+        place(sp, C, f"{p}.div", f"{p}_sync_div", r(37 + dx, BY + 30, 27, LINE_H))
+    DW = 48.0
+    for p, xs in (("w", (68, 68 + DW, 68 + 2 * DW)), ("r", (398, 398 + DW, 398 + 2 * DW))):
+        d0 = place(sp, C, f"{p}.pitch", f"{p}_free_pitch", r(xs[0], BY, DW, DIAL_H))
         place(sp, C, f"{p}.note", f"{p}_sync_note", list(d0))
-        d1 = place(sp, C, f"{p}.fine", f"{p}_fine", r(xs[1], 119, 48, DIAL_H))
+        d1 = place(sp, C, f"{p}.fine", f"{p}_fine", r(xs[1], BY, DW, DIAL_H))
         L.append(overlay("Fine", d1, f"{p}_free_lblfine"))
         L.append(overlay("Detune", d1, f"{p}_sync_lbldetune"))
         if p == "w":
-            d2 = place(sp, C, "w.sym", "w_sym", r(xs[2], 119, 48, DIAL_H))
+            d2 = place(sp, C, "w.sym", "w_sym", r(xs[2], BY, DW, DIAL_H))
             for g in SYM_GROUPS:
                 L.append(overlay(g.capitalize(), d2, f"w_symlbl_{g}"))
         else:
-            place(sp, C, "r.spread", "r_spread", r(xs[2], 119, 48, DIAL_H))
-    place(sp, C, "w.shape", "w_shape", r(216, 126, 22 * len(W_SHAPES), LINE_H))
-    place(sp, C, "w.active", "w_active", r(216, 146, 110, LINE_H))
-    place(sp, C, "r.shape", "r_shape", r(546, 126, 60, LINE_H))
-    place(sp, C, "r.smooth", "r_smooth", r(546, 146, 60, LINE_H))
-    place(sp, C, "size", "row_size", r(618, 119, 48, DIAL_H))
-    place(sp, C, "width", "row_width", r(666, 119, 48, DIAL_H))
-    place(sp, C, "output", "row_output", r(714, 119, 48, DIAL_H))
+            place(sp, C, "r.spread", "r_spread", r(xs[2], BY, DW, DIAL_H))
+    place(sp, C, "w.shape", "w_shape", r(216, BY + 7, 22 * len(W_SHAPES), LINE_H))
+    place(sp, C, "w.active", "w_active", r(216, BY + 27, 110, LINE_H))
+    place(sp, C, "r.shape", "r_shape", r(546, BY + 7, 60, LINE_H))
+    place(sp, C, "r.smooth", "r_smooth", r(546, BY + 27, 60, LINE_H))
+    place(sp, C, "size", "row_size", r(618, BY, DW, DIAL_H))
+    place(sp, C, "width", "row_width", r(618 + DW, BY, DW, DIAL_H))
+    place(sp, C, "output", "row_output", r(618 + 2 * DW, BY, DW, DIAL_H))
 
     # band 2: the modulation strip (D36); the menu marks modulated targets with a dot (D48) and a Clear
-    # button resets the shown target's eight depths (D49), so the sources step by 80 px instead of 83
-    L.append(comment_at("Mod", 10, 109, 28, "strip_title", tip="sec:mod"))
-    place(sp, C, "mod_target", "mod_target", r(34, 98, 80, LINE_H))
-    place(sp, C, "mod_clear", "strip_clear", r(117, 98, 30, LINE_H))
-    for i, (s, _, _, slabel) in enumerate(SRCS):
-        L.append(comment_at(slabel, 182 + 80 * i, 109, 36, f"strip_lbl_{s}", just=2, tip=f"src:{s}"))
-        for t, _, _ in TGTS:
-            place(sp, C, f"mx.{s}.{t}", f"mod_{s}_{t}", r(188 + 80 * i, 98, 39, LINE_H))
+    # button resets the shown target's eight depths (D49), so the sources step by 80 px instead of 83; the
+    # last cell ends at 792 like the side pages' lines, 4 px between menu and Clear (D80)
+    SY = 97.0
+    L.append(comment_at("Mod", 10, SY + 11, 28, "strip_title", tip="sec:mod"))
+    place(sp, C, "mod_target", "mod_target", r(34, SY, 80, LINE_H))
+    place(sp, C, "mod_clear", "strip_clear", r(118, SY, 30, LINE_H))
+    for i, (s, _, _, slabel) in enumerate(srcs_of(face)):
+        L.append(comment_at(slabel, 187 + 80 * i, SY + 11, 36, f"strip_lbl_{s}", just=2, tip=f"src:{s}"))
+        for t, _, _ in tgts_of(face):
+            place(sp, C, f"mx.{s}.{t}", f"mod_{s}_{t}", r(193 + 80 * i, SY, 39, LINE_H))
 
-    # band 1: side pages
-    place(sp, C, "page", "page", r(512, 6, 280, LINE_H))
-    x0, ly, dy = 514.0, 25.0, 43.0
-    for k in (1, 2):
+    # band 1: side pages (D78): the page tab and the first line 4 px in from the panel (512 ... 792), the
+    # dials on six 48-px columns from the panel's edge (DX); boxes touch the panel, the rings stay 11.5 px in
+    place(sp, C, "page", "page", r(512, 8, 280, LINE_H))
+    x0, xe, ly, dy = 512.0, 792.0, 25.0, 43.0
+    DX = [508.0 + 48 * k for k in range(6)]  # 508 556 604 652 700 748
+    # the Rungler page: Clock and Reset on the line, the Sync interval below Reset, Divide and Change as
+    # dials, the credit at the bottom right
+    L.append(comment_at("Clock", x0 + 2, ly + 11, 34, "rung_lblclock", tip="ctl:rung.clock"))
+    place(sp, C, "rung.clock", "rung_rgclock", r(548, ly, 84, LINE_H))
+    L.append(comment_at("Reset", xe - 82, ly + 11, 38, "rung_lblreset", just=2, tip="ctl:rung.reset"))
+    place(sp, C, "rung.reset", "rung_rgreset", r(xe - 78, ly, 78, LINE_H))
+    place(sp, C, "rung.rnote", "rung_rsg_note", r(xe - 78, ly + 19, 48, LINE_H))  # D56: Interval x Mult,
+    place(sp, C, "rung.rmult", "rung_rsg_mult", r(xe - 28, ly + 19, 28, LINE_H))  # shown on Sync only
+    place(sp, C, "rung.div", "rung_rgdiv", r(DX[0], dy, 48, DIAL_H))
+    place(sp, C, "rung.change", "rung_rgchange", r(DX[1], dy, 48, DIAL_H))
+    L.append(comment_at("after Rob Hordijk's Rungler", xe, dy + 37, 150, "rung_credit", just=2, tip="sec:rung"))
+    for k in (1,):
         a = f"lfo{k}"
         place(sp, C, f"lfo{k}.mode", f"{a}_l{k}mode", r(x0, ly, 48, LINE_H))
-        place(sp, C, f"lfo{k}.shape", f"{a}_l{k}shape", r(566, ly, 108, LINE_H))
-        L.append(comment_at("Retrig", 708, ly + 11, 38, f"{a}_retriglbl", just=2, tip=f"ctl:lfo{k}.retrig"))
-        place(sp, C, f"lfo{k}.retrig", f"{a}_l{k}retrig", r(712, ly, 78, LINE_H))
-        place(sp, C, f"lfo{k}.rate", f"{a}_hz{k}_rate", r(x0, dy, 48, DIAL_H))
-        place(sp, C, f"lfo{k}.note", f"{a}_sy{k}_note", r(x0, dy, 48, DIAL_H))
-        place(sp, C, f"lfo{k}.phase", f"{a}_l{k}phase", r(x0 + 48, dy, 48, DIAL_H))
-        place(sp, C, f"lfo{k}.spread", f"{a}_l{k}spread", r(x0 + 96, dy, 48, DIAL_H))
-    L.append(comment_at("Level", 516, ly + 11, 34, "env_lbllevel", tip="meter:2"))
-    L.append(comment_at("post Tone · pre Limiter", 790, ly + 11, 122, "env_note", just=2, tip="sec:env"))
+        place(sp, C, f"lfo{k}.shape", f"{a}_l{k}shape", r(x0 + 52, ly, 110, LINE_H))
+        L.append(comment_at("Retrig", xe - 82, ly + 11, 38, f"{a}_retriglbl", just=2, tip=f"ctl:lfo{k}.retrig"))
+        place(sp, C, f"lfo{k}.retrig", f"{a}_l{k}retrig", r(xe - 78, ly, 78, LINE_H))
+        place(sp, C, f"lfo{k}.rnote", f"{a}_rs{k}_note", r(xe - 78, ly + 19, 48, LINE_H))
+        place(sp, C, f"lfo{k}.rmult", f"{a}_rs{k}_mult", r(xe - 28, ly + 19, 28, LINE_H))
+        place(sp, C, f"lfo{k}.rate", f"{a}_hz{k}_rate", r(DX[0], dy, 48, DIAL_H))
+        place(sp, C, f"lfo{k}.note", f"{a}_sy{k}_note", r(DX[0], dy, 48, DIAL_H))
+        place(sp, C, f"lfo{k}.phase", f"{a}_l{k}phase", r(DX[1], dy, 48, DIAL_H))
+        place(sp, C, f"lfo{k}.spread", f"{a}_l{k}spread", r(DX[2], dy, 48, DIAL_H))
+    L.append(comment_at("Level", x0 + 2, ly + 11, 34, "env_lbllevel", tip="meter:2"))
+    L.append(comment_at("post Tone · pre Limiter", xe, ly + 11, 122, "env_note", just=2, tip="sec:env"))
     for i, key in enumerate(("env.att", "env.rel", "env.gain")):
-        place(sp, C, key, f"env_env_{key[4:]}", r(x0 + 48 * i, dy, 48, DIAL_H))
+        place(sp, C, key, f"env_env_{key[4:]}", r(DX[i], dy, 48, DIAL_H))
     place(sp, C, "band.on", "band_band_on", r(x0, ly, 44, LINE_H))
-    place(sp, C, "band.mode", "band_band_mode", r(562, ly, 84, LINE_H))
-    place(sp, C, "band.slope", "band_band_slope", r(650, ly, 70, LINE_H))
-    place(sp, C, "drive.on", "band_drive_on", r(744, ly, 46, LINE_H))
+    place(sp, C, "band.mode", "band_band_mode", r(x0 + 48, ly, 84, LINE_H))
+    place(sp, C, "band.slope", "band_band_slope", r(x0 + 136, ly, 70, LINE_H))
+    place(sp, C, "drive.on", "band_drive_on", r(xe - 46, ly, 46, LINE_H))
     for i, key in enumerate(("center", "width", "res", "fm", "spread")):
-        place(sp, C, f"band.{key}", f"band_band_{key}", r(x0 + 46 * i, dy, 46, DIAL_H))
-    place(sp, C, "drive", "band_drive", r(744, dy, 46, DIAL_H))
+        place(sp, C, f"band.{key}", f"band_band_{key}", r(DX[i], dy, 48, DIAL_H))
+    place(sp, C, "drive", "band_drive", r(DX[5], dy, 48, DIAL_H))
     place(sp, C, "res.on", "res_res_on", r(x0, ly, 66, LINE_H))
-    place(sp, C, "res.track", "res_res_track", r(584, ly, 66, LINE_H))
+    place(sp, C, "res.track", "res_res_track", r(x0 + 70, ly, 66, LINE_H))
     for i, key in enumerate(("freq", "fb", "mix")):
-        place(sp, C, f"res.{key}", f"res_res_{key}", r(x0 + 48 * i, dy, 48, DIAL_H))
+        place(sp, C, f"res.{key}", f"res_res_{key}", r(DX[i], dy, 48, DIAL_H))
     place(sp, C, "lim.on", "lim_lim_on", r(x0, ly, 52, LINE_H))
     for i, key in enumerate(("gain", "sat", "color", "rel", "ceil")):
-        place(sp, C, f"lim.{key}", f"lim_lim_{key}", r(x0 + 48 * i, dy, 48, DIAL_H))
+        place(sp, C, f"lim.{key}", f"lim_lim_{key}", r(DX[i], dy, 48, DIAL_H))
     place(sp, C, "gate", "out_gate", r(x0, ly, 84, LINE_H))
-    L.append(comment_at("Resync (bars)", 676, ly + 11, 80, "out_lresync", just=2, tip="ctl:resync"))
-    place(sp, C, "resync", "out_resync", r(680, ly, 110, LINE_H))
-    place(sp, C, "transpose", "out_transpose", r(x0, dy, 48, DIAL_H))
-    place(sp, C, "syncrate", "out_syncrate", r(x0 + 48, dy, 48, DIAL_H))
-    place(sp, C, "syncnow", "out_syncnow", r(626, dy + 6, 64, LINE_H))
-    place(sp, C, "aa", "out_aa", r(626, dy + 26, 64, LINE_H))
-    L.append(comment_at(f"Aliasing {VERSION}", 790, dy + 17, 100, "out_info1", just=2, tip="device"))
-    L.append(comment_at("after D. Pank", 790, dy + 37, 100, "out_info2", just=2, tip="device"))
+    L.append(comment_at("Resync (bars)", xe - 114, ly + 11, 80, "out_lresync", just=2, tip="ctl:resync"))
+    place(sp, C, "resync", "out_resync", r(xe - 110, ly, 110, LINE_H))
+    place(sp, C, "transpose", "out_transpose", r(DX[0], dy, 48, DIAL_H))
+    place(sp, C, "syncrate", "out_syncrate", r(DX[1], dy, 48, DIAL_H))
+    place(sp, C, "syncnow", "out_syncnow", r(DX[2] + 4, dy + 6, 56, LINE_H))
+    place(sp, C, "aa", "out_aa", r(DX[2] + 4, dy + 26, 56, LINE_H))
+    L.append(comment_at(f"{FACE_NAME[face]} {VERSION}", xe, dy + 17, 112, "out_info1", just=2, tip="device"))
+    L.append(comment_at("after D. Pank", xe, dy + 37, 112, "out_info2", just=2, tip="device"))
     return Layout(
-        "b", FACE_WIDTH["b"], C, L, lines=[],
-        panels=[(r(4, 4, 500, 89), "panel_disp"), (r(508, 4, 288, 89), "panel_page"), (r(4, 95, 792, 21), "panel_mod"),
-                (r(4, 118, 326, 50), "panel_w"), (r(334, 118, 276, 50), "panel_r"), (r(614, 118, 182, 50), "panel_out")],
+        face, FACE_WIDTH[face], C, L, lines=[],
+        panels=[(r(4, 4, 500, 89), "panel_disp"), (r(508, 4, 288, 89), "panel_page"), (r(4, 95, 792, 19), "panel_mod"),
+                (r(4, 116, 326, 50), "panel_w"), (r(334, 116, 276, 50), "panel_r"), (r(614, 116, 182, 50), "panel_out")],
         markers=[],
-        meters=[(r(772, 122, 8, 42), "row_meterl", 0), (r(782, 122, 8, 42), "row_meterr", 1),
+        meters=[(r(772, BY + 3, 8, 42), "row_meterl", 0), (r(782, BY + 3, 8, 42), "row_meterr", 1),
                 (r(548, 29, 120, 7), "env_meter", 2)],
         display=r(6, 6, 496, 85))
 
 
 def layout_of(face: str) -> Layout:
     if face not in FACES:
-        raise ValueError(f"unknown face {face!r} (hybrid | b)")
-    lay = layout_hybrid() if face == "hybrid" else layout_b()
+        raise ValueError(f"unknown face {face!r} (hybrid | r)")
+    lay = layout_hybrid() if face == "hybrid" else layout_r()
     placed = {c.key for c in lay.controls}
     missing = sorted(set(specs(face)) - placed)
     assert not missing, f"face {face}: controls without a place: {missing}"
@@ -896,10 +1027,10 @@ def build(template: dict, face: str = "hybrid") -> dict:
     p.boxes.append({"box": {**plugout, "id": "obj-plugout", "patching_rect": [40.0, 980.0, 120.0, 22.0]}})
 
     # ---- core --------------------------------------------------------------------------------------
-    gen = p.obj("gen~ @gen aliasing @atab ---atab @aheads ---aheads", 40.0, 920.0, 4,
+    gen = p.obj(f"gen~ @gen {GEN} @atab ---atab @aheads ---aheads", 40.0, 920.0, 4,
                 ["signal", "signal", "signal"], w=330.0)
     p.obj("buffer~ ---atab @samps 1024 5", 420.0, 920.0, 1, ["float", "bang"])
-    p.obj("buffer~ ---aheads @samps 5 10", 420.0, 950.0, 1, ["float", "bang"])
+    p.obj("buffer~ ---aheads @samps 5 11", 420.0, 950.0, 1, ["float", "bang"])
     # sample drop (D50-D54): a mono buffer, so `read <file> 0 <ms>` sums the file's channels and reads at
     # most its size [sourced: msp-ref/buffer~.maxref.xml "read"]; the display sizes it per drop
     adrop = p.obj("buffer~ ---adrop @samps 1 1", 1440.0, 760.0, 1, ["float", "bang"], w=170.0)
@@ -957,6 +1088,17 @@ def build(template: dict, face: str = "hybrid") -> dict:
     # passing through (ignoreclick) - Ableton's pattern in Granulator III, Emit and Vector Grain. Hidden
     # parameter: a Set never re-imports a file at load, the table itself is stored (dict "Table")
     clear = [0.3, 0.3, 0.3, 0.0]
+    # window offset (D58, D61): the parameter's own number box over the display's header after "TABLE @",
+    # in front of the display (box order = z-order); hidden on the tone pages (tbl_). The display's strip
+    # and Cmd-drag set it too. Live automates it; Aliasing R's matrix modulates it (target "of")
+    orect = [dr[0] + OFFSET_FIELD[0], dr[1] + OFFSET_FIELD[1], OFFSET_FIELD[2], OFFSET_FIELD[3]]
+    doff = p.add(hide_rule(annotate({
+        "maxclass": "live.numbox", "numinlets": 1, "numoutlets": 2, "outlettype": ["", "float"],
+        "parameter_enable": 1, "patching_rect": [1100.0, 700.0, 60.0, 15.0], "varname": "tbl_offset",
+        "presentation": 1, "presentation_rect": orect, "jspainterfile": PAINTER["live.numbox"],
+        "fontname": FONT, "fontsize": FS, "saved_attribute_attributes": {"valueof": valueof(
+            "Offset", "Offset", T_FLOAT, mmin=0.0, mmax=100.0, initial=0.0, unitstyle=U_PCT,
+            modmode=MOD_BIPOLAR, steps=1001, info=OFFSET_INFO)}})))
     sdrop = p.add(annotate({
         "maxclass": "live.drop", "varname": "sample_drop", "numinlets": 1, "numoutlets": 2,
         "outlettype": ["", ""], "parameter_enable": 1, "ignoreclick": 1, "decodemode": 1, "legend": "",
@@ -1001,7 +1143,7 @@ def build(template: dict, face: str = "hybrid") -> dict:
 
     # the display's gestures -> parameters; the stored Display Mode tab (not on the face)
     route_names = ["mode", "center", "bwidth", "bres", "bmode", "rsfreq", "rsfb", "rsmix", "rstrack", "reson",
-                   "fit", "wactive", "sfopen", "bufsize", "bufread"]
+                   "fit", "wactive", "sfopen", "bufsize", "bufread", "offset"]
     route = p.obj("route " + " ".join(route_names), 960.0, 600.0, len(route_names) + 1,
                   [""] * (len(route_names) + 1), w=640.0)
     p.wire(disp, 0, route, 0)
@@ -1016,6 +1158,17 @@ def build(template: dict, face: str = "hybrid") -> dict:
     mpre = p.obj("prepend mode", 960.0, 670.0, 1, [""])
     p.wire(dmode, 0, mpre, 0)
     p.wire(mpre, 0, disp, 0)
+
+    # window offset (D58, D61): the number box above; the display's gestures set it, it feeds gen~ and the display
+    p.wire(route, route_names.index("offset"), doff, 0)
+    oscale = p.obj("* 0.01", 1100.0, 730.0, 2, ["float"])
+    opre = p.obj("prepend offset", 1100.0, 760.0, 1, [""])
+    opv = p.obj("prepend pv offset", 1200.0, 730.0, 1, [""], w=110.0)
+    p.wire(doff, 0, oscale, 0)
+    p.wire(oscale, 0, opre, 0)
+    p.wire(opre, 0, gen, 0)
+    p.wire(doff, 0, opv, 0)
+    p.wire(opv, 0, disp, 0)
 
     # sample drop (D50-D54, v0.3-design 4c): live.drop -> display -> sfinfo~ (length, rate, channels) ->
     # display -> buffer~ ---adrop (size, read) -> "dropready" -> display (fits, Freeze, writes, stores)
@@ -1136,7 +1289,7 @@ def build(template: dict, face: str = "hybrid") -> dict:
             pre = p.obj(f"prepend {ctl_.gen}", x + (50.0 if ctl_.scale else 0.0), y, 1, [""])
             p.wire(src, 0, pre, 0)
             p.wire(pre, 0, gen, 0)
-            if face == "b" and ctl_.gen.startswith("mx_"):
+            if face in STRIP_FACES and ctl_.gen.startswith("mx_"):
                 p.wire(pre, 0, pages, 0)  # the pages script marks modulated targets in the menu (D48)
         if ctl_.pv:
             x, y = logic_xy()
@@ -1170,8 +1323,9 @@ def build(template: dict, face: str = "hybrid") -> dict:
         p.wire(csel, 0, cmsg, 0)
         p.wire(cmsg, 0, pages, 0)
 
-    # Sync button -> click~ -> gen~ in2
-    ssel = p.obj("sel 1", 1100.0, 600.0, 2, ["bang", ""])
+    # Sync button -> click~ -> gen~ in2. A button-mode live.text sends a bang on a click [sourced: live.text
+    # refpage, "mouse"]: any output restarts (D74; `sel 1` let nothing through since v0.3)
+    ssel = p.obj("t b", 1100.0, 600.0, 1, ["bang"])
     sclick = p.obj("click~", 1100.0, 640.0, 1, ["signal"])
     p.wire(by_key["syncnow"], 0, ssel, 0)
     p.wire(ssel, 0, sclick, 0)
@@ -1333,12 +1487,15 @@ def layout_table(face: str) -> str:
         out.append(row("panel", var, rect, "theme surface (D22)"))
     for rect, var in lay.markers:
         out.append(row("panel (marker)", var, rect, f"row role {TARGET_ROLE.get(var.split('_')[-1], 'neutral')}"))
-    out.append(row("v8ui", "display", lay.display, "Tone page: 308 6 328 157 (D31)" if face == "hybrid" else
+    tone = " ".join(f"{v:g}" for v in lay.display[:3]) + " 157"
+    out.append(row("v8ui", "display", lay.display, f"Tone page: {tone} (D31)" if face == "hybrid" else
                    "tone curve on Band and Res"))
+    src_xs = " ".join(f"{c.rect[0]:g}" for c in lay.controls if c.var.startswith("mod_") and c.var.endswith("_wp")
+                      and c.var != "mod_target")
     seen_cells = 0
     for c in lay.controls:
         vo = c.vo or {}
-        if face == "b" and c.var.startswith("mod_") and c.var != "mod_target":
+        if face in STRIP_FACES and c.var.startswith("mod_") and c.var != "mod_target":
             if c.var.endswith("_wp"):
                 out.append(row(c.cls, c.var.replace("_wp", "_<t>"), c.rect, "9 cells at this rect, one per target; "
                                "visible while Mod Target = t"))
@@ -1347,7 +1504,7 @@ def layout_table(face: str) -> str:
         if face == "hybrid" and c.var.startswith("mod_"):
             if c.var.startswith("mod_l1_"):
                 out.append(row(c.cls, c.var.replace("mod_l1_", "mod_<s>_"), c.rect,
-                               "row; sources at x 710 740 770 804 834 868 898 928"))
+                               f"row; sources at x {src_xs}"))
             seen_cells += 1
             continue
         h = " (Live draws 48)" if c.cls == "live.dial" else ""
@@ -1371,7 +1528,8 @@ def layout_table(face: str) -> str:
 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--face", choices=FACES, default="hybrid", help="hybrid (Aliasing.amxd) or b (Aliasing B.amxd)")
+    ap.add_argument("--face", choices=FACES, default="hybrid",
+                    help="hybrid (Aliasing A.amxd, Aliasing Anti) or r (Aliasing R.amxd, Aliasing Rungler)")
     ap.add_argument("--template", type=Path, default=TEMPLATE, help="Live's Max Instrument.amxd")
     ap.add_argument("--out", type=Path, default=None, help="output .amxd (default: the face's file in the device folder)")
     ap.add_argument("--force", action="store_true", help="overwrite an existing output (discards Max edits)")

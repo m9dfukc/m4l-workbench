@@ -13,13 +13,17 @@
 //   6. checks the take (finite, not silent, peak within the safety clip, DC) and writes
 //      result.json + take.wav to build/<device>/live/<stamp>/
 //
-//   node tools/live/check-instrument.mjs devices/aliasing/Aliasing.amxd [options]
+//   node tools/live/check-instrument.mjs "devices/aliasing/Aliasing A.amxd" [options]
 //     --offline              only step 1, print the expected parameters
 //     --beats <n>            length of the take in beats (default 8)
 //     --tempo <bpm>          song tempo (default 120)
 //     --notes <list>         pitch:start:duration[:velocity],... in beats (default 48:0:3.5,55:4:3.5)
 //     --set <name=value>     set a parameter by long name before recording (repeatable;
-//                            a value that is not a number picks an enum item by name)
+//                            a value that is not a number picks an enum item by name). A number is
+//                            Live's API value: for a parameter with an exponent that is the dial's
+//                            travel scaled to the range, not the shown value (aliasing Read Spread,
+//                            0 ... 96, exponent 3: value 26.4 shows "2.00 st", value 48 is 12 st)
+//                            [measured: build/aliasing/live/20261129-223319/result.json]
 //     --expect-post <regex>  a console line that must appear after the load (repeatable)
 //     --any-set              allow a Set the harness did not start (the user said it is disposable)
 //     --keep                 leave the two tracks in the Set

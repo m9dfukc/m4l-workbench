@@ -19,6 +19,9 @@ mkdir -p "$OUT"
 "$ROOT/tools/max-workspace.sh" park "$OUT/workspace"
 trap '"$ROOT/tools/max-workspace.sh" restore "$OUT/workspace"' EXIT
 cp "$SETTINGS/audioprefs.txt" "$OUT/audioprefs.before.txt"
+if grep -q "prefdrivername NonRealTime" "$OUT/audioprefs.before.txt"; then
+  echo "run_dialprobe: Max's audio driver is NonRealTime before the run (a leftover?) - set it back by hand" >&2
+fi
 python3 -B "$ROOT/devices/aliasing/test/dial-probe/make_dialprobe.py" "$OUT"
 echo "run_dialprobe: starting Max"
 "$MAX_BIN" "$OUT/dialprobe.maxpat" > "$OUT/max-stdout.log" 2>&1 &

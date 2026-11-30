@@ -1,26 +1,30 @@
 // Pure page logic for aliasing_pages (v8): which objects are visible for a page / mode state, which are
-// greyed out, and the theme colours of panels, markers and meters. Both faces of the device (D33, D40):
-// "hybrid" (Aliasing.amxd: four pages, the 72-cell matrix on page Mod) and "b" (Aliasing B.amxd: seven
-// side pages, a modulation strip showing the eight cells of one target).
+// greyed out, and the theme colours of panels, markers and meters. The two devices (D55): face "hybrid"
+// (Aliasing Anti, "Aliasing A": four pages, the 72-cell matrix on page Mod, two LFOs) and face "r"
+// (Aliasing Rungler, "Aliasing R": seven side pages, a modulation strip showing the eight cells of one of
+// fourteen targets, one LFO and a Rungler). The former face "b" is gone.
 // Scripting names (set by scripts/bootstrap_shell.py) carry the rule:
 //   <area>_<rest>       area = a page of the face: hybrid lfo | mod | tone | out (LFO · Env, Mod, Tone,
-//                       Global); b lfo1 | lfo2 | env | band | res | lim | out (LFO 1 ... Global);
+//                       Global); r lfo1 | rung | env | band | res | lim | out (LFO ... Global);
 //                       tbl = hidden on the hybrid's Tone page (R11); w | r = the always visible
-//                       pointer rows; in face b, mod_<source>_<target> = a strip cell, visible while
+//                       pointer rows; in face r, mod_<source>_<target> = a strip cell, visible while
 //                       the strip shows its target (Mod Target menu)
 //   <area>_<cond>_...   cond free | sync (the row's Hz|Sync mode, w -> wmode, r -> rmode; ignored
 //                       outside the pointer rows),
 //                       hz1 | sy1 (LFO 1 mode), hz2 | sy2 (LFO 2 mode),
+//                       rs1 | rs2 | rsg (LFO 1 / LFO 2 Retrig, Rungler Reset on Sync: the interval
+//                       controls show only then, D56),
 //   w_symlbl_<group>    the write Sym label of a shape group (D6, D34): curve | skew | duty | width |
 //                       smooth, shown for the write shape it belongs to
 // Names that match none of these are left alone (null).
-// Active (greyed) state, activeFor(): the write controls in Clean (D5), the resonator Freq while Track
+// Active (greyed) state, activeFor(): the write controls without effect in Freeze and Clean (D5, D62:
+// shape and Sym in both faces, the write rate only in hybrid; in r it drives the Rungler), the resonator Freq while Track
 // is on, every control of a switched-off section (D17, D19) except its own power switch (_on),
 // Transpose while no pointer runs in Hz and Sync Rate while none runs in Sync (D37). The rule looks at
 // the part of the name after the page prefix, so tone_band_center (hybrid) and band_band_center (b)
 // behave alike.
 
-export type Face = "hybrid" | "b";
+export type Face = "hybrid" | "r";
 
 export interface FaceSpec {
 	pages: string[];
@@ -31,36 +35,55 @@ export interface FaceSpec {
 
 export const FACES: { [k: string]: FaceSpec } = {
 	hybrid: { pages: ["lfo", "mod", "tone", "out"], tonePages: [2], strip: false, resize: true },
-	b: { pages: ["lfo1", "lfo2", "env", "band", "res", "lim", "out"], tonePages: [3, 4], strip: true, resize: false },
+	r: { pages: ["lfo1", "rung", "env", "band", "res", "lim", "out"], tonePages: [3, 4], strip: true, resize: false },
 };
 
 export const PAGES = FACES.hybrid.pages;
 export const PAGE_TONE = 2;
 
-/** Matrix targets in the order of the Mod Target menu (D36) = the gen~ Param suffixes. */
-export const TARGETS = ["wp", "sy", "wa", "rp", "sp", "sz", "bc", "rf", "ou"];
-export const TARGET_NAMES = ["Write Pitch", "Write Sym", "Write Gate", "Read Pitch", "Read Spread", "Size", "Band Center",
-	"Res Freq", "Output"];
+/** Matrix targets in the order of the Mod Target menu (D36) = the gen~ Param suffixes: the nine of
+ *  Aliasing A (the Write Gate target is gone, D63; Offset added, D72), and Aliasing R's fourteen in the
+ *  order of the signal flow with A's as the skeleton (D60): write, read, both pointers, the window, tone,
+ *  the modulators, Level last. */
+export const TARGETS = ["wp", "sy", "rp", "sp", "sz", "of", "bc", "rf", "ou"];
+const TARGET_NAME: { [t: string]: string } = {
+	wp: "Write Pitch", sy: "Write Sym", rp: "Read Pitch", sp: "Read Spread", sz: "Size", bc: "Band Center",
+	rf: "Res Freq", ou: "Level", tr: "Transpose", sr: "Sync Rate", lr: "LFO Rate", rc: "Rungler Change",
+	rd: "Rungler Divide", of: "Offset",
+};
+export const TARGET_NAMES = TARGETS.map((t) => TARGET_NAME[t]);
+export const TARGETS_R = ["wp", "sy", "rp", "sp", "tr", "sr", "sz", "of", "bc", "rf", "lr", "rc", "rd", "ou"];
+export const TARGET_NAMES_R = TARGETS_R.map((t) => TARGET_NAME[t]);
 export const SOURCES = ["l1", "l2", "en", "ve", "mw", "vo", "nb", "ro"];
+export const SOURCES_R = ["l1", "rg", "en", "ve", "mw", "vo", "nb", "ro"];
 export const MOD_MARK = " \u2022";
+
+export function targetsOf(face: Face = "hybrid"): string[] {
+	return face === "r" ? TARGETS_R : TARGETS;
+}
+
+export function sourcesOf(face: Face = "hybrid"): string[] {
+	return face === "r" ? SOURCES_R : SOURCES;
+}
 
 /** Mod Target menu items (D48): a target with any depth != 0 gets a dot after its name. depths maps the
  *  gen~ Param names mx_<source>_<target> to their values; missing names count as 0. */
-export function targetLabels(depths: { [k: string]: number }): string[] {
-	return TARGETS.map((t, k) => {
-		const used = SOURCES.some((s) => Math.abs(Number(depths["mx_" + s + "_" + t]) || 0) >= 0.5);
-		return TARGET_NAMES[k] + (used ? MOD_MARK : "");
+export function targetLabels(depths: { [k: string]: number }, face: Face = "hybrid"): string[] {
+	const names = face === "r" ? TARGET_NAMES_R : TARGET_NAMES;
+	return targetsOf(face).map((t, k) => {
+		const used = sourcesOf(face).some((s) => Math.abs(Number(depths["mx_" + s + "_" + t]) || 0) >= 0.5);
+		return names[k] + (used ? MOD_MARK : "");
 	});
 }
 
 /** The eight matrix cells (scripting names) of a target index: what Clear resets (D49). */
-export function cellsOf(target: number): string[] {
-	const t = TARGETS[clampTarget(target)];
-	return SOURCES.map((s) => "mod_" + s + "_" + t);
+export function cellsOf(target: number, face: Face = "hybrid"): string[] {
+	const t = targetsOf(face)[clampTarget(target, face)];
+	return sourcesOf(face).map((s) => "mod_" + s + "_" + t);
 }
 
 export function faceOf(name: unknown): Face {
-	return String(name) === "b" ? "b" : "hybrid";
+	return String(name) === "r" ? "r" : "hybrid";
 }
 
 export interface PageState {
@@ -72,10 +95,13 @@ export interface PageState {
 	l1mode: number;
 	l2mode: number;
 	wshape: number;
+	l1retrig: number; // 0 Off, 1 Note, 2 Sync (D56)
+	l2retrig: number;
+	rgreset: number;
 }
 
 export function initialState(face: Face = "hybrid"): PageState {
-	return { face, page: 0, target: 0, wmode: 0, rmode: 0, l1mode: 0, l2mode: 1, wshape: 1 };
+	return { face, page: 0, target: 0, wmode: 0, rmode: 0, l1mode: 0, l2mode: 1, wshape: 1, l1retrig: 0, l2retrig: 2, rgreset: 0 };
 }
 
 /** The write Sym label group of a write shape (D6, D34): Ramp curve, Tri skew, Pulsar duty, Spike
@@ -95,9 +121,9 @@ export function clampPage(page: number, face: Face = "hybrid"): number {
 	return Math.min(n - 1, Math.max(0, Math.round(page)));
 }
 
-export function clampTarget(t: number): number {
+export function clampTarget(t: number, face: Face = "hybrid"): number {
 	if (!Number.isFinite(t)) return 0;
-	return Math.min(TARGETS.length - 1, Math.max(0, Math.round(t)));
+	return Math.min(targetsOf(face).length - 1, Math.max(0, Math.round(t)));
 }
 
 export function isTonePage(page: number, face: Face = "hybrid"): boolean {
@@ -119,6 +145,12 @@ function condOk(area: string, cond: string, s: PageState, extra: string): boolea
 			return !sync(s.l2mode);
 		case "sy2":
 			return sync(s.l2mode);
+		case "rs1":
+			return s.l1retrig > 1.5;
+		case "rs2":
+			return s.l2retrig > 1.5;
+		case "rsg":
+			return s.rgreset > 1.5;
 		case "symlbl":
 			return area === "w" ? symLabelOf(s.wshape) === extra : true;
 		default:
@@ -135,8 +167,8 @@ export function visibilityFor(varname: string | null | undefined, s: PageState):
 	const spec = FACES[s.face] || FACES.hybrid;
 	const p = clampPage(s.page, s.face);
 	if (spec.strip && area === "mod") {
-		const t = TARGETS.indexOf(parts[2] || "");
-		return t < 0 ? null : t === clampTarget(s.target);
+		const t = targetsOf(s.face).indexOf(parts[2] || "");
+		return t < 0 ? null : t === clampTarget(s.target, s.face);
 	}
 	let areaOk: boolean;
 	const pageIndex = spec.pages.indexOf(area);
@@ -150,6 +182,7 @@ export function visibilityFor(varname: string | null | undefined, s: PageState):
 }
 
 export interface ActiveState {
+	face: Face; // D62: the write pointer's rate drives the Rungler in face r, so it is never idle there
 	track: number; // Res Track
 	wactive: number; // write state: 0 Freeze, 1 Write, 2 Clean
 	drvon: number;
@@ -160,20 +193,53 @@ export interface ActiveState {
 	rmode: number;
 }
 
-export function initialActive(): ActiveState {
-	return { track: 1, wactive: 1, drvon: 1, bandon: 1, reson: 0, limon: 1, wmode: 0, rmode: 0 };
+export function initialActive(face: Face = "hybrid"): ActiveState {
+	return { face, track: 1, wactive: 1, drvon: 1, bandon: 1, reson: 0, limon: 1, wmode: 0, rmode: 0 };
 }
 
-/** Write controls without effect in Clean (the write position follows the read signal). */
-const CLEAN_IDLE = ["w_free_pitch", "w_sync_note", "w_fine", "w_sync_mult", "w_sync_div", "w_sym", "w_shape"];
+/** D62: the write head's path (shape and its Sym) only matters while the voice writes, i.e. in Write: in
+ *  Freeze nothing is written, in Clean the write position follows the read signal. */
+const PATH_IDLE = ["w_shape", "w_sym"];
+/** The write pointer's rate: idle outside Write in face hybrid; in face r it clocks or feeds the Rungler
+ *  (Clock Write | Read) in every Write State, so it stays active there. */
+const RATE_IDLE = ["w_mode", "w_free_pitch", "w_sync_note", "w_fine", "w_sync_mult", "w_sync_div"];
+
+/** D70: whether a matrix target acts now, by the rules of its control (D62, D37, D17); null for the
+ *  targets that always act (their cells are never greyed). Res Freq acts with Track too. */
+export function targetActive(t: string, a: ActiveState): boolean | null {
+	const writing = Math.round(Number(a.wactive)) === 1;
+	switch (t) {
+		case "wp":
+			return a.face === "r" || writing;
+		case "sy":
+			return writing;
+		case "tr":
+			return a.wmode < 0.5 || a.rmode < 0.5;
+		case "sr":
+			return a.wmode > 0.5 || a.rmode > 0.5;
+		case "bc":
+			return a.bandon > 0.5;
+		case "rf":
+			return a.reson > 0.5;
+		default:
+			return null;
+	}
+}
 
 /** `active` state of objects that depend on a switch, or null for objects not handled here. */
 export function activeFor(varname: string | null | undefined, a: ActiveState): boolean | null {
 	if (!varname) return null;
 	const n = String(varname);
-	if (CLEAN_IDLE.indexOf(n) >= 0) return !(a.wactive > 1.5);
+	const writing = Math.round(Number(a.wactive)) === 1;
+	if (PATH_IDLE.indexOf(n) >= 0) return writing;
+	if (RATE_IDLE.indexOf(n) >= 0) return a.face === "r" || writing;
 	if (n.slice(-3) === "_on") return null;
-	if (n.indexOf("mod_") === 0) return null;
+	if (n.indexOf("mod_") === 0) {
+		// only the cells mod_<source>_<target>, not the hybrid's row labels / markers (mod_rl_, mod_mark_)
+		const parts = n.split("_");
+		if (parts.length !== 3 || (SOURCES.indexOf(parts[1]) < 0 && SOURCES_R.indexOf(parts[1]) < 0)) return null;
+		return targetActive(parts[2], a);
+	}
 	const key = n.substring(n.indexOf("_") + 1);
 	if (key === "transpose") return a.wmode < 0.5 || a.rmode < 0.5;
 	if (key === "syncrate") return a.wmode > 0.5 || a.rmode > 0.5;
@@ -221,7 +287,7 @@ export function markerColor(role: string, dark: boolean, panel: RGBA4): RGBA4 {
 
 /** Role of a matrix target (rows of the hybrid's matrix): as paint_kit roleOf for mod_ cells. */
 export function targetRole(t: string): string {
-	if (t === "wp" || t === "sy" || t === "wa") return "write";
+	if (t === "wp" || t === "sy") return "write";
 	if (t === "rp" || t === "sp") return "read";
 	return "neutral";
 }

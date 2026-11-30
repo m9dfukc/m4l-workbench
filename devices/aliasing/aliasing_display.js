@@ -15,6 +15,13 @@ var LANE_TOP = 17;
 var OVERVIEW_H = 5;
 var CURVE_TOP = 17;
 var COMPACT_H = 100;
+function bandLabelX(xl, xh, tw, left, right) {
+  const gap = 6;
+  if (xh - xl - 2 * gap >= tw) return clamp(xl + gap, left, right - tw);
+  if (xh + gap + tw <= right) return Math.max(left, xh + gap);
+  if (xl - gap - tw >= left) return xl - gap - tw;
+  return Math.max(left, Math.min(xl + gap, right - tw));
+}
 function clamp(x, lo, hi) {
   return x < lo ? lo : x > hi ? hi : x;
 }
@@ -89,6 +96,16 @@ function iconRects(w = W) {
     twoD: { x: w - PAD - 14, y: HEADER_Y, w: 14, h: 11 }
   };
 }
+var OFFSET_FIELD = { x: 40, y: 2, w: 32, h: 12 };
+var OFFSET_AT_X = 31;
+var TABLE_INFO_X = OFFSET_FIELD.x + OFFSET_FIELD.w + 5;
+function tableHeader(sampleName2, info) {
+  const n = String(sampleName2 || "").trim();
+  return n ? `${n} \xB7 ${info}` : info;
+}
+function storedName(v) {
+  return typeof v === "string" ? v.trim().slice(0, 200) : "";
+}
 function fitRects(w = W) {
   const line = iconRects(w).line;
   const one = { x: line.x - 6 - 18, y: HEADER_Y, w: 18, h: 11 };
@@ -96,6 +113,29 @@ function fitRects(w = W) {
 }
 function inRect(x, y, r) {
   return x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h;
+}
+function wrap01(x) {
+  const y = x - Math.floor(x);
+  return y >= 1 ? 0 : y;
+}
+function wrapCell(c) {
+  const k = Math.round(c) % CELLS;
+  return k < 0 ? k + CELLS : k;
+}
+function windowSegments(offset, size) {
+  const o = wrap01(offset);
+  const s = clamp(size, 0, 1);
+  if (o + s <= 1 + 1e-9) return [{ x: o, w: Math.min(s, 1 - o) }];
+  return [{ x: o, w: 1 - o }, { x: 0, w: o + s - 1 }];
+}
+function overviewHit(y, h = H) {
+  return y >= overviewY(h) - 3 && y <= h;
+}
+function offsetFromStrip(o0, dx, ow) {
+  return wrap01(o0 / 100 + dx / Math.max(1, ow)) * 100;
+}
+function offsetFromPan(o0, dx, ow, zoom2) {
+  return wrap01(o0 / 100 - dx / Math.max(1, ow) * clamp(zoom2, SIZE_MIN, 1)) * 100;
 }
 function spanCells(size) {
   return Math.max(1, Math.round(clamp(size, SIZE_MIN, 1) * CELLS));
@@ -497,7 +537,7 @@ function roleOf(varname) {
   var v = String(varname || "");
   if (v.indexOf("mod_") === 0) {
     var t = v.substring(v.lastIndexOf("_") + 1);
-    if (t === "wp" || t === "sy" || t === "wa") return "write";
+    if (t === "wp" || t === "sy") return "write";
     if (t === "rp" || t === "sp") return "read";
     return "neutral";
   }
@@ -688,7 +728,8 @@ mgraphics.init();
 mgraphics.relative_coords = 0;
 mgraphics.autofill = 0;
 var FPS_INTERVAL_MS = 33;
-var NCH = 10;
+var NCH = 11;
+var GLOBALS_CH = 10;
 var FONT = "Ableton Sans Medium";
 var FONT_BOLD = "Ableton Sans Bold";
 var tableBuf = null;
@@ -700,6 +741,7 @@ var tonePageList = [2];
 var modeValue = 0;
 var params = {
   size: 10,
+  offset: 0,
   center: 632,
   bwidth: 10,
   bres: 0,
@@ -710,10 +752,12 @@ var params = {
   rsmix: 50,
   rstrack: 1,
   bandon: 1,
-  reson: 0
+  reson: 0,
+  wactive: 1
 };
 var zoom = 0.1;
 var gesture = null;
+var gestureOff = new Array(VOICES).fill(0);
 var storeDict = new Dict();
 var expectEcho = false;
 var pendingRestore = null;
@@ -731,20 +775,51 @@ var drop = {
   since: 0
 };
 var note = { text: "", until: 0 };
+var sampleName = "";
+function endSample() {
+  if (!sampleName) return;
+  sampleName = "";
+  mgraphics.redraw();
+}
 function setNote(text) {
   note = { text, until: Date.now() + NOTE_MS };
   mgraphics.redraw();
 }
 var timer = new Task(tick);
 timer.interval = FPS_INTERVAL_MS;
+function offCell(v) {
+  const f = heads[9][0] > 0 ? heads[10][v] : params.offset / 100;
+  return wrapCell(Math.round((Number.isFinite(f) ? f : 0) * CELLS));
+}
+function peekWrap(v, start, n) {
+  const out = new Array(n).fill(0);
+  if (!tableBuf) return out;
+  const s0 = wrapCell(start);
+  const first = Math.min(n, CELLS - s0);
+  const tmp = new Array(n).fill(0);
+  copyInto(tmp, tableBuf.peek(v + 1, s0, first), first);
+  for (let k = 0; k < first; k++) out[k] = tmp[k];
+  if (first < n) {
+    copyInto(tmp, tableBuf.peek(v + 1, 0, n - first), n - first);
+    for (let k = 0; k < n - first; k++) out[first + k] = tmp[k];
+  }
+  return out;
+}
+function pokeWrap(v, start, values) {
+  if (!tableBuf || !values.length) return;
+  const s0 = wrapCell(start);
+  const first = Math.min(values.length, CELLS - s0);
+  tableBuf.poke(v + 1, s0, values.slice(0, first));
+  if (first < values.length) tableBuf.poke(v + 1, 0, values.slice(first));
+}
 function readData() {
   if (headsBuf) {
     for (let c = 0; c < NCH; c++) copyInto(heads[c], headsBuf.peek(c + 1, 0, VOICES), VOICES);
   }
   zoom = nextZoom(zoom, params.size / 100, heads[3], FPS_INTERVAL_MS / 1e3);
-  if (tableBuf && !gesture) {
+  if (tableBuf && !(gesture && gesture.kind === "draw")) {
     const n = Math.min(CELLS, spanCells(zoom) + 1);
-    for (let v = 0; v < VOICES; v++) copyInto(rows[v], tableBuf.peek(v + 1, 0, n), n);
+    for (let v = 0; v < VOICES; v++) copyInto(rows[v], peekWrap(v, offCell(v), n), n);
   }
 }
 function tick() {
@@ -786,7 +861,7 @@ function storeTable() {
     const row = normalizeRow(tableBuf.peek(v + 1, 0, CELLS), CELLS);
     for (let i = 0; i < CELLS; i++) flat.push(Math.round(row[i] * 1e6) / 1e6);
   }
-  storeDict.parse(JSON.stringify({ table: flat }));
+  storeDict.parse(JSON.stringify(sampleName ? { table: flat, name: sampleName } : { table: flat }));
   expectEcho = true;
   outlet(1, "dictionary", storeDict.name);
   expectEcho = false;
@@ -799,7 +874,7 @@ function applyRows(r) {
   for (let v = 0; v < VOICES; v++) tableBuf.poke(v + 1, 0, r[v]);
   rows = r.map((row) => row.slice());
   pendingRestore = null;
-  if (headsBuf) headsBuf.poke(NCH, 1, 1);
+  if (headsBuf) headsBuf.poke(GLOBALS_CH, 1, 1);
   mgraphics.redraw();
 }
 function buffers(table, headsName, dictName, dropBufName) {
@@ -808,8 +883,12 @@ function buffers(table, headsName, dictName, dropBufName) {
   dropName = dropBufName ? String(dropBufName) : "";
   if (!pendingRestore && dictName) {
     try {
-      const r = rowsFromStored(new Dict(String(dictName)).get("table"));
-      if (r) pendingRestore = r;
+      const d = new Dict(String(dictName));
+      const r = rowsFromStored(d.get("table"));
+      if (r) {
+        pendingRestore = r;
+        sampleName = storedName(d.get("name"));
+      }
     } catch (e) {
       pendingRestore = null;
     }
@@ -839,7 +918,14 @@ function mode(v) {
 }
 function pv(name, v) {
   const n = Number(v);
-  if (Number.isFinite(n) && String(name) in params) params[String(name)] = n;
+  const key = String(name);
+  if (!Number.isFinite(n) || !(key in params)) return;
+  const was = params[key];
+  params[key] = n;
+  if (key === "wactive" && Math.round(was) === 0 && Math.round(n) !== 0 && sampleName) {
+    endSample();
+    storeTable();
+  }
   mgraphics.redraw();
 }
 function dictionary(name) {
@@ -850,7 +936,10 @@ function dictionary(name) {
   try {
     const d = new Dict(String(name));
     const r = rowsFromStored(d.get("table"));
-    if (r) applyRows(r);
+    if (r) {
+      sampleName = storedName(d.get("name"));
+      applyRows(r);
+    }
   } catch (e) {
     post(`aliasing_display: stored table not readable: ${e}
 `);
@@ -908,6 +997,8 @@ function dropready() {
     return;
   }
   outlet(0, "wactive", 0);
+  params.wactive = 0;
+  sampleName = fileName(drop.path);
   applyRows(Array.from({ length: VOICES }, () => row.slice()));
   storeTable();
   outlet(0, "bufsize", 1);
@@ -928,7 +1019,7 @@ function notifydeleted() {
 function send(name, value) {
   outlet(0, name, value);
 }
-function onclick(x, y, _but, _cmd, shift, _caps, option) {
+function onclick(x, y, _but, cmd, shift, _caps, option) {
   const w = mgraphics.size[0];
   const icons = iconRects(w);
   if (!isTone() && y < icons.line.y + icons.line.h + 2) {
@@ -955,12 +1046,17 @@ function onclick(x, y, _but, _cmd, shift, _caps, option) {
     gesture = what ? { kind: "curve", what, x0: x, c0: params.center } : null;
     return;
   }
+  if (cmd || overviewHit(y, mgraphics.size[1])) {
+    gesture = { kind: "offset", x0: x, o0: params.offset, strip: !cmd };
+    return;
+  }
   const hit = laneHit(x, y, w, mgraphics.size[1]);
   if (!hit) {
     gesture = null;
     return;
   }
   const voices = shift ? [0, 1, 2, 3, 4] : [hit.voice];
+  for (let v = 0; v < VOICES; v++) gestureOff[v] = offCell(v);
   const snap = voices.map((v) => rows[v].slice());
   gesture = { kind: "draw", voices, x0: hit.xn, v0: hit.value, lx: hit.xn, lv: hit.value, line: Boolean(option), voice: hit.voice, snap };
   drawSegment(hit.xn, hit.value, hit.xn, hit.value, voices);
@@ -971,7 +1067,18 @@ function ondrag(x, y, but) {
   if (!but) {
     const g = gesture;
     gesture = null;
-    if (g.kind === "draw") storeTable();
+    if (g.kind === "draw") {
+      endSample();
+      storeTable();
+    }
+    mgraphics.redraw();
+    return;
+  }
+  if (gesture.kind === "offset") {
+    const ow = w - 2 * PAD;
+    const off = gesture.strip ? offsetFromStrip(gesture.o0, x - gesture.x0, ow) : offsetFromPan(gesture.o0, x - gesture.x0, ow, zoom);
+    params.offset = off;
+    send("offset", off);
     mgraphics.redraw();
     return;
   }
@@ -1013,20 +1120,26 @@ function ondblclick(x, y, _but, _cmd, shift) {
     if (x > xOfF(e.lo, rect) && x < xOfF(e.hi, rect)) send("bmode", params.bmode > 0.5 ? 0 : 1);
     return;
   }
+  if (overviewHit(y, mgraphics.size[1])) {
+    params.offset = 0;
+    send("offset", 0);
+    mgraphics.redraw();
+    return;
+  }
   const hit = laneHit(x, y, w, mgraphics.size[1]);
   if (!hit || !tableBuf) return;
   const ident = identityRow();
-  for (const v of shift ? [0, 1, 2, 3, 4] : [hit.voice]) {
-    tableBuf.poke(v + 1, 0, ident);
-    rows[v] = ident.slice();
-  }
+  for (const v of shift ? [0, 1, 2, 3, 4] : [hit.voice]) tableBuf.poke(v + 1, 0, ident);
+  readData();
+  endSample();
   storeTable();
   mgraphics.redraw();
 }
 function restoreSnapshot(voices, snap) {
+  const n = Math.min(CELLS, spanCells(zoom) + 1);
   voices.forEach((v, k) => {
     rows[v] = snap[k].slice();
-    if (tableBuf) tableBuf.poke(v + 1, 0, rows[v]);
+    pokeWrap(v, gestureOff[v], rows[v].slice(0, n));
   });
 }
 function drawSegment(x0, v0, x1, v1, voices) {
@@ -1034,7 +1147,7 @@ function drawSegment(x0, v0, x1, v1, voices) {
   for (const v of voices) {
     const seg = segmentCells(x0, v0, x1, v1, span);
     for (let k = 0; k < seg.values.length; k++) rows[v][seg.start + k] = seg.values[k];
-    if (tableBuf) tableBuf.poke(v + 1, seg.start, seg.values);
+    pokeWrap(v, gestureOff[v] + seg.start, seg.values);
   }
   mgraphics.redraw();
 }
@@ -1060,10 +1173,11 @@ function drawHeader(w, p) {
   const tw = label(tonePage ? "TONE" : "TABLE", PAD, HEADER_Y + 9, p.label, 8, true);
   const icons = iconRects(w);
   const pills = fitRects(w);
-  const infoX = PAD + tw + 6;
+  if (!tonePage) label("@", OFFSET_AT_X, HEADER_Y + 9, p.label, 8);
+  const infoX = tonePage ? PAD + tw + 6 : Math.max(TABLE_INFO_X, PAD + tw + 6);
   const maxw = (tonePage ? w - PAD : pills.fit.x - 4) - infoX;
   const showNote = note.text !== "" && Date.now() < note.until;
-  const info = showNote ? note.text : tonePage ? "drag band \xB7 edges = width \xB7 dbl-click = Pass/Reject \xB7 R" : tableInfo(spanCells(params.size / 100), heads[4][0], heads[5][2], fs());
+  const info = showNote ? note.text : tonePage ? "drag band \xB7 edges = width \xB7 dbl-click = Pass/Reject \xB7 R" : tableHeader(sampleName, tableInfo(spanCells(params.size / 100), heads[4][0], heads[5][2], fs()));
   mgraphics.select_font_face(FONT);
   mgraphics.set_font_size(8);
   label(fitted(info, maxw), infoX, HEADER_Y + 9, showNote ? p.write : p.label, 8);
@@ -1188,14 +1302,19 @@ function drawLanes(w, h, p, lw) {
   rgba(p.rule);
   mgraphics.rectangle_rounded(PAD, oy + 1, ow, bh, 2, 2);
   mgraphics.fill();
+  const o0 = clamp(params.offset / 100, 0, 1);
   rgba(p.label);
-  mgraphics.rectangle_rounded(PAD, oy + 1, Math.max(2, ow * clamp(params.size / 100, 1e-3, 1)), bh, 2, 2);
-  mgraphics.fill();
+  for (const seg of windowSegments(o0, clamp(params.size / 100, 1e-3, 1))) {
+    mgraphics.rectangle_rounded(PAD + ow * seg.x, oy + 1, Math.max(2, ow * seg.w), bh, 2, 2);
+    mgraphics.fill();
+  }
   rgba(withAlpha(p.label, 0.45));
-  mgraphics.rectangle(PAD + Math.min(ow - 1, ow * zoom), oy, 1, oh);
+  mgraphics.rectangle(PAD + Math.min(ow - 1, ow * wrap01(o0 + zoom)), oy, 1, oh);
   mgraphics.fill();
   rgba(p.voice);
-  for (let v = 0; v < VOICES; v++) mgraphics.rectangle(PAD + Math.min(ow - 1, ow * effSize(v)), oy, 1, oh);
+  for (let v = 0; v < VOICES; v++) {
+    mgraphics.rectangle(PAD + Math.min(ow - 1, ow * wrap01(offCell(v) / CELLS + effSize(v))), oy, 1, oh);
+  }
   mgraphics.fill();
 }
 function drawCurve(w, h, p, lw) {
@@ -1302,7 +1421,10 @@ function drawCurve(w, h, p, lw) {
   mgraphics.stroke();
   label("R", xr + 7, yr + 3, p.label, 8);
   const bandLabel = !bandOn ? "BAND OFF" : t.reject ? "REJECT" : t.width >= 9.95 ? "OPEN" : "PASS";
-  label(bandLabel, clamp(xl + 4, rect.x + 2, rect.x + rect.w - 40), rect.y + 22, p.label, 8);
+  mgraphics.select_font_face(FONT);
+  mgraphics.set_font_size(8);
+  const tw = mgraphics.text_measure(bandLabel)[0];
+  label(bandLabel, bandLabelX(xl, xh, tw, rect.x + 2, rect.x + rect.w - 2), rect.y + 11, p.label, 8);
   for (const [f, s] of [[20, "20"], [200, "200"], [2e3, "2k"], [2e4, "20k"]]) {
     const x = clamp(xOfF(f, rect) - (f === 2e4 ? 14 : f === 20 ? 0 : 6), rect.x, rect.x + rect.w - 14);
     label(s, x, rect.y + rect.h + 10, p.label, 7);

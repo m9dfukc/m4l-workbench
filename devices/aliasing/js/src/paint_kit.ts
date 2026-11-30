@@ -105,14 +105,14 @@ export function themeIsDark(getcolor: ((id: string) => any) | null): boolean {
 }
 
 /** Accent role of a control from its scripting name: write, read or neutral. Matrix cells
- *  mod_<source>_<target> take the role of their target: Write Pitch, Write Sym, Write = write;
+ *  mod_<source>_<target> take the role of their target: Write Pitch, Write Sym = write;
  *  Read Pitch, Read Spread = read (mock-up v0.3). Both faces (D40): the part after the page prefix
  *  decides for the tone controls (hybrid tone_band_*, option (b) band_band_*; tone_res_* / res_res_*). */
 export function roleOf(varname: string): string {
 	var v = String(varname || "");
 	if (v.indexOf("mod_") === 0) {
 		var t = v.substring(v.lastIndexOf("_") + 1);
-		if (t === "wp" || t === "sy" || t === "wa") return "write";
+		if (t === "wp" || t === "sy") return "write";
 		if (t === "rp" || t === "sp") return "read";
 		return "neutral";
 	}

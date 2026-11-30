@@ -1,16 +1,16 @@
 #!/usr/bin/env python3
-"""Smoke-test patch for standalone Max: one face's own boxes (v0.3b: hybrid = Aliasing.amxd, b =
-Aliasing B.amxd, from scripts/bootstrap_shell.py) with plugout~ replaced by sfrecord~, plus a runner that
+"""Smoke-test patch for standalone Max: one face's own boxes (v0.4: hybrid = Aliasing A.amxd, r =
+Aliasing R.amxd, from scripts/bootstrap_shell.py) with plugout~ replaced by sfrecord~, plus a runner that
 switches to the NonRealTime driver, records a few seconds while it pages through the face, flips modes,
-write shapes and states, section switches, the strip target (face b) and a few matrix cells (Voice /
-Read Osc / Env feedback), drops a test file on the sample drop (D50-D54: hybrid FIT with drop_fit.wav, b 1:1
+write shapes and states, section switches, the strip target (face r) and a few matrix cells (Voice /
+Read Osc / Env feedback), drops a test file on the sample drop (D50-D54: hybrid FIT with drop_fit.wav, r 1:1
 with drop_one.wav, through the live.drop's set + bang), writes the table to OUTDIR/atab_after_drop.wav
 (check_drop.py compares it), restores the audio driver and quits Max. Written to OUTDIR/smoke.maxpat next
 to copies of the runtime files and the two test files.
 
 Never Live, never the user's patches, no sound (NonRealTime driver). See run_smoke.sh.
 
-Usage: python3 devices/aliasing/test/smoke/make_smoke.py OUTDIR DRIVER [hybrid|b]
+Usage: python3 devices/aliasing/test/smoke/make_smoke.py OUTDIR DRIVER [hybrid|r]
        DRIVER = the audio driver to restore afterwards (e.g. "Core Audio")
 """
 
@@ -120,10 +120,10 @@ def main(argv: list[str]) -> int:
         (3000, "out_gate", "1"), (3300, "out_gate", "0"),
         # write shapes (D34) and states, feedback sources in the matrix (D36)
         (900, "w_shape", "2"), (1300, "w_shape", "4"), (1600, "w_active", "2"), (2000, "w_active", "1"),
-        (1100, "mod_vo_wp", "50"), (1400, "mod_ro_sz", "60"), (1900, "mod_en_ou", "-50"), (2200, "mod_l1_wa", "-80"),
-        # sample drop (D50-D54): LFO 1 > Write off again, so only the drop's Freeze keeps the table; the
+        (1100, "mod_vo_wp", "50"), (1400, "mod_ro_sz", "60"), (1900, "mod_en_ou", "-50"), (2200, "mod_l1_sy", "-80"),
+        # sample drop (D50-D54): LFO 1 > Write Sym off again; the drop's Freeze keeps the table; the
         # live.drop gets the file by set, then bang (whichever of the two outputs, the result is the same)
-        (3500, "mod_l1_wa", "0"),
+        (3500, "mod_l1_sy", "0"),
         (3600, "sample_drop", f"set {fit_wav if face == 'hybrid' else one_wav}"), (3700, "sample_drop", "bang"),
         (4300, "atab_buffer", f"writewave {out / 'atab_after_drop.wav'}"),
     ]
@@ -138,11 +138,11 @@ def main(argv: list[str]) -> int:
             (800, "page", "3"), (1000, "page", "4"), (1800, "page", "6"), (2100, "lfo1_l1mode", "1"),
             (2300, "page", "0"), (3500, "page", "5"), (3700, "res_res_track", "0"), (1050, "res_res_on", "1"),
             (1700, "lim_lim_on", "0"), (2400, "lim_lim_on", "1"), (2500, "band_band_on", "0"),
-            (1150, "mod_target", "5"), (2250, "mod_target", "8"), (2700, "out_syncrate", "6"), (3100, "page", "2"),
-            # D48/D49: the cells set above mark Write Pitch, Size, Output and Write Gate in the menu; Clear at
+            (1150, "mod_target", "6"), (2250, "mod_target", "13"), (2700, "out_syncrate", "6"), (3100, "page", "2"),
+            # D48/D49: the cells set above mark Write Pitch, Write Sym, Size and Level in the menu (D60 order); Clear at
             # 1.65 s, with Size shown (1.15 s), resets mod_ro_sz (set at 1.4 s): the Size dot goes
             (1650, "pages_script", "clearmod"), (2350, "mod_ve_ou", "40"),
-            (3450, "drop_fit", "1"),  # 1:1 in face b
+            (3450, "drop_fit", "1"),  # 1:1 in face r
         ]
     # D49: a button-mode live.text cannot be clicked by a message (build/aliasing/btnprobe), so the step
     # sends the button's message, clearmod, straight to the pages script

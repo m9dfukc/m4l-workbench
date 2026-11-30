@@ -5,6 +5,53 @@ never released; their decisions are in `docs/`.
 
 ## Unreleased
 
+- **Layout: one grid per area.** Aliasing Anti's four pages share three columns (dials no longer change
+  width and position between LFO · Env, Tone and Global), their first lines sit at one height; Aliasing
+  Rungler's side pages all use the same six dial columns (Band was narrower); margins, gutters and label
+  baselines follow the same rules on both devices. The tone curve's band label no longer covers the edge
+  handle in Aliasing Rungler.
+- **Two devices.** *Aliasing Anti* (`Aliasing A.amxd`: two LFOs, the whole mod matrix on one page) and
+  the new *Aliasing Rungler* (`Aliasing R.amxd`: one LFO and a Rungler, side pages and a modulation
+  strip). `Aliasing.amxd` is renamed to `Aliasing A.amxd`; `Aliasing B.amxd` is gone, its layout is the
+  Rungler's. **Sets made with 0.3.0-beta.1 do not find the renamed devices by themselves.**
+- **Rungler** (Aliasing Rungler): per voice an 8-step shift register clocked by one pointer and fed by
+  the other; its last three steps are a stepped mod source of 8 levels. Controls: Clock (Write | Read),
+  Divide (÷1 … ÷4096), Change (how much new data comes in; fully right a loop of 8 steps, fully left of
+  16), Reset (Off | Note | Sync).
+- **Retrig / Reset in sync with an interval:** the choice "Bar" is now "Sync", with *Interval* (a note
+  value) × *Mult* (1 … 32), for the LFOs' Retrig and the Rungler's Reset; the two controls show only on
+  Sync. The default, 1 bar × 1, is the old "Bar".
+- **Mod targets:** *Output* is renamed *Level* (the parameter names change: `… > Level`); it always
+  acted per voice, before the limiter. Aliasing Rungler has six more: Transpose, Sync Rate, LFO Rate,
+  Rungler Change, Rungler Divide, Offset. Its target menu follows the signal flow: write, read, both
+  pointers, the window, tone, the modulators, Level last.
+- **Removed: the Write Gate target** (both devices). A voice writes in Write and Clean, never in Freeze.
+  **Sets and presets of 0.3.0-beta.1 that use a `… > Write Gate` depth lose it.** Its row in Aliasing
+  Anti's matrix now holds **Offset** (after Size), so Anti can move the window too.
+- **Read Spread reaches 96 semitones** (was 6), on an exponential dial that stays fine near 0, for
+  extreme ratios between the five read voices. The middle voice keeps Read Pitch. Sets saved with the old
+  range may recall a different Spread (not yet checked).
+- **Matrix depths of a target that does nothing at the moment are greyed** like its control (Write Pitch
+  in Anti and Write Sym in Freeze / Clean, Transpose, Sync Rate, Band Center, Res Freq).
+- Fixed: **a value changed on a greyed control (or matrix cell) had no effect** once the control became
+  active again; it had to be changed once more. Now the value set while greyed takes effect.
+- Fixed: **Sync now did nothing** (since v0.3). It restarts both pointers of every voice again.
+- **Offset:** the Size window can be moved through the table row and wraps around its end. A new
+  automatable parameter in both devices, shown as a field at the top left of the display ("TABLE @
+  0 %"); the strip at the bottom of the display and Cmd-drag in the display move it too, a double-click
+  on the strip sets 0.
+- **Freeze and Clean grey out what does nothing:** Shape and Sym in both devices; in Aliasing Anti also
+  the write pitch (Hz | Sync, Pitch, Fine, Rate, × and ÷). In Aliasing Rungler these stay active: the
+  write pointer clocks or feeds the Rungler in every state.
+- **A dropped sample shows its file name** at the start of the display's header, also after the Set is
+  reopened, until the voices write again (Write or Clean) or you draw into the table.
+- Fixed: a recalled table was flagged for the DSP on the wrong buffer channel once the display data
+  grew by a channel (found by the tests before any release).
+- Known behaviour of Live's dials and number boxes: a plain drag moves stepped controls such as
+  Transpose or Rungler Change by about two steps, so a value (or the centre) may be skipped. **Shift-drag**
+  moves one step at a time, a **double-click** sets the default.
+- Checked in Live on silent takes (load, console, parameters, Rungler, Sync reset, the new targets).
+  Not yet listened to in this form; the Offset gestures are checked in tests only.
 - **Resync restarts Hz pointers too.** With Resync at 1, 2, 4 or 8 bars both pointers restart at the
   transport start and on every Nth bar, in Hz and in Sync mode; until now only pointers in Sync mode
   did, so the switch did nothing on a free-running patch. Resync Off is unchanged (Hz pointers ignore

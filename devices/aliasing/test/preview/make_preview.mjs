@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Preview of an Aliasing face without Max (v0.3b: Aliasing.amxd = hybrid, Aliasing B.amxd = face b):
+// Preview of an Aliasing face without Max (v0.4: Aliasing A.amxd = hybrid, Aliasing R.amxd = face r):
 // renders the real painter and display bundles (devices/aliasing/aliasing_paint_*.js,
 // aliasing_display.js) into HTML canvases through a small mgraphics -> Canvas 2D adapter, with the
 // boxes, ranges and initial values of the shell and the table / display data of a host render
@@ -36,11 +36,11 @@ function readAmxd(path) {
 	return JSON.parse(buf.subarray(i + 8, i + 8 + n).toString("utf8").replace(/\0+$/, ""));
 }
 const painters = {};
-const shells = (args.length > 1 ? args.slice(1) : [join(dev, "Aliasing.amxd")]).map((path) => {
+const shells = (args.length > 1 ? args.slice(1) : [join(dev, "Aliasing A.amxd")]).map((path) => {
 	const pat = readAmxd(path).patcher;
 	const all = pat.boxes.map((b) => b.box);
 	const pagesBox = all.find((b) => String(b.text || "").startsWith("v8 aliasing_pages.js"));
-	const face = pagesBox && String(pagesBox.text).split(/\s+/)[2] === "b" ? "b" : "hybrid";
+	const face = pagesBox && String(pagesBox.text).split(/\s+/)[2] === "r" ? "r" : "hybrid";
 	// only what the preview draws (keeps a multi-shell file small): no annotations, no patching rects
 	const boxes = all.filter((b) => b.presentation && b.presentation_rect).map((b) => {
 		const { annotation, patching_rect, ...rest } = b;
@@ -124,8 +124,8 @@ function boxMock(b) {
            getvalueof: () => (b.__value ?? (vo.parameter_initial ? vo.parameter_initial[0] : 0)) };
 }
 // ---- mirror of pages_model.ts (faces, strip, Sym groups, greying, theme colours) ----
-const FACES = { hybrid: { pages: ["lfo", "mod", "tone", "out"], tone: [2] }, b: { pages: ["lfo1", "lfo2", "env", "band", "res", "lim", "out"], tone: [3, 4] } };
-const TARGETS = ["wp", "sy", "wa", "rp", "sp", "sz", "bc", "rf", "ou"];
+const FACES = { hybrid: { pages: ["lfo", "mod", "tone", "out"], tone: [2] }, r: { pages: ["lfo1", "rung", "env", "band", "res", "lim", "out"], tone: [3, 4] } };
+const TARGETS = ["wp", "sy", "rp", "sp", "tr", "sr", "sz", "of", "bc", "rf", "lr", "rc", "rd", "ou"]; // face r: TARGETS_R (D60, D63)
 const SYM = ["curve", "skew", "duty", "width", "smooth"];
 function lum(c) { return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; }
 function panelColor(bg) { return lum(bg) > 0.5 ? bg.map((x) => x * 0.92) : bg.map((x) => x + (1 - x) * 0.06); }
@@ -135,7 +135,7 @@ function visible(b, st) {
   if (parts.length < 2) return !b.hidden;
   const [area, cond] = parts;
   const F = FACES[FACE];
-  if (FACE === "b" && area === "mod") { const t = TARGETS.indexOf(parts[2] || ""); return t < 0 ? !b.hidden : t === (st.target || 0); }
+  if (FACE === "r" && area === "mod") { const t = TARGETS.indexOf(parts[2] || ""); return t < 0 ? !b.hidden : t === (st.target || 0); }
   let ok;
   if (F.pages.includes(area)) ok = F.pages.indexOf(area) === st.page;
   else if (area === "tbl") ok = !F.tone.includes(st.page);
@@ -144,6 +144,8 @@ function visible(b, st) {
   let c = true;
   if ((cond === "free" || cond === "sync") && (area === "w" || area === "r")) { const m = area === "w" ? st.wmode : st.rmode; c = cond === "free" ? m === 0 : m === 1; }
   if (cond === "hz1" || cond === "sy1") c = (st.l1mode === 0) === (cond === "hz1");
+  if (cond === "rs1" || cond === "rsg") c = false; // Sync interval controls (D56): shown on Sync only; at load
+  if (cond === "rs2") c = true;                    // LFO 1 Retrig and the Rungler's Reset are Off, LFO 2 is on Sync
   if (cond === "hz2" || cond === "sy2") c = (st.l2mode === 0) === (cond === "hz2");
   if (cond === "symlbl" && area === "w") c = SYM[st.wshape ?? 1] === parts[2];
   return ok && c;
@@ -151,7 +153,9 @@ function visible(b, st) {
 function idle(b, st) {
   const n = String(b.varname || ""), v = (k, d) => (st.values && k in st.values ? st.values[k] : d);
   const on = (suffix, d) => { const hit = Object.keys(st.values || {}).find((k) => k.endsWith(suffix)); return hit ? st.values[hit] : d; };
-  if (["w_free_pitch", "w_sync_note", "w_fine", "w_sync_mult", "w_sync_div", "w_sym", "w_shape"].includes(n)) return v("w_active", 1) === 2;
+  // D62 (pages_model.ts activeFor): the write path idles outside Write; the write rate too, except in face r
+  if (["w_sym", "w_shape"].includes(n)) return v("w_active", 1) !== 1;
+  if (["w_mode", "w_free_pitch", "w_sync_note", "w_fine", "w_sync_mult", "w_sync_div"].includes(n)) return FACE !== "r" && v("w_active", 1) !== 1;
   if (/_on$/.test(n) || n.startsWith("mod_")) return false;
   const key = n.substring(n.indexOf("_") + 1);
   if (key === "transpose") return st.wmode === 1 && st.rmode === 1;
@@ -170,7 +174,8 @@ function markerCol(t, dark, panel) {
   const l = dark ? [0.69, 0.69, 0.69] : [0.149, 0.149, 0.149];
   return rgb(panel.map((x, i) => x + (l[i] - x) * 0.45));
 }
-const NAMES = ["Write Pitch", "Write Sym", "Write Gate", "Read Pitch", "Read Spread", "Size", "Band Center", "Res Freq", "Output"];
+const NAMES = ["Write Pitch", "Write Sym", "Read Pitch", "Read Spread", "Transpose", "Sync Rate", "Size", "Offset", "Band Center", "Res Freq", "LFO Rate",
+  "Rungler Change", "Rungler Divide", "Level"];
 function menuLabels(st) {
   const v = st.values || {};
   return TARGETS.map((t, k) => NAMES[k] + (Object.keys(v).some((n) => n.startsWith("mod_") && n.endsWith("_" + t) && Math.abs(v[n]) >= 0.5) ? " \u2022" : ""));
@@ -193,7 +198,15 @@ function render(title, st, dark) {
   const panel = panelColor(bg);
   ctx.fillStyle = rgb(bg); ctx.fillRect(0, 0, W, H);
   const max = { getcolor: () => (dark ? [0.8, 0.8, 0.8, 1] : [0.12, 0.12, 0.12, 1]) };
-  for (const b0 of BOXES) {
+  // Max's box order is front to back; this loop paints in order (later = on top). Boxes listed before the
+  // display that lie over it (the Offset field in its header, D61) are therefore painted after it.
+  const di = BOXES.findIndex((b) => b.varname === "display");
+  const over = (a, c) => a.presentation_rect[0] < c.presentation_rect[0] + c.presentation_rect[2] && c.presentation_rect[0] < a.presentation_rect[0] + a.presentation_rect[2] &&
+    a.presentation_rect[1] < c.presentation_rect[1] + c.presentation_rect[3] && c.presentation_rect[1] < a.presentation_rect[1] + a.presentation_rect[3];
+  const front = di < 0 ? [] : BOXES.slice(0, di).filter((b) => b.maxclass !== "panel" && b.maxclass !== "live.drop" && over(b, BOXES[di]));
+  const ORDER = BOXES.filter((b) => !front.includes(b));
+  ORDER.splice(ORDER.indexOf(BOXES[di]) + 1, 0, ...front);
+  for (const b0 of ORDER) {
     let b = st.values && b0.varname in st.values ? { ...b0, __value: st.values[b0.varname] } : b0;
     if (idle(b, st)) b = { ...b, __active: 0 };
     if (b.varname === "mod_target") b = { ...b, __range: menuLabels(st) }; // D48, as the pages script sets it
@@ -244,23 +257,25 @@ function render(title, st, dark) {
 }
 const base = { page: 0, target: 0, wmode: 0, rmode: 0, l1mode: 0, l2mode: 1, wshape: 1 };
 const only = new URLSearchParams(location.search).get("only") ?? ${JSON.stringify(ONLY)};
-const mx = { mod_l1_wp: 35, mod_l2_rp: 20, mod_vo_rp: -60, mod_nb_wa: -100, mod_en_ou: -100, mod_ro_sz: 45, mod_l1_bc: 70, mod_l2_wa: 100, mod_ve_ou: 60 };
+const mx = { mod_l1_wp: 35, mod_l2_rp: 20, mod_vo_rp: -60, mod_en_ou: -100, mod_ro_sz: 45, mod_l1_bc: 70, mod_ve_ou: 60 };
 // document.fonts.ready resolves before canvas-only fonts load: load them explicitly
 Promise.all([document.fonts.load("10px AbletonSansMedium"), document.fonts.load("10px AbletonSansBold")]).catch(() => null).then(() => {
  for (const sh of SHELLS) {
   FACE = sh.face; BOXES = sh.boxes; W = sh.w; PREFIX = SHELLS.length > 1 ? sh.label + " - " : "";
   for (const [name, dark] of [["dark", true], ["light", false]]) {
     const pages = FACES[FACE].pages;
-    const label = FACE === "b" ? ["LFO 1", "LFO 2", "Env", "Band", "Res", "Limit", "Global"] : ["LFO · Env", "Mod", "Tone", "Global"];
+    const label = FACE === "r" ? ["LFO", "Rungler", "Env", "Band", "Res", "Limit", "Global"] : ["LFO · Env", "Mod", "Tone", "Global"];
     pages.forEach((_, k) => render(label[k] + " page (" + name + ")", { ...base, page: k, values: { ...mx, page: k } }, dark));
   }
-  render("Write + Read in Sync, Pulsar (Duty), LFO 1 synced, 2D view (dark)", { ...base, wmode: 1, rmode: 1, l1mode: 1, view: 1, wshape: 2, values: { w_shape: 2 } }, true);
+  render("Write + Read in Sync, Pulsar (Duty), LFO 1 synced, 2D view (dark)", { ...base, wmode: 1, rmode: 1, l1mode: 1, view: 1, wshape: 2,
+    values: { w_shape: 2, w_mode: 1, r_mode: 1, lfo_l1mode: 1, lfo1_l1mode: 1 } }, true); // the tabs show the state too
   render("Clean (light): write controls greyed, Spike", { ...base, wshape: 3, values: { w_shape: 3, w_active: 2 } }, false);
-  if (FACE === "b") {
-    render("Strip on Output, Band page, Reject, band off (dark)", { ...base, page: 3, target: 8, values: { ...mx, mod_target: 8, band_band_on: 0 }, pv: { center: 900, bwidth: 1, bmode: 1, bandon: 0 } }, true);
-    render("Strip on Size, Res page, resonator on (light)", { ...base, page: 4, target: 5, values: { ...mx, mod_target: 5, res_res_on: 1 }, pv: { reson: 1 } }, false);
+  render("Freeze, Offset 25 % (dark): write path greyed (D62), the Offset field (D61)", { ...base, values: { w_active: 0, tbl_offset: 25 }, pv: { offset: 25, wactive: 0 } }, true);
+  if (FACE === "r") {
+    render("Strip on Level, Band page, Reject, band off (dark)", { ...base, page: 3, target: TARGETS.indexOf("ou"), values: { ...mx, page: 3, mod_target: TARGETS.indexOf("ou"), band_band_on: 0, band_band_mode: 1 }, pv: { center: 900, bwidth: 1, bmode: 1, bandon: 0 } }, true);
+    render("Strip on Size, Res page, resonator on (light)", { ...base, page: 4, target: TARGETS.indexOf("sz"), values: { ...mx, page: 4, mod_target: TARGETS.indexOf("sz"), res_res_on: 1 }, pv: { reson: 1 } }, false);
   } else {
-    render("Tone page, Reject, 12 dB, band off (light)", { ...base, page: 2, pv: { center: 900, bwidth: 1, bres: 30, bmode: 1, bslope: 0, bandon: 0 }, values: { tone_band_on: 0 } }, false);
+    render("Tone page, Reject, 12 dB, band off (light)", { ...base, page: 2, pv: { center: 900, bwidth: 1, bres: 30, bmode: 1, bslope: 0, bandon: 0 }, values: { page: 2, tone_band_on: 0, tone_band_mode: 1, tone_band_slope: 0 } }, false);
   }
  }
 });

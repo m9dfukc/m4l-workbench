@@ -29,6 +29,17 @@ export interface Rect {
 	h: number;
 }
 
+// D81: x of the tone curve's band label (OPEN / PASS / REJECT / BAND OFF), drawn at the grips' height: between
+// the edge grips (6 px from the low grip, half-width 3 + 3 px gap) when it fits there, else right of the high
+// grip, else left of the low grip; clamped into [left, right - tw] as the last resort.
+export function bandLabelX(xl: number, xh: number, tw: number, left: number, right: number): number {
+	const gap = 6;
+	if (xh - xl - 2 * gap >= tw) return clamp(xl + gap, left, right - tw);
+	if (xh + gap + tw <= right) return Math.max(left, xh + gap);
+	if (xl - gap - tw >= left) return xl - gap - tw;
+	return Math.max(left, Math.min(xl + gap, right - tw));
+}
+
 export function clamp(x: number, lo: number, hi: number): number {
 	return x < lo ? lo : x > hi ? hi : x;
 }
@@ -125,6 +136,24 @@ export function iconRects(w = W): { line: Rect; twoD: Rect } {
 	};
 }
 
+/** D61: the Offset parameter's live.numbox lies over the header of the table pages, after "TABLE @"
+ *  (display coordinates; scripts/bootstrap_shell.py places the box at the display's x / y plus this rect).
+ *  The "@" is drawn at OFFSET_AT_X, the table info starts at TABLE_INFO_X. */
+export const OFFSET_FIELD: Rect = { x: 40, y: 2, w: 32, h: 12 };
+export const OFFSET_AT_X = 31;
+export const TABLE_INFO_X = OFFSET_FIELD.x + OFFSET_FIELD.w + 5;
+
+/** D64: the header info of the table pages, led by the dropped file's name while the table holds it. */
+export function tableHeader(sampleName: string, info: string): string {
+	const n = String(sampleName || "").trim();
+	return n ? `${n} · ${info}` : info;
+}
+
+/** D64: the file name stored with the table (dict key "name"), or "" for anything that is not a string. */
+export function storedName(v: unknown): string {
+	return typeof v === "string" ? v.trim().slice(0, 200) : "";
+}
+
 /** The sample drop's Fit / 1:1 pills (D54), left of the Line / 2D icons. */
 export function fitRects(w = W): { fit: Rect; one: Rect } {
 	const line = iconRects(w).line;
@@ -134,6 +163,43 @@ export function fitRects(w = W): { fit: Rect; one: Rect } {
 
 export function inRect(x: number, y: number, r: Rect): boolean {
 	return x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h;
+}
+
+// ---- window offset (D58): the Size window lies anywhere in the row and wraps around its end ----
+
+export function wrap01(x: number): number {
+	const y = x - Math.floor(x);
+	return y >= 1 ? 0 : y;
+}
+
+/** A cell index wrapped into the row. */
+export function wrapCell(c: number): number {
+	const k = Math.round(c) % CELLS;
+	return k < 0 ? k + CELLS : k;
+}
+
+/** The window [offset, offset + size) of the row (both 0..1) as one or two pieces {x, w}, 0..1. */
+export function windowSegments(offset: number, size: number): { x: number; w: number }[] {
+	const o = wrap01(offset);
+	const s = clamp(size, 0, 1);
+	if (o + s <= 1 + 1e-9) return [{ x: o, w: Math.min(s, 1 - o) }];
+	return [{ x: o, w: 1 - o }, { x: 0, w: o + s - 1 }];
+}
+
+/** The pointer is on the overview strip (a few px taller than it is drawn: it is 3 px in the compact layout). */
+export function overviewHit(y: number, h = H): boolean {
+	return y >= overviewY(h) - 3 && y <= h;
+}
+
+/** Offset in percent after dragging the strip by dx px: the window follows the mouse along the row (ow px). */
+export function offsetFromStrip(o0: number, dx: number, ow: number): number {
+	return wrap01(o0 / 100 + dx / Math.max(1, ow)) * 100;
+}
+
+/** Offset in percent after panning the lanes by dx px: the content follows the mouse (the lanes show `zoom`
+ *  of the row over ow px). */
+export function offsetFromPan(o0: number, dx: number, ow: number, zoom: number): number {
+	return wrap01(o0 / 100 - (dx / Math.max(1, ow)) * clamp(zoom, SIZE_MIN, 1)) * 100;
 }
 
 /** Active cells of a voice for an effective Size (0.001..1). */

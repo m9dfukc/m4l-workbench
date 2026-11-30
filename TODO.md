@@ -4,11 +4,39 @@ Start here. Open items first, then the done log. Evidence markers as in `AGENTS.
 
 ## Next
 
-- [ ] **aliasing t5 (user, in Live):** v0.3b, both faces side by side (`Aliasing.amxd` hybrid,
-      `Aliasing B.amxd` option (b)) — handover 2026-11-25, `v0.3-design.md` §6b; the user picks the
-      face that stays (then delete the other shell and its generator branch). Re-handed over after
-      D46–D49 (user's first look: State drop-down, 918 px, menu dots, Clear). Includes the still open
-      t3/t4 items: bundled Max 9.1.5 round, table storage, hot reload. Harness pre-check PASS (t5-auto).
+- [x] **aliasing v0.4 package 1 on `rungler`, t14 passed (user, 2026-11-29); commit pending approval:**
+      D60–D64 passed t13 (user); D70 matrix greying, D71 values set while greyed take effect, D72 Offset
+      target in A, D73 Read Spread 0 … 96 st (exponential), D74 Sync now fix — built, offline + host +
+      smoke + harness OK (testlog 2026-11-29, t14-auto and addenda). `devices/aliasing/docs/v0.4-design.md`.
+- [ ] **aliasing idea (D75, not planned):** Spread order modes (middle slowest / middle fastest /
+      mirrored pairs). Only mirrored pairs change the pitch set; V / Λ mostly move pitches in the stereo
+      image. Revisit only if the stereo distribution is missed while playing.
+- [x] **aliasing UI grid (D76–D82), built on `rungler` 2026-11-29, t15 passed (user, 2026-11-30):** a fresh
+      agent's review (report `docs/reviews/2026-11-29-aliasing-ui-grid.md`, G1–G14), decided in grilling
+      Q1–Q8: Anti's pages on three 102-px columns (34 / 51-px dials), first line y 27; Rungler's side pages on
+      six 48-px columns (Band too); margins, gutters, baselines; the tone curve's band label beside a grip.
+      Shells regenerated (no Max edits before: byte-identical to the generator), `check.sh` OK, preview renders
+      `build/aliasing/ui-review/after/`, README images regenerated. Looked at in Live: "sieht alles gut aus"
+      [measured: testlog 2026-11-30, t15].
+- [ ] **aliasing Twin Peak, package 2 on a branch `twinpeak` from `rungler` (after package 1 and the UI
+      grid):** D65 third band mode Twin (R only, default), D66 targets Band Width + Band Res with a
+      self-oscillation guard, D67 Slope 12/18 dB + Colour in Twin (where Colour goes: all six Band columns
+      are taken, D78), D68 Width −10 … +10 in R. Research:
+      `docs/research/notes/twin-peak-filter-2026-11-29.md`. Judged live by the user, no static renders.
+- [x] aliasing t11 (2026-11-29): points 1–3 passed (both devices, Sync intervals, new targets, Level,
+      Offset gestures); point 4, the step probe: only a 128-value range (−64 … 63) steps cleanly by a
+      plain drag; D59 settled as **no change** (Shift-drag and double-click are the gestures) — testlog
+      2026-11-29, t11 point 4; research note `m4l-presets-names-steps-2026-11-29.md` §3.7.
+- [ ] **aliasing: sample-exact check of Aliasing Anti against the released DSP** (fresh gen~ export,
+      then `test/host/run.sh`; needs the user's OK for a standalone Max run). The host and smoke tests
+      have not run on the v0.4 DSP; the preview's table data is still a host render of the old one.
+- [x] aliasing: `~/Documents/Max 9/Max for Live Devices/Aliasing Project` was empty; removed on the
+      user's request (2026-11-29).
+- [x] aliasing t10 (2026-11-29): the user played the Rungler experiment and keeps it as a device of
+      its own; changes asked for → v0.4 (testlog 2026-11-29, t10 report).
+- [x] aliasing t5: superseded 2026-11-29. The face question is settled by D55 (the hybrid face is
+      Aliasing Anti, the former face B is Aliasing Rungler). Still open from it: the bundled Max 9.1.5
+      round on the new state, table storage across a Set reload, hot reload.
 - [ ] **aliasing t6 (user, in Live):** sample drop D50–D54 in both faces (FIT | 1:1 pills, Freeze on
       drop) — handover 2026-11-25 `testlog/aliasing/t6-handover.md`; the open point is a real drag from
       Live's browser / the Finder through the v8ui to the `live.drop` behind it. Pre-check PASS (t6-auto:

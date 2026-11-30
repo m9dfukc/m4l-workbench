@@ -1,18 +1,21 @@
 #!/usr/bin/env python3
-"""Structural checks of an Aliasing shell (Aliasing.amxd = hybrid face, Aliasing B.amxd = face b) without Max.
+"""Structural checks of an Aliasing shell (Aliasing A.amxd = Aliasing Anti, the hybrid face; Aliasing R.amxd =
+Aliasing Rungler, face r) without Max.
 
 - every patch cord connects existing boxes within their inlet/outlet counts
 - scripting names and parameter long names are unique; parameters have long and short names
-- every "prepend <name>" wired into gen~ names a Param of gen/aliasing.genexpr, and every Param
-  is driven by one
+- every "prepend <name>" wired into gen~ names a Param of gen/aliasing.genexpr; every Param of the shell's
+  own device is driven by one, and none of the other device's (the DSP is shared, D55); the gen~ box loads
+  that file
 - the gen~ box has as many inlets as the GenExpr uses (in1..inN)
 - presentation rects lie inside the device (968 or 800 x 169) and visible objects do not overlap in any
   page / Hz|Sync / write-shape / strip-target state (rules of js/src/pages_model.ts, mirrored in
   bootstrap_shell.visible_in); the theme panels (D22) lie behind everything (first in the box order) and
   every visible control lies inside one of them; nothing overlaps the v8ui display (it would cover the
   object in Live, t3). Allowed: a divider (live.line) under a comment, a dial's name-row overlay
-  (live.comment, ignoreclick, after its dial in the box order, h.2) on that dial, and the sample drop's
-  invisible live.drop at the display's rect right behind it (D50)
+  (live.comment, ignoreclick, after its dial in the box order, h.2) on that dial, the sample drop's
+  invisible live.drop at the display's rect right behind it (D50), and the Offset field (tbl_offset) in the
+  display's header band, in front of both (D61)
 - sample drop (D50-D54): one live.drop, ignoreclick, transparent, Hidden parameter, wired to the display;
   a mono buffer~ ---adrop named in the display's buffers message
 - live.dial heights as Live draws them: 48 with showname 1 + shownumber 1, 36 with showname 0 +
@@ -34,7 +37,8 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 DEVICE = HERE.parent
 sys.path.insert(0, str(HERE))
-from bootstrap_shell import FACE_PAGES, FACE_WIDTH, TGTS, initial_state, read_amxd, visible_in  # noqa: E402
+from bootstrap_shell import (FACE_PAGES, FACE_WIDTH, GEN, STRIP_FACES, initial_state, read_amxd,  # noqa: E402
+                             srcs_of, tgts_of, visible_in)
 
 HEIGHT = 169.0
 # The pages script grows the hybrid's display on its Tone page to this height, keeping x, y and width
@@ -70,11 +74,13 @@ def visible(varname: str, hidden: bool, st: dict) -> bool:
 
 def states_of(face: str) -> list[dict]:
     out = []
-    targets = range(len(TGTS)) if face == "b" else (0,)
+    targets = range(len(tgts_of(face))) if face in STRIP_FACES else (0,)
     for pg, wm, rm, l1, l2, ws, tg in itertools.product(range(len(FACE_PAGES[face])), (0, 1), (0, 1), (0, 1), (0, 1),
                                                         range(5), targets):
-        out.append({**initial_state(face), "page": pg, "wmode": wm, "rmode": rm, "l1mode": l1, "l2mode": l2,
-                    "wshape": ws, "target": tg})
+        # Retrig / Reset on Sync or not (D56): the three switch together, each shows its own interval controls
+        for rs in (0, 2):
+            out.append({**initial_state(face), "page": pg, "wmode": wm, "rmode": rm, "l1mode": l1, "l2mode": l2,
+                        "wshape": ws, "target": tg, "l1retrig": rs, "l2retrig": rs, "rgreset": rs})
     return out
 
 
@@ -206,11 +212,16 @@ def check(amxd: Path) -> int:
         if b["maxclass"] == "live.text" and b.get("mode", 1) == 1 and b.get("parameter_enable") and b.get("outputmode", 0) != 1:
             errors.append(f"live.text {b.get('varname')}: toggle without outputmode 1 (Mouse Up, D38)")
 
-    # gen~ Params and inlets
-    src = (DEVICE / "gen" / "aliasing.genexpr").read_text()
+    # gen~ Params and inlets. Both devices run one DSP (D55); a shell drives its own Params and leaves the
+    # other device's at their defaults: a matrix depth of a source or target it does not have, LFO 2 in
+    # Aliasing R, the Rungler in Aliasing A.
+    gen_name = GEN
+    src = (DEVICE / "gen" / f"{gen_name}.genexpr").read_text()
     params = set(re.findall(r"\bParam\s+(\w+)\s*\(", src))  # several Params per line are fine
     nin = max(int(n) for n in re.findall(r"\bin(\d+)\b", src))
     gen_id = next(i for i, b in boxes.items() if str(b.get("text", "")).startswith("gen~ "))
+    if f"@gen {gen_name} " not in str(boxes[gen_id].get("text", "")) + " ":
+        errors.append(f"gen~ box does not load {gen_name} (face {face}): {boxes[gen_id].get('text')}")
     if boxes[gen_id]["numinlets"] != nin:
         errors.append(f"gen~ box has {boxes[gen_id]['numinlets']} inlets, the GenExpr uses in1..in{nin}")
     driven: set[str] = set()
@@ -223,8 +234,18 @@ def check(amxd: Path) -> int:
                 driven.add(name)
                 if name not in params:
                     errors.append(f"prepend {name} -> gen~: no such Param in the GenExpr")
+    srcs, tgts = {x[0] for x in srcs_of(face)}, {x[0] for x in tgts_of(face)}
+
+    def foreign(name: str) -> bool:
+        if name.startswith("mx_"):
+            _, sk, tk = name.split("_")
+            return sk not in srcs or tk not in tgts
+        return name.startswith("l2" if face == "r" else "rg")
     for p in sorted(params - driven):
-        errors.append(f"gen~ Param {p} is not driven by the shell")
+        if not foreign(p):
+            errors.append(f"gen~ Param {p} is not driven by the shell")
+    for p in sorted(n for n in driven & params if foreign(n)):
+        errors.append(f"gen~ Param {p} belongs to the other device but is driven by this shell")
 
     # layout
     pres = [b for b in boxes.values() if b.get("presentation") and b.get("presentation_rect")]
@@ -260,12 +281,22 @@ def check(amxd: Path) -> int:
             a.get("varname") == str(c.get("varname")) + "_tip" and a["presentation_rect"] == c["presentation_rect"] and \
             order.index(a["id"]) == order.index(c["id"]) - 1
 
+    def is_header_field(a: dict, c: dict) -> bool:
+        """a = the Offset field (D61): a live.numbox in the display's header band (its top 17 px), in front of
+        the display c and of the drop zone behind it (earlier in the box order)."""
+        if a.get("varname") != "tbl_offset" or a["maxclass"] != "live.numbox" or c["maxclass"] not in ("v8ui", "live.drop"):
+            return False
+        ax, ay, aw, ah = a["presentation_rect"]
+        cx, cy, cw, _ = c["presentation_rect"]
+        return ax >= cx and ax + aw <= cx + cw and ay >= cy and ay + ah <= cy + 17 and \
+            order.index(a["id"]) < order.index(c["id"])
+
     def allowed(a: dict, c: dict) -> bool:
         kinds = {a["maxclass"], c["maxclass"]}
         if kinds in ({"live.line", "live.comment"}, {"live.line", "ubutton"}):
             return True
         return is_overlay_on(a, c) or is_overlay_on(c, a) or is_drop_zone(a, c) or is_drop_zone(c, a) or \
-            is_tip_of(a, c) or is_tip_of(c, a)
+            is_tip_of(a, c) or is_tip_of(c, a) or is_header_field(a, c) or is_header_field(c, a)
     for b in boxes.values():
         if b["maxclass"] == "live.comment" and b.get("ignoreclick") and b.get("presentation"):
             if not any(is_overlay_on(b, c) for c in boxes.values() if c["maxclass"] == "live.dial"):
@@ -329,7 +360,7 @@ def check(amxd: Path) -> int:
         kind = "gendsp" if f.endswith(".gendsp") else "javascript"
         if (code.get(f) or {}).get("kind") != kind:
             errors.append(f"project: runtime file {f} not listed as {kind} in project.contents.code (Freeze would miss it)")
-    core = {"aliasing.gendsp", "aliasing_display.js", "aliasing_pages.js"}
+    core = {f"{gen_name}.gendsp", "aliasing_display.js", "aliasing_pages.js"}
     if not core <= set(need) or not any(f.startswith("aliasing_paint_") for f in need):
         errors.append(f"project: runtime files incomplete ({need})")
 
@@ -346,8 +377,8 @@ def check(amxd: Path) -> int:
             f = b.get(key)
             if f and not (DEVICE / f).is_file():
                 errors.append(f"{b.get('varname', b['maxclass'])}: {f} missing")
-    if not (DEVICE / "aliasing.gendsp").is_file():
-        errors.append("aliasing.gendsp missing")
+    if not (DEVICE / f"{gen_name}.gendsp").is_file():
+        errors.append(f"{gen_name}.gendsp missing")
 
     n_params = len(longnames)
     print(f"check_shell: {amxd.name} (face {face}): {len(boxes)} boxes, {len(lines)} cords, {n_params} parameters, "

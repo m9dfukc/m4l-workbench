@@ -30,6 +30,8 @@ echo "== render"
 $R "$OUT/off.wav" --seconds 2 --set gatemode=1
 # 2 drone: the init state (Drone gate, write = read = 0 st, D1) -> audible from the start
 $R "$OUT/drone.wav" --seconds 4 --heads "$OUT/drone.heads.f32" --table "$OUT/drone.table.f32"
+# 2c wide Read Spread (D73): 48 st -> outer voices at 60 -+ 0.4 x 48 st = notes 40.8 / 79.2, middle 60
+$R "$OUT/spread_mult.wav" --seconds 0.5 --set rspread=48 --heads "$OUT/spread_mult.heads.f32"
 # 2b alias: the v0.2 init sound (R21: write 71 + 0.217 st = fs/3 + 4 Hz, read -30 st)
 $R "$OUT/alias.wav" --seconds 2 --set wpitch=71 --set wfine=0.217 --set rpitch=-30 \
   --heads "$OUT/alias.heads.f32" --table "$OUT/alias.table.f32"
@@ -41,7 +43,7 @@ $R "$OUT/gate.wav" --seconds 3.5 --set gatemode=1 --gate 0.5:2.5 --note 0.5
 STRESS=(--set wpitch=130 --set rpitch=-64 --set wsym=-1 --set rspread=6
         --set width=2 --set output=0 --set smoothread=1 --set aaramp=1 --set velocity=1 --set modwheel=1
         --set mx_l1_wp=100 --set mx_l2_sz=-100 --set mx_l2_bc=100 --set mx_l1_ou=100 --set mx_vo_wp=100
-        --set mx_nb_rp=-100 --set mx_ro_sz=100 --set mx_en_bc=100 --set mx_vo_wa=-100 --set mx_ro_rf=100
+        --set mx_nb_rp=-100 --set mx_ro_sz=100 --set mx_en_bc=100 --set mx_vo_sy=-100 --set mx_ro_rf=100
         --set mx_ve_sp=100 --set mx_mw_bc=-100 --set mx_nb_sy=100 --set mx_en_rf=-100 --set mx_l2_sp=100
         --set syncrate=8 --at 1.0 wmode=1 --at 3.4 wmode=0
         --set l1rate=20 --set l1shape=3 --set l2mode=0 --set l2rate=13 --set l2shape=4
@@ -65,9 +67,9 @@ $R "$OUT/frozen.wav" --seconds 1 --set wactive=0 --table "$OUT/frozen.table.f32"
 # 6b clean: 1 s of aliasing (v0.2 init sound), then Clean for 1.5 s over the whole row -> identity again
 $R "$OUT/clean.wav" --seconds 2.5 --set wpitch=71 --set wfine=0.217 --set rpitch=-30 --set size=1 \
   --at 1.0 wactive=2 --table "$OUT/clean.table.f32"
-# 6c write gate (D15): Freeze + Velocity -> Write at +100 %: velocity 1 opens writing, 0.4 does not
-$R "$OUT/wgate_open.wav" --seconds 1 --set wactive=0 --set mx_ve_wa=100 --set velocity=1 --table "$OUT/wgate_open.table.f32"
-$R "$OUT/wgate_shut.wav" --seconds 1 --set wactive=0 --set mx_ve_wa=100 --set velocity=0.4 --table "$OUT/wgate_shut.table.f32"
+# 6c Freeze is absolute (D63, the Write Gate target is gone): modulated write path, Velocity 1 -> no cell changes
+$R "$OUT/frozen_mod.wav" --seconds 1 --set wactive=0 --set mx_ve_wp=100 --set mx_ve_sy=100 --set mx_l1_sz=100 \
+  --set velocity=1 --table "$OUT/frozen_mod.table.f32"
 # 7 tempo: both pointers synced at 120 BPM: write x64 / 4 on 1/16 = 128 Hz, read x1 on 1/4 = 2 Hz (D3)
 $R "$OUT/tempo.wav" --seconds 2 --transport 120 --set wmode=1 --set wnote=13 --set wmult=64 --set wden=4 \
   --set wfine=0 --set rmode=1 --set rnote=7 --set rmult=1 --set rspread=0 --heads "$OUT/tempo.heads.f32"

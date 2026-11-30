@@ -17,9 +17,16 @@ and checks that nothing drifts:
   ...generated...                                 (parameter_invisible 1 = stored only, 2 = hidden);
   <!-- /params-hidden -->                         optional "file = label" pairs name the shells
 
+  <!-- params-skip: StepProbe.amxd -->            .amxd files that are no part of the reference (a
+                                                  probe, an experiment); comma-separated file names
+
+A device folder may hold several shells with different parameters (two devices of one family): a
+parameter that not every shell has is marked "(only <label>)", the labels being the "file = label"
+pairs of the params-hidden block; the matrix block then lists sources and targets per shell.
+
 Errors (exit 1): a name in a block that no shell has; an automatable parameter in no block (or in
-two); a matrix parameter outside the matrix block; shells that disagree on an automatable parameter;
-in check mode, a block whose text differs from what this tool generates. A README without blocks is
+two); a matrix parameter outside the matrix block; shells that disagree on an automatable parameter
+they both have; in check mode, a block whose text differs from what this tool generates. A README without blocks is
 reported and passes (the m4l-release skill asks for the reference before a release).
 
 Usage: python3 tools/readme_params.py [--write] DEVICE_DIR
@@ -42,6 +49,7 @@ T_FLOAT, T_INT, T_ENUM, T_BLOB, T_FILE = 0, 1, 2, 3, 4
 UNIT = {2: "ms", 3: "Hz", 4: "dB", 5: "%", 7: "st"}  # parameter_unitstyle (m4l-ref/parameters.maxref.xml)
 ENUM_LIST_MAX = 9  # longer enums are shortened to "first, second, … last (n values)"
 BLOCK = re.compile(r"(<!-- (params(?:-matrix|-hidden)?)(?::([^>]*))? -->\n)(.*?)(<!-- /\2 -->)", re.S)
+SKIP = re.compile(r"<!-- params-skip:([^>]*) -->")
 DECISION = re.compile(r"\s*\(D\d+(?:\s*[,–-]\s*D?\d+)*\)")
 
 
@@ -125,8 +133,8 @@ def cell(s: str) -> str:
 
 
 class Device:
-    def __init__(self, folder: Path) -> None:
-        self.shells = sorted(folder.glob("*.amxd"), key=lambda p: p.stem)
+    def __init__(self, folder: Path, skip: frozenset[str] = frozenset()) -> None:
+        self.shells = sorted((p for p in folder.glob("*.amxd") if p.name not in skip), key=lambda p: p.stem)
         self.params = {p.name: params_of(read_amxd(p).get("patcher", {}), {}) for p in self.shells}
         self.errors: list[str] = []
         # one valueof per automatable name; shells must agree on it
@@ -139,10 +147,12 @@ class Device:
                     diff = sorted(k for k in set(vo) | set(self.auto[name]) if vo.get(k) != self.auto[name].get(k))
                     self.errors.append(f"shells disagree on automatable parameter '{name}': {', '.join(diff)}")
                 self.auto.setdefault(name, vo)
-        for name in self.auto:
-            missing = [s for s, ps in self.params.items() if name not in ps]
-            if missing:
-                self.errors.append(f"automatable parameter '{name}' is missing in {', '.join(missing)}")
+        self.labels = {Path(s).stem: Path(s).stem for s in self.params}
+
+    def only(self, name: str) -> str:
+        """' (only A)' for a parameter that not every shell has."""
+        have = [s for s, ps in self.params.items() if name in ps]
+        return "" if len(have) == len(self.params) else f" (only {', '.join(self.labels[Path(s).stem] for s in have)})"
 
     def table(self, names: list[str]) -> str:
         rows = ["| Parameter | Range | Default | What it does |", "|---|---|---|---|"]
@@ -154,7 +164,7 @@ class Device:
                 continue
             if " > " in n:
                 self.errors.append(f"'{n}' is a matrix parameter: it belongs in the params-matrix block")
-            rows.append(f"| {cell(n)} | {cell(value_range(vo))} | {cell(default(vo))} | {info(vo)} |")
+            rows.append(f"| {cell(n)}{self.only(n)} | {cell(value_range(vo))} | {cell(default(vo))} | {info(vo)} |")
         return "\n".join(rows) + "\n"
 
     def matrix(self) -> str:
@@ -162,33 +172,39 @@ class Device:
         if not names:
             self.errors.append("params-matrix block, but no '<Source> > <Target>' parameters")
             return ""
-        srcs: list[str] = []
-        tgts: list[str] = []
-        for n in names:
-            s, t = n.split(" > ", 1)
-            if s not in srcs:
-                srcs.append(s)
-            if t not in tgts:
-                tgts.append(t)
-        missing = [f"{s} > {t}" for s in srcs for t in tgts if f"{s} > {t}" not in self.auto]
-        if missing:
-            self.errors.append(f"matrix incomplete, missing: {', '.join(missing)}")
+        def axes(ns: list[str]) -> tuple[list[str], list[str]]:
+            srcs: list[str] = []
+            tgts: list[str] = []
+            for n in ns:
+                s, t = n.split(" > ", 1)
+                if s not in srcs:
+                    srcs.append(s)
+                if t not in tgts:
+                    tgts.append(t)
+            missing = [f"{s} > {t}" for s in srcs for t in tgts if f"{s} > {t}" not in ns]
+            if missing:
+                self.errors.append(f"matrix incomplete, missing: {', '.join(missing)}")
+            return srcs, tgts
         kinds = {(value_range(self.auto[n]), default(self.auto[n])) for n in names}
         if len(kinds) == 1:
             rng, dflt = kinds.pop()
             each = f"each {rng}, default {dflt}"
         else:
             each = "ranges differ: see Live's Info View"
-        return (f"**{len(names)} parameters** named `<Source> > <Target>` (e.g. `{names[0]}`), {each}.\n\n"
-                f"- Sources ({len(srcs)}): {', '.join(srcs)}\n- Targets ({len(tgts)}): {', '.join(tgts)}\n")
+        per = {s: [n for n in ps if n in self.auto and " > " in n] for s, ps in self.params.items()}
+        if len({tuple(v) for v in per.values()}) == 1:
+            srcs, tgts = axes(names)
+            return (f"**{len(names)} parameters** named `<Source> > <Target>` (e.g. `{names[0]}`), {each}.\n\n"
+                    f"- Sources ({len(srcs)}): {', '.join(srcs)}\n- Targets ({len(tgts)}): {', '.join(tgts)}\n")
+        out = f"Parameters named `<Source> > <Target>` (e.g. `{names[0]}`), {each}.\n\n"
+        for s, ns in per.items():
+            srcs, tgts = axes(ns)
+            out += (f"- **{self.labels[Path(s).stem]}: {len(ns)} parameters.** Sources ({len(srcs)}): {', '.join(srcs)}. "
+                    f"Targets ({len(tgts)}): {', '.join(tgts)}\n")
+        return out
 
     def hidden(self, arg: str) -> str:
-        labels = {Path(s).stem: Path(s).stem for s in self.params}
-        for pair in (a for a in arg.split(",") if "=" in a):
-            f, label = (x.strip() for x in pair.split("=", 1))
-            if f not in self.params:
-                self.errors.append(f"params-hidden names '{f}', which is not a shell of this device")
-            labels[Path(f).stem] = label
+        labels = self.labels
         rows = ["| Parameter | Values | Kind | What it does |", "|---|---|---|---|"]
         names: list[str] = []
         for ps in self.params.values():
@@ -213,6 +229,14 @@ class Device:
 
 def render(text: str, dev: Device) -> str:
     listed: dict[str, int] = {}
+    # the shells' labels ("file = label" pairs of the params-hidden block) are used by every block
+    for m in BLOCK.finditer(text):
+        if m.group(2) == "params-hidden":
+            for pair in (a for a in (m.group(3) or "").split(",") if "=" in a):
+                f, label = (x.strip() for x in pair.split("=", 1))
+                if f not in dev.params:
+                    dev.errors.append(f"params-hidden names '{f}', which is not a shell of this device")
+                dev.labels[Path(f).stem] = label
 
     def fill(m: re.Match) -> str:
         head, kind, arg, _old, tail = m.groups()
@@ -245,7 +269,12 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--write", action="store_true", help="rewrite the README blocks in place")
     args = ap.parse_args(argv)
     readme = args.device / "README.md"
-    dev = Device(args.device)
+    skip = frozenset(n.strip() for m in SKIP.finditer(readme.read_text(encoding="utf-8") if readme.exists() else "")
+                     for n in m.group(1).split(",") if n.strip())
+    for n in sorted(skip):
+        if (args.device / n).is_file():
+            print(f"README: {n} is skipped (params-skip): its parameters are not in the reference")
+    dev = Device(args.device, skip)
     if not dev.shells:
         print(f"readme_params: no .amxd in {args.device}", file=sys.stderr)
         return 2
