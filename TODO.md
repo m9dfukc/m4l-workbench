@@ -13,18 +13,23 @@ device checks, done log. Which item goes where: `AGENTS.md` "TODO files". Eviden
 | `aliasing` (Aliasing Anti, Aliasing Rungler) | [`devices/aliasing/TODO.md`](devices/aliasing/TODO.md) |
 | `tg` (new, based on the Reaktor ensemble TG-1S) | [`devices/tg/TODO.md`](devices/tg/TODO.md) |
 
-- **Next:** `tg`: a detailed analysis of the Reaktor ensemble before the build round
-  (`devices/tg/TODO.md`).
+- **Next:** `tg`: the analysis of the Reaktor ensemble is drafted from the parser; next are the port
+  decisions (grilling round) and the user's captures in Reaktor (`devices/tg/TODO.md`).
 
 ## Open
 
-- [ ] **Reaktor parser, generalised (local `tools/local/reaktor_dump.py`, for `tg`):** it reads only the
-      aliasing `.ens` it was fitted to. It stops on TG-1S (Reaktor 6 container, records inside
-      `hsin`/`DSIN` chunks) and on two other Reaktor 5 `.ens` files (child counts at other offsets)
-      [measured: parser runs 2026-11-30]. Needed: unwrap the Reaktor 6 container (the aliasing
-      ensemble exists in both formats, `.ens` and a Reaktor 6 `.ism` save, so the unwrapper can be checked
-      against a known-good dump), robust child counts, then Core cells if the file has any [open].
-- [ ] **Reaktor remote control, probe (needs the user's decision, a new exception in `AGENTS.md`):**
+- [ ] **Reaktor parser, generalised (local `tools/local/`, for `tg`):** Reaktor 6 files are read since
+      2026-11-30 (container, module IDs, child counts, macro terminal → port index, parameter and IC
+      headers, voice count, snapshot bank names, Core documents) and checked against the aliasing
+      ensemble's R5 file and its R6 re-save module for module; the R5 dump of aliasing is unchanged;
+      a netlist tool resolves wiring through macro ports [measured: runs 2026-11-30]. Open: the two
+      Reaktor 5 ensembles in `devices/tg/reference/reaktor/learning/` (other child-count layouts),
+      snapshot values in R6 preset items, module Properties beyond the parameter header. The changes
+      sit uncommitted in the private tools repository until the user approves a commit there.
+- [ ] **Reaktor remote control, probe (user: yes, 2026-11-30; the exception goes into `AGENTS.md` after
+      the probe):** besides the structure panes it must reach the Properties pages Function, View and
+      Connect of single elements (user). Orca's computer use is available here (background input,
+      screenshots, accessibility tree) [measured: `orca computer capabilities`, 2026-11-30].
       Claude drives the Reaktor standalone through `orca computer` (window screenshots, clicks, keys) to
       capture structure levels and Properties pages. Proposed conditions: audio off before any ensemble
       loads, only the copies in `devices/<name>/reference/reaktor/`, never saving, the user confirms

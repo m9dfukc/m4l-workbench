@@ -13,7 +13,12 @@ are **ports of Native Instruments Reaktor ensembles**; others are original desig
    Since v0.4 two devices on one DSP and shared runtime files: *Aliasing Anti* = `Aliasing A.amxd`
    (two LFOs) and *Aliasing Rungler* = `Aliasing R.amxd` (one LFO and a Rungler after Rob Hordijk).
    File names use the short forms, documents the full names (user, 2026-11-29).
-3. Further devices later, each in its own `devices/<name>/` folder.
+3. **Second device: `tg`** (`devices/tg/`, working name), an **original design inspired by** the
+   Reaktor User Library ensemble **TG-1S** (one engine of TG-8H; sources in
+   `devices/tg/reference/reaktor/README.md`). User, 2026-11-30: its authors are named loosely, no
+   source is copied; library macros may be studied and their behaviour re-derived (Reaktor community
+   practice).
+4. Further devices later, each in its own `devices/<name>/` folder.
 
 ## Agents in this repo
 
