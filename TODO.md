@@ -1,6 +1,16 @@
 # TODO
 
-Start here. Open items first, then the done log. Evidence markers as in `AGENTS.md`.
+Start here. Status first, then open items, then the done log. Evidence markers as in `AGENTS.md`.
+
+## Status (2026-11-30)
+
+- **`aliasing`:** last release **0.3.0-beta.1** (2026-11-26, GitHub pre-release, tag
+  `aliasing-v0.3.0-beta.1`; two faces then named `Aliasing.amxd` and `Aliasing B.amxd`). On `main`:
+  **v0.4, unreleased**: Aliasing Anti and Aliasing Rungler, with Twin Peak for Rungler (D83–D91) and
+  Pan Rotate for both (D92–D96). Design `devices/aliasing/docs/v0.4-design.md` (before that
+  `v0.3-design.md`); changes `devices/aliasing/CHANGELOG.md`.
+- **Next:** not set (the user's next request). Open from before: real sample drags (t6), the
+  sample-exact check of Aliasing Anti against the released DSP (both below).
 
 ## Next
 

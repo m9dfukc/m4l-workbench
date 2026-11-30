@@ -106,7 +106,7 @@ conditions that matter for the conclusion.
 
 - Carry durable results out of the local log: `TODO.md` (done/open items, open checks), the
   device's `docs/` (port status, measured CPU, known deviations from the original), and
-  `AGENTS.md` "Status" only when the version or the next step changes (it stays a few lines).
+  `TODO.md` "Status" only when the version or the next step changes (it stays a few lines).
 - Upgrade evidence markers only as far as the observation reaches, with a reference to the log
   entry (`testlog/<name>/<date>.md, <label>`).
 - If the handover is also written in a document (e.g. a build doc's test section), add a status

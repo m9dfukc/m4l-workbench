@@ -10,6 +10,9 @@ are **ports of Native Instruments Reaktor ensembles**; others are original desig
    design inspired by** the Reaktor User Library ensemble **aliasing Synth** by D. Pank (user,
    2026-11-26: name the author only as "D. Pank"; no author contact before releases). An audio table
    is written and read at different ("careless") speeds; the resulting errors are the sound. 5 voices.
+   Since v0.4 two devices on one DSP and shared runtime files: *Aliasing Anti* = `Aliasing A.amxd`
+   (two LFOs) and *Aliasing Rungler* = `Aliasing R.amxd` (one LFO and a Rungler after Rob Hordijk).
+   File names use the short forms, documents the full names (user, 2026-11-29).
 3. Further devices later, each in its own `devices/<name>/` folder.
 
 ## Agents in this repo
@@ -159,7 +162,7 @@ at its top (port documents: `[observed: parser]`, `[observed: <screenshot>]`).
 
 | Path | Content |
 |---|---|
-| `TODO.md` | Open points, open checks in Max/Live, done log — **start here** |
+| `TODO.md` | Status (versions, next step), open points, open checks in Max/Live, done log — **start here** |
 | `devices/<name>/` | One device: `<Name>.amxd` + generated runtime files (flat), `README.md` (user-facing), `CHANGELOG.md`, `gen/`, `js/src/`, `scripts/` (shell generator + checks), `test/`, `docs/` (`img/` = README images), `reference/` |
 | `docs/research/notes/` | Research reports with all URLs. **Search here before researching anew** |
 | `docs/handoffs/` | Session handoffs — local only, gitignored; newest is current, never delete |
@@ -190,20 +193,9 @@ at its top (port documents: `[observed: parser]`, `[observed: <screenshot>]`).
   `devices/<name>/docs/img/`.
 - Tool CLIs: English help texts, arguments instead of hard-coded paths.
 
-## Status (2026-11-30)
+## Status
 
-Only the version and the next step live here; everything else (open items, open checks, done
-log) is in `TODO.md`.
-
-- **`aliasing` 0.3.0-beta.1** released 2026-11-26 as a GitHub pre-release (tag
-  `aliasing-v0.3.0-beta.1`): two faces on one DSP, then named `Aliasing.amxd` and `Aliasing B.amxd`.
-  **Since then (v0.4, unreleased, on `main` since 2026-11-30): two devices that both stay**, on one
-  DSP and shared runtime files in `devices/aliasing/`: *Aliasing Anti* = `Aliasing A.amxd` (the old
-  interface, two LFOs) and *Aliasing Rungler* = `Aliasing R.amxd` (the former B layout, one LFO and a
-  Rungler after Rob Hordijk). File names are the short forms; documents use the full names (user,
-  2026-11-29). Design: `devices/aliasing/docs/v0.4-design.md`, before that `v0.3-design.md`; changes:
-  `devices/aliasing/CHANGELOG.md`.
-- On `main` since 2026-11-30 (not pushed): Twin Peak for Aliasing Rungler (D83–D91) and Pan Rotate for
-  both devices (D92–D96), both in `devices/aliasing/docs/v0.4-design.md`.
-- **Next:** not set (the user's next request). Open from before: real sample drags (t6), the sample-exact
-  check of Aliasing Anti against the released DSP (`TODO.md`).
+This file holds no project status, so it changes only when a decision, rule, tool or
+convention changes. Versions, the next step, open items and open checks are in `TODO.md`
+("Status" at the top); each device's history is in `devices/<name>/CHANGELOG.md`; what is
+pushed is git's business (`git log origin/main..main`).

@@ -57,4 +57,4 @@ Log the result as a `live-test` entry (label `rel-<version>`).
 - Asset names: GitHub turns spaces in asset names into dots, so attach a device whose file name
   has spaces, or several faces, as one zip `dist/<Device>-<version>.zip` (as for aliasing
   0.3.0-beta.1). Add `--prerelease` for alpha/beta/rc versions.
-- Update `TODO.md` and the version and next step in `AGENTS.md` "Status".
+- Update `TODO.md`: the done items, and the version and next step in its "Status".
