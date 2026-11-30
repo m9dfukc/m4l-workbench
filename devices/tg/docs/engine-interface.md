@@ -56,12 +56,14 @@ No `change`, no `prepend`: `sig~` takes the int and float messages as they come.
 serves all three. Nothing else is needed (no `transport`, no locked `phasor~`).
 
 How the engine combines them [measured: host, with the harness playing Live: tempi 120 and 90 BPM,
-48 and 44.1 kHz, vector 64 and 256, start, stop, jump, loops of 4 and 3 beats, a tempo change, and
-all of it again with in2 … in4 arriving one vector late]:
+48 and 44.1 kHz, vector 64 and 256, start, stop, jump, loops of 4 and 3 beats, a tempo change, a count-in from beat −2, in2 standing
+still for 0.8 beat, and the main cases again with in2 … in4 arriving one vector late]:
 
 - Song position `pos = round(in2 − in1) + in1` beats: the whole beats come from the message-rate
   value, the fraction from the signal ramp, so `pos` is sample-accurate and in2 may lag by up to
-  half a beat without harm.
+  half a beat without harm. While in2 brings no new value the whole beats are counted on from the
+  ramp's wraps, so `plugsync~` may report as rarely as it likes; negative positions (a count-in)
+  work the same way.
 - A voice on a note value fires its sync pulse on the sample where `pos` crosses a multiple of the
   note's length (in beats: 1/4 = 1). After a **jump or loop** (`pos` moves backwards or by more
   than 1/8 beat in one sample) the grid is simply the new position's: the next pulses fall on the
@@ -76,8 +78,8 @@ all of it again with in2 … in4 arriving one vector late]:
 
 Open in Live [hypothesis → check]: that `plugsync~` reports position and tempo while stopped and
 before the first play; that its beat output and `plugphasor~` count the same beats (quarter notes)
-in time signatures other than x/4 and agree within a quarter beat (a constant offset beyond that
-would silence the note-value pulses); how late in2 and in3 are at a start and at a loop wrap (the
+in time signatures other than x/4 (if the ramp follows the denominator, the position is wrong
+there: not guarded) and agree within half a beat (within 0.05 beat for the pulse at a start or a jump); how late in2 and in3 are at a start and at a loop wrap (the
 engine tolerates two vectors); that `sig~` passes the position with its full fraction.
 
 ## 3. Outlets
@@ -101,7 +103,7 @@ Sent as `<name> <value>` to gen~'s left inlet. "Voice k" = k = 1 … 8.
 | `lvl1..8` | 0 … 1 | 1 | Level |
 | `sync1..8` | integer 0 … 15 | 14 | 0 … 13 = 1/32T 1/16T 1/8T 1/4T 1/2T 1/1T 1/32 1/16 1/8 1/4 1/2 1/1 2/1 4/1, 14 = Off, 15 = Man (rounded to the nearest integer) |
 | `synclen` | integer 0 … 6 | 3 | Sync Length ×8 ×4 ×2 ×1 ×½ ×¼ ×⅛: scales the tempo-derived FM value of every note-value voice (not the pulse rate) |
-| `syncphase` | −1 … 1 | 0 | Sync Phase: the phase a sync pulse resets the oscillator to (−1 … 1 = one full cycle, 0 = the rising zero crossing) |
+| `syncphase` | −1 … 1 | 0 | Sync Phase: the phase a sync pulse resets the oscillator to (−1 … 1 = one full cycle, 0 = the rising zero crossing, 0.5 = the peak). It does not move the pulses in time |
 | `trg1..8` | 0 … 65535 | 0 | trigger counter of voice k: **any change of the value** fires that voice's sync pulse if the voice is on Man (`synck` = 15). The shell counts up (wrapping to 0 is a change too); the value itself means nothing. One pulse per change, on the first sample after the message |
 | `macx`, `macy` | 0 … 0.7 | 0.35355 | Macro X / Y: scale the four channels by the corner law (`port-decisions.md` §9.3), each change as a 100 ms ramp; at the centre (within 10⁻⁶, so Live's 32-bit 0.35355 counts) every factor is exactly 1. Corners: (0, 0) Freq Read × 1.5, (0, 0.7) Amp Read × 1.49, (0.7, 0.7) FM × 1.49, (0.7, 0) Band × 1.49; the opposite channel falls to about 0.5 |
 | `power` | 0 … 1 | 0.504 | FM Curve |
@@ -112,7 +114,7 @@ Sent as `<name> <value>` to gen~'s left inlet. "Voice k" = k = 1 … 8.
 | `dcblock` | 0 / 1 | 1 | DC Block |
 | `xorder` | 0 / 1 / 2 | 0 | development: the table step's order (not on the face) |
 | `xfclip` | 0 / 1 | 1 | development: crossfades clip X (not on the face) |
-| `xsyncfm` | 0 / 1 | 0 | development (not on the face): 0 = as the original, a sync pulse resets only the syncable oscillator, which sounds while the voice's FM value is ≤ 1 Hz; 1 = the pulse also resets the free oscillator, so sync is heard above 1 Hz too (`port-decisions.md` §9.1) |
+| `xsyncfm` | 0 / 1 / 2 | 2 | development (not on the face; overnight decision N8): what a sync pulse resets besides the slow, syncable oscillator (which sounds while the voice's FM value is ≤ 1 Hz). 0 = nothing more, as the original; 1 = a pulse of a voice on Man (Trig, MIDI) also resets the fast oscillator; 2 = every pulse resets both, so sync and triggers are heard at any FM value (`port-decisions.md` §9.1) |
 
 Gone: `mult1..4` (replaced by `macx`, `macy`). Not in the engine yet: the reverb Params
 (`rvsize`, `rvdecay`, `rvmod`, `rvmix`, `rvlocut`, `rvhicut`); gen~ ignores messages for them until

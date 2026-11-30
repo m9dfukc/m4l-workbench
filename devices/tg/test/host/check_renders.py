@@ -140,7 +140,8 @@ def main(argv: list[str]) -> int:
              "tone_x2", "tone_xf0", "ext_hi", "ext_hi2", "ext_lo", "ext_lo_dc0", "dcswitch", "jumps",
              "init44", "init96", "sync120", "sync120_nobuf", "sync90", "sync120_lag1", "sync120_44",
              "syncjump", "syncjump_lag1", "synctempo", "syncloop4", "syncloop3", "syncloop3_lag1",
-             "syncstop", "syncstop_lag1", "syncfreeze", "man", "syncosc", "sfm_a", "sfm_b", "sfm_c", "sfm_d",
+             "syncstop", "syncstop_lag1", "syncfreeze", "synchold", "syncneg", "man", "syncosc", "sfm_a", "sfm_b", "sfm_c", "sfm_d", "sfm_e", "sfm_f",
+             "mfm_0n", "mfm_0", "mfm_1", "mfm_2", "mfm_2p",
              "xy_c32", "xy_00", "xy_07", "xy_77", "xy_70", "xy_move"]
     data = {n: wav(n) for n in names}
 
@@ -295,6 +296,11 @@ def main(argv: list[str]) -> int:
     inside = sum(1 for g in gs for k in g if k0 + 64 <= k < k1)
     check(inside == 0, f"syncstop: no pulse while the transport is stopped ({inside})")
 
+    # in2 standing still for 0.8 beat; a count-in from beat -2
+    pulse_check("synchold", 48000, 10, 120, start, None, 64, 0)
+    gn = pulse_check("syncneg", 48000, 6, 120, [(0.5, "play", -2.0)], None, 64, 0)
+    check(len(gn[0]) >= 3 and gn[0][0] == 24000 and abs(gn[0][2] - 72000) <= 1,
+          f"syncneg: 1/4 pulses at beats -2, -1, 0 (samples {gn[0][:3]})")
     gf = read_pulses(d / "syncfreeze.pulses.txt")
     check(gf == [[24000], [24000], [24000], [], [24000], [24000], [], []],
           f"syncfreeze: a song position that stands still on beat 8 fires once at the start, then never: {gf}")
@@ -323,13 +329,27 @@ def main(argv: list[str]) -> int:
           f"syncosc: the oscillator is at Sync Phase after each pulse ({min(after):.5f}) and at "
           f"{np.mean(before):.4f} before it (expected {wantb:.4f}: the tempo-derived FM value {fm:.5f} Hz)")
 
-    # above 1 Hz the switch plays Par FM, which has no sync (the original): Sync Phase is not heard,
-    # unless xsyncfm lets the pulse reset Par FM
-    check(np.array_equal(data["sfm_a"][0], data["sfm_b"][0]),
-          "sfm: 1/4 at 120 BPM (1.95 Hz > 1 Hz) - Sync Phase changes nothing, as in the original (xsyncfm 0)")
-    dd = float(np.max(np.abs(data["sfm_c"][0] - data["sfm_d"][0])))
-    de = float(np.max(np.abs(data["sfm_c"][0] - data["sfm_a"][0])))
-    check(dd > 1e-3 and de > 1e-3, f"sfm: with xsyncfm 1 the pulses are heard (max diff {de:.3g}; Sync Phase {dd:.3g})")
+    # above 1 Hz the switch plays Par FM, which has no sync in the original. xsyncfm (N8): 0 = no
+    # pulse resets Par FM, 1 = only Man pulses, 2 = every pulse (default)
+    eq = np.array_equal
+
+    def mdiff(a: str, b: str) -> float:
+        return float(np.max(np.abs(data[a][0] - data[b][0])))
+
+    check(eq(data["sfm_a"][0], data["sfm_b"][0]),
+          "xsyncfm 0: 1/4 at 120 BPM (1.95 Hz > 1 Hz) - Sync Phase changes nothing, as in the original")
+    check(eq(data["sfm_e"][0], data["sfm_a"][0]) and eq(data["sfm_f"][0], data["sfm_a"][0]),
+          "xsyncfm 1: note-value pulses do not reset the fast oscillator (equal to xsyncfm 0, whatever Sync Phase)")
+    check(mdiff("sfm_c", "sfm_a") > 1e-3 and mdiff("sfm_c", "sfm_d") > 1e-3,
+          f"xsyncfm 2 (default): note-value pulses reset the fast oscillator (max diff to xsyncfm 0 "
+          f"{mdiff('sfm_c', 'sfm_a'):.3g}; Sync Phase is heard, {mdiff('sfm_c', 'sfm_d'):.3g})")
+    check(eq(data["mfm_0"][0], data["mfm_0n"][0]),
+          "xsyncfm 0: a Man trigger at 23 Hz FM is not heard (equal to no trigger), as in the original")
+    x0, x1, x2, x2p = (data[n][0] for n in ["mfm_0", "mfm_1", "mfm_2", "mfm_2p"])
+    check(eq(x1[:48000], x0[:48000]) and float(np.max(np.abs(x1[48000:] - x0[48000:]))) > 1e-3,
+          "xsyncfm 1: the Man trigger resets the fast oscillator (equal to xsyncfm 0 up to the trigger at 1 s, different after)")
+    check(eq(x2, x1) and eq(x2p[:48000], x2[:48000]) and float(np.max(np.abs(x2p[48000:] - x2[48000:]))) > 1e-3,
+          "xsyncfm 2: the Man trigger does the same as with 1; Sync Phase sets the phase it resets to")
 
     # ---- X/Y (port-decisions 9.3) ----
     def law(x: float, y: float) -> np.ndarray:

@@ -54,12 +54,14 @@ Newest last. A wake-up reads this first.
 | 12-01 00:40 | 3a displays done | **S1 finished:** `js/src/` (2 displays, 5 painters, pure models), 27 Node tests pass, Pillow preview in `build/tg/preview/` (looked at `tg-dark@2x.png`: matches the approved mock-up), `docs/shell-interface.md`; root `package.json` got `build:tg` / `test:tg` / `typecheck:tg`. Deviations from `gui.md` in "Open questions" (S1–S5). Nothing run in Max yet | done [code] | `cb6107e` (research), `131b88b` (displays) |
 | 12-01 00:48 | 2b–d engine done | **E finished:** sync (4 inlets: `plugphasor~`, and `plugsync~` beats / playing / samples per beat through `sig~`), Man + `trg1..8`, Macro X/Y, `tgstate` / `tgscope`; gencheck 9.1.5 + 9.2.0 clean, C++ export, host test 84 checks pass; `tools/check.sh tg` OK (lead, 00:47). Decisions N8, N9. Max quit, workspace restored. Started the Gemini Mode 1 consult owed on `port-decisions.md` §9 (sync) | done [measured: host] | (next commit) |
 | 12-01 00:58 | 2 sync consult | **Gemini Mode 1 on the sync direction:** confirms the reading of the original (pulses reach only the slow oscillator; Sync Length scales only the tempo-derived FM value); **contradicts one point:** Sync Phase is wired to the oscillator's reset phase, not to the pulse timing; names three timing traps (negative beats, time-signature denominators, stale beat values). Engine agent **E resumed** for: three-way `xsyncfm` (N8), Sync Phase as reset phase after checking the dump, the guards. Ideas agent for B/C/D started early (reads documents only) | E round 2, V phase 1, S2, ideas running | `dc941cd` (engine) |
+| 12-01 01:05 | 3b shell done | **S2 finished:** `scripts/bootstrap_shell.py`, `scripts/check_shell.py`, generated `tg A.amxd` (224 boxes, 393 cords, 68 parameters, 8 Push banks, both displays wired per `shell-interface.md`, tempo/transport per `engine-interface.md`), `docs/shell.md` (what only a load can show); offline chain passes (`--no-write`). Gaps filled by S2 in "Open questions" (S6–S9). Started **T** smoke-test agent, phase 1 (writes `test/smoke/`, does not start Max) | done [code] | `f1377cd` |
+| 12-01 01:10 | 2 engine round 2 done | **E finished round 2:** `xsyncfm` three-way, default 2; Sync Phase confirmed as the reset phase (dump line 642; the engine already did this, documents clarified); guards: beats counted from the ramp's wraps while the beat value stands still, negative positions on the same grid; consult recorded in `port-decisions.md` §9.6. Export fresh, host test 91 checks pass, `tools/check.sh tg` OK. Open for Live: time signatures with a denominator other than 4, `plugphasor~` during a count-in | done [measured: host] | (this commit) |
 
 ## Tests
 
 | When | What | Result | Reference |
 |---|---|---|---|
-| 12-01 00:45 | Host test of the engine export (standalone Max export → C++ → renders): regression against v0.1 (13 unchanged scenarios sample-identical), sync lock at 120 / 90 BPM and 48 / 44.1 kHz within ±1 sample, re-lock after a position jump, loops, tempo change, stop/restart, Man fires once per `trg` change, X/Y factors exact at the centre and within 1e-7 of the law at the corners, buffer writes do not change the audio | 84 / 84 pass [measured] | `build/tg/log/host-run.log` (local) |
+| 12-01 00:45 | Host test of the engine export (standalone Max export → C++ → renders): regression against v0.1 (13 unchanged scenarios sample-identical), sync lock at 120 / 90 BPM and 48 / 44.1 kHz within ±1 sample, re-lock after a position jump, loops, tempo change, stop/restart, Man fires once per `trg` change, X/Y factors exact at the centre and within 1e-7 of the law at the corners, buffer writes do not change the audio | 84 / 84, after round 2 (three-way `xsyncfm`, stale-beat and count-in cases) 91 / 91 pass [measured] | `build/tg/log/host-run.log` (local) |
 | 12-01 00:40 | Node tests of the display models and built scripts (edit maths, fold law, hit-testing, ring decoding, write policy) | 27 / 27 pass [measured] | `tools/check.sh tg`, step "ts" |
 
 ## Open questions for the user
@@ -76,6 +78,15 @@ Display deviations from `gui.md` (applied; say if one should go back):
 - **S4 Sync flash:** the unused colour attribute is `tricolor`; `tg_voices` produces the flash
   messages from the state buffer (check 14 decides whether the menu repaints).
 - **S5 Double-click** sets 0.5 in all three edit modes, not only in Draw.
+
+Shell gaps filled by the generator (applied):
+
+- **S6 Meter:** two mono `live.meter~`, 6 px each, in the 14-px stereo rect (a stereo `live.meter~`
+  box is unverified).
+- **S7 Damping scale:** Live has no true exponential dial; exponent 6 puts 23 ms / 230 ms / 2.3 s at
+  about 31 / 46 / 68 % of the travel.
+- **S8 Panels:** a static 7 % black fill, not a theme colour.
+- **S9 Value rows** are switched by `thispatcher` show/hide messages.
 
 ## Variants B / C / D
 

@@ -112,6 +112,11 @@ $R "$OUT/syncstop_lag1.wav" --seconds 5 $RHYTHM $SYNCV --bpm 120 --play 0.5 0 --
   --pulses "$OUT/syncstop_lag1.pulses.txt"
 # 13b "playing" without a tempo: the song position stands still on beat 8 -> one pulse at the start, no more
 $R "$OUT/syncfreeze.wav" --seconds 2 $RHYTHM $SYNCV --play 0.5 8 --pulses "$OUT/syncfreeze.pulses.txt"
+# 13c in2 stands still for 300 blocks (0.8 beat at 120 BPM): the whole beats are counted from the
+#     ramp's wraps; and a count-in: the transport starts two beats before the song's start
+$R "$OUT/synchold.wav" --seconds 10 $RHYTHM $SYNCV --bpm 120 --play 0.5 0 --hold2 300 \
+  --pulses "$OUT/synchold.pulses.txt"
+$R "$OUT/syncneg.wav" --seconds 6 $RHYTHM $SYNCV --bpm 120 --play 0.5 -2 --pulses "$OUT/syncneg.pulses.txt"
 # 14 Man: voices 1 and 8 on Man, voice 2 on 1/4 (transport stopped), voice 3 Off; counter changes
 $R "$OUT/man.wav" --seconds 4 $RHYTHM --set sync1=15 --set sync8=15 --set sync2=9 \
   --at 1.0 trg8=1 --at 1.5 trg8=2 --at 2.0 trg1=7 --at 2.5 trg2=3 --at 3.0 trg3=1 --at 3.5 trg8=0 \
@@ -120,13 +125,23 @@ $R "$OUT/man.wav" --seconds 4 $RHYTHM --set sync1=15 --set sync8=15 --set sync2=
 #    value), voice 1 on 1/1 at 120 BPM with Sync Length x1/2 (0.243 Hz), Sync Phase 0.5 (the peak)
 $R "$OUT/syncosc.wav" --seconds 9 $(voices lvl 0 0 0 0 0 0 0 0) --set sync1=11 --set synclen=4 --set syncphase=0.5 \
   --bpm 120 --play 0.5 0 --pulses "$OUT/syncosc.pulses.txt" --statelog "$OUT/syncosc.statelog.f32"
-# 16 above 1 Hz the original's switch plays Par FM, which has no sync: Sync Phase changes nothing
-#    (xsyncfm 0), unless the development switch lets the pulse reset Par FM too (xsyncfm 1)
+# 16 above 1 Hz the original's switch plays Par FM, which has no sync. xsyncfm (decision N8): 0 = the
+#    original, no pulse resets Par FM (Sync Phase changes nothing); 1 = only Man pulses do; 2 = every
+#    pulse does (default). Note values: all voices on 1/4 at 120 BPM (1.95 Hz)
 SFM="$(voices sync 9 9 9 9 9 9 9 9) --bpm 120 --play 0.5 0"
-$R "$OUT/sfm_a.wav" --seconds 4 $SFM
-$R "$OUT/sfm_b.wav" --seconds 4 $SFM --set syncphase=0.5
-$R "$OUT/sfm_c.wav" --seconds 4 $SFM --set xsyncfm=1
-$R "$OUT/sfm_d.wav" --seconds 4 $SFM --set xsyncfm=1 --set syncphase=0.5
+$R "$OUT/sfm_a.wav" --seconds 4 $SFM --set xsyncfm=0
+$R "$OUT/sfm_b.wav" --seconds 4 $SFM --set xsyncfm=0 --set syncphase=0.5
+$R "$OUT/sfm_e.wav" --seconds 4 $SFM --set xsyncfm=1
+$R "$OUT/sfm_f.wav" --seconds 4 $SFM --set xsyncfm=1 --set syncphase=0.5
+$R "$OUT/sfm_c.wav" --seconds 4 $SFM
+$R "$OUT/sfm_d.wav" --seconds 4 $SFM --set syncphase=0.5
+#    Man: all voices on Man at the default FM (23 Hz), one trigger of voice 3 at 1 s
+MFM="$(voices sync 15 15 15 15 15 15 15 15)"
+$R "$OUT/mfm_0n.wav" --seconds 3 $MFM --set xsyncfm=0
+$R "$OUT/mfm_0.wav" --seconds 3 $MFM --set xsyncfm=0 --at 1.0 trg3=1
+$R "$OUT/mfm_1.wav" --seconds 3 $MFM --set xsyncfm=1 --at 1.0 trg3=1
+$R "$OUT/mfm_2.wav" --seconds 3 $MFM --at 1.0 trg3=1
+$R "$OUT/mfm_2p.wav" --seconds 3 $MFM --at 1.0 trg3=1 --set syncphase=0.5
 # 17 X/Y (port-decisions 9.3): the factors at the centre (as a double and as Live's 32-bit float)
 #    and at the four corners
 $R "$OUT/xy_c32.wav" --seconds 1 --set macx=0.35354998707771301 --set macy=0.35354998707771301 --state "$OUT/xy_c32.state.f32"

@@ -234,12 +234,12 @@ Weighed and decided with the user (round 3 Q8):
 
 ## 9. Sync, trigger, X/Y and the display buffers (2026-12-01)
 
-Built in the overnight run of 2026-12-01 (`overnight-2026-12-01.md`, contract N2) without the user:
-every choice below is Claude's, **not yet decided by the user and not consulted with Gemini**
-(`.claude/rules/counterparts.md` asks for that before a DSP direction is fixed; it is owed). The
-interface for the shell and the displays is `engine-interface.md`. "[measured: host]" = the host
-test of the C++ export, `test/host/run.sh`, 2026-12-01, all checks passed (log
-`build/tg/log/host-run.log`, local); nothing here has run in Max's audio thread or in Live.
+Built in the overnight run of 2026-12-01 (`overnight-2026-12-01.md`, contract N2, decisions N8, N9)
+without the user: every choice below is Claude's, **not yet decided by the user**. Gemini was
+consulted on it afterwards (Mode 1, session `c41b9c16`; §9.6 weighs its points). The interface for the
+shell and the displays is `engine-interface.md`. "[measured: host]" = the host test of the C++ export,
+`test/host/run.sh`, 2026-12-01, 91 checks passed (log `build/tg/log/host-run.log`, local); nothing
+here has run in Max's audio thread or in Live.
 
 ### 9.1 Per-voice sync (the original's `BPMSync`, `signal-flow.md` §2)
 
@@ -250,12 +250,12 @@ test of the C++ export, `test/host/run.sh`, 2026-12-01, all checks passed (log
 | `div` and the pulse rate | One table, pulses per quarter note `ppb` = 12 6 3 1.5 0.75 0.375 8 4 2 1 0.5 0.25 0.125 0.0625, and `div = 8 · ppb` (96 48 24 12 6 3 64 32 16 8 4 2 1 0.5) | **Deviation** in two choices, where the original contradicts its own labels (`signal-flow.md` §2): choice 0 "1/32T" pulses at 1/32T here (the original: 1/16T, with `div` 96 = 1/32T; a Sync Pulse cannot be that short in Reaktor), and choice 6 "1/32" uses `div` 64 (the original: 1.5, which fits 2/1T and makes the oscillator 43 times too slow). Undo: `ppbt` entry 0 → 6, and a `div` of its own for choice 6 |
 | `Scale` | `0.0805 + (x − 40.3855) · (1.1092 − 0.0805) / (545.567 − 40.3855)`, not clipped | [observed: parser], the constants of `BPMToFMFreq` |
 | Sync Length | `synclen` 0 … 6 = ×8 ×4 ×2 ×1 ×½ ×¼ ×⅛ scales `x`, so the FM value of every note-value voice; it does **not** change the pulse rate (the original's Sync Pulse rates are fixed properties) | [observed: parser] |
-| Sync Phase | `syncphase` −1 … 1 is the phase the pulse sets, in the oscillator's own phase unit (−1 … 1 = one cycle, 0 = rising zero crossing, 0.5 = the positive peak) | [hypothesis]: the unit of Par Sync's Ph input is not measured (module render M2 can show it) |
+| Sync Phase | `syncphase` −1 … 1 is the **phase a pulse resets the oscillator to** (whichever oscillator the pulse resets), in the oscillator's own phase unit (−1 … 1 = one cycle, 0 = rising zero crossing, 0.5 = the positive peak). It never moves the pulses in time | [observed: parser]: the knob `SyncPhase` (−1 … 1) is wired to Par Sync's Ph input and to nothing else (`tg1s-net.txt` line 642), also Gemini's reading. [hypothesis]: the unit of Ph (module render M2 can show it) |
 | The pulse | On its sample, Par Sync's phase is set to Sync Phase instead of being advanced (step C, sort 16); the pulse's Duration does not matter (only its rising edge resets) | [hypothesis] for "set instead of advance" |
-| **Sync is heard only at or below 1 Hz** | Kept as the original: the switch (`OldNewParaSwitch`) plays Par Sync only while FMOut ≤ 1 Hz and the free Par FM above, and Par FM has no sync input. At 120 BPM with Sync Length ×1 that is 1/2 and longer (1/4 gives 1.95 Hz); shorter note values need a shorter Sync Length or only set the tempo-derived FM value. The same holds for Man: a trigger is heard only on a voice whose FM value is ≤ 1 Hz | [observed: capture 17:46] for the switch; [measured: host `sfm`]: with 1/4 at 120 BPM Sync Phase changes nothing. **A question for the user**: the development Param `xsyncfm` = 1 lets the pulse reset Par FM too, so sync and MIDI triggers are heard at any FM value [measured: host `sfm`]; default 0 = the original |
+| **What a pulse resets** (`xsyncfm`, decision N8) | In the original the switch (`OldNewParaSwitch`) plays Par Sync only while FMOut ≤ 1 Hz and the free Par FM above, and Par FM has no sync input: sync, Trig and MIDI triggers are heard only at or below 1 Hz (at 120 BPM with Sync Length ×1 that is 1/2 and longer; 1/4 gives 1.95 Hz). The development Param `xsyncfm` chooses: **0** = as the original; **1** = a pulse of a voice on Man (Trig, MIDI) also resets Par FM, a note-value pulse does not; **2** = every pulse resets both oscillators. **Default 2** (lead, N8): synced voices lock to Live's grid and triggers are heard at any FM value. The reset is hard (the phase jumps to Sync Phase in one sample) | [observed: capture 17:46] for the switch. [measured: host `sfm`, `mfm`]: with 0 neither Sync Phase nor a trigger changes a sample above 1 Hz; with 1 only the Man trigger does, from its sample on; with 2 both do. **Deviation** from the original at 1 and 2. To be judged by ear |
 | Tempo | From `plugsync~`'s samples per beat (in4), clamped to 20 … 999 BPM, 120 until Live reports one; unsmoothed, like the original's Tempo Info event | [code]; [hypothesis] for Live's side |
-| Song position | `pos = round(in2 − in1) + in1`: whole beats from `plugsync~`'s message-rate beat position, the fraction from `plugphasor~`'s sample-accurate ramp. A pulse fires where `pos` crosses a multiple of the note's length; so the pulses follow the **song position**, and a voice is on the grid again right after a jump or a loop | [measured: host]: pulse periods = the note values within ±1 sample at 120 and 90 BPM, 48 and 44.1 kHz; after a jump to beat 33.3 the next 1/4 pulse falls on beat 34 exactly; loops of 4 and 3 beats, a tempo change. **Deviation in kind**: Reaktor's Sync Pulse follows its clock, whose behaviour at jumps is not known |
-| Jumps | A jump (backwards, or more than 1/8 beat in a sample, or the transport's start) fires a pulse only if it lands on a grid point, within two signal vectors after it (the message-rate values may be that late) and with in2 agreeing within 0.05 beat; never twice within two vectors; a position that stands still while Live reports "playing" fires once, at the start | [measured: host], also with in2 … in4 one vector late: then the pulse at a start or a loop wrap comes up to two vectors late, nothing is lost or doubled in the tested cases (`syncfreeze` for the standing position). Known gaps [code]: a jump that in2 reports late can give one false or one missing pulse on voices longer than a beat; a stop that in3 reports late, within 0.05 beat after a beat, can give one false pulse |
+| Song position | `pos = round(in2 − in1) + in1`: whole beats from `plugsync~`'s message-rate beat position, the fraction from `plugphasor~`'s sample-accurate ramp. While in2 brings no new value, the whole beats are counted on from the ramp's wraps, so in2 may stand still for any time [measured: host `synchold`, 0.8 beat]; a new in2 value may lag by up to half a beat. Negative positions (a count-in) are on the same grid [measured: host `syncneg`, with a ramp that is the fraction above the next lower whole beat]. A pulse fires where `pos` crosses a multiple of the note's length; so the pulses follow the **song position**, and a voice is on the grid again right after a jump or a loop | [measured: host]: pulse periods = the note values within ±1 sample at 120 and 90 BPM, 48 and 44.1 kHz; after a jump to beat 33.3 the next 1/4 pulse falls on beat 34 exactly; loops of 4 and 3 beats, a tempo change. **Deviation in kind**: Reaktor's Sync Pulse follows its clock, whose behaviour at jumps is not known |
+| Jumps | A jump (backwards, or more than 1/8 beat in a sample, or the transport's start) fires a pulse only if it lands on a grid point, within two signal vectors after it (the message-rate values may be that late) and with in2 agreeing within 0.05 beat; never twice within two vectors; a position that stands still while Live reports "playing" fires once, at the start | [measured: host], also with in2 … in4 one vector late: then the pulse at a start or a loop wrap comes up to two vectors late, nothing is lost or doubled in the tested cases (`syncfreeze` for the standing position). Known gaps [code]: a jump that in2 reports late can give one false or one missing pulse (crossings are not checked against in2, so that a standing in2 does no harm); a stop that in3 reports late, within 0.05 beat after a beat, can give one false pulse |
 | **Transport stopped** | **No pulses; note-value voices keep running at the tempo-derived FM value.** Reason: this is what the original does: its 14 Sync Pulse modules follow the clock and stand still with it [hypothesis: Reaktor's documented behaviour, not measured], while Tempo Info keeps reporting the tempo, so the rhythm goes on unsynchronised. An internal free-running clock would add pulses the original never has | [measured: host `syncstop`] for the port |
 | Off and Man | FMOut = the smoothed free `fm`. Off: no pulses. Man: pulses from the trigger (§9.2), with the transport running or not | [observed: parser] (input 14 unconnected, input 15 TrigManualSync) |
 
@@ -294,6 +294,28 @@ test of the C++ export, `test/host/run.sh`, 2026-12-01, all checks passed (log
 - Everything above in Max and Live: the gen~ compiles there (gencheck is static; the export ran in
   Max 9.2.1 only), `plugphasor~` / `plugsync~` deliver what `engine-interface.md` §2 assumes, the
   buffer attributes bind.
-- For the user: `xsyncfm` (sync heard above 1 Hz, §9.1); the two corrected sync choices (§9.1);
-  the Sync Phase unit; whether the transport's stop should keep pulses running.
-- Gemini consult on §9.1 – §9.3 (owed, see the top of this section).
+- For the user, by ear: `xsyncfm` (default 2; 1 and 0 to compare) and whether the hard reset should
+  be softened (§9.6); the two corrected sync choices (§9.1); the Sync Phase unit; whether the
+  transport's stop should keep pulses running.
+- Timing in Live [open]: **time signatures with a denominator other than 4**: the engine assumes
+  that `plugphasor~` ramps once per quarter note and that `plugsync~`'s beats are quarter notes; if
+  the ramp follows the denominator (an eighth in 6/8) while the beats count quarters, the position
+  is wrong there (not guarded; check in Live with 6/8 and 3/2). Negative positions: that
+  `plugphasor~`'s ramp is the fraction above the next lower beat during a count-in. How late and how
+  often `plugsync~` reports (the engine tolerates a standing in2, a lag below half a beat, and two
+  vectors at a start or a jump).
+
+### 9.6 Gemini consult (Mode 1, 2026-12-01, session `c41b9c16`)
+
+On §9.1 – §9.3, after the build. Gemini confirmed the reading of the original: pulses reach only the
+slow oscillator, Sync Length scales only the tempo-derived FM value. Weighed (lead, decision N8;
+Gemini's claims about Live's objects stay [hypothesis]):
+
+| Gemini's point | Taken over? | Reason |
+|---|---|---|
+| Make "what a pulse resets" a three-way choice (original · Trig/MIDI only · all) | **Yes** | `xsyncfm` 0 / 1 / 2 (§9.1) |
+| Default to 1 (only Trig/MIDI reset the fast oscillator): fast grid pulses on an audio-rate voice turn into buzz, and each click makes the peak normaliser duck the voice | **No, default 2** | The face gives sync a prominent place and a Live user expects 1/4 … 1/16 (1 … 20 Hz at usual tempi) to lock to the grid; the ducking may be the interesting part. Judged by ear in the morning; 1 is one Param away |
+| Soften the reset with a crossfade of about 2 ms | **Not for now** | Cannot be judged without ears; the hard reset is the original's kind of reset (Par Sync) and stays for v0.1 |
+| Sync Phase is the oscillator's reset phase (Ph), not a shift of the pulse position | **Yes, and already so** | The dump confirms it (`tg1s-net.txt` line 642); the engine never shifted pulses. §9.1 and `engine-interface.md` now say it in these words |
+| An optional shift of the pulse position | **No** | Not in the original; no control for it on the face |
+| Timing traps: negative beats before 1.1.1, time-signature denominators, in2 stale for more than a quarter beat | **Guards where cheap** | Negative positions and a standing in2 (dead reckoning from the ramp's wraps) are handled and tested in the host; the denominator question needs Live and is [open] (§9.5) |

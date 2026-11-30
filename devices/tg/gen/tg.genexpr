@@ -161,8 +161,10 @@ Param xorder(0, min = 0, max = 2);
 // xfclip: 1 = the crossfades clip X to 0 .. 1 (default), 0 = linear outside
 Param xfclip(1, min = 0, max = 1);
 // xsyncfm: 0 = as the original, a sync pulse resets only Par Sync (heard while FMOut <= 1 Hz);
-// 1 = it also resets Par FM, so sync is heard above 1 Hz too (port-decisions 9.1)
-Param xsyncfm(0, min = 0, max = 1);
+// (port-decisions 9.1, overnight decision N8)
+// 1 = a pulse from Trig / MIDI (a voice on Man) also resets Par FM, a note-value pulse does not;
+// 2 = every pulse resets both oscillators (default: sync and triggers are heard at any FM value)
+Param xsyncfm(2, min = 0, max = 2);
 
 // ---- Display buffers (written only; docs/engine-interface.md 5) ----
 Buffer tgstate("tg_tgstate_unbound");
@@ -197,8 +199,11 @@ History dcxl(0);      // DC blocker: previous input and output, per channel
 History dcyl(0);
 History dcxr(0);
 History dcyr(0);
-History ppos(0);      // transport: song position and playing state of the previous sample
-History pplay(0);
+History ppos(0);      // transport: song position and playing state of the previous sample,
+History pplay(0);     // the previous in1 and in2, the whole beats of the position
+History pin1(0);
+History pin2(0);
+History nbeat(0);
 History sctr(0);      // display: samples since the last tgstate write, since the last tgscope write,
 History dctr(0);      // and the scope ring's write index
 History swi(0);
@@ -295,18 +300,26 @@ bpm = clamp(60 * sr / spbv, 20, 999);
 dbeat = bpm / (60 * sr);                    // beats per sample at this tempo
 playing = in3 > 0.5;
 // Song position in beats: the whole beats from the message-rate position (in2, may lag by less
-// than half a beat), the fraction from the sample-accurate beat ramp (in1).
-spos = floor(in2 - in1 + 0.5) + in1;
+// than half a beat), the fraction from the sample-accurate beat ramp (in1). While in2 brings no
+// new value the whole beats are counted on from the ramp's wraps, so in2 may stand still for any
+// time. Negative positions (a count-in) work the same way (floor).
+running = playing * (pplay > 0.5);
+bwrap = running * (in1 < pin1 - 0.5);
+fresh = max(in2 != pin2, 1 - running);
+nb = fresh ? floor(in2 - in1 + 0.5) : nbeat + bwrap;
+nbeat = nb;
+pin1 = in1;
+pin2 = in2;
+spos = nb + in1;
 opos = ppos;
 dpos = spos - opos;
 // Normal running: forward by less than 1/8 beat per sample. Anything else while playing is a jump
 // (transport start, loop wrap, a click in the arrangement, a late correction of in2).
-nrm = playing * (pplay > 0.5) * (dpos > 0) * (dpos < 0.125);
+nrm = running * (dpos > 0) * (dpos < 0.125);
 jmp = playing * (1 - nrm);
 // A jump fires a pulse only if it lands on a grid point: within two signal vectors after it (in2 and
 // in3 are messages and may arrive that late), and only where in2 itself agrees with the position
-// (not the false position of a stop that in3 reports late, or of a jump that in2 reports late). A
-// crossing needs only a rough agreement (in2 within a quarter beat).
+// (not the false position of a stop that in3 reports late, or of a jump that in2 reports late).
 // And only on the sample of the jump itself: the position moved, or the transport just started (a
 // position that stands still while "playing" fires nothing).
 nlate = 2 * vectorsize + 1;
@@ -314,12 +327,12 @@ tol = dbeat * nlate;
 pdif = abs(in2 - spos);
 moved = max(dpos != 0, pplay < 0.5);
 lok = jmp * moved * (pdif < (0.05 + tol));
-xok = nrm * (pdif < 0.25);
 ppos = spos;
 pplay = playing;
 slen = exp2(3 - clamp(floor(synclen + 0.5), 0, 6));     // Sync Length: x8 .. x1/8
 phreset = wrap(syncphase, -1, 1);
-resfm = xsyncfm > 0.5;
+resman = xsyncfm > 0.5;                     // Par FM is reset by a Man pulse (modes 1, 2)
+resnote = xsyncfm > 1.5;                    // and by a note-value pulse (mode 2)
 
 // ---- X/Y factors (the original's "4-corNer xY" -> Mult 1..4; signal-flow 5, port-decisions 9.3) ----
 // factor_k = 1 + (DC - d_k): d_k = the distance of (X, Y) from the channel's corner of a square of
@@ -409,7 +422,7 @@ if (run) {
 		// where a jump lands on one (not twice within two vectors: ch 16)
 		q = spos * ppb;
 		qi = floor(q);
-		xing = xok * (qi != floor(opos * ppb));
+		xing = nrm * (qi != floor(opos * ppb));
 		snc = peek(vs, v, 16);
 		lnd = lok * ((q - qi) < tol * ppb) * (snc > nlate);
 		pnote = isnote * max(xing, lnd);
@@ -450,9 +463,9 @@ if (run) {
 		ac = (xfclip > 0.5) ? clamp(a, 0, 1) : a;
 		amp = 1 - ac;
 		// sort 8: Par FM, fed the F of the previous sample ("Z" at its F input)
-		// (development switch xsyncfm: the sync pulse resets it too; the original's Par FM has no sync)
+		// (xsyncfm: a sync pulse sets its phase to Sync Phase too; the original's Par FM has no sync)
 		phfa = wrap(peek(vs, v, 0) + 2 * (FB + peek(vs, v, 2)) / sr, -1, 1);
-		phf = (resfm * pls) ? phreset : phfa;
+		phf = max(resnote * pnote, resman * pman) ? phreset : phfa;
 		oscf = amp * par(phf);
 		// sort 4, 9: OldNewParaSwitch: Par FM above 1 Hz, else Par Sync of the previous sample
 		osc = (fmo > 1) ? oscf : peek(vs, v, 3);

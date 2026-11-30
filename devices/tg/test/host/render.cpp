@@ -27,6 +27,7 @@
 //   --jump T BEAT      jump to song position BEAT at T seconds (repeatable)
 //   --loop B0 B1       loop the song position: reaching B1 wraps to B0
 //   --lag N            in2 .. in4 arrive N blocks late (default 0)
+//   --hold2 N          in2 brings a new value only every N blocks (default 1); in between it stands still
 //   --nobuf            the display buffers are unbound (dim 0)
 //   --tap OUT.wav      also write out3 (the voice sum before the output normaliser) as a mono WAV
 //   --pulses OUT.txt   write out4 (sync pulses) as lines "sample mask" for every non-zero sample
@@ -126,7 +127,7 @@ void write_f32(const char *path, const std::vector<float> &v) {
 }  // namespace
 
 int main(int argc, char **argv) {
-	int sr = 48000, vs = 64, lag = 0;
+	int sr = 48000, vs = 64, lag = 0, hold2 = 1;
 	double seconds = 4.0, bpm0 = 0.0, loop0 = 0.0, loop1 = 0.0;
 	const char *out = nullptr, *tap = nullptr, *pulses = nullptr, *state = nullptr, *statelog = nullptr,
 	           *scope = nullptr;
@@ -139,7 +140,12 @@ int main(int argc, char **argv) {
 	for (int i = 1; i < argc; ++i) {
 		std::string a = argv[i];
 		auto next = [&]() -> const char * { if (++i >= argc) die("missing value after " + a); return argv[i]; };
-		auto isnum = [&](int k) { return k < argc && (std::isdigit((unsigned char)argv[k][0]) || argv[k][0] == '.'); };
+		auto isnum = [&](int k) {
+			if (k >= argc) return false;
+			const char *p = argv[k];
+			if (*p == '-' && p[1] != '-') ++p;
+			return std::isdigit((unsigned char)*p) || *p == '.';
+		};
 		if (a == "--sr") sr = std::atoi(next());
 		else if (a == "--vs") vs = std::atoi(next());
 		else if (a == "--seconds") seconds = std::atof(next());
@@ -156,6 +162,7 @@ int main(int argc, char **argv) {
 		else if (a == "--jump") { double t = std::atof(next()); raw.push_back({t, T_JUMP, std::atof(next()), true}); }
 		else if (a == "--loop") { loop0 = std::atof(next()); loop1 = std::atof(next()); }
 		else if (a == "--lag") lag = std::atoi(next());
+		else if (a == "--hold2") hold2 = std::max(1, std::atoi(next()));
 		else if (a == "--nobuf") nobuf = true;
 		else if (a == "--tap") tap = next();
 		else if (a == "--pulses") pulses = next();
@@ -205,6 +212,8 @@ int main(int argc, char **argv) {
 	double pos = 0.0, bpm = bpm0;
 	bool playing = false;
 	std::deque<Msg> msgs;
+	double held2 = 0.0;
+	long block = 0;
 
 	for (long start = 0; start < frames; start += vs) {
 		long n = std::min<long>(vs, frames - start);
@@ -224,8 +233,9 @@ int main(int argc, char **argv) {
 				while (int(msgs.size()) > lag + 1) msgs.pop_front();
 			}
 			const Msg &m = msgs.front();
+			if (k == 0 && block++ % hold2 == 0) held2 = m.pos;
 			i1[k] = playing ? pos - std::floor(pos) : 0.0;
-			i2[k] = m.pos;
+			i2[k] = held2;
 			i3[k] = m.playing;
 			i4[k] = m.spb;
 			if (playing && bpm > 0) {
