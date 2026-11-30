@@ -163,8 +163,8 @@ modules.
 | 414, 415, 417, 420 | Separator, Value, Merge, Hold | | [observed: aliasing] |
 | 442 | Voice Combiner | 1/1 | [observed: aliasing] |
 | 451, 456 | From Voice; Voice Info (Min, Max → V, Vcs, Min, Max) | 2/1; 2/4 | [observed: aliasing; probe 17:31] |
-| 452 | **Smoother "S"** with audio output: steps become linear ramps of the set Transition Time (ms) | 1/1 | [observed: capture 17:44, 17:47, 17:52] module info text; times read: `crossvoice` frx and arx 500 ms, `tg parlaball` fm 500 ms, `Out` level 20 ms (the reverb's are not read; parser: 100) |
-| 453 | "S" with event output: **event smoother?** | 1/1 | event → event, property 200; only in the dead randomator path, not captured |
+| 452 | **Smoother "S"** with audio output: steps become linear ramps of the set Transition Time (ms) | 1/1 | [observed: capture 17:44, 17:47, 17:52] module info text; times read: `crossvoice` frx and arx 500 ms, `tg parlaball` fm 500 ms, `Out` level 20 ms; reverb delay times, loop gain and Mix **100 ms** [observed: capture 2026-12-01 000602, 000656, 000657] |
+| 453 | **Smoother "S" with event output** (corrected 2026-12-01) | 1/1 | [observed: capture 2026-12-01 000228] info: the input is sampled at the control rate, steps become ramps clocked by it; Transition Time **100 ms** (the stored 200 is another field). In the randomators: the live XY → Mult path (`signal-flow.md` §5), not a dead one |
 | 461 | Snapshot | 12/12 | [observed: aliasing] |
 | 524 | Core Cell (event) | 1/1 | [observed: parser] its Core document decompresses to the cell (§6) |
 | 531 | IC Send | 1/0 | [observed: aliasing] |
@@ -182,24 +182,28 @@ modules.
 | 125 | **Compare/Equal** (A, B → ">", "<", "=", "!=") | 2/4 | [observed: capture 17:54, label] editor logic in `poly ch` |
 | 134 | ? (event logic) | 3/2 | editor/smoother logic only |
 | 127 | **Square Root** | 1/1 | [observed: capture 17:51, label] `corr` macros blend in⁴ with √√in |
-| 154 | **Selector/Scanner** (Pos, In 0..n): Curve None = switch, Linear/Sine = crossfade between the two inputs nearest Pos; optional Wrap | 3–17/1 | [observed: capture 17:46] module info text. `OldNewParaSwitch`'s instance is set to **Linear** (Min Num of Ports 2, Wrap off); with Pos = 0 or 1 from a Compare it still acts as a switch. Other instances not read |
+| 154 | **Selector/Scanner** (Pos, In 0..n): Curve None = switch, Linear/Sine = crossfade between the two inputs nearest Pos; optional Wrap | 3–17/1 | [observed: capture 17:46] module info text. `OldNewParaSwitch`'s instance is set to **Linear** (Min Num of Ports 2, Wrap off); with Pos = 0 or 1 from a Compare it still acts as a switch. The four in `4-corNer xY`'s "0-1 to 1-0" macros: **Linear**, Min Num of Ports 2, Wrap off [observed: capture 2026-12-01 000208] → `1 − Pos`. Other instances not read |
 | 158 | **Crossfade** (X, In0, In1 → Out; wider instances carry more channels) | 3/1, 5/2, 9/4 | [observed: probe 17:31; capture 17:47] Curve **Linear** in both voice instances (Min Num of Ports 1); `corr` shape blend; FM and amplitude scaling by the table reads. Behaviour for X outside 0..1 is not a Property [open] |
 | 159 | **Stereo Pan** (Pan, In → L, R) | 2/2 | [observed: probe 17:27; capture 17:48] Curve **Linear**; info text: left L = Max·In, R = 0; centre L = R = In; right L = 0, R = Max·In |
 | 161 | Distributor? | 2/3–4 | editor routing to channels |
 | 180, 181 | **Par FM** (P, F, A) and **Par Sync** (P, F, A, Snc, Ph): parabolic oscillators | 3/1, 5/1 | [observed: probe 17:31] P = −300; Reaktor shows its feedback marker "Z" at Par FM's F input. [observed: capture 17:47] Properties only Mono/Mute: **no oscillator mode** to choose (C5 settled); info texts: parabolic function "similar to sine wave", logarithmic P, linear F and A, Par Sync with a sync input |
 | 185 | **Sine Sync** oscillator (P, F, A, Snc, Ph → Out) | 5/1 | [observed: probe screenshot 17:21, ensemble level] P = 45, A = 0.8, output unconnected (a leftover). It shows that a 5-input oscillator here has the ports P, F, A, Snc, Ph, which fits 181 |
 | 240 | **Sync Pulse** ("Sync Pls."): pulses from the internal or MIDI clock; Properties Value, Rate, Duration | 0/1 | [observed: capture 17:49] 14 instances in `BPM Selector`, one per sync choice (rates in `signal-flow.md` §2, `BPMSync`). The pair stored after each record is **(Rate, Duration) in clock ticks at 24 per quarter note**: input 13 = 4/1 with 1/8 = (384, 12), input 0 = 1/16T with 1/32T = (4, 2) [observed: parser + capture, all 14 match] |
-| 261 | ? | 2/1 | reverb `Mod` macros |
+| 261 | **Slow Random** (F, A) (corrected 2026-12-01) | 2/1 | [observed: capture 2026-12-01 000824/000825] smoothed random steps at the control rate, F = cutoff of an internal 1-pole lowpass; reverb `Mod` macros (`reverb.md` §4) |
 | 304 | **2-Pole Filter** (P, F, Res, In → HP, BP, LP) | 4/3 | [observed: probe 17:31] BP used. [observed: capture 17:47/17:48] Properties only Mono/Mute (no mode); not shown on the panel; info text: 12 dB/octave resonant multimode, unity gain in the passband, boost at the resonant frequency |
 | 316 | **Hi Shelf EQ** (P, B in dB, In) | 3/1 | [observed: capture 17:51] `Boost` +9 dB at 2 kHz (mono module); reverb `Damp` Hi |
 | 318 | **Lo Shelf EQ** (P, B in dB, In) | 3/1 | [observed: capture 17:51] `Boost` +9 dB at 500 Hz (mono module), before the Hi Shelf; reverb `Damp` Lo |
-| 340 | Single delay? (Dly, In) | 2/1 | property max 1500 ms |
-| 342 | Diffuser? (Dly, Dffs, In) | 3/1 | reverb `Diff` chains, property max 1000 ms |
+| 340 | **Single Delay** (Dly, In) (corrected 2026-12-01) | 2/1 | [observed: capture 2026-12-01 000655/000656] Linear Interpolation, Max Delay 1500 ms; reverb loop delay (`reverb.md`) |
+| 342 | **Diffuser Delay** (Dly, Dffs, In): allpass with a feedback delay (corrected 2026-12-01) | 3/1 | [observed: capture 2026-12-01 000653/000654] Linear Interpolation, Max Delay 1000 ms; reverb `Diff` chains |
 | 373 | **Peak Detect.** (Rel, In → Out) | 2/1 | [observed: probe 17:27/17:28] rectifies, attack 0, exponential release: to 1/10 of the peak in 2.3 ms at Rel 0, 23 ms at 20, 230 ms at 40, 2300 ms at 60 (module info text), i.e. τ = 10^(Rel/20) ms; Properties only Mono/Mute. "inf norm" divides the signal by it with Rel = 60: the limiter/compressor in the feedback (user, 2026-11-30) |
 | 400, 401, 402 | ? / ? / Randomize? | 2–3/1 | `Rnd 0...1` library macro |
 | 412 | Order (In → 1, 2, 3) | 1/3 | sequencing in every event macro |
 | 455 | **Tempo Info**: current tempo in beats per second | 0/1 | [observed: capture 17:49] module info text; `BPM Selector` multiplies it by 60 |
-| 413, 418, 419, 447, 458, 462 | event modules ? | | control layer only |
+| 413, 419, 447, 458, 462 | event modules ? | | control layer only |
+| 418 | **Step Filter** ("StpFlt": In, Tol) (corrected 2026-12-01) | 2/1 | [observed: capture 2026-12-01 000900] passes an event only if it differs from the previous by more than Tol; reverb `phases` (Tol 0) and the randomators' eventSmoother |
+| 260 (reverb) | LFO ports F, A, W, Snc, Ph → Sin, Tri, Pls | 5/3 | [observed: capture 2026-12-01 000814, 000823] Properties only Mono/Mute |
+| 158 (reverb) | Crossfade, stereo instance, **Curve Sine** | 5/2 | [observed: capture 2026-12-01 000600] Mix of the reverb |
+| 163 (randomators) | "Router" with Ctl, 1, 0 (legacy 2→1 relay) | 3/1 | [observed: capture 2026-12-01 000236] info: events at "1" pass if Ctl > 0, else those at "0" |
 | 450 | **To Voice** ("To V": V, In) | 2/1 | [observed: probe 17:29] sends knob k to voice k |
 | 464 | **Snap Value**: stores its input per snapshot, follows Morph and Random Merge | 1/1 | [observed: capture 17:52] `poly ch/snapshot`, 4 instances, polyphonic (Mono off), so one value per voice; range 0..1, Default 0.5, Clip off, Write Thru on |
 | 526 | **Mouse Area** | 4/14 | [observed: capture 17:52, label] mouse x/y/button into the `poly ch` editor |

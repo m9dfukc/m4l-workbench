@@ -179,7 +179,8 @@ blends the two. (That ">" outputs 1 for A > B is read from the port name [hypoth
 
 ```
 Boost:   per channel LoShelfEQ(P = Log(500), +9 dB) → HiShelfEQ(P = Log(2000), +9 dB)    [au]
-Reverb:  R60L (Diffuser? chains + modulated delay taps, shelving damping), Mix knob   [au]
+Reverb:  R60L: per channel 3 Diffuser Delays (allpass) + Single Delay loop with RT gain and
+         Hi/Lo shelf damping; Daub-modulated delay times; Sine crossfade by Mix — reverb.md  [au]
 Norm:    x / OnePole_LP(P = 0, PeakDetect(Rel = 60, x))   per channel (P unconnected)       [au]
 Out:     Saturator(x) · S20(Exp_dB(Level) · Mute) → Out 1, Out 2                        [au]
 XYOut:   for k = 1..8: X_k = Sat(f)·0.5 from voice k, Y_k = Sat(a)·0.5 → outs 3..16
@@ -240,7 +241,8 @@ all macros:
 | 97–99 / 103–105 | Saturator, Multiply, Meter L / R | `Out` | |
 | 106, 107 | Out 1, Out 2 | ensemble | |
 
-17–55, 58, 64–70 and 74–93 lie in the reverb, `XYOut` and displays (not read). The two "Z" markers sit
+17–55, 58, 64–70 and 74–93 lie in the reverb, `XYOut` and displays (not read; the reverb's
+structure is in `reverb.md`). The two "Z" markers sit
 exactly where a later module feeds an earlier one: 15 → 8 (F into Par FM) and 16 → 9 (Par Sync into
 the switch). That settles where the loops are broken.
 
@@ -265,16 +267,120 @@ default, reads see the previous sample, gives a two-sample frequency loop.
 
 ## 5. Control layer (UI, no DSP)
 
+Status: law derived 2026-12-01 00:05 (parser + captures 00:01–00:03; one link, the IC scaling, is a
+[hypothesis] backed by the original's own info text; see "XY → Mult law" below).
+
 - **Randomisers** (`Random`): buttons draw new values for POWER, ALT and the six reverb knobs through
   ICs; "all" also triggers the per-channel random buttons in `poly ch`.
-- **XY → Mult knobs (the "play it live" path)**: the X/Y knobs (0..0.7) feed `4-corNer xY`, which
-  computes the distance of the point from each corner (√ of a sum of squares); each distance goes
-  through a "0-1 to 1-0" macro (Selector?/crossfade with 1 and 0), an event smoother 453? (property
-  200) and a Router opened by the randomator's on button, then by IC into Mult 1..4 (corner output
-  "4" → randomator 1 → Mult 1, … "1" → randomator 4 → Mult 4). **Nothing is randomised on this
-  path:** the eventSmoother inside each randomator (with the Core cell and the speed knob) has its
-  output unconnected [observed: parser; found by the Gemini cross-check 2026-11-30]. How a corner
-  distance maps onto the Mult range 0.5..1.5 (IC values are not scaled) is [open].
+- **XY → Mult knobs (the "play it live" path)**: law in the next subsection. **Nothing is randomised
+  on this path:** the eventSmoother inside each randomator (with the Core cell and the speed knob)
+  has its output unconnected [observed: parser; found by the Gemini cross-check 2026-11-30].
+
+### XY → Mult law
+
+Captures in `tools/local/out/tg/captures-reverb/` (local only): `000149-corner-structure`,
+`000202-inv-macro-structure`, `000208-inv-selector-function`, `000220-randomator1-structure`,
+`000228-S453-function`/`-info`, `000234-icsend-function`, `000236-router-info`,
+`000236-onbutton-function`, `000321-onbutton-view`, `000248-mult1-function`, `000256-X-function`.
+Below, "capture HHMMSS" names one of them.
+
+**Inputs.** X and Y are Faders, range 0 … 0.7, default 0.35, Step Size 0 (continuous), stored in
+snapshots and in Morph/Random [observed: capture 000256, parser ids 39/42]. Each passes through a
+Merge with the `reset` button, whose fixed value is 0.35355 (= 0.7071 / 2) [observed: parser]; reset
+therefore feeds the macro with the exact centre without moving the X/Y faders (the button has no IC
+link to them [observed: parser]). The macro's corners sit at 0 and **0.7071**, not at the faders'
+0.7, so the faders never reach the far corners exactly.
+
+**Corner distances** (`4-corNer xY`, event, all [observed: parser], structure [observed: capture
+000149]; Sub = in0 − in1, squared by a Mult with both inputs from the same wire):
+
+```
+c = 0.7071
+d1 = √( X²        + Y²       )      corner (0, 0)      → output "4" → randoMator 1 → Mult 1
+d2 = √( X²        + (c − Y)² )      corner (0, c)      → output "3" → randoMator 2 → Mult 2
+d3 = √( (c − X)²  + (c − Y)² )      corner (c, c)      → output "2" → randoMator 3 → Mult 3
+d4 = √( (c − X)²  + Y²       )      corner (c, 0)      → output "1" → randoMator 4 → Mult 4
+```
+
+(√ = Square Root module 127 [observed: capture 000149, label "Square Root"].) The macro's info text
+names the corners lr/ur/ul/ll; with X to the right and Y upwards, Mult 1 peaks at lower left, Mult 2
+upper left, Mult 3 upper right, Mult 4 lower right [hypothesis: panel orientation not checked].
+
+**Inversion** ("0-1 to 1-0" library macro, shown in the structure as "0/1 -> 1/.25", a stale label:
+its constants are 1 and 0) [observed: parser + capture 000202]: a Selector with Pos = d_k, input 0 = 1,
+input 1 = 0, **Curve Linear, Wrap off, Min Num of Ports 2** [observed: capture 000208]:
+
+```
+u_k = 1 − d_k              (linear blend between the two inputs; d_k stays inside 0 … 1 for every
+                            X, Y in 0 … 0.7, so Pos clipping never applies)
+```
+
+**randoMator k** [observed: parser + capture 000220, 000228, 000236]:
+
+```
+s_k   = S(u_k)            "S" module 453 = Smoother with event output: steps become linear ramps of
+                          Transition Time 100 ms, output clocked at the control rate (400 Hz, so
+                          events every 2.5 ms)            [observed: capture 000228 Function + Info]
+gate  = Router(Ctl = on_k, 1 = s_k, 0 = —)   events at "1" pass if Ctl > 0; input 0 unconnected, so
+                          with on_k off nothing is sent and Mult k keeps its value
+                                                          [observed: capture 000236 Info]
+IC "ics rnd k" (IC Send, Range Min 0, Max 1, Always Active) → Fader "Mult" k
+                                                          [observed: capture 000234, parser IC list]
+```
+
+`on_k` is a Toggle button (On 1, Off 0, Default = On unchecked, Include in Snapshots on, not visible on
+panel A) [observed: capture 000236, 000321]; its state comes only from the snapshots (the randoMation
+"all" button that IC-feeds the four has no input of its own [observed: parser]). That the four are on
+in the shipped snapshots is a [hypothesis] supported by the reset info text below; the parser does
+not decode snapshot values [open: read in Reaktor, panel B or the snapshot data].
+
+**IC scaling into the Mult faders** [hypothesis]: the IC Send's range 0 … 1 is mapped onto the
+receiving Fader's range 0.5 … 1.5 (Fader Mult k: Max 1.5, Min 0.5, Default 1, **Step Size 0.01**,
+Include in Snapshots and Morph/Random [observed: capture 000248]). Evidence: the reset button's info
+text says "All these reset the XY to center, which in turn resets all Mult's to 1" [observed: parser,
+info text]; at the centre d_k = 0.5, u_k = 0.5, and only the scaled reading gives 1 (unscaled, 0.5
+would clip to the Fader's minimum 0.5). So:
+
+```
+Mult_k = 0.5 + u_k · (1.5 − 0.5) = 1.5 − d_k                                    [hypothesis: IC scaling]
+       (possibly quantised to the Fader's Step Size 0.01                         [hypothesis] [open])
+```
+
+**What each Mult multiplies** [observed: parser, top level and `adapter`]:
+
+```
+c1(V) = Array1(V) · Mult1   → adapter corr(c1, ALT)  → frx (FreqTable read position)
+c2(V) = Array2(V) · Mult2   → adapter corr'(c2, ALT) → arx (AmpTable read position)
+c3(V) = Array3(V) · Mult3   → adapter corr(c3, POWER) → fm (FM frequency, via Exp)
+c4(V) = Array4(V) · Mult4   → adapter sm = 216·c4 − 80 (band-pass pitch, no curve)
+```
+
+One Mult scales one channel for **all eight voices at once** (Array_k(V) is per voice, Mult_k global).
+Downstream of the Mults, frx, arx and fm pass the 500 ms audio Smoother 452 (§3); sm does not, so the
+band-pass pitch follows the 100 ms event ramp of `S` directly (in 2.5 ms steps).
+
+**Values** (X, Y as fader values; d to 4 decimals; Mult = 1.5 − d):
+
+| X, Y | Mult 1 | Mult 2 | Mult 3 | Mult 4 |
+|---|---|---|---|---|
+| reset centre 0.35355, 0.35355 | 1.0 | 1.0 | 1.0 | 1.0 |
+| fader default 0.35, 0.35 | 1.005 | 1.0 | 0.995 | 1.0 |
+| 0, 0 | 1.5 | 0.7929 | 0.5 | 0.7929 |
+| 0, 0.7 | 0.8 | 1.4929 | 0.7929 | 0.505 |
+| 0.7, 0.7 | 0.5101 | 0.8 | 1.49 | 0.8 |
+| 0.7, 0 | 0.8 | 0.505 | 0.7929 | 1.4929 |
+
+Ranges over the whole fader square: Mult 1 ∈ [0.51, 1.5] (d1 ∈ [0, 0.99]); Mult 2, 4 ∈ [0.505, 1.4929];
+Mult 3 ∈ [0.51, 1.49]. Each Mult is a cone around its corner: 1.5 − (Euclidean distance), equal to 1
+on the circle of radius 0.5 around that corner. The sum of the four is not constant (centre 4.0,
+corner (0, 0): 3.586), so this is not an energy-preserving 4-way mix despite the macro's info text
+("mixes 4 mono signals"); only the corner-distance part of that library macro is used here.
+
+**Timing**: a fader move gives one event per X or Y change; S turns each step of u_k into a 100 ms
+ramp at 400 Hz; with the gate on, every ramp step sets Mult_k by IC and recomputes c_k for all voices.
+frx/arx/fm then see the 500 ms linear Smoother 452 restarted every 2.5 ms (in effect a lag of about
+0.5 s); sm sees the steps directly [hypothesis: that Smoother 452 restarts a full 500 ms ramp on each
+new event is not measured].
 - **Reset**: recalling a snapshot (Snapshot module → IC) or pressing reset puts X/Y at the centre,
   which brings the Mult knobs back to 1 (info text of the reset button).
 - **poly ch editor**: a Mouse Area over two XY views (EDIT, CH SEL) edits the per-voice values of the
@@ -290,8 +396,10 @@ default, reads see the previous sample, gives a two-sample frequency loop.
   cells do nothing.
 - `Random`: a ninth "Rnd 0...1" behind a Separator without input feeds an IC send `tg` without
   target; a chain 458? → 400? → 462? ends in a sink.
-- Reverb `phases`: the four `Mod` macros pass their LFO sync along a chain; the last one routes its
-  LFO to its main output instead of its sync output.
+- ~~Reverb `phases`: the last `Mod` routes its LFO to its main output instead of its sync output.~~
+  Corrected 2026-12-01 [observed: capture 000803/000814, `reverb.md` §4]: the four `Mod` macros pass
+  their LFO sync along a chain that simply ends at Mod 4 (its Snc output unconnected, Mod 1's Snc
+  input unconnected); nothing is mis-routed.
 - `DataView`: the per-voice "predicted BPM" scale macros have their outputs unconnected.
 - Top level: a Separator without input → Hold → IC send to the Random "all" button.
 - `adapter`: the `dly` output (1000 / fm, ms) is unconnected.
