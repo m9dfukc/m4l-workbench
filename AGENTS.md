@@ -93,8 +93,7 @@ This file is shared by every agent. `CLAUDE.md` imports it and adds Claude Code'
   marked `[observed: parser]`.
 - **Gemini as counterpart (user, 2026-11-29):** stage 1 = read-only second voice through the
   MCP server `gemini` (`.mcp.json`); Gemini gets no Reaktor material. Stage 2 (Gemini builds
-  modules as an Orca worker in its own worktree) only later, as a pilot
-  (`docs/research/notes/gemini-integration-2026-11-29.md`).
+  modules as an Orca worker in its own worktree) only later, as a pilot.
 - **Languages/tools:** control logic in TypeScript, bundled by esbuild to CommonJS for `v8`
   (`tools/js-build.mjs`); Python tools (analysis, null tests, spectra) as a uv project in
   `tools/`. GenExpr is checked with the vendored gencheck (`tools/vendor/`).
