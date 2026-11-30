@@ -4,16 +4,17 @@ Start here. Status first, then open items, then the done log. Evidence markers a
 
 ## Status (2026-11-30)
 
-- **`aliasing`:** last release **0.3.0-beta.1** (2026-11-26, GitHub pre-release, tag
-  `aliasing-v0.3.0-beta.1`; two faces then named `Aliasing.amxd` and `Aliasing B.amxd`). On `main`:
-  **v0.4, unreleased**: Aliasing Anti and Aliasing Rungler, with Twin Peak for Rungler (D83–D91) and
-  Pan Rotate for both (D92–D96). Design `devices/aliasing/docs/v0.4-design.md` (before that
-  `v0.3-design.md`); changes `devices/aliasing/CHANGELOG.md`.
-- **Next:** presets for both devices, then the release `aliasing-v0.4.0-beta.1` (D97–D109, plan below).
+- **`aliasing`:** last release **0.4.0-beta.1** (2026-11-30, GitHub pre-release, tag
+  `aliasing-v0.4.0-beta.1`, commit 097b5e2): two devices, one zip each — Aliasing Anti (23 presets) and
+  Aliasing Rungler (24 presets), frozen with Live's bundled Max 9.1.5. Before that 0.3.0-beta.1
+  (2026-11-26). Design `devices/aliasing/docs/v0.4-design.md` (D55–D110); changes
+  `devices/aliasing/CHANGELOG.md`.
+- **Next:** not set (the user's next request). Open: real sample drags (t6), Push banks, the
+  automated-freeze spike (D109).
 
 ## Next
 
-- [ ] **aliasing presets + release 0.4.0-beta.1 (D97–D109, `devices/aliasing/docs/v0.4-design.md`):**
+- [x] **aliasing presets + release 0.4.0-beta.1 (D97–D109, `devices/aliasing/docs/v0.4-design.md`):**
   1. [x] Decisions D97–D109 (grilling Q1–Q19, 2026-11-30); `m4l-release` skill: no version in the
      file name, one zip per device, presets step.
   2. [x] A33: debug posts removed (ready, dropped, mod targets, clear target, active again; error posts
@@ -47,7 +48,9 @@ Start here. Status first, then open items, then the done log. Evidence markers a
      pre-release checks ✓ (parameters, no debug objects, safety stage kept per D19, README images
      current, README install/status/licence updated); zips built locally in `dist/`; the user's test of
      the unpacked zips in a fresh Set passed, CPU about 9 % (testlog 2026-11-30, rel-0.4.0-beta.1).
-  9. [ ] Zips, notes, tag, release — only on the user's explicit command.
+  9. [x] Released 2026-11-30: tag `aliasing-v0.4.0-beta.1` on 097b5e2, GitHub pre-release with
+     `Aliasing-Anti-0.4.0-beta.1.zip` and `Aliasing-Rungler-0.4.0-beta.1.zip` (zips built by
+     `build/aliasing/release/make_zips.py`, local).
 - [ ] **Spike (later, D109):** automated freeze — a scripted freeze in standalone Max, or writing the
       frozen `.amxd` container ourselves, checked byte-wise against a device the user froze. Needs an
       extension of the standalone-Max exception in `AGENTS.md` by the user.
