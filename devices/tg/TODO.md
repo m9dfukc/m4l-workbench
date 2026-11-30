@@ -34,7 +34,7 @@ checks in Max/Live, then the done log. Evidence markers as in `AGENTS.md`.
       (table timing) first; then the render copy without Boost and reverb and the instrument renders
       R1–R3 at 48 kHz and with 2× oversampling. The test inputs `burst.wav` and `ramp.wav` lie in
       `reference/renders/inputs/` (generated 2026-11-30, local only).
-- [ ] **Shell** (`tg.amxd`): per `docs/gui.md` (968 × 169, 65 automatable parameters, 8 Push banks,
+- [ ] **Shell** (`tg.amxd`): per `docs/gui.md` (864 × 169, 65 automatable parameters, 8 Push banks,
       the painters and the two `v8ui` displays as tg's own `tg_*.js`), gen~ `out3` unconnected; then
       `live-test` (first load, console, listening with a limiter; check 17).
 - [ ] **Snapshots:** decode the R6 snapshot values per parameter ID and per-voice array (local output
@@ -76,8 +76,9 @@ Numbers shared with the other TODO files. Face checks every device relies on (13
   with read heads, level dials and sync drop-downs per voice, the scanning scope with a network view,
   X/Y and the curves prominent, the three editor modes, the reverb, a sync flash); **grilling Q1–Q14**
   (user: Q1, Q2, Q4, Q6–Q13 yes; Q3 → no Mult controls, X/Y act in gen~; Q5 → drop-down; then Q3a, Q6a,
-  Q14 "alle ja"; names "FM" / "Read", Damping on the grid); Gemini's final check of the drawing (5
-  details, 4 taken over). Scope changes: per-voice sync and X/Y are v0.1, the R60L reverb comes back
+  Q14 "alle ja"; names "FM" / "Read"); Gemini's final check of the drawing (5 details, 4 taken over);
+  Damping: after a big knob in two places the user chose a regular dial with an accent arc above
+  Output (variant A of three; the face is 864 px wide). Scope changes: per-voice sync and X/Y are v0.1, the R60L reverb comes back
   (`port-decisions.md` D3).
 
 - 2026-11-30: **Grilling round 4** (after the first host test): (Q1) a DC blocker after the saturator

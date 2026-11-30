@@ -9,8 +9,10 @@ How it was reached (local working files in `build/tg/design/`, gitignored): rese
 a shared brief (`brief.md`), two rounds in which Claude and Gemini each pitched a face blind and
 critiqued the other's mock-up (`pitch-*.md`, `critique-*.md`; round 2 after the user's feedback,
 `brief-r2.md` §1), a merge revised with the user's feedback (`brief-r2.md` §5–§8), a grilling round
-(Q1–Q14, §9 here) and a final Gemini check of the drawing. The mock-up generator `make_v7.py` holds
-every rect below; `png/v7-*.png` are its renders (light, dark, hover, network view).
+(Q1–Q14, §9 here), a final Gemini check of the drawing and the choice among three Damping variants.
+The mock-up generators hold every rect below: `make_v7.py` (voices and scope panels, displays) with
+`make_damping_variants.py`, variant A (perform, reverb and out panels); `png/v7-*.png` and
+`png/damp-A-*.png` are their renders (light, dark, hover, network view).
 
 Evidence: everything here is **[code]** (drawn in the mock-up, nothing built or run in Max/Live yet)
 unless marked; **[open]** items are checks in Max/Live (§10). Markers as in `AGENTS.md`.
@@ -19,10 +21,10 @@ unless marked; **[open]** items are checks in Max/Live (§10). Markers as in `AG
 
 | Item | Value |
 |---|---|
-| Face | **968 × 169 px** presentation area, `openinpresentation 1`; no fold-out in v0.1 (Q7) |
-| Panels (rounded 4, theme surface) | Voices 4 4 370 161 · Scope 378 4 164 161 · Perform 546 4 220 161 · Reverb 770 4 112 161 · Out 886 4 78 161; 4-px gutters |
+| Face | **864 × 169 px** presentation area, `openinpresentation 1`; no fold-out in v0.1 (Q7) |
+| Panels (rounded 4, theme surface) | Voices 4 4 370 161 · Scope 378 4 164 161 · Perform 546 4 112 161 · Reverb 662 4 112 161 · Out 778 4 78 161; 4-px gutters |
 | Measures (house, aliasing v0.3b+) | `live.dial` 48-px boxes with name and value inside; single-line controls 15 px; Ableton Sans Medium 9.5 pt; whole-pixel rects; few titles (one: "Reverb", regular weight) |
-| Grid | Voice columns x = 48 + 36·k (k = 0 … 7), 34 px wide. Perform columns 550 / 604 / 658 (54-px pitch). Shared lines across the face: dial names y 6, second dial row y 58, **bottom line y 147** (Sync menus, Trig, Sync Length, Phase, Lo Cut, Hi Cut, Damping's value) |
+| Grid | Voice columns x = 48 + 36·k (k = 0 … 7), 34 px wide. Dial columns at a 54-px pitch inside each panel (perform 550 / 604, reverb 666 / 720, out 782). Shared lines across the face: dial row 1 y 6, dial row 2 y 58, label line y 128, **bottom line y 147** (Sync menus, Trig, Sync Length, Phase, Lo Cut, Hi Cut, DC) |
 | Themes | Live dynamic colours on every `live.*` object; displays on `live_lcd_bg`-style surfaces; light and dark both checked in the mock-up |
 
 ## 2. Colours (Q9)
@@ -65,7 +67,7 @@ are [open] (§10, check 17) and may move by a pixel.
 | Scope / network | `v8ui` `tg_scope.js` | | §4.2 | — | 380 6 160 157 |
 | View switch | drawn by the display in its header ("SCOPE · NET"), mirrored to a hidden-box `live.tab` (aliasing D45 pattern) | Display View | Scope · Net, default Scope | S | off the face |
 
-### 3.3 Perform panel (546 4 220 161)
+### 3.3 Perform panel (546 4 112 161)
 
 | Element | Object | Long / Short name | Values | P | Rect |
 |---|---|---|---|---|---|
@@ -76,14 +78,8 @@ are [open] (§10, check 17) and may move by a pixel.
 | "Sync Length", "Phase" | `live.comment`, centred | | | — | 550 128 52 13, 604 128 52 13 |
 | Sync Length | `live.numbox` LCD, enum | Sync Length / Sync Len | ×8 ×4 ×2 ×1 ×½ ×¼ ×⅛, default ×1 | A | 550 147 52 15 |
 | Sync Phase | `live.numbox` LCD, Float | Sync Phase / Phase | −1 … 1, default 0 | A | 604 147 52 15 |
-| **Damping** (Q14) | `live.slider`, vertical, `relative 1`, painter `tg_paint_bigknob.js` (a knob in any box) | Damping / Damping | 2.3 ms … 23 s (time to −20 dB), exponential, default 2.3 s | A | 658 6 104 156 |
 
-**Under review** (G15): the user is not convinced by the big knob. As drawn in v7, Damping spans
-perform columns 3–4 over the full panel height: its name sits on the dial-name line
-(baseline y 16), its value on the bottom line (baseline y 158), the ring (r 42, stroke 4.5) between,
-"2.3 ms" and "23 s" at the arc's ends. Its arc is in the theme accent (§2).
-
-### 3.4 Reverb panel (770 4 112 161)
+### 3.4 Reverb panel (662 4 112 161)
 
 The original's R60L reverb, back since the face round (user, 2026-11-30); its DSP is studied and
 ported in a round of its own (`devices/tg/TODO.md`), so ranges and defaults below are working values
@@ -91,22 +87,25 @@ until then.
 
 | Element | Object | Long / Short name | Values (working) | P | Rect |
 |---|---|---|---|---|---|
-| Size | `live.dial` 48 | Reverb Size / Size | the original: −48 … 60 | A | 774 6 52 48 |
-| Decay | `live.dial` 48 | Reverb Decay / Decay | 0 … 120 | A | 828 6 52 48 |
-| Mod (the original's Daub) | `live.dial` 48 | Reverb Mod / Mod | 0 … 2 | A | 774 58 52 48 |
-| Mix | `live.dial` 48 | Reverb Mix / Mix | 0 … 100 % | A | 828 58 52 48 |
-| "Reverb" | `live.comment`, regular weight | | | — | 774 109 52 13 |
-| "Lo Cut", "Hi Cut" | `live.comment`, centred | | | — | 774 128 52 13, 828 128 52 13 |
-| Lo Cut, Hi Cut | `live.numbox` LCD | Reverb Lo Cut / Lo Cut, Reverb Hi Cut / Hi Cut | 0 … 30 each | A | 774 147 52 15, 828 147 52 15 |
+| Size | `live.dial` 48 | Reverb Size / Size | the original: −48 … 60 | A | 666 6 52 48 |
+| Decay | `live.dial` 48 | Reverb Decay / Decay | 0 … 120 | A | 720 6 52 48 |
+| Mod (the original's Daub) | `live.dial` 48 | Reverb Mod / Mod | 0 … 2 | A | 666 58 52 48 |
+| Mix | `live.dial` 48 | Reverb Mix / Mix | 0 … 100 % | A | 720 58 52 48 |
+| "Reverb" | `live.comment`, regular weight | | | — | 666 109 52 13 |
+| "Lo Cut", "Hi Cut" | `live.comment`, centred | | | — | 666 128 52 13, 720 128 52 13 |
+| Lo Cut, Hi Cut | `live.numbox` LCD | Reverb Lo Cut / Lo Cut, Reverb Hi Cut / Hi Cut | 0 … 30 each | A | 666 147 52 15, 720 147 52 15 |
 
-### 3.5 Out panel (886 4 78 161)
+### 3.5 Out panel (778 4 78 161)
 
 | Element | Object | Long / Short name | Values | P | Rect |
 |---|---|---|---|---|---|
-| Output | `live.dial` 48 | Output | −48 … 0 dB, default −6 dB | A | 890 6 52 48 |
-| Run | `live.text` toggle (mouse-up) | Run / Run | Off · On, default On; its rising edge resets the engine (`port-decisions.md` §4) | A | 890 60 52 15 |
-| DC | `live.text` toggle (mouse-up) | DC Block / DC | Off · On, default On | A | 890 79 52 15 |
-| Meter | `live.meter~`, stereo, graphite colours | | | — | 946 8 14 153 |
+| **Damping** (G15) | `live.dial` 48, its arc in the theme accent (§2) | Damping / Damping | 2.3 ms … 23 s (time to −20 dB), exponential, default 2.3 s | A | 782 6 52 48 |
+| Output | `live.dial` 48 | Output | −48 … 0 dB, default −6 dB | A | 782 58 52 48 |
+| Run | `live.text` toggle (mouse-up) | Run / Run | Off · On, default On; its rising edge resets the engine (`port-decisions.md` §4) | A | 782 128 52 15 |
+| DC | `live.text` toggle (mouse-up) | DC Block / DC | Off · On, default On | A | 782 147 52 15 |
+| Meter | `live.meter~`, stereo, graphite colours | | | — | 838 8 14 153 |
+
+Damping is a regular dial; only its accent arc sets it apart from the other dials.
 
 **Count:** 65 automatable parameters (48 per voice, Macro X, Macro Y, FM Curve, Read Curve, Sync
 Length, Sync Phase, Trig, Damping, 6 reverb, Output, Run, DC Block) + 3 stored-only UI states (Edit
@@ -237,14 +236,14 @@ What Push shows of a Short Name and how it truncates bank names is [open] (resea
 | G5 | X/Y pad = plain drag in the scope view; Center / double-click resets; network view clicks only select; links default on (moot with G4) | Q4 |
 | G6 | Sync as a drop-down (`live.menu` + painter); the sync flash is the menu's outline only | Q5, feedback "outline or dot" |
 | G7 | MIDI pitch classes C–G fire voices 1–8 on Man, A fires all; a voice on Man shows its note | Q6, Q6a |
-| G8 | 968 px fixed, no fold-out in v0.1 | Q7 |
+| G8 | Fixed width (864 px with G15), no fold-out in v0.1 | Q7 |
 | G9 | The original's Boost (fixed +9 dB shelves before the reverb, no panel control) is decided by A/B in the reverb round; no face element now | Q8 |
 | G10 | Colour roles of §2 | Q9 |
 | G11 | Names of §3 (index-first per voice; FM Curve / Read Curve with the face labels "FM" / "Read"; Macro X / Macro Y shown as "X" / "Y"; Reverb …) | Q10, user after v7 |
 | G12 | Push banks of §8 (the Mult bank fell with G4; Reverb second) | Q11, Gemini final check |
 | G13 | Editor modes and gestures of §5 | Q12, feedback r1 10–11 |
 | G14 | Rewiring in the network view is v0.2 | Q13 |
-| G15 | Damping stays a big knob, on the perform grid (columns 3–4, full height); Run and DC under Output. **[open]: the user is not convinced by the big knob (2026-11-30); alternatives: a regular dial, or off the face (the parameter stays)** | Q14, user after v7 |
+| G15 | Damping as a **regular 48-px dial with its arc in the theme accent**, at the top of the Out panel above Output; Run and DC on the label and bottom lines below. The user tried a big knob (in its own column, then on the perform grid) and chose this variant A over "off the face" and "a tiny unlabelled dial beside the levels" | Q14, user after v7, variants A–C |
 | G16 | The reverb is part of the instrument and on the face; ported in a round of its own | user, 2026-11-30 (TODO) |
 | G17 | Run stays (the user first proposed Live's device switch instead, then kept Run for its reset) | user |
 | G18 | Hovering a voice highlights it in the columns, the scope and the network | feedback on the merge |
@@ -261,7 +260,7 @@ Numbers shared with the other TODO files (`TODO.md` root and `devices/tg/TODO.md
 |---|---|---|
 | 13 | Undo and automation when a display writes 8 automatable twins at mouse-up: one undo step or eight? does arrangement recording capture it? (research P1–P4) | root TODO |
 | 14 | `live.menu` with a `jspainterfile`: does setting an unused colour attribute from the patch repaint it, so a painter can draw a flash? fallback `bordercolor` | root TODO |
-| 15 | A painter on a vertical `live.slider` with `relative 1` as a large knob (104 × 156): drag feel, double-click to default, automation dot, Push | root TODO |
+| 15 | ~~A painter on a vertical `live.slider` as a large knob~~: dropped, Damping is a regular dial (G15) | root TODO |
 | 16 | `v8ui` scope: points per frame at 30 fps in a 130-px square (8 × N), the gen~ ring writes (D = 4 … 16), Live's CPU meter; Push standalone loads `v8ui` or not (research P12, P13) | root TODO |
 | 17 | tg's face at 1× in Live, light and dark: Tiny Level dials, 34-px Sync menus with "1/32T", 4-px table bands, 68-px bars, label glyph rows | `devices/tg/TODO.md` |
 

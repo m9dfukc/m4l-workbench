@@ -74,7 +74,7 @@ the next free number (18).
 | 11 | Does a py2max-generated `.amxd` load in Live? (only if a generated shell is ever wanted) | generated shells |
 | 13 | Undo and automation when a display writes 8 automatable twin parameters at mouse-up (tg's bar editor): one undo step or eight, and does arrangement recording capture it? (research note `m4l-array-editors-and-displays-2026-11-30.md` P1–P4) | drawing editors over Live parameters (`tg`) |
 | 14 | A `jspainterfile` on `live.menu`: does setting an unused colour attribute from the patch repaint it, so the painter can draw a flash? Fallback: the native `bordercolor` | tg's sync flash |
-| 15 | A painter on a vertical `live.slider` with `relative 1` as a large knob (104 × 156): drag feel, double-click to default, automation dot, Push | tg's Damping knob |
+| 15 | ~~A painter on a vertical `live.slider` with `relative 1` as a large knob~~ — **dropped**: tg's Damping became a regular dial (`devices/tg/docs/gui.md` G15) | — |
 | 16 | A `v8ui` scope at 30 fps: points per frame in a 130-px square, gen~ ring writes every D samples, Live's CPU meter; does a `v8ui` load on Push 3 standalone (research P12, P13) | tg's scope |
 
 ## Done
