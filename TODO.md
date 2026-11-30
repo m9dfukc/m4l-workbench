@@ -13,8 +13,8 @@ device checks, done log. Which item goes where: `AGENTS.md` "TODO files". Eviden
 | `aliasing` (Aliasing Anti, Aliasing Rungler) | [`devices/aliasing/TODO.md`](devices/aliasing/TODO.md) |
 | `tg` (new, based on the Reaktor ensemble TG-1S) | [`devices/tg/TODO.md`](devices/tg/TODO.md) |
 
-- **Next:** `tg`: the analysis of the Reaktor ensemble is drafted from the parser; next are the port
-  decisions (grilling round) and the user's captures in Reaktor (`devices/tg/TODO.md`).
+- **Next:** `tg`: analysis done and the scope of v0.1 decided; next are the remaining captures through
+  the read-only Reaktor remote control and the port decisions for v0.1 (`devices/tg/TODO.md`).
 
 ## Open
 
@@ -24,17 +24,8 @@ device checks, done log. Which item goes where: `AGENTS.md` "TODO files". Eviden
       ensemble's R5 file and its R6 re-save module for module; the R5 dump of aliasing is unchanged;
       a netlist tool resolves wiring through macro ports [measured: runs 2026-11-30]. Open: the two
       Reaktor 5 ensembles in `devices/tg/reference/reaktor/learning/` (other child-count layouts),
-      snapshot values in R6 preset items, module Properties beyond the parameter header. The changes
-      sit uncommitted in the private tools repository until the user approves a commit there.
-- [ ] **Reaktor remote control, probe (user: yes, 2026-11-30; the exception goes into `AGENTS.md` after
-      the probe):** besides the structure panes it must reach the Properties pages Function, View and
-      Connect of single elements (user). Orca's computer use is available here (background input,
-      screenshots, accessibility tree) [measured: `orca computer capabilities`, 2026-11-30].
-      Claude drives the Reaktor standalone through `orca computer` (window screenshots, clicks, keys) to
-      capture structure levels and Properties pages. Proposed conditions: audio off before any ensemble
-      loads, only the copies in `devices/<name>/reference/reaktor/`, never saving, the user confirms
-      Reaktor holds no unsaved work, screenshots stay out of git. Open: whether Reaktor's self-drawn views
-      take background clicks and show anything in the accessibility tree [hypothesis].
+      snapshot values in R6 preset items, module Properties beyond the parameter header (the remote
+      control reads those now). Committed in the private tools repository (2026-11-30).
 
 - [ ] **Spike (later, aliasing D109, `devices/aliasing/docs/v0.4-design.md`):** automated freeze — a
       scripted freeze in standalone Max, or writing the frozen `.amxd` container ourselves, checked
@@ -83,6 +74,12 @@ the next free number (13).
 
 ## Done
 
+- 2026-11-30: **Reaktor remote control** (read-only, through `orca computer`): probe in the user's
+  session (audio off, nothing saved) worked: no accessibility tree, but background coordinate clicks
+  reach Reaktor's views; structure navigation, module selection and the Properties tabs
+  Function/Info/View/Connect are readable in window screenshots; menus and dialogs are out of reach
+  [measured: probe 17:21–17:31, screenshots in `tools/local/out/tg/probe/`, private]. The user made it
+  an exception in `AGENTS.md` "Decisions" (grilling round 2); `reaktor-port` points to it.
 - 2026-11-26: **Claude configuration reviewed** (user: "Ja, alles"): `CLAUDE.md` cut from 257 to 180
   lines (Status reduced to version + next step, history and the skill list removed, Device README
   convention moved to the path rule `.claude/rules/device-readme.md`); `v8-js.md` rewritten to the

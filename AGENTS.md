@@ -71,9 +71,10 @@ This file is shared by every agent. `CLAUDE.md` imports it and adds Claude Code'
 - **Third-party Reaktor material stays local:** `.ens` files and screenshots live in
   `devices/<name>/reference/reaktor/` (gitignored, provenance + SHA-256 in the committed
   README there). Only our own analyses, code and recordings of our own devices go into git.
-- **Roles:** the **user operates Max and Live**: loads devices, listens, reads the Max
-  console and reports back. Claude builds, runs the offline checks and keeps the test logs.
-  Claude does not drive Max/Live via computer use or MCP, apart from the two exceptions below.
+- **Roles:** the **user operates Max, Live and Reaktor**: loads devices and ensembles, listens,
+  reads the Max console and reports back. Claude builds, runs the offline checks and keeps the
+  test logs. Claude does not drive Max, Live or Reaktor via computer use or MCP, apart from the
+  three exceptions below.
   An MCP inspector may come later, on the user's request, and only in a separate sandbox device
   (no Max MCP so far; `docs/research/notes/live-automation-mcp-2026-11-25.md`).
 - **Exception, standalone Max for unattended tests (user, 2026-11-24):** Claude may launch
@@ -97,6 +98,15 @@ This file is shared by every agent. `CLAUDE.md` imports it and adds Claude Code'
   captures unless the user asks; the harness stays at the pinned commit until a new one has
   been read. Listening, A/B against Reaktor, the bundled-Max round and the freeze stay with
   the user.
+- **Exception, Reaktor remote control (user, 2026-11-30), read-only:** Claude may drive the Reaktor
+  6 standalone through `orca computer` (background coordinate clicks, window screenshots; Reaktor
+  has no accessibility tree) to read an ensemble's structure levels and the Properties pages
+  (Function, Info, View, Connect) of its modules and panel elements. Conditions: only ensembles from
+  `devices/<name>/reference/reaktor/`, **opened by the user, who confirms beforehand that Reaktor's
+  audio is off**; Claude only navigates, selects and reads: it never saves and never changes a value
+  on purpose; input stays in the background, foreground input (`--restore-window`) only with the
+  user's OK in that session; screenshots stay local (`tools/local/out/<name>/`), never in git.
+  Menus and dialogs are out of reach, so opening files stays with the user. Probe: root `TODO.md`.
 - **Reaktor file parsing** is allowed (user, 2026-11-24): a read-only parser for `.ens`/`.ism`
   lives **only locally** in `tools/local/` (gitignored, never committed here or published — NI has
   enforced its EULA against a public parser). Since 2026-11-30 (user) `tools/local/` is a checkout
@@ -165,7 +175,8 @@ at its top (port documents: `[observed: parser]`, `[observed: <screenshot>]`).
   see `.claude/rules/gen.md`.
 - **Never play audio** on the user's machine (`afplay` etc.) and never drive Live or the
   user's Max session; the user does that. The only exceptions are the unattended standalone-Max
-  test run and the Live test harness, under the conditions in "Decisions", for Claude only.
+  test run, the Live test harness and the read-only Reaktor remote control (audio off), under the
+  conditions in "Decisions", for Claude only.
 - Do not touch `devices/*/reference/reaktor/` contents (read-only references), the user's Live
   projects, or anything under `~/Music/Ableton` / `~/Documents/Max 9` unless asked.
 

@@ -3,7 +3,10 @@
 Derived from the parser's wiring (`inventory.md` has the sources, the module type table and the
 control ranges). Every wire below is **[observed: parser]**; a module name with *?* is a type
 hypothesis from `inventory.md` §2, and every formula that depends on one is a **[hypothesis]** until
-the capture list C3–C7 or a render confirms it. No screenshot has checked this yet.
+the capture list C3–C7 or a render confirms it. The oscillators, crossfades, filter, peak detector,
+stereo pan and To Voice modules of a voice were confirmed by the remote-control probe screenshots
+(`inventory.md`, "[observed: probe]"); module behaviour (crossfade clipping, filter response) is still
+to be measured.
 
 Units: Reaktor pitch in semitones (69 = 440 Hz), `Exp(P) = 440 · 2^((P − 69)/12)` Hz (pitch → Hz,
 not eᴾ); levels in dB.
@@ -38,12 +41,12 @@ flowchart LR
   subgraph VOICE["one voice (au)"]
     FT["FreqTable (shared by all voices)<br/>read at frx"]
     AT["AmpTable (never written)<br/>read at arx"]
-    XF["F = XFade?(f; FMOut, 0)<br/>A = XFade?(a; 1, 0)"]
-    OSC["Oscillator 181?/180?<br/>P = −300, F, A, (Snc, Ph)"]
-    BP["2-pole filter? BP<br/>P = sm, Res = 0.66"]
-    NRM["inf norm: x / peak?(x)"]
+    XF["F = Crossfade(f; FMOut, 0)<br/>A = Crossfade(a; 1, 0)"]
+    OSC["Par Sync / Par FM<br/>P = −300, F, A, (Snc, Ph)"]
+    BP["2-Pole Filter, BP<br/>P = sm, Res = 0.66"]
+    NRM["inf norm: x / PeakDetect(Rel 60)"]
     AMP["× Amp[V]"]
-    PAN["Pan?(pos = f + a)"]
+    PAN["Stereo Pan (pos = f + a)"]
     FT -->|f| XF
     AT -->|a| XF
     XF --> OSC --> BP --> NRM --> AMP
@@ -79,8 +82,8 @@ top-level knobs (0.5..1.5), themselves moved by randomators 1–4 through ICs (�
 ### `adapter` (TG8)
 
 ```
-corr(x, s)   = XFade?(X = s; x⁴, √√x)        shape s: ALT for c1, c2; POWER for c3     [ev]
-corr'(x, s)  = XFade?(X = s; √√x, x⁴)        channel 2: the two curves swapped         [ev]
+corr(x, s)   = Crossfade(X = s; x⁴, √√x)      shape s: ALT for c1, c2; POWER for c3     [ev]
+corr'(x, s)  = Crossfade(X = s; √√x, x⁴)      channel 2: the two curves swapped         [ev]
 frx = Vcs · corr(c1, ALT)                    FreqTable read position, 0..8 for c1 ≤ 1   [ev]
 arx = Vcs · corr'(c2, ALT)                   AmpTable read position                     [ev]
 fm  = Exp(216 · corr(c3, POWER) − 80)        Hz: P −80..136 → 0.08 Hz .. 21 kHz         [ev]
@@ -113,23 +116,27 @@ measured that FM values 0.0805..1.1092 give 40..546 BPM rhythms. The direction o
 ```
 f   = FreqTable.read(RX = smooth(frx))        smoother 452?, property 500             [au]
 a   = AmpTable.read(RX = smooth(arx))                                                  [au]
-F   = XFade?(X = f; FMOut, 0)                 = FMOut · (1 − f) if linear and unclipped [au]
-A   = XFade?(X = a; 1, 0)                     = 1 − a                                  [au]
-osc_sync = Osc181?(P = −300, F, A, Snc = Sync, Ph = SyncPhase)
-osc_free = Osc180?(P = −300, F, A)
+F   = Crossfade(X = f; FMOut, 0)              = FMOut · (1 − f) if linear and unclipped [au]
+A   = Crossfade(X = a; 1, 0)                  = 1 − a                                  [au]
+osc_sync = ParSync(P = −300, F, A, Snc = Sync, Ph = SyncPhase)
+osc_free = ParFM(P = −300, F, A)          Reaktor marks F with its feedback "Z" (probe)
 osc = Selector(Compare?(FMOut, 1); osc_sync, osc_free)    "OldNewParaSwitch"          [au]
-bp  = Filter304?(P = sm, F = —, Res = 0.66, In = osc).BP                               [au]
-y   = bp / Peak373?(60, bp)                   "inf norm"                               [au]
+bp  = TwoPole(P = sm, F = —, Res = 0.66, In = osc).BP                                  [au]
+y   = bp / pk,  pk = PeakDetect(Rel = 60, bp)  "inf norm"                              [au]
+      pk[n] = max(|bp[n]|, pk[n−1] · e^(−1/(τ·SR))),  τ = 10^(Rel/20) ms = 1 s at Rel 60
+      (attack 0, 2.3 s to fall to 1/10: module info text, probe 17:28)
 s   = y · Amp[V]                              Amp1..8 sent to their voice by To Voice  [au]
 FreqTable.write(WX = V − 1, In = s, W = 1)    every sample                             [au]
-(L, R) = Pan159?(pos = f + a, In = s)  → voice combiners                               [au]
+(L, R) = StereoPan(Pan = f + a, In = s)  → voice combiners                             [au]
 ```
 
 **The limiter/compressor in the feedback and its "damping time" shape the sound most** (user,
 2026-11-30, from rebuilding parts of the ensemble). In the wiring the only dynamics stage inside the
-loop is the per-voice "inf norm" (`y = bp / Peak373?(60, bp)`): its output, after `Amp[V]`, is what
-the voice writes into the FreqTable. So 373 is most likely that limiter/compressor and the damping time
-one of its settings (the constant 60 on its first input, or a Property) [hypothesis] → C6.
+loop is the per-voice "inf norm" (`y = bp / PeakDetect(Rel = 60, bp)`): its output, after `Amp[V]`, is what
+the voice writes into the FreqTable. The probe confirmed it is a **Peak Detect.** with Rel = 60 and no
+further Properties (probe 17:27/17:28): a peak normaliser with zero attack that lets the gain recover
+over about 2.3 s (to −20 dB), i.e. a slow limiter that holds every voice at full scale. That the
+user's "damping time" is this Rel value is the likely reading [hypothesis; ask the user].
 
 P = −300 puts the oscillator at about 0 Hz, so its frequency is F: the FM value (or the tempo-derived
 value) scaled by `1 − f`, where `f` is a sample of another voice's output (or a blend of two
@@ -141,7 +148,7 @@ events when tempo sync is selected.
 ```
 Boost:   per channel LowShelf?(P = Hz→P(500), 9, ·) → HighShelf?(P = Hz→P(2000), 9, ·)   [au]
 Reverb:  R60L (Diffuser? chains + modulated delay taps, shelving damping), Mix knob   [au]
-Norm:    x / OnePole_LP(Peak373?(60, x))   per channel                                  [au]
+Norm:    x / OnePole_LP(PeakDetect(Rel = 60, x))   per channel                                 [au]
 Out:     Saturator(x) · smooth(dB(Level) · Mute) → Out 1, Out 2   (452?, property 20) [au]
 XYOut:   for k = 1..8: X_k = Sat(f)·0.5 from voice k, Y_k = Sat(a)·0.5 → outs 3..16
          (X1/Y1 are wired to instrument outputs that go nowhere; X8/Y8 read voice 1)
@@ -168,7 +175,8 @@ XYOut:   for k = 1..8: X_k = Sat(f)·0.5 from voice k, Y_k = Sat(a)·0.5 → out
 The FreqTable is a **feedback loop across voices without an explicit delay module**: voice j's
 output is written, voice k reads it and its oscillator's FM follows. Whether a read sees this
 sample's write or the previous one depends on Reaktor's module sorting and on the order voices are
-processed in [open] → C7. A port has to fix this order on purpose (all eight voices in one place,
+processed in [open] → C7. Reaktor places its automatic one-sample delay (the "Z" marker) at Par FM's F
+input [observed: probe 17:31]; where the loop through Par Sync is broken is not visible yet. A port has to fix this order on purpose (all eight voices in one place,
 explicit one-sample delay), not inherit it from `poly~`.
 
 ## 5. Control layer (UI, no DSP)
@@ -212,8 +220,9 @@ explicit one-sample delay), not inherit it from `poly~`.
    it by measurement first.
 2. **Cross-voice order** (who reads whom, in which sample) is the critical unknown for a faithful port
    (§4); in Max it argues for one gen~ that runs all eight voices.
-3. Module identities to confirm before porting: oscillator 180/181 (family and mode), filter 304,
-   crossfade 158 (clipping of X outside 0..1), peak 373, smoother 452 (times), table interpolation.
+3. Confirmed by the probe: Par Sync / Par FM, Crossfade, 2-Pole Filter, Peak Detect (release law),
+   Stereo Pan. Still to settle: oscillator mode, crossfade behaviour for X outside 0..1, smoother 452
+   (times), table interpolation and the AmpTable contents, the shelves in Boost.
 4. The AmpTable is read but never written: either the amplitude path is effectively constant
    (`A = 1`) or the table holds data the parser cannot see (C4).
 5. The tempo sync, the randomisers, the per-voice editor, the XY → Mult path and the 16-channel X/Y

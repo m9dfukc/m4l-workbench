@@ -28,7 +28,9 @@ not re-research what is there.
   `AGENTS.md` "Decisions"); `tools/local/` is a checkout of the user's private tools repository, so
   parser changes are committed there (git outside the sandbox: `git -C tools/local …`, after
   checking `git -C tools/local rev-parse --show-toplevel` is `tools/local` itself).
-- The user operates Reaktor and Live (screenshots, Properties, renders); Claude plans exactly
+- The user operates Reaktor and Live (renders, opening ensembles); screenshots and Properties pages
+  Claude may read itself through the read-only Reaktor remote control (`AGENTS.md` "Decisions",
+  audio off, never saving), otherwise the user captures them. Claude plans exactly
   what to capture and documents it. Third-party files stay in `devices/<name>/reference/reaktor/`
   (local only, never edited, never in git). **Gemini cross-checks Claude** (user, 2026-11-30):
   before decisions build on the inventory or the signal flow, the agent `gemini-counterpart`
