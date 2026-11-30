@@ -62,6 +62,15 @@ Start here. Status first, then open items, then the done log. Evidence markers a
 - [ ] **aliasing idea (D75, not planned):** Spread order modes (middle slowest / middle fastest /
       mirrored pairs). Only mirrored pairs change the pitch set; V / Λ mostly move pitches in the stereo
       image. Revisit only if the stereo distribution is missed while playing.
+- [ ] **aliasing feature idea (user, 2026-11-30, not planned):** **transpose via MIDI**: incoming notes
+      transpose the pointers (today notes only gate in MIDI mode and give velocity; their pitch is
+      ignored, README "Drone or MIDI"). To decide: which pointers follow (both, as Transpose does, or
+      write / read only), the reference note (e.g. C3 = 0), glide, and how it combines with Transpose.
+- [ ] **aliasing feature idea (user, 2026-11-30, not planned):** **drag and drop of several audio files at
+      once**, split automatically over the five table rows (today one file fills all five rows, D50–D54).
+      To decide: the rule for 2–4 and for more than 5 files (repeat, spread, take the first five), the
+      order (drop order or file name), FIT / 1:1 per file, and the header text. Depends on the real-drag
+      check t6 (`live.drop` behind the v8ui).
 - [x] **aliasing UI grid (D76–D82), built on `rungler` 2026-11-29, t15 passed (user, 2026-11-30):** a fresh
       agent's review (report `docs/reviews/2026-11-29-aliasing-ui-grid.md`, G1–G14), decided in grilling
       Q1–Q8: Anti's pages on three 102-px columns (34 / 51-px dials), first line y 27; Rungler's side pages on
