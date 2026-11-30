@@ -1,0 +1,31 @@
+{
+  "name": "Tell Me That You Are There",
+  "info": "are you there / are you / there / I am here / here / are you",
+  "values": {
+    "Offset": 94.7,
+    "Write Pitch": 130,
+    "Write Fine": 0.264,
+    "Write Sym": 1.0,
+    "Read Pitch": -64,
+    "Read Fine": 0.364,
+    "Read Spread": 0.0,
+    "Write Shape": "Pulsar",
+    "Read Shape": "Tri",
+    "Smooth": "On",
+    "Size": 59.5438,
+    "Width": 113.424,
+    "Output": 0.0,
+    "LFO > Write Pitch": 1.2,
+    "LFO > Read Pitch": 1.8,
+    "Voice > Pan Rotate": 11.9,
+    "Rungler Divide": "÷512",
+    "Rungler Change": -36.0,
+    "LFO Rate": 0.13,
+    "Band Mode": "Pass",
+    "Band Center": 159.0,
+    "Band Width": 3.9,
+    "Band Res": 61.1,
+    "Band FM": 11.8,
+    "Drive": 10.8
+  }
+}

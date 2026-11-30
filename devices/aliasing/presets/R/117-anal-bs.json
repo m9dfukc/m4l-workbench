@@ -1,0 +1,23 @@
+{
+  "name": "Anal Bs",
+  "info": "From the snapshot “anal Bs” of the Reaktor ensemble aliasing Synth, rebuilt on this device.",
+  "values": {
+    "Write Pitch": -33,
+    "Write Fine": -0.406,
+    "Read Pitch": -33,
+    "Read Fine": -0.406,
+    "Read Spread": 0.472,
+    "Size": 100,
+    "Width": 138.6,
+    "Output": -9.8,
+    "Write Sym": -1,
+    "Band Center": 273.9,
+    "Band Width": 6.3,
+    "Band Res": 65.5,
+    "Drive": 9.9,
+    "Band FM": 44.9,
+    "Band Mode": "Pass",
+    "LFO Rate": 10.654,
+    "LFO > Read Pitch": 18.9
+  }
+}

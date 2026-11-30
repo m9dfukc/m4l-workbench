@@ -1,0 +1,28 @@
+{
+  "name": "Excited Kinkong",
+  "info": "From the snapshot “excited kinkong” of the Reaktor ensemble aliasing Synth, rebuilt on this device.",
+  "values": {
+    "Write Pitch": -30,
+    "Write Fine": 0.095,
+    "Read Pitch": -29,
+    "Read Fine": -0.406,
+    "Read Spread": 0.0,
+    "Size": 100,
+    "Width": 138.6,
+    "Output": -7.5,
+    "Write Sym": 1,
+    "Band Center": 827.6,
+    "Band Width": 2.66,
+    "Band Res": 57.3,
+    "Drive": 4.8,
+    "Band FM": 81.1,
+    "LFO 1 Rate": 0.66,
+    "LFO 1 > Write Pitch": 12.8,
+    "LFO 2 Mode": "Hz",
+    "LFO 2 Shape": "Sine",
+    "LFO 2 Retrig": "Off",
+    "LFO 2 Phase": 0.0,
+    "LFO 2 Rate": 10.654,
+    "LFO 2 > Read Pitch": 1.7
+  }
+}

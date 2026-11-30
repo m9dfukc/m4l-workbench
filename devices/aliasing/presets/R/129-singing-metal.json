@@ -1,0 +1,24 @@
+{
+  "name": "Singing Metal",
+  "info": "From the snapshot “singing metal” of the Reaktor ensemble aliasing Synth, rebuilt on this device.",
+  "values": {
+    "Write Pitch": -54,
+    "Read Pitch": 64,
+    "Read Fine": 0.015,
+    "Transpose": -12,
+    "Read Spread": 0.0,
+    "Size": 100,
+    "Width": 113.4,
+    "Output": -7.3,
+    "Write Sym": 1,
+    "Read Shape": "Tri",
+    "Band Center": 207.9,
+    "Band Width": 9.17,
+    "Band Res": 68.0,
+    "Drive": 11.1,
+    "Band FM": 22.0,
+    "Band Mode": "Pass",
+    "LFO Rate": 0.028,
+    "LFO > Write Pitch": 23.4
+  }
+}

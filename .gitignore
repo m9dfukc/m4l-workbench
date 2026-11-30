@@ -20,6 +20,10 @@
 *.aiff
 /devices/*/reference/renders/
 
+# The Reaktor original's snapshots converted to Live presets (tools/local/snapshots_to_adv.py),
+# per device: private listening points; the ones that ship are JSON in presets/ (D110)
+/devices/*/presets-reaktor/
+
 # Local-only tools: the Reaktor file parser (user, 2026-11-24: code never goes public;
 # its findings go to devices/*/docs/)
 /tools/local/

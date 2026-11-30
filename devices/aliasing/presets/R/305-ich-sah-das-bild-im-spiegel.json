@@ -1,0 +1,33 @@
+{
+  "name": "Ich sah das Bild im Spiegel",
+  "info": "I saw the picture in the mirror and the mirror in the picture and in the mirror a picture of a mirror, and I looked away, and it was still there.",
+  "values": {
+    "Write Pitch": -12,
+    "Write Fine": -0.405,
+    "Write Sym": 1.0,
+    "Read Pitch": -64,
+    "Read Fine": -0.381,
+    "Read Spread": 0.0,
+    "Size": 1.14675,
+    "Width": 170.079,
+    "Output": -5.5,
+    "LFO > Write Pitch": 6.0,
+    "LFO > Read Pitch": 1.6,
+    "LFO > Size": 78.9,
+    "LFO Rate": 0.14,
+    "LFO Phase": 271.0,
+    "Band Mode": "Pass",
+    "Band Slope": "12",
+    "Band Center": 92.748,
+    "Band Width": 3.52,
+    "Band Res": 98.4252,
+    "Band FM": 22.8,
+    "Band Spread": 99.2126,
+    "Drive": 13.5,
+    "Saturation": 10.2362,
+    "Color": -66.1417,
+    "Limiter Release": 47.7643,
+    "Transpose": -42,
+    "Pan Rotate": -1.76
+  }
+}

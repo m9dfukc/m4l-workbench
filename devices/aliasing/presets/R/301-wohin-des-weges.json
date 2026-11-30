@@ -1,0 +1,27 @@
+{
+  "name": "Wohin des Weges",
+  "info": "where / where to / the train / the slow train / the train / where to / no one / at the window / where",
+  "values": {
+    "Write Pitch": -64,
+    "Write Fine": 0.094,
+    "Write Sym": 0.937,
+    "Read Pitch": -64,
+    "Read Fine": 0.094,
+    "Read Spread": 6.0,
+    "Size": 12.6425,
+    "Width": 138.6,
+    "LFO > Write Pitch": 34.7,
+    "LFO > Read Pitch": 34.7,
+    "Rungler > Size": 40.7,
+    "Rungler Divide": "÷8",
+    "LFO Rate": 0.66,
+    "Band Center": 1116.8,
+    "Band Width": 3.69,
+    "Band Res": 100.0,
+    "Band FM": 52.8,
+    "Band Colour": 93.7008,
+    "Drive": 9.9,
+    "Transpose": -46,
+    "Output": 0.0
+  }
+}

@@ -1,0 +1,27 @@
+{
+  "name": "Unmögliche Architekturen",
+  "info": "a stair / a stair to a stair / a door in the floor / The walls lean on the air and the air holds them. Someone lives here. Someone has always lived here.",
+  "values": {
+    "Write Pitch": -12,
+    "Write Fine": -0.405,
+    "Write Sym": 1.0,
+    "Read Pitch": -64,
+    "Read Fine": -0.381,
+    "Read Spread": 0.0,
+    "Size": 100.0,
+    "Width": 105.5,
+    "Output": 0.0,
+    "LFO > Write Pitch": 6.0,
+    "LFO > Read Pitch": 1.6,
+    "LFO Rate": 0.14,
+    "LFO Phase": 271.0,
+    "Band Mode": "Pass",
+    "Band Center": 92.748,
+    "Band Width": 3.52,
+    "Band Res": 100.0,
+    "Band FM": 22.8,
+    "Band Spread": 14.1732,
+    "Drive": 13.5,
+    "Transpose": -42
+  }
+}

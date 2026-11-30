@@ -1,0 +1,24 @@
+{
+  "name": "Killer Bass",
+  "info": "From the snapshot “killer bass” of the Reaktor ensemble aliasing Synth, rebuilt on this device.",
+  "values": {
+    "Write Pitch": -32,
+    "Write Fine": 0.094,
+    "Read Pitch": -33,
+    "Read Fine": -0.406,
+    "Read Spread": 0.0,
+    "Size": 100,
+    "Width": 138.6,
+    "Output": -8.6,
+    "Write Sym": 0.937,
+    "Band Center": 772.8,
+    "Band Width": 3.12,
+    "Band Res": 56.1,
+    "Drive": 13.5,
+    "Band FM": 100,
+    "Band Mode": "Pass",
+    "LFO Rate": 5.46,
+    "LFO > Write Pitch": 1.6,
+    "LFO > Read Pitch": 1.4
+  }
+}

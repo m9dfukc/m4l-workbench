@@ -1,0 +1,23 @@
+{
+  "name": "Oral Bs",
+  "info": "From the snapshot “oral Bs” of the Reaktor ensemble aliasing Synth, rebuilt on this device.",
+  "values": {
+    "Write Pitch": -33,
+    "Write Fine": -0.406,
+    "Read Pitch": -33,
+    "Read Fine": -0.406,
+    "Read Spread": 0.472,
+    "Size": 100,
+    "Width": 138.6,
+    "Output": -9.1,
+    "Write Sym": -1,
+    "Band Center": 179.5,
+    "Band Width": 5.08,
+    "Band Res": 54.8,
+    "Drive": 9.6,
+    "Band FM": 47.2,
+    "Band Mode": "Pass",
+    "LFO Rate": 10.654,
+    "LFO > Read Pitch": 18.9
+  }
+}

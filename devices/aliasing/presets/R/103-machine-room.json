@@ -1,0 +1,24 @@
+{
+  "name": "Machine Room",
+  "info": "From the snapshot “machine room” of the Reaktor ensemble aliasing Synth, rebuilt on this device.",
+  "values": {
+    "Write Pitch": -12,
+    "Write Fine": -0.405,
+    "Read Pitch": -29,
+    "Read Fine": -0.381,
+    "Read Spread": 0.0,
+    "Size": 100,
+    "Width": 105.5,
+    "Output": -0.7,
+    "Write Sym": 1,
+    "Band Center": 263.5,
+    "Band Width": 3.52,
+    "Band Res": 49.8,
+    "Drive": 13.5,
+    "Band FM": 22.8,
+    "Band Mode": "Pass",
+    "LFO Rate": 0.14,
+    "LFO > Write Pitch": 6.0,
+    "LFO > Read Pitch": 1.6
+  }
+}

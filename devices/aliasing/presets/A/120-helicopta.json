@@ -1,0 +1,20 @@
+{
+  "name": "Helicopta",
+  "info": "From the snapshot “helicopta” of the Reaktor ensemble aliasing Synth, rebuilt on this device.",
+  "values": {
+    "Write Pitch": -47,
+    "Write Fine": 0.095,
+    "Read Pitch": -25,
+    "Read Fine": 0.095,
+    "Read Spread": 0.614,
+    "Size": 11.55,
+    "Width": 138.6,
+    "Output": -8.4,
+    "Write Sym": 0.748,
+    "Band Center": 361.6,
+    "Band Width": 5.77,
+    "Band Res": 69.3,
+    "Drive": 2.1,
+    "Band FM": 46.5
+  }
+}

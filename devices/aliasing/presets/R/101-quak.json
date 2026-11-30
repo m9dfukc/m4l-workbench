@@ -1,0 +1,23 @@
+{
+  "name": "Quak",
+  "info": "From the snapshot “quak” of the Reaktor ensemble aliasing Synth, rebuilt on this device.",
+  "values": {
+    "Write Pitch": -32,
+    "Write Fine": 0.094,
+    "Read Pitch": -51,
+    "Read Fine": 0.094,
+    "Read Spread": 0.0,
+    "Size": 62.82,
+    "Width": 105.5,
+    "Output": 0.0,
+    "Write Sym": -1,
+    "Read Shape": "Tri",
+    "Band Center": 352.6,
+    "Band Width": 0.69,
+    "Band Res": 75.0,
+    "Band FM": 54.3,
+    "Band Mode": "Pass",
+    "LFO Rate": 1.147,
+    "LFO > Write Pitch": 22.4
+  }
+}

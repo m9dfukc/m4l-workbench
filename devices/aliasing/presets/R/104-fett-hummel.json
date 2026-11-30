@@ -1,0 +1,23 @@
+{
+  "name": "Fett Hummel",
+  "info": "From the snapshot “fett hummel” of the Reaktor ensemble aliasing Synth, rebuilt on this device.",
+  "values": {
+    "Write Pitch": -1,
+    "Write Fine": -0.405,
+    "Read Pitch": -30,
+    "Read Fine": 0.094,
+    "Read Spread": 0.85,
+    "Size": 6.07,
+    "Width": 138.6,
+    "Output": -10.4,
+    "Write Sym": 1,
+    "Read Shape": "Tri",
+    "Band Center": 472.9,
+    "Band Width": 6.71,
+    "Band Res": 35.3,
+    "Drive": 10.8,
+    "Band Mode": "Pass",
+    "LFO Rate": 1.377,
+    "LFO > Write Pitch": 34.7
+  }
+}

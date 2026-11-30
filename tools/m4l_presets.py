@@ -393,8 +393,8 @@ def read(device_dir: Path, face: str, adv: Path, name: str) -> dict:
             values[k] = str(vo.get("parameter_enum", [])[int(round(x))])
         elif t == T_INT:
             values[k] = int(round(x))
-        else:
-            values[k] = float(f"{x:.6g}")
+        else:  # a value at the bottom of an exponent curve comes back as e.g. 4.7e-47
+            values[k] = 0.0 if abs(x) < 1e-9 else float(f"{x:.6g}")
     unknown = sorted(set(got) - set(params))
     if unknown:
         print(f"note: the .adv has parameters the shell does not: {unknown[:8]}", file=sys.stderr)

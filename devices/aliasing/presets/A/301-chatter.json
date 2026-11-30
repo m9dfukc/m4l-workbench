@@ -1,0 +1,33 @@
+{
+  "name": "Chatter",
+  "info": "yes and no and yes, and what did she say, and what did he say, and yes, and no, and what, and yes.",
+  "values": {
+    "Write Pitch": -54,
+    "Write Fine": 0.094,
+    "Write Sym": -0.68,
+    "Read Pitch": 76,
+    "Read Fine": -0.037,
+    "Read Spread": 11.7188,
+    "Smooth": "On",
+    "Read Shape": "Tri",
+    "Size": 68.7456,
+    "LFO 1 Rate": 1.147,
+    "LFO 2 Mode": "Hz",
+    "LFO 2 Rate": 0.01,
+    "LFO 2 Phase": 0.0,
+    "LFO 2 Spread": 36.6142,
+    "LFO 2 Retrig": "Off",
+    "LFO 1 > Write Pitch": 22.4,
+    "LFO 2 > Read Pitch": -27.1,
+    "Drive": 16.063,
+    "Band Center": 324.381,
+    "Band Width": 0.844331,
+    "Band Res": 67.9134,
+    "Band FM": 59.8118,
+    "Band Spread": 32.2835,
+    "Ramp AA": "On",
+    "Width": 105.5,
+    "Pan Rotate": -1.02,
+    "Output": -1.0
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "name": "Kernel",
+  "info": "From the snapshot “kernel (turn read - fine)” of the Reaktor ensemble aliasing Synth, rebuilt on this device. Tip: Turn Read Fine.",
+  "values": {
+    "Write Pitch": -31,
+    "Write Fine": 0.094,
+    "Read Pitch": -31,
+    "Read Fine": 0.099,
+    "Read Spread": 0.0,
+    "Size": 100,
+    "Width": 118.1,
+    "Output": -12.5,
+    "Write Sym": -1,
+    "Read Shape": "Tri",
+    "Band Center": 261.6,
+    "Band Res": 15.7,
+    "Drive": 4.2,
+    "Band FM": 11.0,
+    "LFO 1 Rate": 0.66,
+    "LFO 1 > Write Pitch": 7.5,
+    "LFO 2 Mode": "Hz",
+    "LFO 2 Shape": "Sine",
+    "LFO 2 Retrig": "Off",
+    "LFO 2 Phase": 0.0,
+    "LFO 2 Rate": 10.654,
+    "LFO 2 > Read Pitch": 1.7
+  }
+}

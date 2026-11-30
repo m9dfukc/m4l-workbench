@@ -1,0 +1,26 @@
+{
+  "name": "Zeppelin Kanzel",
+  "info": "From the snapshot “Zeppelin Kanzel” of the Reaktor ensemble aliasing Synth, rebuilt on this device.",
+  "values": {
+    "Write Pitch": 73,
+    "Write Fine": 0.35,
+    "Read Pitch": -29,
+    "Read Fine": -0.406,
+    "Read Spread": 2.173,
+    "Size": 26.22,
+    "Width": 66.1,
+    "Output": -7.6,
+    "Write Sym": -0.906,
+    "Band Center": 32.6,
+    "Band Width": 3.32,
+    "Band Res": 30.2,
+    "Drive": 21.0,
+    "Band FM": 9.4,
+    "LFO 2 Mode": "Hz",
+    "LFO 2 Shape": "Sine",
+    "LFO 2 Retrig": "Off",
+    "LFO 2 Phase": 0.0,
+    "LFO 2 Rate": 0.332,
+    "LFO 2 > Read Pitch": 34.7
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "name": "Saw",
+  "info": "From the snapshot “saw (turn write osc - fine)” of the Reaktor ensemble aliasing Synth, rebuilt on this device. Tip: Turn Write Fine.",
+  "values": {
+    "Write Pitch": 73,
+    "Write Fine": 0.348,
+    "Read Pitch": -30,
+    "Read Fine": 0.094,
+    "Read Spread": 0.0,
+    "Size": 31.51,
+    "Width": 105.5,
+    "Output": -4.4,
+    "Write Sym": -1,
+    "Read Shape": "Tri",
+    "Band Center": 462.8,
+    "Band Width": 5.15,
+    "Band Res": 37.8,
+    "Drive": 2.4,
+    "Band FM": 100,
+    "Band Mode": "Pass"
+  }
+}
