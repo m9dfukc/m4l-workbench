@@ -3,7 +3,13 @@
 SemVer per device; tags `aliasing-v<version>` (monorepo). Earlier internal builds (v0.1–v0.3b) were
 never released; their decisions are in `docs/`.
 
-## Unreleased
+## 0.4.0-beta.1 — 2026-11-30
+
+Second public beta (GitHub pre-release, tag `aliasing-v0.4.0-beta.1`), now **two devices** with one
+download each: *Aliasing Anti* and *Aliasing Rungler*, frozen with Live's bundled Max 9.1.5 and tested
+in Live 12.4.16 on macOS, each with its presets. CPU: about 9 % in Live's meter on the test machine.
+Not yet verified: a real sample drag from Live's browser or the Finder, a Set saved with a dropped or
+drawn table and reopened, Windows, Push 3 Standalone.
 
 - **Presets:** Live presets for both devices (23 in Aliasing Anti, 24 in Aliasing Rungler), in a
   `Presets` folder next to each device: Init, the v0.2 start sound, thirteen sounds based on snapshots of

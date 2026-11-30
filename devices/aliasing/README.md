@@ -16,8 +16,7 @@ smallest move of either speed. Filters, a resonator and a colouring limiter shap
 atmospheric. It comes as two devices on the same sound engine: **Aliasing Anti** (the file
 `Aliasing A.amxd`, short "A"), the classic one with two LFOs and the whole mod matrix on one page, and
 **Aliasing Rungler** (`Aliasing R.amxd`, short "R"), where a Rungler driven by the two pointers takes
-the place of the second LFO. This page describes the development state after 0.3.0-beta.1 (v0.4, not
-released yet).
+the place of the second LFO. Each comes with its own presets.
 
 ## What it does
 
@@ -34,7 +33,7 @@ released yet).
   plain read waveform (ramp or triangle) and the table heals.
 - **Modulation.** LFOs, an envelope follower on the device's own output, velocity, the mod wheel and
   three audio-rate sources (each voice's own output, its neighbour's output and its read oscillator)
-  reach their targets through a **mod matrix**: 8 sources × 9 targets in Aliasing Anti, 8 × 15 in
+  reach their targets through a **mod matrix**: 8 sources × 9 targets in Aliasing Anti, 8 × 17 in
   Aliasing Rungler. The audio-rate and follower sources are feedback loops: the errors modulate the
   errors.
 - **The Rungler** (Aliasing Rungler only, after Rob Hordijk's Benjolin). Each voice has an 8-step shift
@@ -74,8 +73,8 @@ released yet).
 
 1. **Protect your ears first:** put a limiter after the device and turn the monitors down. Feedback and
    FM into the filters can jump to full scale.
-2. Drag *Aliasing A* or *Aliasing R* onto a MIDI track. It drones at once: both pointers at 0 st
-   (261.6 Hz), Write Shape Tri, Write State Write.
+2. Drag *Aliasing Anti* or *Aliasing Rungler* onto a MIDI track. It drones at once: both pointers at
+   0 st (261.6 Hz), Write Shape Tri, Write State Write. Or start from one of its presets (below).
 3. Turn **Write Pitch** and **Write Fine** slowly: the smallest changes matter. Try **Read Pitch** against it.
 4. Change **Write Shape** and **Sym**; *Freeze* holds a pattern you like, *Clean* returns to the plain
    waveform.
@@ -86,14 +85,26 @@ released yet).
 
 ## Install
 
-The released version is **0.3.0-beta.1**, a pre-release from before the split into two devices: its zip
-([release page](https://github.com/m9dfukc/m4l-workbench/releases/tag/aliasing-v0.3.0-beta.1)) holds
-the frozen devices *Aliasing A* and *Aliasing B*, two faces of what is now Aliasing Anti, without the
-Rungler. Put them anywhere Live can browse (e.g. your User Library) and drag one onto a MIDI track.
+The current version is **0.4.0-beta.1**, a pre-release
+([release page](https://github.com/m9dfukc/m4l-workbench/releases/tag/aliasing-v0.4.0-beta.1)) with one
+download per device: `Aliasing-Anti-0.4.0-beta.1.zip` and `Aliasing-Rungler-0.4.0-beta.1.zip`. Each
+unpacks to a folder with the frozen device and its presets:
 
-The two devices described here are in this folder, unfrozen: `Aliasing A.amxd` and `Aliasing R.amxd`
-load from a clone of the repository as they are (add the folder to Live's Places). Live Sets made with
-the beta do not find the renamed devices by themselves.
+```
+Aliasing Anti/
+  Aliasing Anti.amxd
+  Presets/01 Init.adv … 23 Tribute to Reich.adv
+```
+
+Put the whole folder anywhere Live can browse (your User Library, or a folder added to Places), drag the
+device onto a MIDI track, or drag a preset from `Presets/` onto a MIDI track to load the device with
+that sound. Keep the device and its `Presets` folder together and do not rename the device: the presets
+find it by its file name next to them. The device files carry no version in their name, so a later
+version replaces them in place and your Sets and presets keep working.
+
+Live Sets made with 0.3.0-beta.1 (`Aliasing.amxd`, `Aliasing B.amxd`) do not find these devices by
+themselves. Unfrozen, the devices load from a clone of this repository as `Aliasing A.amxd` and
+`Aliasing R.amxd` (add the folder to Live's Places).
 
 **Requirements:** Ableton Live 12 with Max for Live (Suite, or Standard with the Max for Live add-on)
 and **Max 9**, which Live bundles since 12.2 (the device uses Max's `v8` JavaScript engine). Tested on
@@ -110,7 +121,7 @@ Both run the same DSP file; each uses its own part of it.
   curve) and *Global*.
 - **Aliasing Rungler** (`Aliasing R.amxd`, 800 px): one LFO and the Rungler. A wider table display at
   the top with seven side pages (*LFO*, *Rungler*, *Env*, *Band*, *Res*, *Limit*, *Global*); below it a
-  **modulation strip** that shows the eight depths of one of 16 targets, picked in the *Mod* menu (a dot
+  **modulation strip** that shows the eight depths of one of 17 targets, picked in the *Mod* menu (a dot
   marks every target that is modulated; *Clear* sets the shown target's depths to 0); at the bottom a
   fixed row of dials: Write, Read, Size, Width, Output and the output meter.
 
@@ -394,16 +405,19 @@ invisible drop zone behind the display.
 
 ## Status
 
-- **Released:** 0.3.0-beta.1 (two faces of what is now Aliasing Anti), tested in Live 12.4.16 on macOS
-  with the bundled Max 9.1.5 and with Max 9.2.1.
-- **In this folder (v0.4, not released):** both devices load in Live 12.4.16 / Max 9.2.1 with a clean
-  console and were checked there on silent takes (Rungler, Sync reset, the new targets). Not yet
-  verified: Live's bundled Max 9.1.5, the Offset gestures in Live, a Set saved with a dropped or drawn
-  table and reopened, a frozen copy on a machine without this repository, Windows.
-- **Known problem:** some dials cannot be set to every value by a plain drag; a bipolar dial may only
-  reach its centre by a double-click (which resets it to its default). Under investigation.
-- Not yet there: presets, Push banks (`live.banks`). The Max console shows a "ready" line at load and
-  a line per sample drop.
+- **0.4.0-beta.1:** both devices frozen with Live's bundled Max 9.1.5 and played in Live 12.4.16 on
+  macOS with it, console clean; also tested with Max 9.2.1. Presets load from the `Presets` folder next
+  to the device, also when the device's size and checksum no longer match the preset's record (as after
+  a new freeze). Not yet verified: a real drag of a sample from
+  Live's browser or the Finder onto the display, a Set saved with a dropped or drawn table and reopened,
+  Windows, Push 3 Standalone.
+- **Known behaviour:** a preset or a Set recalls the controls, not the moment: the pointers start anew
+  (a Set also keeps the table, a preset does not), and since the smallest difference changes the sound,
+  a preset or a Set can sound a little different each time it loads.
+- **Known behaviour:** a plain drag moves stepped controls (Transpose, Rungler Change, …) by about two
+  steps, so a value or the centre may be skipped: **Shift-drag** moves one step at a time, a
+  **double-click** sets the default.
+- Not yet there: Push banks (`live.banks`). Presets carry no drawn or dropped table.
 - Changes: [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Origin and credits
@@ -431,9 +445,10 @@ Blippoo Box (two resonant low-passes, one subtracted from the other; the self-FM
   [dogsonacid](https://www.dogsonacid.com/threads/introducing-aliasing-synth-reaktor-synth-for-sick-drones-reeses.690224/)
 
 **Licence:** the device's code and docs are MIT ([`LICENSE`](../../LICENSE)). The User Library terms
-leave the copyright of the original with its author and grant no licence to redistribute it; this
-device is an own implementation with credit to the original, and the `.ens`, its snapshots and its
-stored table contents are not used in or shipped with the device.
+leave the copyright of the original with its author and grant no licence to redistribute it. This
+device is an own implementation with credit to the original: no file, code or table of the original is
+shipped. Thirteen presets carry over parameter settings from snapshots of the ensemble (partly D. Pank's,
+partly our own variations made in it) as a tribute; everything else is our own.
 
 ## For developers
 

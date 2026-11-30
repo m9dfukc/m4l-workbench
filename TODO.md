@@ -41,7 +41,12 @@ Start here. Status first, then open items, then the done log. Evidence markers a
   7. [x] Probe D103 (t20): next to the device and `Presets/` with `../` load, the bare name from
      `Presets/` does not, a re-freeze keeps them; exponent values fixed and re-checked; info text
      shows. Layout chosen: `Presets/` + `../`, numbered names. A table in a preset: not tested.
-  8. [ ] Release checks (D107): bundled Max 9.1.5, CPU, sample-exact Anti, frozen devices in a fresh Set.
+  8. [x] Release checks (D107): bundled Max 9.1.5 ✓ (t20: frozen and played with it, console clean);
+     sample-exact Anti ✓ settled by t16-auto/t18-auto (host tests on the current DSP with a fresh export,
+     Anti sample-exact to the DSP before each change; the DSP is unchanged since; user 2026-11-30);
+     pre-release checks ✓ (parameters, no debug objects, safety stage kept per D19, README images
+     current, README install/status/licence updated); zips built locally in `dist/`; the user's test of
+     the unpacked zips in a fresh Set passed, CPU about 9 % (testlog 2026-11-30, rel-0.4.0-beta.1).
   9. [ ] Zips, notes, tag, release — only on the user's explicit command.
 - [ ] **Spike (later, D109):** automated freeze — a scripted freeze in standalone Max, or writing the
       frozen `.amxd` container ourselves, checked byte-wise against a device the user froze. Needs an
