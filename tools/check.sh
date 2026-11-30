@@ -9,7 +9,8 @@
 #   4. every .amxd/.maxpat of the device must parse with maxdiff; prints a short summary
 #   5. device checks: every devices/<name>/scripts/check_*.py (python3, exit 0 = pass)
 #   6. README parameter reference: tools/readme_params.py fills (or, with --no-write, checks) the
-#      parameter blocks of devices/<name>/README.md from the .amxd shells
+#      parameter blocks of devices/<name>/README.md from the .amxd shells (skipped while the
+#      device has no .amxd yet, e.g. during a port's analysis)
 set -euo pipefail
 
 usage() {
@@ -129,7 +130,10 @@ fi
 
 # --- 6: README parameter reference ------------------------------------------------
 step "README parameters"
-if [ "$WRITE" -eq 1 ]; then
+SHELLS=("$DIR"/*.amxd)
+if [ ${#SHELLS[@]} -eq 0 ]; then
+  echo "no .amxd yet (skipped)"
+elif [ "$WRITE" -eq 1 ]; then
   python3 -B "$ROOT/tools/readme_params.py" --write "$DIR" || FAIL=1
 else
   python3 -B "$ROOT/tools/readme_params.py" "$DIR" || FAIL=1

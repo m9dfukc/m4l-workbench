@@ -13,8 +13,8 @@ device checks, done log. Which item goes where: `AGENTS.md` "TODO files". Eviden
 | `aliasing` (Aliasing Anti, Aliasing Rungler) | [`devices/aliasing/TODO.md`](devices/aliasing/TODO.md) |
 | `tg` (new, based on the Reaktor ensemble TG-1S) | [`devices/tg/TODO.md`](devices/tg/TODO.md) |
 
-- **Next:** `tg`: analysis done and the scope of v0.1 decided; next are the remaining captures through
-  the read-only Reaktor remote control and the port decisions for v0.1 (`devices/tg/TODO.md`).
+- **Next:** `tg`: port decisions for v0.1 and the render plan written; next are the user's probes and
+  renders in Reaktor and the build of the v0.1 engine (`devices/tg/TODO.md`).
 
 ## Open
 
@@ -74,6 +74,8 @@ the next free number (13).
 
 ## Done
 
+- 2026-11-30: `tools/check.sh` skips the README-parameter step while a device has no `.amxd` yet (a
+  port in its analysis), so `tools/check.sh tg` passes (user, grilling round 3 Q10 of `tg`).
 - 2026-11-30: **Reaktor remote control** (read-only, through `orca computer`): probe in the user's
   session (audio off, nothing saved) worked: no accessibility tree, but background coordinate clicks
   reach Reaktor's views; structure navigation, module selection and the Properties tabs

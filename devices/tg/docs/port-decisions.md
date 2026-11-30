@@ -1,0 +1,221 @@
+# tg — port decisions (v0.1)
+
+`reaktor-port` step 3: rate, precision, interpolation and layer per signal path of the v0.1 engine.
+The basis is `inventory.md` and `signal-flow.md`; the scope is grilling round 2 (`TODO.md`, Done).
+Decided with the user on 2026-11-30 in grilling round 3 (Q1–Q10, "alle ja"), after a Gemini Mode 1
+consult on the DSP direction (§8). "(proposal)" marks details Claude filled in under a decided
+branch: open to review, not separately decided. Evidence markers as in `AGENTS.md`; formulas of the
+original are cited from `signal-flow.md` §2 and carry its markers.
+
+## 0. Direction and scope
+
+| # | Decision | Source |
+|---|---|---|
+| D1 | **A behaviour-matched engine.** The port reproduces what shapes the coupled network: Reaktor's processing order, the two "Z" delays, the smoother law, the normaliser law and the table semantics. It does not emulate float32 arithmetic or the 400 Hz control rate. It is compared with renders **statistically** (spectra, rhythm rates, envelopes), never by a sample null: the network is chaotic | round 2 Q6, round 3 |
+| D2 | **v0.1 scope:** the 8-voice engine (Par oscillators driven by linear FM, the cross-voice table, crossfades, 2-pole band-pass, peak normaliser with its release as a parameter, stereo pan), the four per-voice channels as 4 × 8 values, the four Mult knobs, POWER and ALT, per-voice level, the output stage. Free-running instrument with On/Off, no MIDI notes | round 2 Q3–Q5 |
+| D3 | **Not in v0.1:** tempo sync, sync pulses and the manual trigger (v0.2), the XY → Mult pad and the randomisers (v0.2); Boost, reverb and the per-voice X/Y outputs dropped for now; no internal 2× oversampling (§5) | round 2 Q3, round 3 Q7 |
+
+## 1. Layers
+
+| Layer | Holds | Notes |
+|---|---|---|
+| **gen~** (`gen/tg.genexpr` → `tg.gendsp`) | The whole DSP: the adapter math per voice, the smoothers, the table, the 8 voices, pan and sum, the output chain, the safety stage | One gen~ runs all eight voices per sample in a fixed loop; per-voice state in `Data`. No `poly~`, no `mc`: the cross-voice order must be explicit (round 2 Q6) |
+| **Shell** (`tg.amxd`, instrument) | `live.*` parameters → gen~ `Param`s, `plugout~`; no audio input, MIDI ignored | Face and parameter visibility are a later design step (`gui.md`, Gemini consult on the face then) |
+| **v8** | Later: the per-voice editor (draw, drag) and any display | Never audio, never timing |
+
+The adapter math (`corr` curves, `frx`, `arx`, `fm`, `sm`) runs **in gen~**, per voice, so the
+exported C++ host test covers the complete mapping from parameter values to sound. Per-voice values
+are picked in the voice loop with `selector(v, …)` from the 8 Params of each channel (proposal;
+a generated unrolled file is the fallback if the loop form costs too much).
+
+## 2. Processing order per sample (round 3 Q1)
+
+Reaktor's module sorting (`signal-flow.md` §4, [observed: capture 17:43–17:48]) is reproduced with
+the voices looped inside each step. This refines round 2 Q6: every voice still reads the table state
+of the previous sample in the default mode, and the two "Z" delays sit where Reaktor puts them.
+
+```
+// sample n; T = the shared table (64 entries) as left by sample n−1
+step A, for v = 1..8                                   Reaktor sort 1–13
+    smoothers: frx[v], arx[v], fmo[v]                   fmo = S500(fm) = FMOut (no sync in v0.1)
+    a[v]   = T.read(arx[v])                             sort 6: sees sample n−1
+    A[v]   = xf(a[v])                                   sort 7: 1 − a, X clipped to 0..1 (§3.4)
+    oscF   = ParFM(phase advanced by Fz[v], A[v])       sort 8: "Z" at F, i.e. F of sample n−1
+    osc    = fmo[v] > 1 ? oscF : oscSz[v]               sort 4, 9: "Z" at the switch's input 0
+    bp     = svf_bp(osc, sm[v])                         sort 10
+    y      = bp / max(pk[v], 1e-30), pk updated first   sort 11, 12
+    s[v]   = y · Level[v]                               sort 13
+step B, the table (sort 14), development switch xorder:
+    0  read f[v] = T.read(frx[v]) for all v, then write T[v−1] = clip(s[v], −1, 1) for all v   default
+    1  write all, then read all
+    2  per voice: write T[v−1], then read f[v]
+step C, for v = 1..8                                   sort 15, 16
+    F        = fmo[v] · xf(f[v]);  Fz[v] = F
+    oscSz[v] = ParSync(phase advanced by F, A[v])       no sync pulses in v0.1
+pan and sum (sort 59–61): p = clip(f[v] + a[v], −1, 1); L += s[v]·(1 − p); R += s[v]·(1 + p)
+```
+
+Resulting loop lengths [code, once written; derived here from the order above]:
+
+| Loop | FMOut > 1 Hz (Par FM) | FMOut ≤ 1 Hz (Par Sync) |
+|---|---|---|
+| amplitude (`s → a → A → osc → s`) | 1 sample | 2 samples |
+| frequency (`s → f → F → osc → s`) | 2 samples (xorder 0), 1 (xorder 1) | 2 (xorder 0), 1 (xorder 1) |
+
+xorder 2 gives 1 or 2 samples depending on whether the slot read belongs to a voice before or after
+the reader. **Which mode Reaktor runs is [open]:** probe M1 in `renders.md` records it directly. The
+switch is a development `Param`; once M1 decides, the mode becomes fixed code and the Param goes.
+Gemini expects mode 2 (a polyphonic module stepping its voices with write-then-read inside) and calls
+the 1/2-sample difference inaudible [hypothesis, both]; the default stays mode 0, the order-independent
+reading of round 2 Q6, until M1.
+
+## 3. Per path
+
+### 3.1 Control values and the adapter
+
+| Path | Decision |
+|---|---|
+| Rate | **(c) update on change.** gen~ `Param`s take new values at message time. No control-rate emulation: in v0.1 no LFO or event modulator feeds the engine, only edits and automation |
+| Formulas | As the original (`signal-flow.md` §2): `c_k(V) = value_k(V) · Mult_k`; `frx = 8 · corr(c1, ALT)`, `arx = 8 · corr'(c2, ALT)`, `fm = Exp(216 · corr(c3, POWER) − 80)`, `sm = 216 · c4 − 80`; `corr(x, s) = (1 − s) · x⁴ + s · x^(1/4)`, `corr'` with the two curves swapped |
+| Range beyond c = 1 | Kept (round 3 Q8): with Mult > 1, `c` reaches 1.5, so read positions reach 40.5 (§3.3) and `fm` leaves the audio range (P up to ≈ 1000 st). The oscillator then aliases like the original (§3.5); `fm` pitch is clamped at 250 st only to keep the arithmetic finite. `sm` is clamped by the filter (§3.6) |
+| Precision | 64-bit |
+
+### 3.2 Smoothers
+
+| Path | Decision |
+|---|---|
+| `frx`, `arx`, `fm` | Per voice, **linear ramp of fixed duration 500 ms** (Reaktor Smoother 452, [observed: capture 17:44, 17:47]). A new target starts a new 500 ms ramp from the current value [hypothesis]; at load and at reset the smoother jumps to its target [hypothesis]. Module check M6 optional |
+| `sm` (filter pitch), `Level 1–8` | **Unsmoothed**, as in the original (implicit event hold, `signal-flow.md` §3); steps land at vector boundaries in Max instead of control-rate ticks in Reaktor |
+| Output level, On | 20 ms linear ramp (the original's `Out` smoother, [observed: capture 17:52]) |
+
+### 3.3 The table
+
+| Path | Decision |
+|---|---|
+| Storage | One `Data` of **64 entries, 64-bit**, shared by all voices (the AmpTable is a second read head on the FreqTable's data, `inventory.md` §5) |
+| Initial state | **All 0** (round 3 Q3): Reaktor's Default value; the original's stored contents (Backup With Structure) are third-party data and arbitrary, so they are not copied. The network starts by itself: with `f = a = 0` every voice runs at `F = FMOut`, `A = 1` |
+| Write | Slot `V − 1`, every sample, value clipped to −1 … 1 (table Min/Max) |
+| Read | Explicit linear interpolation between neighbouring entries, position clipped to 0 … 63 (Interpolation X, Clip, Index units, [observed: capture 17:43]); written out in code, not left to `peek` defaults |
+| Entries 8–63 | Never written, so they stay 0. Read positions beyond 7 occur when Mult 1 or 2 is above 1 (up to 40.5): such a voice **decouples** (`f = 0` → `F = FMOut`; `a = 0` → `A = 1`); between 7 and 8 it blends voice 8's output with 0. The original holds old stored values there instead (deviation, §7) |
+| Order | §2 (xorder) |
+
+### 3.4 Crossfades
+
+| Path | Decision |
+|---|---|
+| `F = Crossfade(X = f; FMOut, 0)`, `A = Crossfade(X = a; 1, 0)` | Linear (Curve Linear, [observed: capture 17:47]), **X clipped to 0 … 1** (round 3 Q2) [hypothesis] until readout N1 (`renders.md`). Clipped, the coupling is one-sided: only positive table values lower F and A (`F ∈ [0, FMOut]`, `A ∈ [0, 1]`); unclipped they would span `[0, 2·FMOut]` and `[0, 2]`. A development switch keeps both until N1 |
+
+### 3.5 Oscillators and the switch
+
+| Path | Decision |
+|---|---|
+| Waveform | Parabolic, `y = A · 4x(1 − |x|)` over a phase `x ∈ [−1, 1)` that starts at 0 (sine-like, rising) [hypothesis] until module render M2 |
+| Anti-aliasing | None, like the original (Par oscillators have no mode, [observed: capture 17:47]); the parabola's harmonics fall as 1/n³ |
+| Frequency | `Exp(−300) + F` Hz (P = −300, about 2.4·10⁻⁷ Hz, kept for exactness); phase `x = wrap(x + 2·(Exp(−300) + F)/SR, −1, 1)` (round 3 Q8: `wrap` taken from Gemini). F far above SR aliases like a wrapping phase; at F/SR ≈ 300 a double still keeps about 44 bits of the increment |
+| Increment and output order | Increment, then output [hypothesis] (M2 shows the first samples) |
+| Two oscillators | Both per voice, as in the original: Par FM (fed `Fz`, sort 8) and Par Sync (fed this sample's F, output delayed one sample to the switch, sort 16 → 9). Without sync pulses they produce the same tone one sample apart; keeping both costs little and gives the 1/2-sample amplitude loops of §2 and the v0.2 sync path |
+| Switch | `OldNewParaSwitch`: Par FM when FMOut > 1 Hz, else Par Sync ([observed: capture 17:46]; ">" read from the port name, readout N2) |
+| Phases at init and reset | 0 (round 3 Q8: no per-voice offset; the per-voice parameters break the symmetry, as in the original) |
+
+### 3.6 Band-pass
+
+| Path | Decision |
+|---|---|
+| Implementation | **TPT state-variable filter** (Zavalishin), band-pass output scaled by `k` to unity peak; `k = 2 − 2·Res`, Res 0.66 fixed (Q ≈ 1.47) after the Multi 2-Pole law `Q ≅ 1/(2 − 2·Res)` [sourced for that module, hypothesis for 304] |
+| Cutoff | `fc = 440 · 2^((sm − 69)/12)` Hz, unsmoothed, clamped to ≤ 0.49 · SR (Reaktor's behaviour above Nyquist is [open], M3) |
+| Gain | The BP's absolute gain does not matter: the normaliser follows. Shape, Q and phase do |
+| Precision | 64-bit states. Max's audio thread flushes denormals; the exported C++ host test applies `fixdenorm` to the two states |
+| Check | Module render M3 (noise through the 2-Pole at several P, incl. above Nyquist): fit fc law and Q |
+
+### 3.7 The peak normaliser ("inf norm") and Damping
+
+| Path | Decision |
+|---|---|
+| Law | `pk = max(|bp|, pk · e^(−1/(τ·SR)))`, `τ = 10^(Rel/20)` ms; `y = bp / max(pk, 1e-30)` ([observed: probe 17:28] info text: attack 0, 2.3 s to 1/10 at Rel 60). So `|y| ≤ 1` by construction; the floor only guards 0/0 at start. Module render M4 confirms the law |
+| Floor | **1e-30** (round 3 Q8), not Gemini's 1e-5: the rhythmic sounds come from sub-Hz oscillators whose band-passed output is very quiet (clicks at the parabola's corners) and which the normaliser lifts to full scale; a floor at −100 dB would silence them [hypothesis, to confirm with the first build]. In 64-bit the rounding noise lies far below those signals |
+| **Damping** | A global parameter (round 3 Q4, the user's "damping time"): the normaliser's release, shown as the **time to −20 dB, 2.3 ms … 23 s** (Rel 0 … 80, exponential), **default 2.3 s** (Rel 60, the original's constant). Short settings turn the slow limiter into a waveshaper |
+
+### 3.8 Level, pan, sum
+
+| Path | Decision |
+|---|---|
+| Per-voice level | `s = y · Level[V]`, 0 … 1, default 1 (the original's Amp faders: Min 0, Max 1, Default 1, step 0.01, [observed: probe 17:30]), unsmoothed |
+| Pan | Stereo Pan, Curve Linear ([observed: capture 17:48]): `p = clip(f + a, −1, 1)`, `L = s · (1 − p)`, `R = s · (1 + p)`. The info text gives centre L = R = In and hard left L = Max · In; "Max" is read as 2 for the linear curve, and the clip of `f + a` (range −2 … 2) is assumed [hypothesis, both] until readout N4 |
+| Sum | Plain sum of the 8 voices (the voice combiners) |
+
+### 3.9 Output stage (round 3 Q6)
+
+The original's chain after the voice combiners, without Boost and reverb:
+
+| Stage | Decision |
+|---|---|
+| Stereo normaliser | Per channel `x / LP1(PeakDetect(Rel 60, x))`, the one-pole low-pass at P = 0 (about 8.18 Hz, its P input is unconnected), floor 1e-30. It keeps the output at full scale whatever the voice levels; per-voice levels set the balance (as in the original) |
+| Saturator | `y = x − x·|x|/8` for `|x| ≤ 4`, `±2` beyond: the simplest curve that meets the info text (soft, output ±2 for inputs beyond ±4, [observed: capture 17:52]) [hypothesis] until module render M5 |
+| Output level | **−48 … 0 dB** (the original: −48 … +6), default −6 dB (proposal), 20 ms ramp |
+| On | §4 |
+| Safety | `fixnan` → `fixdenorm` → `clip(−1, 1)` (`.claude/rules/gen.md`); kept or removed deliberately before a release. The engine itself is bounded: table values and `y` lie in ±1, `F` in `[0, 2·FMOut]`, the TPT filter is stable for every `g > 0` |
+
+## 4. On/Off (round 3 Q5)
+
+- **On** (default on): its rising edge **resets the engine** to the initial state (table 0, phases 0,
+  filter and peak states 0, smoothers at their targets) and fades in over 20 ms. The same settings
+  then give the same trajectory after every switch-on, so exports are reproducible. The engine has
+  no randomness of its own.
+- **Off** fades out over 20 ms; then the voice loop idles (no CPU for the engine).
+- At device load the engine starts from the same initial state.
+
+## 5. Sample rate (round 3 Q7)
+
+Host sample rate; everything derived from `samplerate`, state re-initialised when it changes. The
+loops are one or two samples long, so the sound depends on the rate, as in the original. No internal
+2× in v0.1: the user's "Reaktor with 2× oversampling" case is compared by running Live at 96 kHz. A 2×
+switch can come later if the A/B asks for it.
+
+## 6. Parameters (v0.1)
+
+Names are working names (proposal); the face design may rename them and decides which are
+automatable or stored only.
+
+| Parameter | Range | Default | gen~ Param |
+|---|---|---|---|
+| Freq Read 1 … 8 (channel 1) | 0 … 1 | 0.5 | per-voice value, c1 |
+| Amp Read 1 … 8 (channel 2) | 0 … 1 | 0.5 | c2 |
+| FM 1 … 8 (channel 3) | 0 … 1 | 0.5 | c3 |
+| Band 1 … 8 (channel 4) | 0 … 1 | 0.5 | c4 |
+| Mult 1 … 4 | 0.5 … 1.5 | 1 | one per channel |
+| Power (FM curve) | 0 … 1 | 0.504 | POWER |
+| Alt (read curve) | 0 … 1 | 0.504 | ALT |
+| Level 1 … 8 | 0 … 1 | 1 | per-voice level |
+| Damping | 2.3 ms … 23 s | 2.3 s | Rel 0 … 80 |
+| Output | −48 … 0 dB | −6 dB | output level |
+| On | off / on | on | |
+
+Development only (removed once the probes decide): `xorder` (0/1/2, §2), `xfclip` (on/off, §3.4).
+
+## 7. Deviations by design
+
+For `deviations.md` once listening tests start:
+
+- 64-bit arithmetic and storage instead of float32; parameter steps at vector boundaries instead of
+  400 Hz control ticks (D1).
+- Table starts at 0; entries 8–63 stay 0 instead of the original's stored values (§3.3).
+- Own TPT band-pass, own saturator curve, both fitted by measurement (§3.6, §3.9).
+- Output level up to 0 dB instead of +6 dB, followed by the safety clip (§3.9).
+- On resets the engine; the original keeps running from its stored state (§4).
+- Boost, reverb, X/Y outputs, tempo sync, XY → Mult pad and randomisers not in v0.1 (D3).
+- Still open, decided by the probes: the table step's mode (§2), the crossfade clip (§3.4), the pan
+  clip (§3.8).
+
+## 8. Gemini consult (Mode 1, 2026-11-30)
+
+Gemini agreed with the direction, the layer, the order with both "Z" delays and the switchable table
+step, the zero table, the crossfade clip as default, the filter, the pan and the sample-rate choice.
+Weighed and decided with the user (round 3 Q8):
+
+| Gemini's point | Taken over? | Reason |
+|---|---|---|
+| Floor the normalisers at 1e-5 or 1e-4 so that underflow noise is not lifted to full scale | **No** | It would silence the rhythmic voices, whose band-passed output is that quiet by design (§3.7) |
+| Seed the oscillator phases with small per-voice offsets at reset | **No** | Not needed: per-voice parameters break the symmetry as in the original; the start click is covered by On's 20 ms fade-in |
+| Phase with `wrap(…, −1, 1)` | **Yes** | Cleaner than `frac`, handles any increment |
+| Clamp F to ≤ SR (or fm to ≤ 140 st) | **No** | It would cut the original's region c3 · Mult3 > 1 (MHz FM that aliases); in 64-bit the increment keeps about 44 bits there, not noise |
+| Reaktor most likely runs table mode 2; 1 vs 2 samples inaudible | Noted | [hypothesis]; probe M1 decides |

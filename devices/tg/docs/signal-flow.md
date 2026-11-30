@@ -159,7 +159,7 @@ the voice writes into the FreqTable. The probe confirmed it is a **Peak Detect.*
 further Properties (probe 17:27/17:28): a peak normaliser with zero attack that lets the gain recover
 over about 2.3 s (to −20 dB), i.e. a slow limiter that holds every voice at full scale. The user's
 "damping time" **is this Rel value** (user, 2026-11-30); the user wants it as a parameter of its own in
-the port (to be written into `port-decisions.md`).
+the port (`port-decisions.md` §3.7, "Damping").
 
 P = −300 puts the oscillator at about 0 Hz, so its frequency is F: the FM value (or the tempo-derived
 value) scaled by `1 − f`, where `f` is a sample of another voice's output, or a linear blend of two
@@ -249,7 +249,8 @@ before the next module [hypothesis]):
 
 - **Amplitude path:** `a` is read at step 6, before the write at step 14, so it sees every voice's
   `s[n−1]`: `s[n−1] → a[n] → A[n] → osc[n] → s[n]`, a loop of exactly one sample, independent of the
-  voice order.
+  voice order, while Par FM runs (FMOut > 1 Hz). At or below 1 Hz the switch takes Par Sync (step 16)
+  through its "Z", so `A[n]` reaches the filter at `n + 1`: two samples.
 - **Frequency path:** `f` is read at step 14 in the same module that writes. Then F (15) and Par Sync
   (16) follow in the same sample, but both oscillators reach the filter only in the next sample
   (Par FM through the "Z" at F, Par Sync through the "Z" at the switch). If the read sees this
@@ -257,9 +258,10 @@ before the next module [hypothesis]):
   previous sample's, two. Which one, and whether it differs between voices processed before and
   after the reader, is not visible in Reaktor [open] → render comparison.
 
-The grilling decision Q6 (one gen~ for all 8 voices, every voice reads the previous sample's table
-state) gives a one-sample loop on both paths: it matches the amplitude path exactly and the frequency
-path in the first case. A port has to fix this order on purpose, not inherit it from `poly~`.
+The port reproduces this order on purpose in one gen~ (grilling round 2 Q6, refined in round 3 Q1):
+the voices loop inside each step, both "Z" delays sit where Reaktor puts them, and the table step is
+switchable until probe M1 (`renders.md`) shows which case Reaktor runs (`port-decisions.md` §2). Its
+default, reads see the previous sample, gives a two-sample frequency loop.
 
 ## 5. Control layer (UI, no DSP)
 

@@ -13,8 +13,11 @@ checks in Max/Live, then the done log. Evidence markers as in `AGENTS.md`.
   `reference/reaktor/README.md`; parser dumps cross-checked by Gemini, the voice's module types
   confirmed by the Reaktor remote-control probe and the capture session (table Properties, smoother
   times, module sorting, remaining types). Scope of v0.1 decided (grilling round 2, see Done).
-- **Next:** `docs/port-decisions.md` for v0.1 (Gemini consult first), then the build. No device code
-  yet.
+- **Port decisions for v0.1** (`docs/port-decisions.md`, grilling round 3) and the render plan
+  (`docs/renders.md`) written. No device code yet.
+- **Next:** the user's probes and renders in Reaktor (`docs/renders.md`, M1 first); in parallel the
+  build of the v0.1 engine (`gen/tg.genexpr`, the gen~ C++ host test), with the open modes as
+  development switches.
 
 ## Next
 
@@ -24,14 +27,18 @@ checks in Max/Live, then the done log. Evidence markers as in `AGENTS.md`.
       README table.
 - [ ] **Provenance:** version and terms from the two User Library pages (automated reads refused, HTTP
       403; the user can paste them).
-- [ ] **Port decisions for v0.1** (`docs/port-decisions.md`, `reaktor-port` step 3): rate, precision,
-      layer per path inside the decided scope; consult Gemini (Mode 1) on the DSP direction before it
-      is written down. Inputs from the user: the damping time (Peak Detect Rel) becomes a parameter of
-      its own; the original is played at 48 kHz and sometimes with 2× oversampling. Then reference
-      renders (`renders.md`, step 4) as far as v0.1 needs them, at both rates; they also settle
-      whether the table read sees the same sample's writes (`docs/signal-flow.md` §4).
-- [ ] **Snapshots:** decode the values per parameter ID and per-voice array (only needed for preset
-      conversion; local output only).
+- [ ] **User, in Reaktor:** the readouts N1–N4 and module renders M1–M5 of `docs/renders.md`, M1
+      (table timing) first; then the render copy without Boost and reverb and the instrument renders
+      R1–R3 at 48 kHz and with 2× oversampling. The test inputs `burst.wav` and `ramp.wav` lie in
+      `reference/renders/inputs/` (generated 2026-11-30, local only).
+- [ ] **Build v0.1 engine** (`reaktor-port` step 5, `docs/port-decisions.md`): `gen/tg.genexpr` with
+      the development switches `xorder` and `xfclip`, the gen~ C++ host test, then the shell. First
+      check with the build: that the normaliser floor 1e-30 keeps the quiet sub-Hz voices audible
+      (`port-decisions.md` §3.7).
+- [ ] **Snapshots:** decode the R6 snapshot values per parameter ID and per-voice array (local output
+      only): needed for the A/B of R1–R3 in the same states and for preset conversion.
+- [ ] **After the probes:** fix `xorder` and `xfclip`, fit the band-pass, the saturator and the
+      normaliser law to M2–M5, and start `docs/deviations.md`.
 - [ ] **Later (v0.2):** per-voice tempo sync, the XY → Mult performance pad, randomisers. Dropped:
       Boost and reverb (Live has them), the per-voice X/Y outputs (for now).
 
@@ -41,6 +48,20 @@ None yet. The numbers are shared with the other TODO files; the next free one is
 
 ## Done
 
+- 2026-11-30: **Grilling round 3, port decisions for v0.1** (user: "alle ja"; `docs/port-decisions.md`,
+  `docs/renders.md`): (Q1) round 2 Q6 refined: Reaktor's module sorting with both "Z" delays, the
+  table step switchable (default: reads see the previous sample) until probe M1 decides; (Q2)
+  crossfade X clipped to 0..1 until readout N1; (Q3) table entries 8–63 stay 0; (Q4) Damping = the
+  normaliser's release, global, 2.3 ms … 23 s to −20 dB, default 2.3 s; (Q5) On resets the engine and
+  fades over 20 ms; (Q6) output = stereo normaliser, saturator, Level −48 … 0 dB, safety clip; (Q7)
+  no internal 2× in v0.1, the 2× A/B runs Live at 96 kHz; (Q8) Gemini's Mode 1 points weighed: the
+  1e-30 normaliser floor stays, no phase offsets, `wrap` phase taken over, the MHz FM region kept;
+  (Q9) the render plan; (Q10) `tools/check.sh` skips the README-parameter step while a device has no
+  `.amxd`.
+- 2026-11-30: **Gemini Mode 1 consult** on the v0.1 DSP direction (session
+  `0df089e9-00b6-4c64-8ac9-b77e20b6c736`): agreed with the direction, the order with both "Z" delays,
+  the zero table and the crossfade clip as default; expects Reaktor to step the table per voice
+  (write, then read); its divergences and how they were weighed in `docs/port-decisions.md` §8.
 - 2026-11-30: **Gemini Mode 5 cross-check against the captures:** all eight claims confirmed (shared
   table, table Properties, module sorting and "Z" markers with the loop reasoning, `OldNewParaSwitch`
   and `BPMSync` wiring, Sync Pulse pairs read from the file, smoother times, the new types, no wire
