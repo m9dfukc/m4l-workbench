@@ -100,9 +100,12 @@ Max/Live, then the done log. Evidence markers as in `AGENTS.md`.
       Offset gestures); point 4, the step probe: only a 128-value range (−64 … 63) steps cleanly by a
       plain drag; D59 settled as **no change** (Shift-drag and double-click are the gestures) — testlog
       2026-11-29, t11 point 4; research note `m4l-presets-names-steps-2026-11-29.md` §3.7.
-- [ ] **aliasing: sample-exact check of Aliasing Anti against the released DSP** (fresh gen~ export,
+- [x] **aliasing: sample-exact check of Aliasing Anti against the released DSP** (fresh gen~ export,
       then `test/host/run.sh`; needs the user's OK for a standalone Max run). The host and smoke tests
       have not run on the v0.4 DSP; the preview's table data is still a host render of the old one.
+      **Closed 2026-11-30 (user):** settled by t16-auto/t18-auto, see release check 8 above. The
+      preview's host render (`build/aliasing/host/drone.*.f32`, 2026-11-30 11:20) is newer than the
+      last DSP change (`gen/aliasing.genexpr` saved 11:15, committed in 7b0ad01) [measured: file dates].
 - [x] aliasing: `~/Documents/Max 9/Max for Live Devices/Aliasing Project` was empty; removed on the
       user's request (2026-11-29).
 - [x] aliasing t10 (2026-11-29): the user played the Rungler experiment and keeps it as a device of
