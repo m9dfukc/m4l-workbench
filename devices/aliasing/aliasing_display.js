@@ -257,13 +257,43 @@ function resQ(res, slope24) {
   const r = clamp(res, 0, 100) / 100;
   return slope24 ? 1.3066 * Math.pow(18 / 1.3066, r) : 0.7071 * Math.pow(18 / 0.7071, r);
 }
+function ladderK(res) {
+  return 8.4 * clamp(res, 0, 100) / 100;
+}
+function ladderPoleRatio(k) {
+  return 1.9615 + (0.57735 - 1.9615) * Math.min(Math.max(k, 0) / 8, 1);
+}
+function twinLp(f, fp, t) {
+  if (!t.slope24) return sec(f, fp, resQ(t.res, false), false);
+  const k = Math.min(ladderK(t.res), 7.9);
+  const pole = cdiv([1, 0], [1, f / (fp * ladderPoleRatio(ladderK(t.res)))]);
+  const g3 = cmul(pole, cmul(pole, pole));
+  return cmul([1 + 0.5 * k, 0], cdiv(g3, cadd([1, 0], [k * g3[0], k * g3[1]])));
+}
+function twinPeaks(t, fs2 = 48e3) {
+  const nyq = 0.45 * fs2;
+  return {
+    a: clamp(t.center * Math.pow(2, -0.5 * t.width), 10, nyq),
+    b: clamp(t.center * Math.pow(2, 0.5 * t.width), 10, nyq)
+  };
+}
+function edgeWidth(t) {
+  return t.twin ? Math.abs(t.width) : Math.max(Math.abs(t.width), 0.2);
+}
 function toneDb(f, t, fs2 = 48e3) {
   const nyq = 0.45 * fs2;
-  const lo = clamp(t.center * Math.pow(2, -0.5 * t.width), 10, nyq);
-  const hi = clamp(t.center * Math.pow(2, 0.5 * t.width), 10, nyq);
+  const wm = edgeWidth(t);
+  const lo = clamp(t.center * Math.pow(2, -0.5 * wm), 10, nyq);
+  const hi = clamp(t.center * Math.pow(2, 0.5 * wm), 10, nyq);
   const qr = resQ(t.res, t.slope24);
   const edge = (fc, high) => t.slope24 ? cmul(sec(f, fc, 0.5412, high), sec(f, fc, qr, high)) : sec(f, fc, qr, high);
-  let h = t.bandOn === false ? [1, 0] : t.reject ? cadd(edge(lo, false), edge(hi, true)) : cmul(edge(lo, true), edge(hi, false));
+  const twin = () => {
+    const pk = twinPeaks(t, fs2);
+    const a = twinLp(f, pk.a, t);
+    const b = twinLp(f, pk.b, t);
+    return [b[0] - a[0], b[1] - a[1]];
+  };
+  let h = t.bandOn === false ? [1, 0] : t.twin ? twin() : t.reject ? cadd(edge(lo, false), edge(hi, true)) : cmul(edge(lo, true), edge(hi, false));
   if (t.resOn !== false && t.rsMix > 0) {
     const g = clamp(t.rsFb, -95, 95) / 100;
     const d = 1 / clamp(t.rsFreq, 20, 5e3);
@@ -276,10 +306,26 @@ function toneDb(f, t, fs2 = 48e3) {
 }
 function bandEdges(t, fs2 = 48e3) {
   const nyq = 0.45 * fs2;
+  const wm = edgeWidth(t);
   return {
-    lo: clamp(t.center * Math.pow(2, -0.5 * t.width), 10, nyq),
-    hi: clamp(t.center * Math.pow(2, 0.5 * t.width), 10, nyq)
+    lo: clamp(t.center * Math.pow(2, -0.5 * wm), 10, nyq),
+    hi: clamp(t.center * Math.pow(2, 0.5 * wm), 10, nyq)
   };
+}
+function bandModeOf(index, face2) {
+  const i = Math.round(Number(index)) || 0;
+  if (face2 === "r") return i === 0 ? "twin" : i === 2 ? "reject" : "pass";
+  return i > 0 ? "reject" : "pass";
+}
+function nextBandMode(index, face2) {
+  const i = Math.round(Number(index)) || 0;
+  return face2 === "r" ? (i + 1) % 3 : i > 0 ? 0 : 1;
+}
+function bandLabelOf(t) {
+  if (t.bandOn === false) return "BAND OFF";
+  if (t.twin) return t.slope24 ? "TWIN 18" : "TWIN 12";
+  if (t.reject) return "REJECT";
+  return edgeWidth(t) >= 9.95 ? "OPEN" : "PASS";
 }
 function hitCurve(x, y, t, rect, fs2 = 48e3) {
   const e = bandEdges(t, fs2);
@@ -737,6 +783,7 @@ var headsBuf = null;
 var rows = Array.from({ length: VOICES }, () => identityRow());
 var heads = Array.from({ length: NCH }, () => new Array(VOICES).fill(0));
 var pageValue = 0;
+var faceName = "hybrid";
 var tonePageList = [2];
 var modeValue = 0;
 var params = {
@@ -841,6 +888,7 @@ function fs() {
   return heads[9][0] > 0 ? heads[9][0] : 48e3;
 }
 function tone() {
+  const m = bandModeOf(params.bmode, faceName);
   return {
     bandOn: params.bandon > 0.5,
     resOn: params.reson > 0.5,
@@ -848,7 +896,8 @@ function tone() {
     width: params.bwidth,
     res: params.bres,
     slope24: params.bslope > 0.5,
-    reject: params.bmode > 0.5,
+    reject: m === "reject",
+    twin: m === "twin",
     rsFreq: params.rstrack > 0.5 ? clamp(heads[8][2] || params.rsfreq, 20, 5e3) : params.rsfreq,
     rsFb: params.rsfb,
     rsMix: params.rsmix
@@ -904,6 +953,10 @@ function isTone() {
 function page(v) {
   pageValue = Math.round(Number(v)) || 0;
   gesture = null;
+  mgraphics.redraw();
+}
+function face(v) {
+  faceName = String(v) === "r" ? "r" : "hybrid";
   mgraphics.redraw();
 }
 function tonepages(...v) {
@@ -1102,7 +1155,7 @@ function ondrag(x, y, but) {
     send("center", clamp(center, 20, 2e4));
     send("bres", resOfY(y, rect));
   } else if (gesture.what === "edge") {
-    send("bwidth", widthFromEdge(x, params.center, rect));
+    send("bwidth", (params.bwidth < 0 ? -1 : 1) * widthFromEdge(x, params.center, rect));
   } else if (gesture.what === "rs") {
     if (params.rstrack > 0.5) send("rstrack", 0);
     send("rsfreq", clamp(fOfX(x, rect), 20, 5e3));
@@ -1117,7 +1170,7 @@ function ondblclick(x, y, _but, _cmd, shift) {
   if (isTone()) {
     const e = bandEdges(tone(), fs());
     const rect = curveRect(w, mgraphics.size[1]);
-    if (x > xOfF(e.lo, rect) && x < xOfF(e.hi, rect)) send("bmode", params.bmode > 0.5 ? 0 : 1);
+    if (x > xOfF(e.lo, rect) && x < xOfF(e.hi, rect)) send("bmode", nextBandMode(params.bmode, faceName));
     return;
   }
   if (overviewHit(y, mgraphics.size[1])) {
@@ -1177,7 +1230,7 @@ function drawHeader(w, p) {
   const infoX = tonePage ? PAD + tw + 6 : Math.max(TABLE_INFO_X, PAD + tw + 6);
   const maxw = (tonePage ? w - PAD : pills.fit.x - 4) - infoX;
   const showNote = note.text !== "" && Date.now() < note.until;
-  const info = showNote ? note.text : tonePage ? "drag band \xB7 edges = width \xB7 dbl-click = Pass/Reject \xB7 R" : tableHeader(sampleName, tableInfo(spanCells(params.size / 100), heads[4][0], heads[5][2], fs()));
+  const info = showNote ? note.text : tonePage ? `drag band \xB7 edges = width \xB7 dbl-click = ${faceName === "r" ? "mode" : "Pass/Reject"} \xB7 R` : tableHeader(sampleName, tableInfo(spanCells(params.size / 100), heads[4][0], heads[5][2], fs()));
   mgraphics.select_font_face(FONT);
   mgraphics.set_font_size(8);
   label(fitted(info, maxw), infoX, HEADER_Y + 9, showNote ? p.write : p.label, 8);
@@ -1353,7 +1406,8 @@ function drawCurve(w, h, p, lw) {
     const tv = {
       ...t,
       center: heads[6][v] > 0 ? heads[6][v] : t.center,
-      width: heads[7][v] > 0 ? heads[7][v] : t.width,
+      width: heads[6][v] > 0 ? heads[7][v] : t.width,
+      // signed in face r (D68); valid with the centre
       rsFreq: heads[8][v] > 0 ? heads[8][v] : t.rsFreq
     };
     for (let x = 0; x <= rect.w; x += 4) {
@@ -1420,7 +1474,7 @@ function drawCurve(w, h, p, lw) {
   mgraphics.rectangle_rounded(xr - 4.5, yr - 4.5, 9, 9, 2, 2);
   mgraphics.stroke();
   label("R", xr + 7, yr + 3, p.label, 8);
-  const bandLabel = !bandOn ? "BAND OFF" : t.reject ? "REJECT" : t.width >= 9.95 ? "OPEN" : "PASS";
+  const bandLabel = bandLabelOf(t);
   mgraphics.select_font_face(FONT);
   mgraphics.set_font_size(8);
   const tw = mgraphics.text_measure(bandLabel)[0];

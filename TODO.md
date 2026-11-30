@@ -18,11 +18,16 @@ Start here. Open items first, then the done log. Evidence markers as in `AGENTS.
       Shells regenerated (no Max edits before: byte-identical to the generator), `check.sh` OK, preview renders
       `build/aliasing/ui-review/after/`, README images regenerated. Looked at in Live: "sieht alles gut aus"
       [measured: testlog 2026-11-30, t15].
-- [ ] **aliasing Twin Peak, package 2 on a branch `twinpeak` from `rungler` (after package 1 and the UI
-      grid):** D65 third band mode Twin (R only, default), D66 targets Band Width + Band Res with a
-      self-oscillation guard, D67 Slope 12/18 dB + Colour in Twin (where Colour goes: all six Band columns
-      are taken, D78), D68 Width −10 … +10 in R. Research:
-      `docs/research/notes/twin-peak-filter-2026-11-29.md`. Judged live by the user, no static renders.
+- [x] **aliasing Twin Peak (branch `twinpeak`), built and played 2026-11-30:** D65–D68, decided
+      in grilling Q1–Q9 as D83–D91 (`devices/aliasing/docs/v0.4-design.md`; Gemini consulted, Q4/Q6/Q7
+      changed by it): Twin / Pass / Reject in R (own Param `bmoder`), Twin 12 (two SVF LPs) and Twin 18 (two
+      3-pole ladders, tanh), Colour (self-FM) in Drive's old column, Drive on the Res page, targets Band
+      Width + Band Res with the guard, Width −10 … +10. `check.sh` OK, preview renders
+      `build/aliasing/preview/twinpeak/`. Start values changed after an offline simulation (k linear, input
+      gain 1 + 0.5 k; D88 build note). gen~ export, host tests (97 ok), harness PASS in Live; Anti
+      sample-exact against main's DSP in 11 scenarios [measured: testlog 2026-11-30, t16-auto]. The user
+      played it: all 8 points pass, start values kept [measured: testlog 2026-11-30, t17]. Still untested:
+      the Band Res guard in practice (it needs a voice ringing 18 dB above its input).
 - [x] aliasing t11 (2026-11-29): points 1–3 passed (both devices, Sync intervals, new targets, Level,
       Offset gestures); point 4, the step probe: only a 128-value range (−64 … 63) steps cleanly by a
       plain drag; D59 settled as **no change** (Shift-drag and double-click are the gestures) — testlog

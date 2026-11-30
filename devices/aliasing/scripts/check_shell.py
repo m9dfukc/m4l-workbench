@@ -236,10 +236,14 @@ def check(amxd: Path) -> int:
                     errors.append(f"prepend {name} -> gen~: no such Param in the GenExpr")
     srcs, tgts = {x[0] for x in srcs_of(face)}, {x[0] for x in tgts_of(face)}
 
+    own_only = {"r": {"bmoder", "bcolour"}, "hybrid": {"bmode"}}  # D84, D89: one Param per device
+
     def foreign(name: str) -> bool:
         if name.startswith("mx_"):
             _, sk, tk = name.split("_")
             return sk not in srcs or tk not in tgts
+        if any(name in names for f, names in own_only.items() if f != face):
+            return True
         return name.startswith("l2" if face == "r" else "rg")
     for p in sorted(params - driven):
         if not foreign(p):

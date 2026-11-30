@@ -23,10 +23,12 @@ var TARGET_NAME = {
   lr: "LFO Rate",
   rc: "Rungler Change",
   rd: "Rungler Divide",
-  of: "Offset"
+  of: "Offset",
+  bw: "Band Width",
+  br: "Band Res"
 };
 var TARGET_NAMES = TARGETS.map((t) => TARGET_NAME[t]);
-var TARGETS_R = ["wp", "sy", "rp", "sp", "tr", "sr", "sz", "of", "bc", "rf", "lr", "rc", "rd", "ou"];
+var TARGETS_R = ["wp", "sy", "rp", "sp", "tr", "sr", "sz", "of", "bc", "bw", "br", "rf", "lr", "rc", "rd", "ou"];
 var TARGET_NAMES_R = TARGETS_R.map((t) => TARGET_NAME[t]);
 var SOURCES = ["l1", "l2", "en", "ve", "mw", "vo", "nb", "ro"];
 var SOURCES_R = ["l1", "rg", "en", "ve", "mw", "vo", "nb", "ro"];
@@ -123,10 +125,13 @@ function visibilityFor(varname, s) {
   return areaOk && c;
 }
 function initialActive(face2 = "hybrid") {
-  return { face: face2, track: 1, wactive: 1, drvon: 1, bandon: 1, reson: 0, limon: 1, wmode: 0, rmode: 0 };
+  return { face: face2, track: 1, wactive: 1, drvon: 1, bandon: 1, bmode: 0, reson: 0, limon: 1, wmode: 0, rmode: 0 };
 }
 var PATH_IDLE = ["w_shape", "w_sym"];
 var RATE_IDLE = ["w_mode", "w_free_pitch", "w_sync_note", "w_fine", "w_sync_mult", "w_sync_div"];
+function isTwin(a) {
+  return a.face === "r" && Math.round(Number(a.bmode)) === 0;
+}
 function targetActive(t, a) {
   const writing = Math.round(Number(a.wactive)) === 1;
   switch (t) {
@@ -139,6 +144,8 @@ function targetActive(t, a) {
     case "sr":
       return a.wmode > 0.5 || a.rmode > 0.5;
     case "bc":
+    case "bw":
+    case "br":
       return a.bandon > 0.5;
     case "rf":
       return a.reson > 0.5;
@@ -162,6 +169,7 @@ function activeFor(varname, a) {
   if (key === "transpose") return a.wmode < 0.5 || a.rmode < 0.5;
   if (key === "syncrate") return a.wmode > 0.5 || a.rmode > 0.5;
   if (key === "drive") return a.drvon > 0.5;
+  if (key === "band_colour") return a.bandon > 0.5 && isTwin(a);
   if (key.indexOf("band_") === 0) return a.bandon > 0.5;
   if (key === "res_freq") return a.reson > 0.5 && !(a.track > 0.5);
   if (key.indexOf("res_") === 0) return a.reson > 0.5;
@@ -353,6 +361,10 @@ function drvon(v) {
 }
 function bandon(v) {
   act.bandon = Number(v) || 0;
+  apply();
+}
+function bmode(v) {
+  act.bmode = Number(v) || 0;
   apply();
 }
 function reson(v) {

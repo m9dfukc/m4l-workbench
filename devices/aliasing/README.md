@@ -46,7 +46,8 @@ released yet).
   16. **Reset** puts every voice back to its start pattern, on a note or in sync with Live; together
   with *Resync* a pattern then repeats exactly.
 - **Tone and output.** Per voice: **Drive** (soft saturation), **Band** (band-pass or band-reject with
-  resonance, audio-rate FM and a spread of the centre across the voices) and a **Resonator** (a comb that
+  resonance, audio-rate FM and a spread of the centre across the voices; Aliasing Rungler adds **Twin**,
+  two resonant peaks that can cross, with a **Colour** control for self-FM) and a **Resonator** (a comb that
   can follow each voice's read pitch). Then the stereo mix (**Width**), **Output**, a 5 Hz DC blocker and
   the **Color limiter** (gain, saturation tilted towards lows or highs, release, ceiling; zero latency).
 - **The display.** It shows the five rows with their write and read heads, as lines or as a 2D image.
@@ -109,7 +110,7 @@ Both run the same DSP file; each uses its own part of it.
   curve) and *Global*.
 - **Aliasing Rungler** (`Aliasing R.amxd`, 800 px): one LFO and the Rungler. A wider table display at
   the top with seven side pages (*LFO*, *Rungler*, *Env*, *Band*, *Res*, *Limit*, *Global*); below it a
-  **modulation strip** that shows the eight depths of one of 15 targets, picked in the *Mod* menu (a dot
+  **modulation strip** that shows the eight depths of one of 16 targets, picked in the *Mod* menu (a dot
   marks every target that is modulated; *Clear* sets the shown target's depths to 0); at the bottom a
   fixed row of dials: Write, Read, Size, Width, Output and the output meter.
 
@@ -245,21 +246,36 @@ is noise rather than a pattern.
 The follower listens to the stereo sum after the tone section, Output and the DC blocker, before the
 limiter; the face shows its level as a bar.
 
-### Drive and Band (A: Tone page · R: Band page)
+### Drive and Band (A: Tone page · R: Band page, Drive on the Res page)
 
-<!-- params: Drive On, Drive, Band On, Band Mode, Band Slope, Band Center, Band Width, Band Res, Band FM, Band Spread -->
+Aliasing Rungler's Band has a third mode, **Twin** (its default), after Rob Hordijk's Twin Peak filter
+in the Blippoo Box: two resonant low-passes, one subtracted from the other, leave a band with a peak at
+each edge. Width is the distance of the peaks and may go below 0: the peaks cross and the band's
+polarity flips, so with the voices spread, crossed and uncrossed voices pull the stereo image apart (and
+the sum loses mono compatibility); near 0 the band closes. Slope's steep setting is 18 dB per octave in
+Twin (two 3-pole ladders that ring on by themselves at full Res) and 24 dB in Pass and Reject.
+**Band Colour** lets each peak's frequency follow its own filter's inner signal: overtones first, then
+chaos. In the display a double-click in the band steps through the modes. Rows marked (A) and (R) are
+parameters that the two devices define differently. <!-- params-differ: Band Mode, Band Slope, Band Width, Band Res -->
+
+<!-- params: Drive On, Drive, Band On, Band Mode, Band Slope, Band Center, Band Width, Band Res, Band FM, Band Spread, Band Colour -->
 | Parameter | Range | Default | What it does |
 |---|---|---|---|
 | Drive On | Off · On | On | Switches the drive section on or off (off = exact bypass). |
 | Drive | 0 dB … 24 dB | 0 dB | Saturation before the band (tanh); 0 dB = clean. |
 | Band On | Off · On | On | Switches the band section on or off (off = exact bypass). |
-| Band Mode | Pass · Reject | Pass | Pass keeps the band, Reject removes it (band-stop). |
-| Band Slope | 12 · 24 dB | 24 dB | Band edge slope: 12 or 24 dB per octave. |
+| Band Mode (A) | Pass · Reject | Pass | Pass keeps the band, Reject removes it (band-stop). |
+| Band Mode (R) | Twin · Pass · Reject | Twin | Twin: two resonant low-passes, one subtracted from the other, a band with a peak at each edge (after Rob Hordijk's Twin Peak, Blippoo Box). Pass keeps the band, Reject removes it (band-stop). |
+| Band Slope (A) | 12 · 24 dB | 24 dB | Band edge slope: 12 or 24 dB per octave. |
+| Band Slope (R) | 12 · 18/24 | 18/24 | Band edge slope: 12 dB, or the steep one: 18 dB per octave in Twin (two 3-pole ladders), 24 dB in Pass and Reject. |
 | Band Center | 20 Hz … 20000 Hz | 632 Hz | Band centre frequency (Spread fans it across the voices). |
-| Band Width | 0.2 oct … 10.0 oct | 10.0 oct | Band width in octaves; 10 = open (practically bypass). |
-| Band Res | 0 % … 100 % | 0 % | Resonance at the band edges. |
+| Band Width (A) | 0.2 oct … 10.0 oct | 10.0 oct | Band width in octaves; 10 = open (practically bypass). |
+| Band Width (R) | −10.00 oct … +10.00 oct | +10.00 oct | Band width in octaves; 10 = open (practically bypass). In Twin the distance of the two peaks: below 0 they cross, which inverts the band's polarity, and near 0 the band closes. Pass and Reject use the width's magnitude. |
+| Band Res (A) | 0 % … 100 % | 0 % | Resonance at the band edges. |
+| Band Res (R) | 0 % … 100 % | 0 % | Resonance at the band edges; in Twin the peaking of both peaks (Twin 18 dB rings on by itself at 100 %). A modulated Res is pulled back while a voice keeps ringing far above its input. |
 | Band FM | 0 % … 100 % | 0 % | Audio-rate FM of the band centre from the unfiltered core signal (100 % = ±4 octaves). |
 | Band Spread | 0 % … 100 % | 25 % | Band centres across the 5 voices (100 % = ±2 octaves). |
+| Band Colour (only R) | 0 % … 100 % | 0 % | Twin only: each peak's frequency follows its own filter's inner signal (self-FM), from warm overtones to chaos and sub-octaves. |
 <!-- /params -->
 
 ### Resonator (A: Tone page · R: Res page)
@@ -315,7 +331,7 @@ limiter; the face shows its level as a bar.
 Parameters named `<Source> > <Target>` (e.g. `LFO 1 > Write Pitch`), each −100 % … +100 %, default 0 %.
 
 - **A: 72 parameters.** Sources (8): LFO 1, LFO 2, Env, Velocity, Mod Wheel, Voice, Neighbour, Read Osc. Targets (9): Write Pitch, Write Sym, Read Pitch, Read Spread, Size, Offset, Band Center, Res Freq, Level
-- **R: 112 parameters.** Sources (8): LFO, Rungler, Env, Velocity, Mod Wheel, Voice, Neighbour, Read Osc. Targets (14): Write Pitch, Write Sym, Read Pitch, Read Spread, Transpose, Sync Rate, Size, Offset, Band Center, Res Freq, LFO Rate, Rungler Change, Rungler Divide, Level
+- **R: 128 parameters.** Sources (8): LFO, Rungler, Env, Velocity, Mod Wheel, Voice, Neighbour, Read Osc. Targets (16): Write Pitch, Write Sym, Read Pitch, Read Spread, Transpose, Sync Rate, Size, Offset, Band Center, Band Width, Band Res, Res Freq, LFO Rate, Rungler Change, Rungler Divide, Level
 <!-- /params-matrix -->
 
 What a depth of ±100 % does to each target (pitch targets follow a cubic curve, so small depths stay fine):
@@ -327,6 +343,8 @@ What a depth of ±100 % does to each target (pitch targets follow a cubic curve,
 | Read Spread | ±6 semitones |
 | Size | × 8 / ÷ 8 (±3 octaves of span) |
 | Band Center | ±4 octaves |
+| Band Width (R) | ±10 octaves (in Twin it can cross the peaks) |
+| Band Res (R) | ±100 points; the upward part is pulled back while a voice keeps ringing far above its input |
 | Res Freq | ±3 octaves |
 | Level | ±24 dB on the voice's level (at most +12 dB), before the voices are summed and before the limiter |
 | Transpose (R) | both pointers of the voice by ±24 semitones (cubic), so their ratio stays; pointers in Hz mode |
@@ -334,7 +352,7 @@ What a depth of ±100 % does to each target (pitch targets follow a cubic curve,
 | LFO Rate (R) | ±4 octaves |
 | Rungler Change (R) | across its whole range |
 | Rungler Divide (R) | ±12 steps (each halves or doubles the Rungler's rate) |
-| Offset (R) | the voice's window through the whole row and around its end |
+| Offset | the voice's window through the whole row and around its end |
 
 | Source | Signal |
 |---|---|
@@ -361,7 +379,7 @@ invisible drop zone behind the display.
 | Drop Fit | Fit · 1:1 | stored with the Set | Sample drop: Fit = the whole file resampled to the table row, 1:1 = its first 1024 samples (the FIT / 1:1 pills in the display). |
 | Table | data | stored with the Set | The table's five voice rows as they were written, drawn or dropped; saved with the Live Set. |
 | Page | A: LFO · Env · Mod · Tone · Global; R: LFO · Rungler · Env · Band · Res · Limit · Global | stored with the Set | Shows one page of controls. |
-| Mod Target (only R) | Write Pitch, Write Sym, … Level (14 values) | stored with the Set | The target whose eight modulation depths the strip shows; a dot marks the modulated targets. |
+| Mod Target (only R) | Write Pitch, Write Sym, … Level (16 values) | stored with the Set | The target whose eight modulation depths the strip shows; a dot marks the modulated targets. |
 | Mod Clear (only R) | Off · On | not stored | Sets the eight modulation depths of the shown target to 0. |
 <!-- /params-hidden -->
 
@@ -390,7 +408,9 @@ port.
 The **Rungler** in Aliasing Rungler follows the circuit of that name in **Rob Hordijk**'s Benjolin: a
 shift register clocked by one oscillator and fed by the other, its last stages read as a stepped value
 that goes back into the oscillators. Here the two oscillators are a voice's write and read pointer; the
-implementation is our own.
+implementation is our own. Its **Twin** band mode follows **Rob Hordijk**'s Twin Peak resonator of the
+Blippoo Box (two resonant low-passes, one subtracted from the other; the self-FM of a filter pole as
+"Colour"), also implemented from the published descriptions, not from any code.
 
 - Reaktor User Library: <https://userlibrary.native-instruments.com/reaktor/item/5241>
 - Discussions: [scsynth.org (SuperCollider replication)](https://scsynth.org/t/replicating-aliasing-synth-a-gem-in-reaktors-user-library/9054),

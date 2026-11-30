@@ -42,17 +42,18 @@ export const PAGES = FACES.hybrid.pages;
 export const PAGE_TONE = 2;
 
 /** Matrix targets in the order of the Mod Target menu (D36) = the gen~ Param suffixes: the nine of
- *  Aliasing A (the Write Gate target is gone, D63; Offset added, D72), and Aliasing R's fourteen in the
+ *  Aliasing A (the Write Gate target is gone, D63; Offset added, D72), and Aliasing R's sixteen (Band Width
+ *  and Band Res after Band Center, D66) in the
  *  order of the signal flow with A's as the skeleton (D60): write, read, both pointers, the window, tone,
  *  the modulators, Level last. */
 export const TARGETS = ["wp", "sy", "rp", "sp", "sz", "of", "bc", "rf", "ou"];
 const TARGET_NAME: { [t: string]: string } = {
 	wp: "Write Pitch", sy: "Write Sym", rp: "Read Pitch", sp: "Read Spread", sz: "Size", bc: "Band Center",
 	rf: "Res Freq", ou: "Level", tr: "Transpose", sr: "Sync Rate", lr: "LFO Rate", rc: "Rungler Change",
-	rd: "Rungler Divide", of: "Offset",
+	rd: "Rungler Divide", of: "Offset", bw: "Band Width", br: "Band Res",
 };
 export const TARGET_NAMES = TARGETS.map((t) => TARGET_NAME[t]);
-export const TARGETS_R = ["wp", "sy", "rp", "sp", "tr", "sr", "sz", "of", "bc", "rf", "lr", "rc", "rd", "ou"];
+export const TARGETS_R = ["wp", "sy", "rp", "sp", "tr", "sr", "sz", "of", "bc", "bw", "br", "rf", "lr", "rc", "rd", "ou"];
 export const TARGET_NAMES_R = TARGETS_R.map((t) => TARGET_NAME[t]);
 export const SOURCES = ["l1", "l2", "en", "ve", "mw", "vo", "nb", "ro"];
 export const SOURCES_R = ["l1", "rg", "en", "ve", "mw", "vo", "nb", "ro"];
@@ -187,6 +188,7 @@ export interface ActiveState {
 	wactive: number; // write state: 0 Freeze, 1 Write, 2 Clean
 	drvon: number;
 	bandon: number;
+	bmode: number; // the Band Mode tab's index: face r 0 Twin, 1 Pass, 2 Reject (D84); face hybrid 0 Pass, 1 Reject
 	reson: number;
 	limon: number;
 	wmode: number; // pointer modes, for Transpose / Sync Rate (D37)
@@ -194,7 +196,7 @@ export interface ActiveState {
 }
 
 export function initialActive(face: Face = "hybrid"): ActiveState {
-	return { face, track: 1, wactive: 1, drvon: 1, bandon: 1, reson: 0, limon: 1, wmode: 0, rmode: 0 };
+	return { face, track: 1, wactive: 1, drvon: 1, bandon: 1, bmode: 0, reson: 0, limon: 1, wmode: 0, rmode: 0 };
 }
 
 /** D62: the write head's path (shape and its Sym) only matters while the voice writes, i.e. in Write: in
@@ -203,6 +205,11 @@ const PATH_IDLE = ["w_shape", "w_sym"];
 /** The write pointer's rate: idle outside Write in face hybrid; in face r it clocks or feeds the Rungler
  *  (Clock Write | Read) in every Write State, so it stays active there. */
 const RATE_IDLE = ["w_mode", "w_free_pitch", "w_sync_note", "w_fine", "w_sync_mult", "w_sync_div"];
+
+/** D65, D84: Twin is face r's Band Mode 0 (face hybrid has no Twin). */
+export function isTwin(a: ActiveState): boolean {
+	return a.face === "r" && Math.round(Number(a.bmode)) === 0;
+}
 
 /** D70: whether a matrix target acts now, by the rules of its control (D62, D37, D17); null for the
  *  targets that always act (their cells are never greyed). Res Freq acts with Track too. */
@@ -218,6 +225,8 @@ export function targetActive(t: string, a: ActiveState): boolean | null {
 		case "sr":
 			return a.wmode > 0.5 || a.rmode > 0.5;
 		case "bc":
+		case "bw":
+		case "br":
 			return a.bandon > 0.5;
 		case "rf":
 			return a.reson > 0.5;
@@ -244,6 +253,7 @@ export function activeFor(varname: string | null | undefined, a: ActiveState): b
 	if (key === "transpose") return a.wmode < 0.5 || a.rmode < 0.5;
 	if (key === "syncrate") return a.wmode > 0.5 || a.rmode > 0.5;
 	if (key === "drive") return a.drvon > 0.5;
+	if (key === "band_colour") return a.bandon > 0.5 && isTwin(a); // D89: Twin only
 	if (key.indexOf("band_") === 0) return a.bandon > 0.5;
 	if (key === "res_freq") return a.reson > 0.5 && !(a.track > 0.5);
 	if (key.indexOf("res_") === 0) return a.reson > 0.5;

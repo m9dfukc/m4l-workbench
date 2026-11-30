@@ -19,7 +19,7 @@
 // the offset back to 0. The display sends "offset <percent>"; the shell's Offset parameter answers
 // with "pv offset". The parameter's own number box lies over the header after "TABLE @" (D61).
 // Tone page: the Band + Resonator curve with handles (drag the band = Center x / Res y, drag an
-// edge = Width, double-click the band = Pass/Reject, R handle = Res Freq x / Feedback y).
+// edge = Width, double-click the band = Pass/Reject (face r: Twin -> Pass -> Reject, D90), R handle = Res Freq x / Feedback y).
 //
 // Sample drop (D50-D54, docs/v0.3-design.md section 4c): an audio file dropped on the display (a
 // live.drop behind it) is read through sfinfo~ and buffer~ ---adrop and written into all five rows,
@@ -32,6 +32,7 @@
 //                             buffer~ ---adrop (the patch resolves ---); the stored table is read from
 //                             the dict
 //   page <n>                  the face's page (from the Page live.tab)
+//   face <hybrid|r>           the device (D84: R's Band Mode reads Twin / Pass / Reject)
 //   tonepages <n ...>         pages that show the tone curve (default 2 = the hybrid's Tone; face b
 //                             sends 3 4 = Band, Res)
 //   mode <0|1>                Line, 2D (from the stored Display Mode live.tab)
@@ -56,6 +57,9 @@
 import {
 	CELLS,
 	COLUMNS_2D,
+	bandLabelOf,
+	bandModeOf,
+	nextBandMode,
 	HEADER_Y,
 	PAD,
 	VOICES,
@@ -138,6 +142,7 @@ let headsBuf: Buffer | null = null;
 let rows: number[][] = Array.from({ length: VOICES }, () => identityRow());
 let heads: number[][] = Array.from({ length: NCH }, () => new Array<number>(VOICES).fill(0));
 let pageValue = 0;
+let faceName = "hybrid";
 let tonePageList: number[] = [2];
 let modeValue = 0;
 const params: Record<string, number> = {
@@ -276,6 +281,7 @@ function fs(): number {
 }
 
 function tone(): Tone {
+	const m = bandModeOf(params.bmode, faceName);
 	return {
 		bandOn: params.bandon > 0.5,
 		resOn: params.reson > 0.5,
@@ -283,7 +289,8 @@ function tone(): Tone {
 		width: params.bwidth,
 		res: params.bres,
 		slope24: params.bslope > 0.5,
-		reject: params.bmode > 0.5,
+		reject: m === "reject",
+		twin: m === "twin",
 		rsFreq: params.rstrack > 0.5 ? clamp(heads[8][2] || params.rsfreq, 20, 5000) : params.rsfreq,
 		rsFb: params.rsfb,
 		rsMix: params.rsmix,
@@ -351,6 +358,12 @@ function isTone(): boolean {
 function page(v: number): void {
 	pageValue = Math.round(Number(v)) || 0;
 	gesture = null;
+	mgraphics.redraw();
+}
+
+/** The device: "r" (Aliasing Rungler: Band Mode Twin / Pass / Reject, D84) or "hybrid" (Aliasing Anti). */
+function face(v: string): void {
+	faceName = String(v) === "r" ? "r" : "hybrid";
 	mgraphics.redraw();
 }
 
@@ -576,7 +589,8 @@ function ondrag(x: number, y: number, but: number): void {
 		send("center", clamp(center, 20, 20000));
 		send("bres", resOfY(y, rect));
 	} else if (gesture.what === "edge") {
-		send("bwidth", widthFromEdge(x, params.center, rect));
+		// the width's sign stays (D90: crossed Twin peaks stay crossed)
+		send("bwidth", (params.bwidth < 0 ? -1 : 1) * widthFromEdge(x, params.center, rect));
 	} else if (gesture.what === "rs") {
 		if (params.rstrack > 0.5) send("rstrack", 0);
 		send("rsfreq", clamp(fOfX(x, rect), 20, 5000));
@@ -592,7 +606,7 @@ function ondblclick(x: number, y: number, _but: number, _cmd: number, shift: num
 	if (isTone()) {
 		const e = bandEdges(tone(), fs());
 		const rect = curveRect(w, mgraphics.size[1]);
-		if (x > xOfF(e.lo, rect) && x < xOfF(e.hi, rect)) send("bmode", params.bmode > 0.5 ? 0 : 1);
+		if (x > xOfF(e.lo, rect) && x < xOfF(e.hi, rect)) send("bmode", nextBandMode(params.bmode, faceName));
 		return;
 	}
 	if (overviewHit(y, mgraphics.size[1])) {
@@ -665,7 +679,7 @@ function drawHeader(w: number, p: Palette): void {
 	const info = showNote
 		? note.text
 		: tonePage
-			? "drag band · edges = width · dbl-click = Pass/Reject · R"
+			? `drag band · edges = width · dbl-click = ${faceName === "r" ? "mode" : "Pass/Reject"} · R`
 			: tableHeader(sampleName, tableInfo(spanCells(params.size / 100), heads[4][0], heads[5][2], fs()));
 	mgraphics.select_font_face(FONT);
 	mgraphics.set_font_size(8);
@@ -855,7 +869,7 @@ function drawCurve(w: number, h: number, p: Palette, lw: number): void {
 		const tv: Tone = {
 			...t,
 			center: heads[6][v] > 0 ? heads[6][v] : t.center,
-			width: heads[7][v] > 0 ? heads[7][v] : t.width,
+			width: heads[6][v] > 0 ? heads[7][v] : t.width, // signed in face r (D68); valid with the centre
 			rsFreq: heads[8][v] > 0 ? heads[8][v] : t.rsFreq,
 		};
 		for (let x = 0; x <= rect.w; x += 4) {
@@ -924,7 +938,7 @@ function drawCurve(w: number, h: number, p: Palette, lw: number): void {
 	mgraphics.rectangle_rounded(xr - 4.5, yr - 4.5, 9, 9, 2, 2);
 	mgraphics.stroke();
 	label("R", xr + 7, yr + 3, p.label, 8);
-	const bandLabel = !bandOn ? "BAND OFF" : t.reject ? "REJECT" : t.width >= 9.95 ? "OPEN" : "PASS";
+	const bandLabel = bandLabelOf(t);
 	// at the grips' height, beside a grip: clear of the grips and of the curve in R's short display (D81)
 	mgraphics.select_font_face(FONT);
 	mgraphics.set_font_size(8);

@@ -20,13 +20,17 @@ and checks that nothing drifts:
   <!-- params-skip: StepProbe.amxd -->            .amxd files that are no part of the reference (a
                                                   probe, an experiment); comma-separated file names
 
+  <!-- params-differ: Band Mode, Band Slope -->   automatable parameters that the shells define on
+                                                  purpose in different ways (same Long Name, other
+                                                  items or range); each gets one row per shell
+
 A device folder may hold several shells with different parameters (two devices of one family): a
 parameter that not every shell has is marked "(only <label>)", the labels being the "file = label"
 pairs of the params-hidden block; the matrix block then lists sources and targets per shell.
 
 Errors (exit 1): a name in a block that no shell has; an automatable parameter in no block (or in
 two); a matrix parameter outside the matrix block; shells that disagree on an automatable parameter
-they both have; in check mode, a block whose text differs from what this tool generates. A README without blocks is
+they both have, unless params-differ names it (and a params-differ name on which they agree); in check mode, a block whose text differs from what this tool generates. A README without blocks is
 reported and passes (the m4l-release skill asks for the reference before a release).
 
 Usage: python3 tools/readme_params.py [--write] DEVICE_DIR
@@ -50,6 +54,7 @@ UNIT = {2: "ms", 3: "Hz", 4: "dB", 5: "%", 7: "st"}  # parameter_unitstyle (m4l-
 ENUM_LIST_MAX = 9  # longer enums are shortened to "first, second, … last (n values)"
 BLOCK = re.compile(r"(<!-- (params(?:-matrix|-hidden)?)(?::([^>]*))? -->\n)(.*?)(<!-- /\2 -->)", re.S)
 SKIP = re.compile(r"<!-- params-skip:([^>]*) -->")
+DIFFER = re.compile(r"<!-- params-differ:([^>]*) -->")
 DECISION = re.compile(r"\s*\(D\d+(?:\s*[,–-]\s*D?\d+)*\)")
 
 
@@ -133,20 +138,28 @@ def cell(s: str) -> str:
 
 
 class Device:
-    def __init__(self, folder: Path, skip: frozenset[str] = frozenset()) -> None:
+    def __init__(self, folder: Path, skip: frozenset[str] = frozenset(),
+                 differ: frozenset[str] = frozenset()) -> None:
         self.shells = sorted((p for p in folder.glob("*.amxd") if p.name not in skip), key=lambda p: p.stem)
         self.params = {p.name: params_of(read_amxd(p).get("patcher", {}), {}) for p in self.shells}
         self.errors: list[str] = []
-        # one valueof per automatable name; shells must agree on it
+        # one valueof per automatable name; shells must agree on it unless params-differ names it
         self.auto: dict[str, dict] = {}
+        self.variants: dict[str, dict[str, dict]] = {}  # params-differ: shell file -> valueof
         for shell, ps in self.params.items():
             for name, vo in ps.items():
                 if not automatable(vo):
                     continue
-                if name in self.auto and self.auto[name] != vo:
+                if name in self.auto and self.auto[name] != vo and name not in differ:
                     diff = sorted(k for k in set(vo) | set(self.auto[name]) if vo.get(k) != self.auto[name].get(k))
                     self.errors.append(f"shells disagree on automatable parameter '{name}': {', '.join(diff)}")
                 self.auto.setdefault(name, vo)
+                if name in differ:
+                    self.variants.setdefault(name, {})[shell] = vo
+        for name in sorted(differ):
+            vos = list(self.variants.get(name, {}).values())
+            if len(vos) < 2 or all(v == vos[0] for v in vos):
+                self.errors.append(f"params-differ names '{name}', but the shells do not differ on it")
         self.labels = {Path(s).stem: Path(s).stem for s in self.params}
 
     def only(self, name: str) -> str:
@@ -164,6 +177,12 @@ class Device:
                 continue
             if " > " in n:
                 self.errors.append(f"'{n}' is a matrix parameter: it belongs in the params-matrix block")
+            per = self.variants.get(n)
+            if per and len({json.dumps(v, sort_keys=True) for v in per.values()}) > 1:
+                for s, v in per.items():
+                    rows.append(f"| {cell(n)} ({self.labels[Path(s).stem]}) | {cell(value_range(v))} | "
+                                f"{cell(default(v))} | {info(v)} |")
+                continue
             rows.append(f"| {cell(n)}{self.only(n)} | {cell(value_range(vo))} | {cell(default(vo))} | {info(vo)} |")
         return "\n".join(rows) + "\n"
 
@@ -274,7 +293,9 @@ def main(argv: list[str] | None = None) -> int:
     for n in sorted(skip):
         if (args.device / n).is_file():
             print(f"README: {n} is skipped (params-skip): its parameters are not in the reference")
-    dev = Device(args.device, skip)
+    differ = frozenset(n.strip() for m in DIFFER.finditer(readme.read_text(encoding="utf-8") if readme.exists() else "")
+                       for n in m.group(1).split(",") if n.strip())
+    dev = Device(args.device, skip, differ)
     if not dev.shells:
         print(f"readme_params: no .amxd in {args.device}", file=sys.stderr)
         return 2

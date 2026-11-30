@@ -147,6 +147,9 @@ TGT_INFO = {
     "sp": "Mod target: ±100 % moves Read Spread by ±6 semitones.",
     "sz": "Mod target: ±100 % multiplies or divides Size by 8.",
     "bc": "Mod target: ±100 % moves Band Center by ±4 octaves.",
+    "bw": "Mod target: ±100 % moves Band Width by ±10 octaves (in Twin it can cross the peaks).",
+    "br": "Mod target: ±100 % moves Band Res by ±100 points. The upward part is pulled back while a voice keeps "
+          "ringing far above its input (sustained self-oscillation); short pings stay.",
     "rf": "Mod target: ±100 % moves Res Freq by ±3 octaves.",
     "ou": "Mod target: ±100 % moves the voice's level by ±24 dB (at most +12 dB), before the voices are "
           "summed and before the limiter.",
@@ -213,12 +216,14 @@ def srcs_of(face: str) -> list[tuple[str, str, str, str]]:
 _TGT = {"wp": ("Write Pitch", "WPit"), "sy": ("Write Sym", "Sym"), "rp": ("Read Pitch", "RPit"),
         "sp": ("Read Spread", "Sprd"), "sz": ("Size", "Size"), "bc": ("Band Center", "Ctr"), "rf": ("Res Freq", "RFrq"),
         "ou": ("Level", "Lvl"), "tr": ("Transpose", "Trsp"), "sr": ("Sync Rate", "SRate"), "lr": ("LFO Rate", "LRate"),
-        "rc": ("Rungler Change", "RgChg"), "rd": ("Rungler Divide", "RgDiv"), "of": ("Offset", "Ofs")}
+        "rc": ("Rungler Change", "RgChg"), "rd": ("Rungler Divide", "RgDiv"), "of": ("Offset", "Ofs"),
+        "bw": ("Band Width", "BWid"), "br": ("Band Res", "BRes")}
 # Aliasing A: nine targets (the Write Gate target is gone, D63; Offset after Size, D72)
 TGTS = [(t, *_TGT[t]) for t in ("wp", "sy", "rp", "sp", "sz", "of", "bc", "rf", "ou")]
-# Aliasing R: six more (D57, D58), in the order of the signal flow with A's order as the skeleton, Level last
-# (D60); the strip shows one target at a time, so they cost no space. = pages_model.ts TARGETS_R
-TGTS_R = [(t, *_TGT[t]) for t in ("wp", "sy", "rp", "sp", "tr", "sr", "sz", "of", "bc", "rf", "lr", "rc", "rd", "ou")]
+# Aliasing R: seven more (D57, D58, D66), in the order of the signal flow with A's order as the skeleton, Level
+# last (D60); the strip shows one target at a time, so they cost no space. = pages_model.ts TARGETS_R
+TGTS_R = [(t, *_TGT[t]) for t in ("wp", "sy", "rp", "sp", "tr", "sr", "sz", "of", "bc", "bw", "br", "rf", "lr", "rc",
+                                  "rd", "ou")]
 
 
 def tgts_of(face: str) -> list[tuple[str, str, str]]:
@@ -597,23 +602,48 @@ def specs(face: str) -> dict[str, Ctl]:
     dial("drive", valueof("Drive", "Amount", T_FLOAT, mmin=0.0, mmax=24.0, initial=0.0, unitstyle=U_DB,
                           modmode=MOD_BIPOLAR, info="Saturation before the band (tanh); 0 dB = clean."), "drive")
     power("band.on", "Band On", 1, "Band", "bandon", pv="bandon", pages="bandon")
+    rface = face == "r"
     band = [("center", "Band Center", "Center", 20.0, 20000.0, 632.0, U_HZ, None, 4.0, "bcenter",
              "Band centre frequency (Spread fans it across the voices)."),
-            ("width", "Band Width", "Width", 0.2, 10.0, 10.0, U_CUSTOM, "%0.1f oct", None, "bwidth",
-             "Band width in octaves; 10 = open (practically bypass)."),
-            ("res", "Band Res", "Res", 0.0, 100.0, 0.0, U_PCT, None, None, "bres", "Resonance at the band edges."),
+            # D68: R's width is signed (Twin crosses its peaks below 0), in 0.01-octave steps
+            ("width", "Band Width", "Width", -10.0 if rface else 0.2, 10.0, 10.0, U_CUSTOM,
+             "%0.2f oct" if rface else "%0.1f oct", None, "bwidth",
+             "Band width in octaves; 10 = open (practically bypass). In Twin the distance of the two peaks: below "
+             "0 they cross, which inverts the band's polarity, and near 0 the band closes. Pass and Reject use "
+             "the width's magnitude." if rface else "Band width in octaves; 10 = open (practically bypass)."),
+            ("res", "Band Res", "Res", 0.0, 100.0, 0.0, U_PCT, None, None, "bres",
+             "Resonance at the band edges; in Twin the peaking of both peaks (Twin 18 dB rings on by itself at "
+             "100 %). A modulated Res is pulled back while a voice keeps ringing far above its input."
+             if rface else "Resonance at the band edges."),
             ("fm", "Band FM", "FM", 0.0, 100.0, 0.0, U_PCT, None, None, "bfm",
              "Audio-rate FM of the band centre from the unfiltered core signal (100 % = ±4 octaves)."),
             ("spread", "Band Spread", "Spread", 0.0, 100.0, 25.0, U_PCT, None, None, "bspread",
              "Band centres across the 5 voices (100 % = ±2 octaves).")]
     for key, long, short, lo, hi, init, us, units, expo, gen, info in band:
         dial(f"band.{key}", valueof(long, short, T_FLOAT, mmin=lo, mmax=hi, initial=init, unitstyle=us, units=units,
-                                    exponent=expo, modmode=MOD_BIPOLAR, info=info), gen, accent=WRITE,
+                                    exponent=expo, modmode=MOD_BIPOLAR, info=info,
+                                    steps=2001 if rface and key == "width" else None), gen, accent=WRITE,
              pv={"center": "center", "width": "bwidth", "res": "bres"}.get(key))
-    tab("band.mode", enum("Band Mode", "B Mode", ["Pass", "Reject"], 0,
-                          "Pass keeps the band, Reject removes it (band-stop)."), "bmode", pv="bmode")
-    tab("band.slope", enum("Band Slope", "B Slope", ["12", "24 dB"], 1, "Band edge slope: 12 or 24 dB per octave."),
-        "bslope", pv="bslope")
+    if rface:
+        # D65, D84: Twin first and the default; R's tab drives its own Param, the GenExpr maps it
+        tab("band.mode", enum("Band Mode", "B Mode", ["Twin", "Pass", "Reject"], 0,
+                              "Twin: two resonant low-passes, one subtracted from the other, a band with a peak "
+                              "at each edge (after Rob Hordijk's Twin Peak, Blippoo Box). Pass keeps the band, "
+                              "Reject removes it (band-stop)."), "bmoder", pv="bmode", pages="bmode")
+        tab("band.slope", enum("Band Slope", "B Slope", ["12", "18/24"], 1,
+                               "Band edge slope: 12 dB, or the steep one: 18 dB per octave in Twin (two 3-pole "
+                               "ladders), 24 dB in Pass and Reject."), "bslope", pv="bslope")
+        # D89: Twin's self-FM, greyed outside Twin (pages_model.ts)
+        dial("band.colour", valueof("Band Colour", "Colour", T_FLOAT, mmin=0.0, mmax=100.0, initial=0.0,
+                                    unitstyle=U_PCT, modmode=MOD_BIPOLAR,
+                                    info="Twin only: each peak's frequency follows its own filter's inner signal "
+                                         "(self-FM), from warm overtones to chaos and sub-octaves."),
+             "bcolour", accent=WRITE)
+    else:
+        tab("band.mode", enum("Band Mode", "B Mode", ["Pass", "Reject"], 0,
+                              "Pass keeps the band, Reject removes it (band-stop)."), "bmode", pv="bmode")
+        tab("band.slope", enum("Band Slope", "B Slope", ["12", "24 dB"], 1,
+                               "Band edge slope: 12 or 24 dB per octave."), "bslope", pv="bslope")
     power("res.on", "Res On", 0, "Resonator", "reson", pv="reson", pages="reson")
     pill("res.track", onoff("Res Track", "Track", 1, "Resonator follows each voice's read pointer frequency."),
          "rstrack", "Track Read", pv="rstrack", pages="track")
@@ -951,16 +981,17 @@ def layout_r() -> Layout:
     for i, key in enumerate(("env.att", "env.rel", "env.gain")):
         place(sp, C, key, f"env_env_{key[4:]}", r(DX[i], dy, 48, DIAL_H))
     place(sp, C, "band.on", "band_band_on", r(x0, ly, 44, LINE_H))
-    place(sp, C, "band.mode", "band_band_mode", r(x0 + 48, ly, 84, LINE_H))
-    place(sp, C, "band.slope", "band_band_slope", r(x0 + 136, ly, 70, LINE_H))
-    place(sp, C, "drive.on", "band_drive_on", r(xe - 46, ly, 46, LINE_H))
-    for i, key in enumerate(("center", "width", "res", "fm", "spread")):
+    place(sp, C, "band.mode", "band_band_mode", r(x0 + 48, ly, 120, LINE_H))
+    place(sp, C, "band.slope", "band_band_slope", r(x0 + 172, ly, 70, LINE_H))
+    for i, key in enumerate(("center", "width", "res", "fm", "spread", "colour")):
         place(sp, C, f"band.{key}", f"band_band_{key}", r(DX[i], dy, 48, DIAL_H))
-    place(sp, C, "drive", "band_drive", r(DX[5], dy, 48, DIAL_H))
+    # D83: Drive (before the band) on the Res page, its pill at the line's right end, its dial in the last column
     place(sp, C, "res.on", "res_res_on", r(x0, ly, 66, LINE_H))
     place(sp, C, "res.track", "res_res_track", r(x0 + 70, ly, 66, LINE_H))
+    place(sp, C, "drive.on", "res_drive_on", r(xe - 46, ly, 46, LINE_H))
     for i, key in enumerate(("freq", "fb", "mix")):
         place(sp, C, f"res.{key}", f"res_res_{key}", r(DX[i], dy, 48, DIAL_H))
+    place(sp, C, "drive", "res_drive", r(DX[5], dy, 48, DIAL_H))
     place(sp, C, "lim.on", "lim_lim_on", r(x0, ly, 52, LINE_H))
     for i, key in enumerate(("gain", "sat", "color", "rel", "ceil")):
         place(sp, C, f"lim.{key}", f"lim_lim_{key}", r(DX[i], dy, 48, DIAL_H))
@@ -1131,6 +1162,7 @@ def build(template: dict, face: str = "hybrid") -> dict:
     p.wire(tpmsg, 0, disp, 0)
     p.wire(init, 1, facemsg, 0)  # after load: apply the face, the stored page and modes
     p.wire(facemsg, 0, pages, 0)
+    p.wire(facemsg, 0, disp, 0)  # the display reads the Band Mode tab by face (D84)
     # panel, marker and meter colours from Live's theme (D22, D39): at load and whenever the theme changes
     lcol = p.obj("live.colors", 1260.0, 560.0, 1, ["", "bang"], w=80.0)
     lqry = p.msg("live_surface_bg", 1260.0, 520.0)

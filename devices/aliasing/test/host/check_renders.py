@@ -56,7 +56,9 @@ def main(argv: list[str]) -> int:
         return float(spec[(f >= lo) & (f < hi)].sum() / max(spec.sum(), 1e-30))
 
     names = ("off", "drone", "spread_mult", "alias", "gate", "stress", "stress44", "sync", "frozen", "clean",
-             "frozen_mod", "tempo", "tempo_rate", "tempo_slow", "resync_hz", "resync_off", "band_open", "band_pass", "band_reject", "aa", "naive",
+             "frozen_mod", "tempo", "tempo_rate", "tempo_slow", "resync_hz", "resync_off", "band_open", "band_pass", "band_reject", "band_pass_r", "band_reject_r",
+             "twin_open", "twin_pass", "twin_cross", "twin12_res", "twin18_res", "twin18_mid", "twin18_colour",
+             "twin_modw", "twin_modr", "aa", "naive",
              "lim_off", "lim_idle", "lim_color", "drv_zero", "drv_off", "lim_ceil", "env_ref", "env_duck",
              "res_on")
     for name in names:
@@ -154,6 +156,31 @@ def main(argv: list[str]) -> int:
     er = band_energy(seg(xr, sr, 0.5, 3), sr, 700, 1400)
     check(ep > 1.5 * eo, f"band: Pass 1 oct at 1 kHz concentrates energy at 0.7-1.4 kHz ({eo:.3f} -> {ep:.3f})")
     check(er < 0.5 * eo, f"band: Reject 1 oct at 1 kHz removes energy at 0.7-1.4 kHz ({eo:.3f} -> {er:.3f})")
+
+    # Aliasing R's Band Mode Param (D84) and Twin (D65, D68, D87-D89)
+    def maxdiff(a: str, b: str) -> float:
+        return float(np.abs(wav(a)[0] - wav(b)[0]).max())
+    for a, b in (("band_pass", "band_pass_r"), ("band_reject", "band_reject_r")):
+        dm = maxdiff(a, b)
+        check(dm == 0.0, f"band mode: R's bmoder gives A's {a[5:]} sample-exactly (max diff {dm:.2e})")
+    xto, _ = wav("twin_open")
+    ro, rt = rms(seg(xo, sr, 0.5, 3)), rms(seg(xto, sr, 0.5, 3))
+    check(abs(db(rt) - db(ro)) < 1.5, f"twin: Width 10, Res 0 is open like Pass ({db(ro):.1f} vs {db(rt):.1f} dBFS rms)")
+    xtp, _ = wav("twin_pass")
+    et = band_energy(seg(xtp, sr, 0.5, 3), sr, 700, 1400)
+    check(et > 1.5 * eo, f"twin: Width 1 oct at 1 kHz concentrates energy at 0.7-1.4 kHz ({eo:.3f} -> {et:.3f})")
+    xtc, _ = wav("twin_cross")
+    a, b = seg(xtp, sr, 0.5, 3).ravel(), seg(xtc, sr, 0.5, 3).ravel()
+    corr = float(np.dot(a, b) / max(np.linalg.norm(a) * np.linalg.norm(b), 1e-30))
+    check(corr < -0.99, f"twin: crossed peaks (Width -1) invert the band (correlation {corr:+.4f})")
+    for name in ("twin12_res", "twin18_res", "twin18_mid"):
+        x, _ = wav(name)
+        check(rms(seg(x, sr, 0.5, 3)) > 1e-3, f"{name}: audible ({db(rms(seg(x, sr, 0.5, 3))):.1f} dBFS rms)")
+    dm = maxdiff("twin18_mid", "twin18_colour")
+    check(dm > 1e-3, f"twin: Colour changes the sound (max diff {dm:.3f})")
+    for name, ref in (("twin_modw", "twin_open"), ("twin_modr", "twin18_mid")):
+        dm = maxdiff(name, ref)
+        check(dm > 1e-3, f"{name}: the Mod Wheel moves the target (max diff against {ref} {dm:.3f})")
 
     xa, _ = wav("aa")
     xn, _ = wav("naive")
