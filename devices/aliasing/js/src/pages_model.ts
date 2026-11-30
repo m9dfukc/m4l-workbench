@@ -42,18 +42,18 @@ export const PAGES = FACES.hybrid.pages;
 export const PAGE_TONE = 2;
 
 /** Matrix targets in the order of the Mod Target menu (D36) = the gen~ Param suffixes: the nine of
- *  Aliasing A (the Write Gate target is gone, D63; Offset added, D72), and Aliasing R's sixteen (Band Width
- *  and Band Res after Band Center, D66) in the
+ *  Aliasing A (the Write Gate target is gone, D63; Offset added, D72), and Aliasing R's seventeen (Band Width
+ *  and Band Res after Band Center, D66; Pan Rotate before Level, D95) in the
  *  order of the signal flow with A's as the skeleton (D60): write, read, both pointers, the window, tone,
  *  the modulators, Level last. */
 export const TARGETS = ["wp", "sy", "rp", "sp", "sz", "of", "bc", "rf", "ou"];
 const TARGET_NAME: { [t: string]: string } = {
 	wp: "Write Pitch", sy: "Write Sym", rp: "Read Pitch", sp: "Read Spread", sz: "Size", bc: "Band Center",
 	rf: "Res Freq", ou: "Level", tr: "Transpose", sr: "Sync Rate", lr: "LFO Rate", rc: "Rungler Change",
-	rd: "Rungler Divide", of: "Offset", bw: "Band Width", br: "Band Res",
+	rd: "Rungler Divide", of: "Offset", bw: "Band Width", br: "Band Res", pn: "Pan Rotate",
 };
 export const TARGET_NAMES = TARGETS.map((t) => TARGET_NAME[t]);
-export const TARGETS_R = ["wp", "sy", "rp", "sp", "tr", "sr", "sz", "of", "bc", "bw", "br", "rf", "lr", "rc", "rd", "ou"];
+export const TARGETS_R = ["wp", "sy", "rp", "sp", "tr", "sr", "sz", "of", "bc", "bw", "br", "rf", "lr", "rc", "rd", "pn", "ou"];
 export const TARGET_NAMES_R = TARGETS_R.map((t) => TARGET_NAME[t]);
 export const SOURCES = ["l1", "l2", "en", "ve", "mw", "vo", "nb", "ro"];
 export const SOURCES_R = ["l1", "rg", "en", "ve", "mw", "vo", "nb", "ro"];

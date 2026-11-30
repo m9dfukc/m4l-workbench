@@ -648,6 +648,8 @@ function sprintf1(fmt, v) {
       j++;
     }
     var conv = fmt.charAt(j);
+    var plus = spec.indexOf("+") >= 0 && v >= 0 && (conv === "d" || conv === "i" || conv === "f") ? "+" : "";
+    out += plus;
     if (conv === "%") {
       out += "%";
     } else if (conv === "d" || conv === "i") {

@@ -316,12 +316,20 @@ parameters that the two devices define differently. <!-- params-differ: Band Mod
 | Sync Rate | ÷16 · ÷8 · ÷4 · ÷2 · ×1 · ×2 · ×4 · ×8 · ×16 | ×1 | Multiplies every synced pointer rate by a power of two, so synced pointers stay on the grid; greyed while no pointer is synced. |
 <!-- /params -->
 
-### Output (A: Global page · R: dial row)
+### Output (A: Global page · R: dial row, Rotate on the Global page)
 
-<!-- params: Width, Output -->
+The five voices sit side by side in the stereo field, voice 1 (the lowest with a positive Read Spread) on
+the left. **Rotate** moves them around it by places, like a carousel: at +1 every voice sits one place
+further right and the rightmost one comes in from the left; at ±2 the lowest and the highest voice sit side
+by side near the centre and the middle voices go to the edges. Between whole numbers the voice that changes
+sides sweeps quickly across the field, so turning or modulating Rotate never clicks. In R, Rotate is also a
+mod target: a Saw LFO at 100 % turns the voices round and round.
+
+<!-- params: Width, Pan Rotate, Output -->
 | Parameter | Range | Default | What it does |
 |---|---|---|---|
 | Width | 0 % … 200 % | 100 % | Stereo spread of the 5 voices: 0 mono, 100 even, 200 wide. |
+| Pan Rotate | −2.50 … +2.50 | +0.00 | Moves the 5 voices around the stereo field, by places: at +1 each voice sits one place further right and the rightmost one comes in from the left; at ±2 the lowest and the highest voice sit side by side near the centre. ±2.5 is the same place; 0 keeps voice 1 left and voice 5 right. |
 | Output | −36 dB … 0 dB | −6 dB | Output level (the 5-voice sum is compensated by −14 dB). |
 <!-- /params -->
 
@@ -331,7 +339,7 @@ parameters that the two devices define differently. <!-- params-differ: Band Mod
 Parameters named `<Source> > <Target>` (e.g. `LFO 1 > Write Pitch`), each −100 % … +100 %, default 0 %.
 
 - **A: 72 parameters.** Sources (8): LFO 1, LFO 2, Env, Velocity, Mod Wheel, Voice, Neighbour, Read Osc. Targets (9): Write Pitch, Write Sym, Read Pitch, Read Spread, Size, Offset, Band Center, Res Freq, Level
-- **R: 128 parameters.** Sources (8): LFO, Rungler, Env, Velocity, Mod Wheel, Voice, Neighbour, Read Osc. Targets (16): Write Pitch, Write Sym, Read Pitch, Read Spread, Transpose, Sync Rate, Size, Offset, Band Center, Band Width, Band Res, Res Freq, LFO Rate, Rungler Change, Rungler Divide, Level
+- **R: 136 parameters.** Sources (8): LFO, Rungler, Env, Velocity, Mod Wheel, Voice, Neighbour, Read Osc. Targets (17): Write Pitch, Write Sym, Read Pitch, Read Spread, Transpose, Sync Rate, Size, Offset, Band Center, Band Width, Band Res, Res Freq, LFO Rate, Rungler Change, Rungler Divide, Pan Rotate, Level
 <!-- /params-matrix -->
 
 What a depth of ±100 % does to each target (pitch targets follow a cubic curve, so small depths stay fine):
@@ -353,6 +361,7 @@ What a depth of ±100 % does to each target (pitch targets follow a cubic curve,
 | Rungler Change (R) | across its whole range |
 | Rungler Divide (R) | ±12 steps (each halves or doubles the Rungler's rate) |
 | Offset | the voice's window through the whole row and around its end |
+| Pan Rotate (R) | ±2.5 places around the stereo field, half a turn each way |
 
 | Source | Signal |
 |---|---|
@@ -379,7 +388,7 @@ invisible drop zone behind the display.
 | Drop Fit | Fit · 1:1 | stored with the Set | Sample drop: Fit = the whole file resampled to the table row, 1:1 = its first 1024 samples (the FIT / 1:1 pills in the display). |
 | Table | data | stored with the Set | The table's five voice rows as they were written, drawn or dropped; saved with the Live Set. |
 | Page | A: LFO · Env · Mod · Tone · Global; R: LFO · Rungler · Env · Band · Res · Limit · Global | stored with the Set | Shows one page of controls. |
-| Mod Target (only R) | Write Pitch, Write Sym, … Level (16 values) | stored with the Set | The target whose eight modulation depths the strip shows; a dot marks the modulated targets. |
+| Mod Target (only R) | Write Pitch, Write Sym, … Level (17 values) | stored with the Set | The target whose eight modulation depths the strip shows; a dot marks the modulated targets. |
 | Mod Clear (only R) | Off · On | not stored | Sets the eight modulation depths of the shown target to 0. |
 <!-- /params-hidden -->
 

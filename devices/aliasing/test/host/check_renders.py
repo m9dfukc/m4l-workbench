@@ -60,7 +60,7 @@ def main(argv: list[str]) -> int:
              "twin_open", "twin_pass", "twin_cross", "twin12_res", "twin18_res", "twin18_mid", "twin18_colour",
              "twin_modw", "twin_modr", "aa", "naive",
              "lim_off", "lim_idle", "lim_color", "drv_zero", "drv_off", "lim_ceil", "env_ref", "env_duck",
-             "res_on")
+             "res_on", "pan_ref", "pan_p25", "pan_m25", "pan_mono0", "pan_mono1", "pan_rot1", "pan_modw", "pan_lfo")
     for name in names:
         x, _ = wav(name)
         check(bool(np.isfinite(x).all()) and peak(x) <= 1.0, f"{name}: finite, peak <= 0 dBFS ({db(peak(x)):.1f})")
@@ -209,6 +209,48 @@ def main(argv: list[str]) -> int:
     xo, _ = wav("res_on")
     dmax = same("env_ref", "res_on", 0.2)
     check(dmax > 1e-3, f"resonator: section on changes the output, off is the default (max diff {dmax:.3f})")
+
+    # Pan Rotate (D92-D95). The pan law itself, mirrored from the GenExpr (same formula, numpy double):
+    # rotation 0 keeps the five places exactly, whole rotations are permutations of them, and the place
+    # moves continuously (the return arc sweeps at most 4x as fast as the rotation).
+    def ring_pan(pos: np.ndarray, rot: float) -> np.ndarray:
+        lo, span = -1.25, 2.5
+        x = pos + 0.5 * rot
+        p = x - np.floor((x - lo) / span) * span
+        return np.sign(p) * np.minimum(np.abs(p), 5 - 4 * np.abs(p))
+    pos = (np.arange(NV) - (NV - 1) * 0.5) / ((NV - 1) * 0.5)
+    check(np.array_equal(ring_pan(pos, 0.0), pos), "pan rotate: rotation 0 keeps the places exactly")
+    perms = [np.allclose(np.sort(ring_pan(pos, float(k))), pos) for k in range(-2, 3)]
+    check(all(perms), "pan rotate: whole rotations -2 ... +2 are permutations of the five places")
+    order = [int(np.argmax(ring_pan(pos, float(k)))) + 1 for k in range(0, 3)]
+    check(order == [5, 4, 3], f"pan rotate: the rightmost voice at rotation 0 / 1 / 2 is {order} (5, 4, 3)")
+    rots = np.linspace(-2.5, 2.5, 50001)
+    track = np.array([ring_pan(pos, r) for r in rots])
+    jump = float(np.abs(np.diff(track, axis=0)).max()) / (rots[1] - rots[0])
+    check(jump <= 2.0 + 1e-6, f"pan rotate: continuous, at most 4x the rotation's own speed ({jump:.3f} per place, 0.5 = 1x)")
+    check(np.allclose(ring_pan(pos, 2.5), ring_pan(pos, -2.5)), "pan rotate: +2.5 and -2.5 are the same place")
+
+    # the renders
+    def tail(a: str, b: str, t0: float) -> float:
+        xa, sra = wav(a)
+        xb, _ = wav(b)
+        return float(np.abs(seg(xa, sra, t0, 2) - seg(xb, sra, t0, 2)).max())
+    dm = tail("pan_p25", "pan_m25", 0.0)
+    check(dm < 1e-12, f"pan rotate: Rotate +2.5 and -2.5 render the same (max diff {dm:.2e})")
+    dm = tail("pan_mono0", "pan_mono1", 0.0)
+    check(dm == 0.0, f"pan rotate: at Width 0 the rotation changes nothing (max diff {dm:.2e})")
+    dm = tail("pan_ref", "pan_rot1", 0.0)
+    check(dm > 1e-3, f"pan rotate: Rotate +1 changes the stereo image (max diff {dm:.3f})")
+    xr0, sr = wav("pan_ref")
+    xr1, _ = wav("pan_rot1")
+    m0, m1 = seg(xr0, sr, 0.2, 2).sum(axis=1), seg(xr1, sr, 0.2, 2).sum(axis=1)
+    check(rms(m0) > 0 and abs(db(rms(m1)) - db(rms(m0))) < 3, f"pan rotate: L+R level stays within 3 dB "
+          f"({db(rms(m0)):.1f} -> {db(rms(m1)):.1f} dBFS rms)")
+    dm = tail("pan_modw", "pan_rot1", 1.0)
+    check(dm < 1e-4, f"pan rotate: target Mod Wheel 40 % = Rotate +1 once the wheel has settled (max diff {dm:.2e})")
+    xl, sr = wav("pan_lfo")
+    check(bool(np.isfinite(xl).all()) and peak(xl) <= 1.0, f"pan rotate: a Saw LFO at 100 % turns the voices, "
+          f"finite (peak {db(peak(xl)):.1f} dBFS)")
 
     print(f"\n{len(fails)} failed" if fails else "\nall checks passed")
     return 1 if fails else 0

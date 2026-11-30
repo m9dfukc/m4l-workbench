@@ -5,6 +5,13 @@ never released; their decisions are in `docs/`.
 
 ## Unreleased
 
+- **Pan Rotate** (both devices): moves the five voices around the stereo field by places, like a
+  carousel. At +1 every voice sits one place further right and the rightmost comes in from the left; at ±2
+  the lowest and highest voice sit side by side near the centre. The voice that changes sides sweeps across
+  the field, so turning or modulating it never clicks; 0 is the stereo image as before. Aliasing Anti: on
+  the Global page between Width and Output. Aliasing Rungler: on the Global page, and a mod target (a Saw
+  LFO at 100 % turns the voices round and round); its Resync label is now just "Resync" and Sync now ·
+  Ramp AA sit side by side under the Resync switch.
 - **Twin band mode** (Aliasing Rungler, now its default): after Rob Hordijk's Twin Peak resonator in the
   Blippoo Box, two resonant low-passes, one subtracted from the other, leave a band with a peak at each
   edge. Slope 12 dB (two state-variable low-passes) or 18 dB (two 3-pole ladders that ring on by
