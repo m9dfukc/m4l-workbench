@@ -153,8 +153,12 @@ still keeps them away from Live while it is off.
 3. Run the check on the device's runtime state (test from a commit, as in `live-test`):
 
    ```bash
-   node tools/live/check-instrument.mjs "devices/aliasing/Aliasing A.amxd" --expect-post "aliasing_display: .* ready" --expect-post "aliasing_pages: .* ready"
+   node tools/live/check-instrument.mjs "devices/aliasing/Aliasing A.amxd"
    ```
+
+   `--expect-post <regex>` asks for a console line after the load. aliasing posted "ready" lines
+   until v0.4; they were removed before the 0.4.0-beta.1 release (A33), so a clean console, the
+   parameter comparison and the take are the load evidence now.
 
 4. Read `build/<device>/live/<stamp>/result.json` (state, Max version, console lines, every
    parameter against the `.amxd`, take health) and analyse `take.wav` with `m4l-analyze`. Log the

@@ -477,7 +477,6 @@ function dropready(): void {
 	storeTable();
 	outlet(0, "bufsize", 1); // free the file's memory
 	setNote(dropSummary(fileName(drop.path), drop.frames, drop.sr, drop.mode));
-	post(`aliasing_display: dropped ${fileName(drop.path)}, ${drop.frames} frames, ${drop.mode === ONE_TO_ONE ? "1:1" : "fit"}\n`);
 }
 
 function bang(): void {
@@ -951,15 +950,9 @@ function drawCurve(w: number, h: number, p: Palette, lw: number): void {
 	}
 }
 
-let announced = false;
-
 function paint(): void {
 	const w = mgraphics.size[0];
 	const h = mgraphics.size[1];
-	if (!announced) {
-		announced = true;
-		post(`aliasing_display: v0.3b ready, ${w}x${h}, table ${tableBuf ? "bound" : "not bound yet"}\n`);
-	}
 	let getcolor: ((id: string) => any) | null = null;
 	try {
 		if (typeof max !== "undefined" && typeof max.getcolor === "function") getcolor = (id: string) => max.getcolor(id);

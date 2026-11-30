@@ -37,9 +37,11 @@ kept locally under `dist/`.
 Hand over (like `live-test`):
 
 1. Open the unfrozen `.amxd` in Live, Max editor → **Freeze**, save as
-   `dist/<Device Name> <version>.amxd` (`dist/` is gitignored), close without saving the
-   unfrozen one. A device with several faces: one frozen file per face, under the names the
-   README uses for them.
+   `dist/<Device Name>/<Device Name>.amxd` (`dist/` is gitignored), close without saving the
+   unfrozen one. **No version in the file name:** presets and users' Sets find a device by its
+   file name, so it stays the same across releases (the version goes into the zip name). The
+   release name may be longer than the repo's file name (aliasing: `Aliasing A.amxd` →
+   `Aliasing Anti.amxd`, D97). Several devices or faces: one folder and one frozen file each.
 2. In a **fresh Live set** (ideally with the workbench folder not on any search path, e.g.
    temporarily renamed), load the frozen device from `dist/`: console clean? parameters and
    presets restore after save/reload of the set? sound as in the last test?
@@ -47,14 +49,25 @@ Hand over (like `live-test`):
 
 Log the result as a `live-test` entry (label `rel-<version>`).
 
+## 2b. Presets (devices that ship presets)
+
+Presets are Live presets (`.adv`) generated from versioned JSON in `devices/<name>/presets/`
+(aliasing: D97–D105 in `docs/v0.4-design.md`). After the freeze:
+
+1. The user saves one `.adv` per device from the frozen device in `dist/` as the template, if the
+   committed template is missing or Live's preset schema changed.
+2. Claude generates the presets into `dist/<Device Name>/Presets/` (or beside the device, as the
+   probe decided) and scrubs absolute paths.
+3. They load in the fresh-set test of §2: values right, console clean.
+
 ## 3. Publish (only on the user's explicit command naming the action)
 
 - Commit (CHANGELOG, docs) after approval; tag `<device>-v<version>` on that commit.
+- Package **one zip per device folder**: `dist/<Device-Name>-<version>.zip` unpacks to
+  `<Device Name>/` with the frozen `.amxd`, its presets, `README.txt` (install, presets, link,
+  credits) and `LICENSE`. GitHub turns spaces in asset names into dots, so zip names use hyphens.
 - `gh release create <tag> --repo m9dfukc/m4l-workbench --title "<Device> <version>"
-  --notes-file <notes> "dist/<Device Name> <version>.amxd"` — only after the user said to
+  --notes-file <notes> dist/<Device-Name>-<version>.zip …` — only after the user said to
   push/publish. Notes: what it is, controls, tested Max/Live versions, known deviations from
-  the original, attribution.
-- Asset names: GitHub turns spaces in asset names into dots, so attach a device whose file name
-  has spaces, or several faces, as one zip `dist/<Device>-<version>.zip` (as for aliasing
-  0.3.0-beta.1). Add `--prerelease` for alpha/beta/rc versions.
+  the original, attribution. Add `--prerelease` for alpha/beta/rc versions.
 - Update `TODO.md`: the done items, and the version and next step in its "Status".

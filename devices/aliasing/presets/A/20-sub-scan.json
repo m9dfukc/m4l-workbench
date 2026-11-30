@@ -1,0 +1,13 @@
+{
+  "name": "Sub Scan",
+  "info": "The write head scans the span below audio rate (write 36 semitones under read): the timbre morphs in slow sweeps. LFO 2 moves Size in sync.",
+  "values": {
+    "Write Pitch": -36,
+    "Read Shape": "Tri",
+    "Smooth": "On",
+    "Size": 50.0,
+    "LFO 2 > Size": 50.0,
+    "Band Center": 1200.0,
+    "Band Width": 4.0
+  }
+}

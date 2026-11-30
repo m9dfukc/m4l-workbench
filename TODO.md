@@ -9,10 +9,33 @@ Start here. Status first, then open items, then the done log. Evidence markers a
   **v0.4, unreleased**: Aliasing Anti and Aliasing Rungler, with Twin Peak for Rungler (D83–D91) and
   Pan Rotate for both (D92–D96). Design `devices/aliasing/docs/v0.4-design.md` (before that
   `v0.3-design.md`); changes `devices/aliasing/CHANGELOG.md`.
-- **Next:** not set (the user's next request). Open from before: real sample drags (t6), the
-  sample-exact check of Aliasing Anti against the released DSP (both below).
+- **Next:** presets for both devices, then the release `aliasing-v0.4.0-beta.1` (D97–D109, plan below).
 
 ## Next
+
+- [ ] **aliasing presets + release 0.4.0-beta.1 (D97–D109, `devices/aliasing/docs/v0.4-design.md`):**
+  1. [x] Decisions D97–D109 (grilling Q1–Q19, 2026-11-30); `m4l-release` skill: no version in the
+     file name, one zip per device, presets step.
+  2. [x] A33: debug posts removed (ready, dropped, mod targets, clear target, active again; error posts
+     stay), `check.sh` OK 2026-11-30. The harness's `--expect-post "… ready"` is gone with them.
+  3. [x] Preset JSON + check: `tools/m4l_presets.py` (check, template, make, read; generic, not
+     `scripts/make_presets.py` as first planned), `devices/aliasing/presets/presets.json` (manifest),
+     `scripts/check_presets.py` in `check.sh` (validation, Init + v0.2 Alias first, a round trip through
+     a synthetic Live template). Scrub tried on a Live 12 factory preset (scratch only). [code]
+  4. [x] Claude's proposals, 5 per device (A: Slow Tide, Sub Scan, Pulsar Choir, Grain Clock, Shredder;
+     R: Twin Choir, Rungler Steps, Carousel, Twin Ring, Chaos Engine). `test/presets/render_presets.py`
+     renders every preset through the current gen~ export (no Max run needed): all finite, none silent,
+     rms −17.9 … −24.2 dBFS after level matching, peaks ≤ −4.7 dBFS; v0.2 Alias bit-identical to the
+     host test's alias render (so shell → gen~ mapping and defaults agree); Rungler Steps repeats bar by
+     bar (centroid correlation 1.0). Nobody has listened yet. [measured: offline renders 2026-11-30]
+  5. [ ] User: freeze both devices under the release names into `dist/`, save one template `.adv` each.
+  6. [ ] User: adjust the proposals and save own sounds as `.adv` → JSON (10–12 per device in all).
+  7. [ ] Probe (D103, user or harness): next to the device / `Presets/`, values, Table, after a re-freeze.
+  8. [ ] Release checks (D107): bundled Max 9.1.5, CPU, sample-exact Anti, frozen devices in a fresh Set.
+  9. [ ] Zips, notes, tag, release — only on the user's explicit command.
+- [ ] **Spike (later, D109):** automated freeze — a scripted freeze in standalone Max, or writing the
+      frozen `.amxd` container ourselves, checked byte-wise against a device the user froze. Needs an
+      extension of the standalone-Max exception in `AGENTS.md` by the user.
 
 - [x] **aliasing v0.4 package 1 on `rungler`, t14 passed (user, 2026-11-29); merged into `main`:**
       D60–D64 passed t13 (user); D70 matrix greying, D71 values set while greyed take effect, D72 Offset
@@ -114,8 +137,8 @@ Start here. Status first, then open items, then the done log. Evidence markers a
       drone, and the round on Live's bundled Max 9.1.5.
 - [ ] **aliasing review (user + Claude):** the v0.2 decisions A1–A33 (`docs/v0.2-build.md` §1) that
       v0.3 did not replace, and the mock-up's own decisions (`docs/mockup-v0.3/layout.md` §4–§5).
-- [ ] aliasing v0.4: own presets (JSON + menu) incl. the v0.2 init sound (D1), `live.banks` for Push,
-      CPU reading; remove the debug "ready" and "dropped" posts (A33) before a release.
+- [x] aliasing v0.4: own presets, CPU reading, A33 → planned as D97–D109 (presets as `.adv` from JSON,
+      no menu; see "Next"). `live.banks` for Push → after the release (item below).
 - [ ] **aliasing Push (v0.4):** `live.banks` for both faces (proposal: 8 core banks + 9 mod-matrix banks,
       `docs/research/notes/push-compatibility-2026-11-25.md` §A); Push 3 Standalone stays **untested /
       unsupported** until a probe device (v8, v8ui, jspainter, gen~, dict Blob) has loaded on the

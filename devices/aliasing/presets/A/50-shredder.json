@@ -1,0 +1,17 @@
+{
+  "name": "Shredder",
+  "info": "Noise writing high, read low, the read oscillator feeding back into the write pitch, drive and band FM. Loud and unstable: keep the limiter on.",
+  "values": {
+    "Write Shape": "Noise",
+    "Write Pitch": 100,
+    "Read Pitch": -20,
+    "Read Osc > Write Pitch": 50.0,
+    "LFO 1 Shape": "Random",
+    "LFO 1 Rate": 6.0,
+    "LFO 1 > Read Pitch": 40.0,
+    "Drive": 12.0,
+    "Band FM": 40.0,
+    "Saturation": 50.0,
+    "Output": -14.0
+  }
+}

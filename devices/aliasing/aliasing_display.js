@@ -1058,8 +1058,6 @@ function dropready() {
   storeTable();
   outlet(0, "bufsize", 1);
   setNote(dropSummary(fileName(drop.path), drop.frames, drop.sr, drop.mode));
-  post(`aliasing_display: dropped ${fileName(drop.path)}, ${drop.frames} frames, ${drop.mode === ONE_TO_ONE ? "1:1" : "fit"}
-`);
 }
 function bang() {
   readData();
@@ -1486,15 +1484,9 @@ function drawCurve(w, h, p, lw) {
     label(s, x, rect.y + rect.h + 10, p.label, 7);
   }
 }
-var announced = false;
 function paint() {
   const w = mgraphics.size[0];
   const h = mgraphics.size[1];
-  if (!announced) {
-    announced = true;
-    post(`aliasing_display: v0.3b ready, ${w}x${h}, table ${tableBuf ? "bound" : "not bound yet"}
-`);
-  }
   let getcolor = null;
   try {
     if (typeof max !== "undefined" && typeof max.getcolor === "function") getcolor = (id) => max.getcolor(id);

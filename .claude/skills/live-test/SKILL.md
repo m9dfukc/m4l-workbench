@@ -57,7 +57,7 @@ Tell the user, in the user's language, without making them open any file:
    modulation depth at 0). Name the reference to compare against: Reaktor render, mock-up or
    canvas preview,
 5. **what to report:** yes/no per item with a word on anything odd; the full Max console (copy
-   all, including warnings) and the lines expected there (debug "ready" lines are results
+   all, including warnings) and the lines expected there (debug lines, where a device has them, are results
    too); what was heard, in their own words; the CPU reading and its condition (device
    playing, which meter); screenshots of anything visual,
 6. **several rounds** (e.g. Live's bundled Max after the standalone one): how to switch, what

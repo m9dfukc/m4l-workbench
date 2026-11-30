@@ -64,6 +64,8 @@ never released; their decisions are in `docs/`.
   reopened, until the voices write again (Write or Clean) or you draw into the table.
 - Fixed: a recalled table was flagged for the DSP on the wrong buffer channel once the display data
   grew by a channel (found by the tests before any release).
+- The Max console stays quiet: the "ready", "dropped", "mod targets" and "clear target" lines are gone;
+  only real errors are posted.
 - Known behaviour of Live's dials and number boxes: a plain drag moves stepped controls such as
   Transpose or Rungler Change by about two steps, so a value (or the centre) may be skipped. **Shift-drag**
   moves one step at a time, a **double-click** sets the default.

@@ -1,0 +1,13 @@
+{
+  "name": "Twin Choir",
+  "info": "Twin band mode with two resonant peaks over voices spread across two octaves; the LFO turns the stereo image slowly.",
+  "values": {
+    "Write Pitch": 12,
+    "Read Spread": 24.0,
+    "Band Width": 2.0,
+    "Band Res": 60.0,
+    "Band Center": 900.0,
+    "LFO Rate": 0.05,
+    "LFO > Pan Rotate": 30.0
+  }
+}

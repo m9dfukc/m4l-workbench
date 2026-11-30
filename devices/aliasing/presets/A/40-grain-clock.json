@@ -1,0 +1,15 @@
+{
+  "name": "Grain Clock",
+  "info": "Both pointers in tempo sync: the write head sweeps every 1/16, the read pointer runs at 1/16 × 32 (256 Hz at 120 BPM); both restart every bar, and a sample-and-hold LFO steps Size. Rhythmic.",
+  "values": {
+    "Write Mode": "Sync",
+    "Read Mode": "Sync",
+    "Resync": "1",
+    "Write Shape": "Spike",
+    "LFO 2 Shape": "S&H",
+    "LFO 2 Sync Rate": "1/8",
+    "LFO 2 > Size": 40.0,
+    "Output": -3.0,
+    "Read Mult": 32
+  }
+}

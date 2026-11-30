@@ -1,0 +1,9 @@
+{
+  "name": "v0.2 Alias",
+  "info": "The start sound of v0.2: a triangle written at 16004 Hz (a third of 48 kHz plus 4 Hz), read 30 semitones down. At 48 kHz long sloped runs with steps; at 44.1 kHz a fine zigzag.",
+  "values": {
+    "Write Pitch": 71,
+    "Write Fine": 0.217,
+    "Read Pitch": -30
+  }
+}

@@ -45,7 +45,6 @@ outlets = 0;
 const state = initialState(faceOf(typeof jsarguments !== "undefined" ? jsarguments[1] : "hybrid"));
 const act = initialActive(state.face);
 
-let announced = false;
 const depths: { [k: string]: number } = {};
 let menuLabels = targetLabels(depths, state.face).join("|");
 
@@ -70,13 +69,11 @@ function resend(obj: Maxobj): void {
 
 function apply(): void {
 	let obj = patcher.firstobject;
-	let touched = 0;
 	const again: Maxobj[] = [];
 	while (obj) {
 		const name = obj.varname;
 		const vis = visibilityFor(name, state);
 		if (vis !== null && Boolean(obj.hidden) === vis) obj.hidden = !vis; // only touch on change
-		if (vis !== null) touched++;
 		const on = activeFor(name, act);
 		if (on !== null) {
 			obj.message("active", on ? 1 : 0);
@@ -86,14 +83,9 @@ function apply(): void {
 		if (name === "display") setDisplayRect(obj);
 		obj = obj.nextobject;
 	}
-	if (!announced) {
-		announced = true;
-		post(`aliasing_pages: v0.4 ready, face ${state.face}, ${touched} paged objects\n`);
-	}
 	// after the loop: a re-sent value can come back here (e.g. Write Mode -> wmode -> apply), and by now
 	// every object's state is recorded, so that nested apply re-sends nothing twice
 	for (const o of again) resend(o);
-	if (again.length) post(`aliasing_pages: active again, values re-sent: ${again.map((o) => o.varname).join(" ")}\n`);
 }
 
 /** The display's box rect for the current page (only touched on change: a rect change repaints). */
@@ -128,13 +120,6 @@ function updateMenu(): void {
 	const menu = findNamed("mod_target");
 	if (!menu) return;
 	menu.message("_parameter_range", ...labels);
-	let back = "";
-	try {
-		back = String(menu.getattr("_parameter_range"));
-	} catch (e) {
-		back = "(not readable)";
-	}
-	post(`aliasing_pages: mod targets ${labels.filter((l) => l.indexOf("\u2022") >= 0).length} marked; menu reads back: ${back}\n`);
 }
 
 function face(v: string): void {
@@ -245,15 +230,10 @@ function anything(...args: number[]): void {
 
 /** Face b: the eight depths of the shown target back to 0 (D49); each cell outputs to gen~ and here. */
 function clearmod(): void {
-	let n = 0;
 	for (const name of cellsOf(state.target, state.face)) {
 		const obj = findNamed(name);
-		if (obj) {
-			obj.message("float", 0);
-			n++;
-		}
+		if (obj) obj.message("float", 0);
 	}
-	post(`aliasing_pages: clear target ${state.target}, ${n} cells\n`);
 }
 
 function surface(_name: string, r: number, g: number, b: number, _a: number): void {

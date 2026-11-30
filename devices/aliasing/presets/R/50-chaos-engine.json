@@ -1,0 +1,16 @@
+{
+  "name": "Chaos Engine",
+  "info": "The Rungler in its chaotic range drives write pitch and band centre; the read oscillator divides its clock. Loud and unstable: keep the limiter on.",
+  "values": {
+    "Rungler Change": 60.0,
+    "Rungler Divide": "÷16",
+    "Rungler > Write Pitch": 60.0,
+    "Rungler > Band Center": 50.0,
+    "Read Osc > Rungler Divide": 40.0,
+    "Drive": 12.0,
+    "Band Colour": 80.0,
+    "Write Pitch": 24,
+    "Read Pitch": -12,
+    "Output": -9.0
+  }
+}

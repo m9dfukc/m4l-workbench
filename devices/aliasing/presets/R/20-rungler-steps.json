@@ -1,0 +1,13 @@
+{
+  "name": "Rungler Steps",
+  "info": "A slow write pointer (36 semitones down) clocks the Rungler, which steps the read pitch; Rungler and pointers restart every bar, so the pattern repeats bar by bar.",
+  "values": {
+    "Rungler Divide": "÷4",
+    "Rungler > Read Pitch": 70.0,
+    "Rungler Reset": "Sync",
+    "Read Spread": 0.0,
+    "Size": 20.0,
+    "Write Pitch": -36,
+    "Resync": "1"
+  }
+}

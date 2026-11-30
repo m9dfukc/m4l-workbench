@@ -219,7 +219,6 @@ inlets = 1;
 outlets = 0;
 var state = initialState(faceOf(typeof jsarguments !== "undefined" ? jsarguments[1] : "hybrid"));
 var act = initialActive(state.face);
-var announced = false;
 var depths = {};
 var menuLabels = targetLabels(depths, state.face).join("|");
 var lastActive = {};
@@ -238,13 +237,11 @@ function resend(obj) {
 }
 function apply() {
   let obj = patcher.firstobject;
-  let touched = 0;
   const again = [];
   while (obj) {
     const name = obj.varname;
     const vis = visibilityFor(name, state);
     if (vis !== null && Boolean(obj.hidden) === vis) obj.hidden = !vis;
-    if (vis !== null) touched++;
     const on = activeFor(name, act);
     if (on !== null) {
       obj.message("active", on ? 1 : 0);
@@ -254,14 +251,7 @@ function apply() {
     if (name === "display") setDisplayRect(obj);
     obj = obj.nextobject;
   }
-  if (!announced) {
-    announced = true;
-    post(`aliasing_pages: v0.4 ready, face ${state.face}, ${touched} paged objects
-`);
-  }
   for (const o of again) resend(o);
-  if (again.length) post(`aliasing_pages: active again, values re-sent: ${again.map((o) => o.varname).join(" ")}
-`);
 }
 function setDisplayRect(obj) {
   let cur = [];
@@ -291,14 +281,6 @@ function updateMenu() {
   const menu = findNamed("mod_target");
   if (!menu) return;
   menu.message("_parameter_range", ...labels);
-  let back = "";
-  try {
-    back = String(menu.getattr("_parameter_range"));
-  } catch (e) {
-    back = "(not readable)";
-  }
-  post(`aliasing_pages: mod targets ${labels.filter((l) => l.indexOf("\u2022") >= 0).length} marked; menu reads back: ${back}
-`);
 }
 function face(v) {
   state.face = faceOf(v);
@@ -386,16 +368,10 @@ function anything(...args) {
   if (FACES[state.face].strip) updateMenu();
 }
 function clearmod() {
-  let n = 0;
   for (const name of cellsOf(state.target, state.face)) {
     const obj = findNamed(name);
-    if (obj) {
-      obj.message("float", 0);
-      n++;
-    }
+    if (obj) obj.message("float", 0);
   }
-  post(`aliasing_pages: clear target ${state.target}, ${n} cells
-`);
 }
 function surface(_name, r, g, b, _a) {
   const c = panelColor(Number(r), Number(g), Number(b));
