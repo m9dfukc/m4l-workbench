@@ -35,8 +35,9 @@ says so.
   (`.amxd`, `.gendsp`, `.js`), Max version the user will test in. If the working tree holds
   changes that are not part of this test (another session's work), `tools/check.sh` bakes them
   into the runtime files: test from a commit, or say exactly what is included.
-- **Riders:** open checks in `TODO.md` ("Open checks in Max/Live") that the same session can
-  answer cheaply go at the end of the handover.
+- **Riders:** open checks in the device's `devices/<name>/TODO.md` and in the root `TODO.md`
+  (both "Open checks in Max/Live") that the same session can answer cheaply go at the end of the
+  handover.
 
 ## 2. Hand over
 
@@ -104,9 +105,11 @@ conditions that matter for the conclusion.
 
 ## 4. Afterwards
 
-- Carry durable results out of the local log: `TODO.md` (done/open items, open checks), the
-  device's `docs/` (port status, measured CPU, known deviations from the original), and
-  `TODO.md` "Status" only when the version or the next step changes (it stays a few lines).
+- Carry durable results out of the local log: the device's `devices/<name>/TODO.md` (done/open
+  items, its open checks; its "Status" only when the version or the next step changes, it stays a
+  few lines), the root `TODO.md` for open checks every device shares and for workbench findings
+  (`AGENTS.md` "Status and TODO files"), and the device's `docs/` (port status, measured CPU, known
+  deviations from the original).
 - Upgrade evidence markers only as far as the observation reaches, with a reference to the log
   entry (`testlog/<name>/<date>.md, <label>`).
 - If the handover is also written in a document (e.g. a build doc's test section), add a status

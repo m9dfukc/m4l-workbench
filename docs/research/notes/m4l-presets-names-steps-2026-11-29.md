@@ -221,7 +221,7 @@ and Save"].
 - Snapshots save "the state of all parameter-enabled objects in a patch" and are embedded in the
   patcher [sourced: local user guide `snapshots`]; the page does not say whether they can be recalled
   inside a device running in Live → [open].
-- A factory menu fed from data inside the device (what `TODO.md` plans for v0.4, "JSON + menu"): a
+- A factory menu fed from data inside the device (what `devices/aliasing/TODO.md` plans for v0.4, "JSON + menu"): a
   forum answer recommends exactly this for presets that must survive any move of the file ("100 %
   working", `umenu` + embedded data) [user report: C74 forum 2021]. The guidelines have no chapter on
   it. Recalling such a preset sets `live.*` parameters from inside the patch, which is the case the

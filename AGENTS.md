@@ -162,8 +162,8 @@ at its top (port documents: `[observed: parser]`, `[observed: <screenshot>]`).
 
 | Path | Content |
 |---|---|
-| `TODO.md` | Status (versions, next step), open points, open checks in Max/Live, done log — **start here** |
-| `devices/<name>/` | One device: `<Name>.amxd` + generated runtime files (flat), `README.md` (user-facing), `CHANGELOG.md`, `gen/`, `js/src/`, `scripts/` (shell generator + checks), `test/`, `docs/` (`img/` = README images), `reference/` |
+| `TODO.md` | The workbench's TODO: status (the devices, the next step), open points, open checks in Max/Live shared by every device, done log — **start here**, then the device's `TODO.md` ("Status and TODO files") |
+| `devices/<name>/` | One device: `<Name>.amxd` + generated runtime files (flat), `README.md` (user-facing), `CHANGELOG.md`, `TODO.md` (the device's status, open points, open checks, done log), `gen/`, `js/src/`, `scripts/` (shell generator + checks), `test/`, `docs/` (`img/` = README images), `reference/` |
 | `docs/research/notes/` | Research reports with all URLs. **Search here before researching anew** |
 | `docs/handoffs/` | Session handoffs — local only, gitignored; newest is current, never delete |
 | `docs/reviews/` | Reports of the `fresh-review` skill — local only, gitignored |
@@ -193,9 +193,26 @@ at its top (port documents: `[observed: parser]`, `[observed: <screenshot>]`).
   `devices/<name>/docs/img/`.
 - Tool CLIs: English help texts, arguments instead of hard-coded paths.
 
-## Status
+## Status and TODO files
 
 This file holds no project status, so it changes only when a decision, rule, tool or
-convention changes. Versions, the next step, open items and open checks are in `TODO.md`
-("Status" at the top); each device's history is in `devices/<name>/CHANGELOG.md`; what is
-pushed is git's business (`git log origin/main..main`).
+convention changes. Status, open items and open checks live in two kinds of TODO file (user,
+2026-11-30), each with "Status" at the top (a few lines), then the open items, the open checks in
+Max/Live and a done log:
+
+- **`TODO.md` (root), the workbench — start here:** what every device relies on: the toolchain
+  and check chain (`tools/`), the Live automation, the user's one-time setup, conventions for
+  building devices, and open checks of Max/Live behaviour that are not tied to one device. Its
+  "Status" lists the devices (with a link to each device's `TODO.md`) and the workbench's next step.
+- **`devices/<name>/TODO.md`, one device:** its version and next step, features, ideas, bugs,
+  tests (`t<N>`), the checks only this device needs, its releases. A new device folder gets its
+  `TODO.md` in its first commit.
+- An item found in a device's work that holds for every device (a Max/Live behaviour, a tool)
+  goes into the root file; the device file keeps a one-line pointer if its work waits on it.
+- Open checks in Max/Live are numbered across all TODO files (docs cite the numbers); a new check
+  takes the next free number.
+- Agent configuration (Claude, Gemini, MCP, skills, rules) goes into no TODO file (user,
+  2026-11-29): say it in the chat or put it in a research note.
+
+Each device's history is in `devices/<name>/CHANGELOG.md`; what is pushed is git's business
+(`git log origin/main..main`).

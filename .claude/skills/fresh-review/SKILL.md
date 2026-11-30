@@ -112,4 +112,5 @@ When all reviewers are back:
   repeats as "repeat of F<n> (round 1)"; a finding raised again after its fix means the fix did
   not land. Stop after two rounds unless the user asks for more.
 - Carry results out: changed decisions go into the document with the review report named as
-  the reason, open items into `TODO.md`.
+  the reason, open items into the device's `devices/<name>/TODO.md` (workbench items into the
+  root `TODO.md`).

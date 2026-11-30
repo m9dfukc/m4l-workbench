@@ -312,7 +312,7 @@ Clayton [sourced, secondary report of a primary statement]:
 
 ## What aliasing needs
 
-### A. `live.banks` (planned for v0.4, `TODO.md`)
+### A. `live.banks` (planned for v0.4, `devices/aliasing/TODO.md`)
 
 1. Add one `live.banks` object to both shells and the bank layout below. Banks are saved in
    `patcher.parameters.parameterbanks` (`index`, `name`, `parameters`[8], `buttons`[8], `-` = empty)

@@ -72,4 +72,5 @@ Presets are Live presets (`.adv`) generated from versioned JSON in `devices/<nam
   --notes-file <notes> dist/<Device-Name>-<version>.zip …` — only after the user said to
   push/publish. Notes: what it is, controls, tested Max/Live versions, known deviations from
   the original, attribution. Add `--prerelease` for alpha/beta/rc versions.
-- Update `TODO.md`: the done items, and the version and next step in its "Status".
+- Update the device's `devices/<name>/TODO.md`: the done items, and the version and next step in
+  its "Status"; and the device's row (version) in the root `README.md` "Devices" table.

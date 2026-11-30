@@ -131,7 +131,7 @@ clamped to 10 Hz … 0.45 fs, the comb to 20 … 5000 Hz.
 MIDI mode, at transport start (synced pointers) and, with Resync 1–8 bars, on those bars for Hz
 pointers too (genexpr:278–293, 491–492; commit 5cfb595). The host test asserts that with a frozen
 table and Resync 1 consecutive bars are the same signal (`test/host/run.sh` scenario 7d,
-`check_renders.py:137–143`) [measured: testlog t9-auto per `TODO.md`]. That test passes with an
+`check_renders.py:137–143`) [measured: testlog t9-auto per `devices/aliasing/TODO.md`]. That test passes with an
 empty matrix; the LFOs' random state is **not** reset by any restart, so S&H modulation is not
 reproducible from bar to bar today [code].
 
@@ -147,7 +147,7 @@ the property is lost. With writing on, the table carries state across restarts a
   catch [hypothesis].
 - **CPU.** A Rungler is a comparison, an edge test and a few multiplies per voice and sample, next
   to two `mtof`, two `tan`, a `pow`, about eight `exp2` and some sixty `peek`/`poke` per voice
-  today [code: op count]. The device's CPU reading in Live is still open (`TODO.md`, v0.4).
+  today [code: op count]. The device's CPU reading in Live is still open (`devices/aliasing/TODO.md`, v0.4).
 - **Parameters and faces.** 140 gen Params, 137 automatable, both faces identical in parameters
   (`README.md` "Two faces"). A ninth matrix source means 9 more parameters and a layout change in
   both faces: face A's Mod page holds 8 source columns, face B's strip holds eight 39-px cells on an
@@ -522,7 +522,7 @@ Local:
 - `devices/aliasing/gen/aliasing.genexpr`, `devices/aliasing/docs/v0.3-design.md`,
   `signal-flow.md`, `table-behaviour.md`, `shapes-study.md`, `devices/aliasing/README.md`,
   `devices/aliasing/test/host/run.sh`, `check_renders.py`, `test/shapes/run.sh`,
-  `shapes_study.py`, `docs/research/notes/push-compatibility-2026-11-25.md`, `TODO.md`,
+  `shapes_study.py`, `docs/research/notes/push-compatibility-2026-11-25.md`, `devices/aliasing/TODO.md`,
   `.claude/rules/gen.md`.
 - Gen operator refpages: `/Applications/Max.app/Contents/Resources/C74/packages/Gen/docs/refpages/`.
 - Downloads and the two scratch scripts lived in the session scratchpad and were not kept.
