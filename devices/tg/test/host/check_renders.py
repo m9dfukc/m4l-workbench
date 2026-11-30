@@ -51,7 +51,7 @@ def main(argv: list[str]) -> int:
         return 200.0 / lag
 
     names = ["init", "init2", "off", "retrig", "rhythm", "tone", "tone_x1", "tone_x2", "tone_xf0",
-             "ext_hi", "ext_lo", "jumps", "init44", "init96"]
+             "ext_hi", "ext_lo", "ext_lo_dc0", "dcswitch", "jumps", "init44", "init96"]
     data = {n: wav(n) for n in names}
 
     print("file        rms dB   peak     crest dB  L/R corr")
@@ -98,6 +98,15 @@ def main(argv: list[str]) -> int:
     for n in ["tone_x1", "tone_x2", "tone_xf0"]:
         diff = float(np.max(np.abs(data[n][0] - base)))
         check(diff > 1e-3, f"{n}: differs from tone (max diff {diff:.3g})")
+
+    # DC blocker (port-decisions 3.9): on by default, no DC left; off keeps the original's plateau
+    for n in ["init", "ext_lo", "rhythm"]:
+        x, sr = data[n]
+        m = float(np.max(np.abs(seg(x, sr, 1.0, x.shape[0] / sr).mean(axis=0))))
+        check(m < 0.01, f"{n}: DC blocker on, |DC| {m:.4f} < 0.01")
+    x, sr = data["ext_lo_dc0"]
+    m = float(np.max(np.abs(seg(x, sr, 1.0, 4.0).mean(axis=0))))
+    check(m > 0.3, f"ext_lo_dc0: DC blocker off keeps the DC plateau ({m:.3f})")
 
     # informational: repetition rate of the envelope
     for n in ["rhythm", "tone", "init"]:

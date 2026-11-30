@@ -58,6 +58,11 @@ $R "$OUT/ext_hi.wav" --seconds 4 $ALL1 --set mult1=1.5 --set mult2=1.5 --set mul
   --set power=0 --set alt=0 --set damping=2.302585 --set xfclip=0 --set outdb=0
 $R "$OUT/ext_lo.wav" --seconds 4 $ALL0 --set mult1=0.5 --set mult2=0.5 --set mult3=0.5 --set mult4=0.5 \
   --set power=1 --set alt=1 --set damping=23025.85 --set outdb=0
+# 7b DC blocker (port-decisions 3.9): ext_lo has a DC plateau; off keeps the original's behaviour;
+#    switching mid-render stays finite
+$R "$OUT/ext_lo_dc0.wav" --seconds 4 $ALL0 --set mult1=0.5 --set mult2=0.5 --set mult3=0.5 --set mult4=0.5 \
+  --set power=1 --set alt=1 --set damping=23025.85 --set outdb=0 --set dcblock=0
+$R "$OUT/dcswitch.wav" --seconds 4 --at 1.0 dcblock=0 --at 2.0 dcblock=1 --at 3.0 dcblock=0
 # 8 jumps: values and Mults change mid-render (500 ms ramps), Damping sweeps
 $R "$OUT/jumps.wav" --seconds 6 $TONE --at 1.0 fm1=0 --at 1.0 mult3=1.5 --at 2.0 bd2=1 --at 2.5 alt=0 \
   --at 3.0 mult1=0.5 --at 3.5 damping=2.302585 --at 4.5 damping=23025.85 --at 5.0 lvl3=0
@@ -68,7 +73,7 @@ $R "$OUT/init96.wav" --sr 96000 --seconds 4
 echo "== m4l-analyze"
 cd "$ROOT/tools"
 export UV_CACHE_DIR="${UV_CACHE_DIR:-$ROOT/.uv-cache}"
-uv run m4l-analyze "$OUT"/{init,off,rhythm,tone,ext_hi,ext_lo,jumps,init44,init96}.wav
+uv run m4l-analyze "$OUT"/{init,off,rhythm,tone,ext_hi,ext_lo,ext_lo_dc0,dcswitch,jumps,init44,init96}.wav
 uv run m4l-analyze --null "$OUT/init.wav" "$OUT/init2.wav"
 
 echo "== checks"

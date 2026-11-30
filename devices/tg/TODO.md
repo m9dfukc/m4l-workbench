@@ -13,11 +13,14 @@ checks in Max/Live, then the done log. Evidence markers as in `AGENTS.md`.
   `reference/reaktor/README.md`; parser dumps cross-checked by Gemini, the voice's module types
   confirmed by the Reaktor remote-control probe and the capture session (table Properties, smoother
   times, module sorting, remaining types). Scope of v0.1 decided (grilling round 2, see Done).
-- **Port decisions for v0.1** (`docs/port-decisions.md`, grilling round 3) and the render plan
-  (`docs/renders.md`) written. No device code yet.
-- **Next:** the user's probes and renders in Reaktor (`docs/renders.md`, M1 first); in parallel the
-  build of the v0.1 engine (`gen/tg.genexpr`, the gen~ C++ host test), with the open modes as
-  development switches.
+- **Port decisions for v0.1** (`docs/port-decisions.md`, grilling rounds 3 and 4) and the render
+  plan (`docs/renders.md`) written. **The v0.1 engine is built** (`gen/tg.genexpr` → `tg.gendsp`) and
+  passes its host test (`test/host/run.sh`, C++ export); no shell (`.amxd`) yet.
+- **Face decided** (`docs/gui.md`, 2026-11-30): research, two Claude-vs-Gemini pitch rounds, the user's
+  feedback, grilling Q1–Q14 (see Done). It widens v0.1: per-voice sync, the X/Y macro and the reverb.
+- **Next:** the engine additions the face needs (item below), then the shell (`tg.amxd`) and the first
+  load in Live; the reverb in a round of its own. In parallel the user's probes and renders in Reaktor
+  (`docs/renders.md`, M1 first).
 
 ## Next
 
@@ -31,23 +34,64 @@ checks in Max/Live, then the done log. Evidence markers as in `AGENTS.md`.
       (table timing) first; then the render copy without Boost and reverb and the instrument renders
       R1–R3 at 48 kHz and with 2× oversampling. The test inputs `burst.wav` and `ramp.wav` lie in
       `reference/renders/inputs/` (generated 2026-11-30, local only).
-- [ ] **Build v0.1 engine** (`reaktor-port` step 5, `docs/port-decisions.md`): `gen/tg.genexpr` with
-      the development switches `xorder` and `xfclip`, the gen~ C++ host test, then the shell. First
-      check with the build: that the normaliser floor 1e-30 keeps the quiet sub-Hz voices audible
-      (`port-decisions.md` §3.7).
+- [ ] **Shell** (`tg.amxd`): per `docs/gui.md` (968 × 169, 65 automatable parameters, 8 Push banks,
+      the painters and the two `v8ui` displays as tg's own `tg_*.js`), gen~ `out3` unconnected; then
+      `live-test` (first load, console, listening with a limiter; check 17).
 - [ ] **Snapshots:** decode the R6 snapshot values per parameter ID and per-voice array (local output
       only): needed for the A/B of R1–R3 in the same states and for preset conversion.
 - [ ] **After the probes:** fix `xorder` and `xfclip`, fit the band-pass, the saturator and the
       normaliser law to M2–M5, and start `docs/deviations.md`.
-- [ ] **Later (v0.2):** per-voice tempo sync, the XY → Mult performance pad, randomisers. Dropped:
-      Boost and reverb (Live has them), the per-voice X/Y outputs (for now).
+- [ ] **Engine for v0.1, still to build** (user, 2026-11-30, face round 2; `docs/gui.md` §4, §6, §7):
+      per-voice tempo sync (16 choices: 14 note values, Off, Manual; Sync Length, Sync Phase, Trig) with
+      MIDI pitch classes C–G → voices 1–8 on Manual, A → all; the X/Y macro replacing the four `mult`
+      Params (corner-distance law [open], `signal-flow.md` §5: measure in Reaktor first); the state
+      buffers `---tgstate` (raw oscillator, table slots, read positions, X/Y factors, sync-reset
+      counters) and `---tgscope` (the (f, a) ring for the scope).
+- [ ] **Reverb back in** (user, 2026-11-30, face round): the original's **R60L Reverb** is part of the
+      sound (it acts as a resonance body), so tg takes it over; it is on the face draft now (Size, Decay,
+      Mod (the original's Daub), Lo Cut, Hi Cut, Mix). **Next round:** study the module in depth (structure:
+      diffuser chains and four delay-modulated taps, `docs/inventory.md` §3; Properties through the
+      Reaktor remote control; module renders) and port it; it is a library macro by another author
+      (`inventory.md` §10: re-derive its behaviour, credit it). The render plan (`docs/renders.md`) then
+      needs the reverb in R1–R3 again and a module render of its own. Open: Boost (+9 dB shelves before the
+      reverb) stays dropped?
+- [ ] **Later (v0.2):** randomisers. Dropped: Boost and the per-voice X/Y outputs (for now).
 
 ## Open checks in Max/Live
 
-None yet. The numbers are shared with the other TODO files; the next free one is 13.
+Numbers shared with the other TODO files. Face checks every device relies on (13–16) are in the root
+`TODO.md`; tg waits on them for the shell.
+
+| # | Check | Why |
+|---|---|---|
+| 17 | tg's face at 1× in Live, light and dark: Tiny Level dials, 34-px Sync menus with "1/32T", 4-px table bands, 68-px bars (enough?), label glyph rows | `docs/gui.md` §10, §11 |
 
 ## Done
 
+- 2026-11-30: **Face decided** (`docs/gui.md`): research note
+  `docs/research/notes/m4l-array-editors-and-displays-2026-11-30.md` (array editors over automatable
+  twins after SQ Sequencer, undo, gen~ display buffers, Push banks, XY pads, the Lissajous scope, per-voice
+  controls); two blind pitch rounds Claude vs Gemini with cross-critiques and mock-ups (local,
+  `build/tg/design/`); the user's feedback (tall bars per channel page, oscillator strip and table bands
+  with read heads, level dials and sync drop-downs per voice, the scanning scope with a network view,
+  X/Y and the curves prominent, the three editor modes, the reverb, a sync flash); **grilling Q1–Q14**
+  (user: Q1, Q2, Q4, Q6–Q13 yes; Q3 → no Mult controls, X/Y act in gen~; Q5 → drop-down; then Q3a, Q6a,
+  Q14 "alle ja"; names "FM" / "Read", Damping on the grid); Gemini's final check of the drawing (5
+  details, 4 taken over). Scope changes: per-voice sync and X/Y are v0.1, the R60L reverb comes back
+  (`port-decisions.md` D3).
+
+- 2026-11-30: **Grilling round 4** (after the first host test): (Q1) a DC blocker after the saturator
+  as an on/off switch, default on (`port-decisions.md` §3.9); (Q2) the face is essential: it gets a
+  session of its own with thorough research to the best Max for Live UI standards, like the GUI round
+  of `aliasing`, before the shell; (Q3) commit the engine.
+- 2026-11-30: **v0.1 engine built and host-tested** (`gen/tg.genexpr`, `test/host/`): gencheck 9.1.5
+  and 9.2.0 clean; C++ export through `tools/gen-export.sh tg`; all host checks pass [measured: run
+  2026-11-30]: two renders of a state are bit-identical; after Off and On the first second repeats
+  exactly; the voices reach full scale in the rhythmic range (sum before the output normaliser −4.5 dB
+  re one full-scale voice, so the 1e-30 floor holds); `xorder` 1/2 and `xfclip` 0 change the sound
+  audibly (max difference 0.6–0.7), which is why M1 and N1 matter; extremes and parameter jumps stay
+  finite at 44.1, 48 and 96 kHz; the DC blocker removes the DC plateau of the all-zero state (0.875 →
+  0.0000). 60 s render in 0.89 s (export, one core; CPU in Live not measured).
 - 2026-11-30: **Grilling round 3, port decisions for v0.1** (user: "alle ja"; `docs/port-decisions.md`,
   `docs/renders.md`): (Q1) round 2 Q6 refined: Reaktor's module sorting with both "Z" delays, the
   table step switchable (default: reads see the previous sample) until probe M1 decides; (Q2)

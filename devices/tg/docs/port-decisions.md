@@ -3,7 +3,7 @@
 `reaktor-port` step 3: rate, precision, interpolation and layer per signal path of the v0.1 engine.
 The basis is `inventory.md` and `signal-flow.md`; the scope is grilling round 2 (`TODO.md`, Done).
 Decided with the user on 2026-11-30 in grilling round 3 (Q1–Q10, "alle ja"), after a Gemini Mode 1
-consult on the DSP direction (§8). "(proposal)" marks details Claude filled in under a decided
+consult on the DSP direction (§8); round 4 (after the first host test) added the DC blocker switch. "(proposal)" marks details Claude filled in under a decided
 branch: open to review, not separately decided. Evidence markers as in `AGENTS.md`; formulas of the
 original are cited from `signal-flow.md` §2 and carry its markers.
 
@@ -13,7 +13,7 @@ original are cited from `signal-flow.md` §2 and carry its markers.
 |---|---|---|
 | D1 | **A behaviour-matched engine.** The port reproduces what shapes the coupled network: Reaktor's processing order, the two "Z" delays, the smoother law, the normaliser law and the table semantics. It does not emulate float32 arithmetic or the 400 Hz control rate. It is compared with renders **statistically** (spectra, rhythm rates, envelopes), never by a sample null: the network is chaotic | round 2 Q6, round 3 |
 | D2 | **v0.1 scope:** the 8-voice engine (Par oscillators driven by linear FM, the cross-voice table, crossfades, 2-pole band-pass, peak normaliser with its release as a parameter, stereo pan), the four per-voice channels as 4 × 8 values, the four Mult knobs, POWER and ALT, per-voice level, the output stage. Free-running instrument with On/Off, no MIDI notes | round 2 Q3–Q5 |
-| D3 | **Not in v0.1:** tempo sync, sync pulses and the manual trigger (v0.2), the XY → Mult pad and the randomisers (v0.2); Boost, reverb and the per-voice X/Y outputs dropped for now; no internal 2× oversampling (§5) | round 2 Q3, round 3 Q7 |
+| D3 | **Not in v0.1:** the randomisers (v0.2); Boost, reverb and the per-voice X/Y outputs dropped for now; no internal 2× oversampling (§5). **Changed 2026-11-30 (user, face round 2):** per-voice tempo sync (sync choice, Sync Length, Sync Phase, the manual trigger) and the X/Y macro over the four Mults are **v0.1**; their DSP is not built yet. **Changed again 2026-11-30 (user, face round):** the R60L reverb comes back (it acts as the instrument's resonance body); studied and ported in a round of its own | round 2 Q3, round 3 Q7, face round 2 |
 
 ## 1. Layers
 
@@ -132,7 +132,11 @@ reading of round 2 Q6, until M1.
 | Path | Decision |
 |---|---|
 | Law | `pk = max(|bp|, pk · e^(−1/(τ·SR)))`, `τ = 10^(Rel/20)` ms; `y = bp / max(pk, 1e-30)` ([observed: probe 17:28] info text: attack 0, 2.3 s to 1/10 at Rel 60). So `|y| ≤ 1` by construction; the floor only guards 0/0 at start. Module render M4 confirms the law |
-| Floor | **1e-30** (round 3 Q8), not Gemini's 1e-5: the rhythmic sounds come from sub-Hz oscillators whose band-passed output is very quiet (clicks at the parabola's corners) and which the normaliser lifts to full scale; a floor at −100 dB would silence them [hypothesis, to confirm with the first build]. In 64-bit the rounding noise lies far below those signals |
+| Floor | **1e-30** (round 3 Q8), not Gemini's 1e-5: the rhythmic sounds come from sub-Hz oscillators whose band-passed output is very quiet (clicks at the parabola's corners) and which the normaliser lifts to full scale; a floor at −100 dB would silence them. [measured: host test 2026-11-30, `test/host/run.sh`, scenario `rhythm` (FM about
+0.08 … 8 Hz): the sum of the eight voice outputs before the output normaliser lies at −4.5 dB re one
+full-scale voice, so the slow voices are normalised to full scale.] That a −100 dB floor would cut them
+stays a [hypothesis] (an estimate gives a band-passed level of about 3·10⁻⁵ for the slowest voice). In
+64-bit the rounding noise lies far below those signals |
 | **Damping** | A global parameter (round 3 Q4, the user's "damping time"): the normaliser's release, shown as the **time to −20 dB, 2.3 ms … 23 s** (Rel 0 … 80, exponential), **default 2.3 s** (Rel 60, the original's constant). Short settings turn the slow limiter into a waveshaper |
 
 ### 3.8 Level, pan, sum
@@ -151,6 +155,7 @@ The original's chain after the voice combiners, without Boost and reverb:
 |---|---|
 | Stereo normaliser | Per channel `x / LP1(PeakDetect(Rel 60, x))`, the one-pole low-pass at P = 0 (about 8.18 Hz, its P input is unconnected), floor 1e-30. It keeps the output at full scale whatever the voice levels; per-voice levels set the balance (as in the original) |
 | Saturator | `y = x − x·|x|/8` for `|x| ≤ 4`, `±2` beyond: the simplest curve that meets the info text (soft, output ±2 for inputs beyond ±4, [observed: capture 17:52]) [hypothesis] until module render M5 |
+| DC blocker | **On/off switch, default on** (round 4 Q1): a one-pole high-pass at 5 Hz per channel after the saturator, `y = x − x[n−1] + R·y[n−1]`. It always runs; the switch crossfades over 20 ms, so switching does not click. Reason: the original's design produces DC (the voices are panned by their own signal, and the normaliser turns very slow signals into a plateau): up to 0.875 at the output with every value at 0 [measured: host test `ext_lo_dc0`], ±0.09 in the default state. The original has no blocker (its Boost even lifts the lows); off keeps that behaviour [measured: `ext_lo_dc0` 0.875, `ext_lo` with the blocker 0.0000] |
 | Output level | **−48 … 0 dB** (the original: −48 … +6), default −6 dB (proposal), 20 ms ramp |
 | On | §4 |
 | Safety | `fixnan` → `fixdenorm` → `clip(−1, 1)` (`.claude/rules/gen.md`); kept or removed deliberately before a release. The engine itself is bounded: table values and `y` lie in ±1, `F` in `[0, 2·FMOut]`, the TPT filter is stable for every `g > 0` |
@@ -175,6 +180,8 @@ switch can come later if the A/B asks for it.
 
 Names are working names (proposal); the face design may rename them and decides which are
 automatable or stored only.
+**Superseded by `gui.md` §3 (2026-11-30)** for names and visibility: the four Mult parameters are
+dropped (Macro X / Macro Y act on the channels inside gen~, `gui.md` §6); sync, X/Y and the reverb join.
 
 | Parameter | Range | Default | gen~ Param |
 |---|---|---|---|
@@ -189,8 +196,11 @@ automatable or stored only.
 | Damping | 2.3 ms … 23 s | 2.3 s | Rel 0 … 80 |
 | Output | −48 … 0 dB | −6 dB | output level |
 | On | off / on | on | |
+| DC Block | off / on | on | DC blocker after the saturator (§3.9) |
 
 Development only (removed once the probes decide): `xorder` (0/1/2, §2), `xfclip` (on/off, §3.4).
+gen~'s `out3` is a test tap for the host test (the voice sum before the output normaliser); the shell
+leaves it unconnected.
 
 ## 7. Deviations by design
 
@@ -201,8 +211,9 @@ For `deviations.md` once listening tests start:
 - Table starts at 0; entries 8–63 stay 0 instead of the original's stored values (§3.3).
 - Own TPT band-pass, own saturator curve, both fitted by measurement (§3.6, §3.9).
 - Output level up to 0 dB instead of +6 dB, followed by the safety clip (§3.9).
+- A DC blocker after the saturator, on by default; off = the original's behaviour (§3.9).
 - On resets the engine; the original keeps running from its stored state (§4).
-- Boost, reverb, X/Y outputs, tempo sync, XY → Mult pad and randomisers not in v0.1 (D3).
+- Boost, X/Y outputs and randomisers not in v0.1 (D3); tempo sync, the X/Y macro and the reverb are back since the face round (D3).
 - Still open, decided by the probes: the table step's mode (§2), the crossfade clip (§3.4), the pan
   clip (§3.8).
 

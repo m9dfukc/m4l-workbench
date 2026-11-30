@@ -11,7 +11,8 @@
 //      switch); band-pass; peak normaliser ("inf norm", release = Damping); x Level
 //   B  the table: every voice writes its output at slot v, f = table(frx); order by xorder
 //   C  per voice: F = FMOut (1 - f); Par Sync fed this F; pan by f + a; sum
-// Then the output stage: stereo normaliser, saturator, Output and On ramp (20 ms), safety stage.
+// Then the output stage: stereo normaliser, saturator, DC blocker (switchable), Output and On ramp
+// (20 ms), safety stage.
 //
 // Outlets  out1, out2  stereo, after the safety stage
 //          out3        test tap for the host test: the voice sum (L + R) / 2 before the output
@@ -119,6 +120,7 @@ Param lvl8(1, min = 0, max = 1);
 Param damping(2302.585, min = 2.302585, max = 23025.85);
 Param outdb(-6, min = -48, max = 0);      // Output, dB (port-decisions 3.9)
 Param on(1, min = 0, max = 1);            // rising edge resets the engine (port-decisions 4)
+Param dcblock(1, min = 0, max = 1);       // DC blocker after the saturator, on/off (port-decisions 3.9)
 // Development switches, removed once the probes decide (docs/renders.md M1, N1):
 // xorder: the table step (port-decisions 2): 0 read all then write all (default, round 2 Q6),
 // 1 write all then read all, 2 per voice write then read in voice order
@@ -137,14 +139,18 @@ Data sm(8, 12);
 // output of the previous sample, 4-5 band-pass states, 6 peak; this sample: 7 a, 8 A, 9 output s,
 // 10 f, 11 frx, 12 FMOut
 Data vs(8, 13);
-// Output gain ramp (lramp, row 0)
-Data gsm(1, 4);
+// Output ramps (lramp, row 0): ch 0-3 Output/On gain, ch 4-7 the DC blocker's on/off crossfade
+Data gsm(1, 8);
 History prevon(0);
 History prevsr(0);
 History pkl(0);       // output normaliser: peak and its one-pole low-pass, per channel
 History pkr(0);
 History lpl(0);
 History lpr(0);
+History dcxl(0);      // DC blocker: previous input and output, per channel
+History dcyl(0);
+History dcxr(0);
+History dcyr(0);
 
 // ---- Constants and per-sample values ----
 NV = 8;                                  // voices (round 2 Q4)
@@ -157,6 +163,7 @@ n20 = 0.02 * sr;
 dk = exp(-ln10 / (damping * 0.001 * sr));   // voice normaliser: falls to 1/10 in Damping
 dk60 = exp(-ln10 / (2.302585 * sr));        // output normaliser: Rel 60 (2.3 s to 1/10)
 c8 = 1 - exp(-twopi * 8.175799 / sr);       // its one-pole low-pass at P = 0 (8.18 Hz)
+rdc = exp(-twopi * 5 / sr);                 // DC blocker: one-pole high-pass at 5 Hz
 fcmax = 0.49 * sr;
 v = 0;
 i = 0;
@@ -185,12 +192,19 @@ if (rst) {
 	pkr = 0;
 	lpl = 0;
 	lpr = 0;
+	dcxl = 0;
+	dcyl = 0;
+	dcxr = 0;
+	dcyr = 0;
 }
 
 // Output and On: one 20 ms ramp (the original's Out smoother); the engine idles once Off has faded.
 gtar = dbtoa(outdb) * ison;
 g = lramp(gsm, 0, 0, gtar, n20, 0);
 run = max(ison, g > 0);
+// DC blocker switch: a 20 ms crossfade between the saturator's output and the high-passed one
+// (at a reset it jumps, so a restart repeats the load exactly)
+wdc = lramp(gsm, 0, 4, dcblock > 0.5, n20, rst);
 
 // The per-voice values of this sample (row = voice)
 poke(pv, fr1, 0, 0, 0);
@@ -353,8 +367,18 @@ if (run) {
 	// Saturator: x - x|x|/8 up to |x| = 4, +-2 beyond [hypothesis] until module render M5
 	ql = clamp(nl, -4, 4);
 	qr = clamp(nr, -4, 4);
-	yl = (ql - ql * abs(ql) / 8) * g;
-	yr = (qr - qr * abs(qr) / 8) * g;
+	zl = ql - ql * abs(ql) / 8;
+	zr = qr - qr * abs(qr) / 8;
+	// DC blocker (deviation from the original, port-decisions 3.9): y = x - x[n-1] + R y[n-1]; it runs
+	// always, the switch only crossfades, so turning it on or off does not click
+	hl = fixdenorm(zl - dcxl + rdc * dcyl);
+	hr = fixdenorm(zr - dcxr + rdc * dcyr);
+	dcxl = zl;
+	dcxr = zr;
+	dcyl = hl;
+	dcyr = hr;
+	yl = (zl + wdc * (hl - zl)) * g;
+	yr = (zr + wdc * (hr - zr)) * g;
 	tap = 0.5 * (suml + sumr) * g;
 }
 

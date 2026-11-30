@@ -13,8 +13,9 @@ device checks, done log. Which item goes where: `AGENTS.md` "TODO files". Eviden
 | `aliasing` (Aliasing Anti, Aliasing Rungler) | [`devices/aliasing/TODO.md`](devices/aliasing/TODO.md) |
 | `tg` (new, based on the Reaktor ensemble TG-1S) | [`devices/tg/TODO.md`](devices/tg/TODO.md) |
 
-- **Next:** `tg`: port decisions for v0.1 and the render plan written; next are the user's probes and
-  renders in Reaktor and the build of the v0.1 engine (`devices/tg/TODO.md`).
+- **Next:** `tg`: the engine is built and host-tested and the face is decided (`devices/tg/docs/gui.md`);
+  next the engine additions for the face (sync, X/Y, display buffers), then the shell; the reverb in a
+  round of its own; the user's probes in Reaktor in parallel (`devices/tg/TODO.md`).
 
 ## Open
 
@@ -58,7 +59,7 @@ device checks, done log. Which item goes where: `AGENTS.md` "TODO files". Eviden
 Max and Live behaviour every device relies on; device-specific checks are in the device's `TODO.md`.
 Answer these with the first `live-test` sessions; each needs a log reference when closed. The
 numbers are shared with the device files (aliasing: 6, 8, 12) and docs cite them; a new check takes
-the next free number (13).
+the next free number (18).
 
 | # | Check | Why |
 |---|---|---|
@@ -71,6 +72,10 @@ the next free number (13).
 | 9 | v8: are handlers attached via `globalThis` called? (only when the TS layer comes) — not needed: js-build keeps top-level `function` handlers | TS build choice |
 | 10 | Does freezing include `require`d `.genexpr` files; does the frozen device run in a fresh set on stock Live 9.1.5? — partly: t7 (2026-11-25) Freeze reported `jsscriptnobox: can't find file aliasing_paint_dial.js` with an empty device project → the shells now list their runtime files in `project.contents.code`; second attempt: Freeze embeds all 10 / 9 files byte-identical, both frozen copies load and work in Live 12.4.16 / Max 9.2.1 from the Desktop [measured: testlog t7]; stock Live's Max 9.1.5: both faces work, clean console (which copy, frozen or not: not reported) [measured: testlog 2026-11-26, rel-0.3.0-beta.1 (d)]; open: a load with the repo out of reach | release gate |
 | 11 | Does a py2max-generated `.amxd` load in Live? (only if a generated shell is ever wanted) | generated shells |
+| 13 | Undo and automation when a display writes 8 automatable twin parameters at mouse-up (tg's bar editor): one undo step or eight, and does arrangement recording capture it? (research note `m4l-array-editors-and-displays-2026-11-30.md` P1–P4) | drawing editors over Live parameters (`tg`) |
+| 14 | A `jspainterfile` on `live.menu`: does setting an unused colour attribute from the patch repaint it, so the painter can draw a flash? Fallback: the native `bordercolor` | tg's sync flash |
+| 15 | A painter on a vertical `live.slider` with `relative 1` as a large knob (104 × 156): drag feel, double-click to default, automation dot, Push | tg's Damping knob |
+| 16 | A `v8ui` scope at 30 fps: points per frame in a 130-px square, gen~ ring writes every D samples, Live's CPU meter; does a `v8ui` load on Push 3 standalone (research P12, P13) | tg's scope |
 
 ## Done
 
