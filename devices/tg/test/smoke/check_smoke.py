@@ -6,9 +6,11 @@ Max.log if it could not write the file), Max.log, the two recordings and what ma
 
 Each item is PASS, FAIL, INFO (a measurement without a pass rule) or N/A (standalone Max cannot answer it).
 
-Face r2c / r3 (docs/face-r2-2026-12-01.md, face-r3-2026-12-01.md): no Trig, Man = 21, a dotted Sync value, Reverb On (`rvon`), the three
-dice, `xyinside 1` (no `xy` text from the voices display after the init), the painted boxes' rects. A run made by
-a run of the frozen make_smoke_v01.py (tg B; no "face" key) is refused: its checker lives in devices/tg/_legacy/test/smoke/.
+Face revision 5 (since r2c: no Trig, Man = 21, a dotted Sync value, Reverb On (`rvon`), the three dice, `xyinside 1`:
+no `xy` text from the voices display after the init; r3: the buffers' L/R ring; r4 / r5: the painted boxes' rects,
+Sync On among the toggles a bang would flip). The expected-file key "face" still reads "r2c" (the format of the
+expectations, not the face). A run of the frozen make_smoke_v01.py (no "face" key) is refused: its checker lives
+in devices/tg/_legacy/test/smoke/.
 
 Usage: uv run --project tools python devices/tg/test/smoke/check_smoke.py OUTDIR
 Exit 0 when no item FAILs, 1 otherwise, 2 when the run left nothing to read.
@@ -203,8 +205,8 @@ def check_load_and_bang(rep: Report, probe: dict, exp: dict) -> None:
             + (f"; silent: {' '.join(silent)}" if silent else "")
             + (f"; more than once: {' '.join(multi)}" if multi else ""),
             {k: ba[k] for k in sorted(ba)})
-    # a bang that toggles a live.text would be a finding (DC Block / Reverb On / r4 Sync On; AA is a number box since r4)
-    for v in ("aa", "dc", "reverb_on", "sync_on"):
+    # a bang that toggles a live.text would be a finding (DC Block / Reverb On / Sync On / Hard Sync; AA is a number box since r4)
+    for v in ("aa", "dc", "reverb_on", "sync_on", "hard_sync"):
         before = [e["args"][1:] for e in events_in(probe, "out") if e["args"][0] == v and e["step"] != "bangall"]
         prev = before[-1] if before else None
         after = ba.get(v)
@@ -358,8 +360,8 @@ def check_boxes(rep: Report, probe: dict, exp: dict) -> None:
     rep.add("painters.boxes", "INFO" if not b["painters"] else ("PASS" if Counter(b["painters"]) == want_p else "FAIL"),
             f"jspainterfile per class as loaded: {b['painters']} (saved: {dict(want_p)}); a painter that fails to "
             "load shows in the console", b["painters"])
-    # the rects the face r2c / r3 painters draw in, as the loaded boxes have them (r3: the dice 1 px lower,
-    # Reverb On as the power glyph (r4: at the Sync glyph's height), the row resets)
+    # the rects the painted boxes of face r5 draw in, as the loaded boxes have them (the dice, Edit Mode, the row
+    # resets, the power glyphs Sync On / Reverb On on one row, Hard Sync, AA, DC)
     sizes = {"dice_value": [340, 105, 18, 15], "dice_level": [340, 126, 18, 15], "dice_sync": [340, 148, 18, 15],
              "edit_mode": [340, 7, 18, 49], "reverb_on": [652, 112, 15, 15],
              "reset_value": [36, 104, 11, 15], "reset_level": [36, 125, 11, 15], "reset_sync": [36, 147, 11, 15],

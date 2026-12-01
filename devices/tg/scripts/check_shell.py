@@ -1,33 +1,38 @@
 #!/usr/bin/env python3
-"""Structural checks of the shell of Tangled Geometry (`tg.amxd`, face r3) without Max, against docs/gui.md,
-docs/engine-interface.md, docs/shell-interface.md and the face r2c decisions (docs/face-r2-2026-12-01.md R1, R5,
-R6; rects of build/tg/design/r2/r2c-rects.md). The expectations below are written from those documents, not
-imported from the generator (except the reverb's working ranges, which bootstrap_shell.REVERB holds in one table
-on purpose). The v0.1 checker is frozen in _legacy/scripts/check_shell_v01.py for tg B (decision R2).
+"""Structural checks of the shell of Tangled Geometry (`tg.amxd`, face revision 5) without Max, against docs/gui.md,
+docs/engine-interface.md and docs/shell-interface.md (face decisions: docs/face-r2-2026-12-01.md,
+face-r3-2026-12-01.md, face-r4-2026-12-01.md F1-F10). The expectations below are written from those documents, not imported from the
+generator (except the reverb's working ranges, which bootstrap_shell.REVERB holds in one table on purpose); they
+are the built truth for the shell. The v0.1 checker of the legacy variants is frozen in
+_legacy/scripts/check_shell_v01.py.
 
 - device: an instrument .amxd, 852 px wide, openinpresentation 1, a description
-- parameters: exactly the 67 automatable (r4: Sync On, r5: Hard Sync) + 3 stored-only of gui.md §3, each with its class, Long / Short
-  name, type, range or items, default, visibility and rect; unique scripting and long names; info texts in
-  all four places, user-facing (no decision IDs); live.text values named (automation / automationon);
-  toggles on mouse-up; vertical tabs with multiline 1; 48-px dials with name and value, Tiny Level dials
-- face: panels, displays, meters and labels at gui.md's rects; panels first in the box order; every face
+- parameters: exactly the 67 automatable + 3 stored-only (Edit Channel, Edit Mode, Display View: Scope / Net /
+  L/R) of gui.md §3, each with its class, Long / Short name, type, range or items, default, visibility and
+  rect; unique scripting and long names; info texts in all four places, user-facing (no decision IDs);
+  live.text values named (automation / automationon); toggles on mouse-up; vertical tabs with multiline 1;
+  48-px dials with name and value, Tiny Level dials; no Trig
+- face: panels, displays, meters, the five labels and the three captions (Sync Len, Lo Cut, Hi Cut: painter
+  live.texts "~<text>", ignoreclick, active 1) at gui.md's rects; panels first in the box order; every face
   object inside the device and inside a panel; no overlaps in any Edit Channel state (only the selected
-  channel's Value row visible); a label's hover zone (ubutton, hilite 0) right before it at its rect
-- engine: the gen~ box text and inlet count, the two buffer~s, every gen~ Param driven (development
-  switches and the reverb Params not yet in the GenExpr excepted), every prepend into gen~ names a Param,
-  tempo / transport wired exactly as engine-interface.md §2, outs 1/2 to plugout~ and the meters
+  channel's Value row visible); a label's or caption's hover zone (ubutton, hilite 0) right before it
+- box order = z-order (the first box frontmost): each row reset before its label's hover zone (F2), Reverb On
+  before Size (F1)
+- the power glyphs Sync On (536 112) and Reverb On (652 112) and what they dim (DIM_GROUPS): the controls with
+  tricolor saved as 0 1 1 0 and glyph -> !- 1. -> tricolor 0. 1. 1. $1 into each, the captions through
+  glyph -> active $1; Hard Sync (592 128) -> + 1. -> prepend xsyncfm; AA an enum number box at 770 147, DC at 770 128
+- engine: the gen~ box text and inlet count, the two buffer~s (tgstate 49 frames, tgscope 4 channels: the L/R
+  ring), every gen~ Param driven (the boost development switch and DEV_PARAMS excepted), every prepend into gen~
+  names a Param, tempo / transport wired exactly as engine-interface.md §2, outs 1/2 to plugout~ and the meters;
+  the init chain bangs every Sync menu and never a live.text
 - MIDI: notein -> stripnote -> % 12 -> sel 0 1 2 3 4 5 6 7 9 -> counters -> prepend trg1..8 -> gen~; A fires
-  all eight counters; no Trig
-- displays (shell-interface.md §7): buffers, `xyinside 1` and `rewire 1` messages on live.thisdevice, every display outlet
-  routed as documented (outlet 1 into the 32 twins, 8 Level dials and 8 Sync menus), the Sync choices into the
-  voices display, the three dice (no parameter, painter, `dice <n>` into the voices display), the Sync menus'
-  tricolor saved as 1 0 1 0, Damping's scripting name
-- face r3 (docs/face-r3-2026-12-01.md): the dice 1 px lower; three row resets (no parameter, painter "Reset",
-  `reset <n>` into the voices display) in front of (listed before) their labels' hover zones; Reverb On as the "Power" glyph at 652 4 15 15 (r4: 652 112);
-  the six reverb controls with tricolor saved as 0 1 1 0 and Reverb On -> !- 1. -> tricolor 0. 1. 1. $1 into
-  each; the captions Lo Cut / Hi Cut as painter live.texts ("~Lo Cut", ignoreclick, active 1) fed by
-  Reverb On -> active $1; AA (gen~ `aa`) in place of Run; `contrast 1`, `trail 1`, `lrswitch 1` into the scope
-  at load; the buffers sized for the L/R ring (tgstate 49 frames, tgscope 4 channels); Display View Scope / Net / L/R
+  all eight counters
+- displays (shell-interface.md §7): `buffers`, `xyinside 1`, `rewire 1`, `contrast 1`, `trail 1`, `lrswitch 1`
+  at load; every display outlet routed as documented (outlet 1 into the 32 twins, 8 Level dials and 8 Sync
+  menus; outlet 3 into the flash and `route dicesync` -> active $1 -> the Sync die), the Sync choices into the
+  voices display; the three dice and three row resets (no parameter, toggle painter, `dice <n>` / `reset <n>`
+  into the voices display; the Value die and reset through t b b -> modifiers (Shift) -> i -> `… 0 $1`); the
+  Sync menus' tricolor saved as 1 0 1 0; Damping's scripting name
 - Push banks of gui.md §8; the device project lists every runtime file; every referenced file exists
 
 Usage: python3 devices/tg/scripts/check_shell.py [AMXD ...]   (default: devices/tg/tg.amxd)
@@ -95,8 +100,8 @@ GUI_REVERB = {"Reverb Size": ("Size", (-48, 60), [654, 6, 52, 48], 12, 9),  # 9 
               "Reverb Mix": ("Mix", (0, 100), [708, 58, 52, 48], 30, 5),
               "Reverb Lo Cut": ("Lo Cut", (0, 30), [654, 147, 52, 15], 0, 4),
               "Reverb Hi Cut": ("Hi Cut", (0, 30), [708, 147, 52, 15], 6, 4)}
-# Reverb On (face r2c, R1 `rvon`): a toggle at the former "Reverb" label's place, default on
-EXPECT["Reverb On"] = ("live.text", "Reverb", E, ["Off", "On"], 1, A, [652, 112, 15, 15], "rvon")  # r3: power glyph; r4 F8: Sync's row
+# Reverb On (gen~ `rvon`, default on): a power glyph on Sync On's row (r2c: a pill, r3: at 652 4; F8 moved it)
+EXPECT["Reverb On"] = ("live.text", "Reverb", E, ["Off", "On"], 1, A, [652, 112, 15, 15], "rvon")
 # development switches in the patching view (lead, shell round 2): Param -> (default, clickable values)
 DEV_SWITCHES = {"boost": (1, [0, 1])}  # r5: xsyncfm is driven by Hard Sync now
 EXPECT["Damping"] = ("live.dial", "Damping", F, (2.302585, 23025.85), 2302.585, A, [770, 6, 52, 48], "damping")
@@ -111,12 +116,11 @@ PANELS = {"panel_voices": [4, 4, 358, 161], "panel_scope": [366, 4, 164, 161], "
 DISPLAYS = {"voices": ("tg_voices.js", [48, 7, 288, 94], 4), "scope": ("tg_scope.js", [368, 6, 160, 157], 3)}
 # gui.md: one stereo meter at 826 8 14 153; the shell uses two mono live.meter~ in that rect
 METER_AREA = [826, 8, 14, 153]
-# the "XY" label, the factor comment (variant c: drawn inside the voices display) and the "Reverb" label (now the
-# Reverb On toggle) are gone
+# the live.comment labels (r2c removed "XY", the factor comment and "Reverb"; r5 Phase's caption)
 LABELS = {"Osc": [8, 4, 38, 13], "Table": [8, 16, 38, 13], "Value": [8, 103, 38, 13], "Level": [8, 125, 38, 13],
           "Sync": [8, 146, 38, 13],  # r5: Phase's caption gone (Hard Sync sits there)
           }
-# r3: the reverb's captions, painter live.texts the shell can draw inactive (label "~<text>")
+# the captions, painter live.texts the shell can draw inactive (label "~<text>"; r3: Lo Cut, Hi Cut; r4: Sync Length's)
 CAPTIONS = {"lbl_locut": ("Lo Cut", [654, 128, 52, 13]), "lbl_hicut": ("Hi Cut", [708, 128, 52, 13]),
             "lbl_synclen": ("Sync Len", [538, 128, 52, 13])}  # r4: Sync Length's caption dims with Sync On; r5: "Sync Len"
 REVERB_DIM = ["rv_size", "rv_decay", "rv_mod", "rv_mix", "rv_locut", "rv_hicut"]
@@ -138,8 +142,10 @@ BANKS = [
 ] + [(name, [f"{k} {long}" for k in range(1, NV + 1)], []) for name, long in
      (("FM", "FM"), ("Freq Read", "Freq Read"), ("Amp Read", "Amp Read"), ("Band", "Band"), ("Level", "Level"),
       ("Sync", "Sync"))]
-DEV_PARAMS = {"xorder", "xfclip", "on", "syncsoft"}  # r5: syncsoft, the declick under test  # r3: `on` (Run's reset) stays at its default 1, off the face  # development switches left at their defaults (engine-interface.md §4)
-PENDING = {"rvsize", "rvdecay", "rvmod", "rvmix", "rvlocut", "rvhicut"}  # the reverb port adds them
+# gen~ Params with no path in the shell, left at their defaults (engine-interface.md §4): the development switches
+# xorder, xfclip; `on` (Run's reset, off the face since r3, stays 1); syncsoft (r5, the 1-ms declick, a fixed default)
+DEV_PARAMS = {"xorder", "xfclip", "on", "syncsoft"}
+PENDING = {"rvsize", "rvdecay", "rvmod", "rvmix", "rvlocut", "rvhicut"}  # warn only (from before the reverb port; the GenExpr has them now)
 TWINS = [f"{key}{k}" for key in ("fm", "fr", "ar", "bd") for k in range(1, NV + 1)]
 LEVELS = [f"lvl{k}" for k in range(1, NV + 1)]
 SYNCS = [f"sync{k}" for k in range(1, NV + 1)]
@@ -329,7 +335,7 @@ def check(amxd: Path) -> int:
         if not rect_eq(b.get("presentation_rect"), rect) or not b.get("presentation"):
             err(f"die {var}: rect {b.get('presentation_rect')}, r2c says {rect}")
 
-    # ---- r3: the row resets, Reverb On's dimming, the captions ----
+    # ---- the row resets (r3), the power glyphs' dimming (Reverb On r3, Sync On r4), the captions ----
     for var, (rect, _m, lbl) in RESETS.items():
         b = boxes.get(var_id.get(var, ""))
         if b is None or b["maxclass"] != "live.text":
@@ -349,7 +355,8 @@ def check(amxd: Path) -> int:
         if tip is None or order.index(b) > order.index(boxes[tip]):
             err(f"reset {var}: must come before (in front of) its label's hover zone {lbl}_tip")
     ron = var_id.get("reverb_on", "")
-    # the power glyph overlaps Size's box: in front only when listed before it (Live 2026-12-01, F1)
+    # Reverb On before Size (F1, Live 2026-12-01: in r3 the glyph overlapped Size's box and lay behind it); since F8
+    # (652 112) it overlaps nothing, the order is kept
     if ron and var_id.get("rv_size") and order.index(boxes[ron]) > order.index(boxes[var_id["rv_size"]]):
         err("reverb_on: must come before (in front of) rv_size, whose box it overlaps")
     for glyph, (ctls, caps) in DIM_GROUPS.items():
@@ -491,7 +498,7 @@ def check(amxd: Path) -> int:
         for var, (_r, _m, lbl) in RESETS.items():
             if var in names and names & {lbl, lbl + "_tip"}:
                 return True
-        # r3: the power glyph in front of Size's box; a caption over its own hover zone
+        # r3: the power glyph in front of Size's box (no overlap since F8); a caption over its own hover zone
         if names == {"reverb_on", "rv_size"}:
             return True
         for var in CAPTIONS:
@@ -588,9 +595,9 @@ def check(amxd: Path) -> int:
             driven.setdefault(name, [])
         for prm in sorted(gparams - set(driven) - DEV_PARAMS):
             err(f"gen~ Param {prm} is not driven by the shell")
-        # the init chain (live.thisdevice -> t b b, left outlet) bangs controls; a bang fires a button and
-        # TOGGLES Run, DC Block and Reverb On [measured: build/tg/smoke/summary.txt bang.run, bang.dc]: never a
-        # live.text. It must bang the Sync menus: the voices display needs their choices (the Sync die)
+        # the init chain (live.thisdevice -> t b b, left outlet) bangs controls; a bang fires a button (the dice,
+        # the resets) and TOGGLES DC Block, Reverb On, Sync On [measured: build/tg/smoke/summary.txt bang.dc,
+        # bang.reverb_on]: never a live.text. It must bang the Sync menus: the voices display needs their choices
         banged: set[str] = set()
         for td in by_text("live.thisdevice"):
             for t_, _ in dests(td, 0):

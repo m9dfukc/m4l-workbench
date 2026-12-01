@@ -29,7 +29,7 @@
 //   --lag N            in2 .. in4 arrive N blocks late (default 0)
 //   --hold2 N          in2 brings a new value only every N blocks (default 1); in between it stands still
 //   --nobuf            the display buffers are unbound (dim 0)
-//   --lr               r3: the buffers as tg A's shell sizes them for the L/R ring: tgstate 49 frames,
+//   --lr               r3: the buffers as the shell (tg.amxd) sizes them for the L/R ring: tgstate 49 frames,
 //                      tgscope 4 channels (the dumps then hold 49 / 2048 x 4 values)
 //   --tap OUT.wav      also write out3 (the voice sum before the output normaliser) as a mono WAV
 //   --pulses OUT.txt   write out4 (sync pulses) as lines "sample mask" for every non-zero sample

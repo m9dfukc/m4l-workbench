@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""NET-view test patch for standalone Max: two scope displays side by side, wired as tg A's shell wires
+"""NET-view test patch for standalone Max: two scope displays side by side, wired as the shell `tg.amxd` wires
 `tg_scope.js` (Display View `live.tab` -> `prepend view` -> display; display outlet 0 -> `route macx macy`,
 outlet 1 -> `route view` -> the tab), plus what the rewiring needs from the shell (the reject outlets of
 those two routes; here they are logged as `gen` and `twin`). "new" loads the working tree's
@@ -12,7 +12,8 @@ both displays by messages, calling v8ui's mouse handlers by name (onclick, ondra
 thread; every outlet comes back to the probe and is posted to the Max console (Max.log). The probe then
 quits Max (`; max clean; max quit`); a wall-clock `delay` quits it in any case. check_net.py evaluates.
 
-The live.tab box is copied from the saved `tg A.amxd` (read-only), the v8ui box likewise (file renamed).
+The live.tab box is copied from the saved `tg.amxd` (read-only), the v8ui box likewise (file renamed). The buffers
+are v0.1's sizes (48 frames, 2 channels): the NET view needs no L/R ring.
 Never Live, never the user's patches. See run_net.sh.
 
 Usage: python3 devices/tg/test/net/make_net.py OUTDIR [--head-bundle PATH]

@@ -6,158 +6,120 @@ checks in Max/Live, then the done log. Evidence markers as in `AGENTS.md`.
 
 ## Status (2026-12-01)
 
-- **Device:** working name `tg`, an **original design inspired by** the Reaktor ensemble **TG-1S v1.1**
-  (user, 2026-11-30); analysis, port decisions and face in `docs/` (see Done).
-- **v0.1 in development on the branch `tg-overnight`** (not merged, not pushed), built in the unattended
-  overnight run of 2026-12-01 (`docs/overnight-2026-12-01.md`): the engine with per-voice sync, Macro
-  X/Y, the display buffers and the reverb (`gen/tg.genexpr` + `gen/lib/tg_reverb.genexpr` → `tg.gendsp`);
-  the shell `tg A.amxd`, generated (`scripts/bootstrap_shell.py`, `docs/shell.md`). Tested by the host
-  test, a standalone smoke test and the Live harness on Live's bundled Max 9.1.5
-  (`docs/live-test-2026-12-01.md`).
-- **First listening (user, 2026-12-01, a first impression):** **tg A is the main line** (the most
-  interesting, closest to the original). **tg B "Step"** is liked with Step at 100 % and becomes a
-  device of its own, **Hocket** (`devices/hocket/TODO.md`, a seed; `tg B.amxd` stays here until that device loads).
-  **tg C "Chord" is dropped** (its files are removed; the idea stays in `docs/variants-ideas.md` §4).
-  **tg D "Guest"** rests: a good idea that did not sound good yet. A backup of all four as built lies
-  in `dist/backup/tg-2026-12-01-overnight-91f31ca.zip` (local) and on the local branch
-  `backup/tg-overnight-2026-12-01`.
-- **Face revision 2 (r2c) of tg A built (2026-12-01, autonomous run, `docs/face-r2-2026-12-01.md`
-  R1–R8):** 22 Sync choices with dotted values, Reverb On, Trig gone, three dice, one table band with
-  split read heads, the X/Y factor inside the voices display, face 852 px, the NET view redrawn and an
-  editor (drag a read dot onto a voice or ∅). The original's six snapshot banks are decoded and 307
-  snapshots converted to presets, level-matched offline (`presets/A/`, `docs/presets.md`). **Tested**
-  offline (host test 132 / 132 after fix E7, 62 Node tests after fix V10), in standalone Max 9.2.1 (smoke
-  tests of A, B, D; the NET run 14 / 14) and **in Live 12.4.16 on the standalone Max 9.2.1, light theme**
-  (Live harness round 6, `docs/live-test-2026-12-01.md` "Round 6 — face r2": console clean, 65 / 65
-  parameters, dotted values on the grid, Reverb On through the LOM, the face at 1×, real clicks on the
-  dice, the NET view and a bar). Round 6 found two defects, both fixed and re-checked in Live (Done).
-  **Not heard**; the
-  bundled Max 9.1.5 round for r2 is open.
-- **Face revision 3 of tg A built (2026-12-01, with the user, `docs/face-r3-2026-12-01.md` S1–S10):**
-  row resets beside the labels, the dice 1 px lower, Reverb On as a power glyph (off dims the panel),
-  **AA** (the voices at 2× inside gen~) in Run's place, the scope with more contrast, a 20-ms line trail
-  and an L/R view. Tested offline (host test: AA off = r2 in 118 / 118 renders), in standalone Max (smoke)
-  and in Live through the harness (console clean, 65 / 65 parameters, takes finite with AA on and off).
-- **Face revision 4 (2026-12-01, with the user, `docs/face-r4-2026-12-01.md` F1–F7):** the user's first
-  findings with r3 in Live: Reverb On and the row resets lay behind other boxes (now in front); the Sync die
-  rolls Off too; the scope's line quieter; **Sync On** (a power glyph above Sync Length); **AA Off · 2× · 4×,
-  default 2×**, on the bottom line with DC above. Checked offline, by the host test (Off and 2× = r3 in
-  118 / 118 renders; CPU Off / 2× / 4× 1.54 / 2.54 / 4.38 s per 60 s) and a smoke test; Live open.
-- **Renamed (user, 2026-12-01):** the instrument is **Tangled Geometry**, the file `tg.amxd` (was `tg A.amxd`);
-  tg B and tg D rest frozen and loadable in `_legacy/` (smoke tests OK there).
-- **Next:** the face's look in Live and the user's
-  listening (AA, presets, the A/B against Reaktor); the dark theme, Push and a Set reload (checks 17, 19,
-  20); Key (G27) after that.
+- **Device:** **Tangled Geometry** (`tg.amxd`; called `tg A` until 2026-12-01), an **original design
+  inspired by** the Reaktor ensemble **TG-1S v1.1** (user, 2026-11-30); analysis, port decisions and
+  face in `docs/` (see Done).
+- **v0.1 at face revision 5** on the branch **`tg-overnight`** (not merged, not pushed): the engine
+  (`gen/tg.genexpr` + `gen/lib/tg_reverb.genexpr` → `tg.gendsp`), the generated shell
+  (`scripts/bootstrap_shell.py`, `docs/shell.md`), the face of `docs/gui.md` (revisions r2c, r3, r4/r5:
+  `docs/face-r2-2026-12-01.md`, `face-r3-…`, `face-r4-…`), 67 automatable + 3 stored-only parameters,
+  307 presets converted from the original's snapshot banks (`presets/A/`, `docs/presets.md`). The
+  variants tg B and tg D rest frozen and loadable in `_legacy/`; B continues as **Hocket**
+  (`devices/hocket/`).
+- **Tested:** offline (`tools/check.sh tg`, 55 Node tests; host test all passed at r5, every earlier
+  scenario bit-identical) and in standalone Max 9.2.1 (smoke tests r5) [measured:
+  `docs/face-r4-2026-12-01.md` "Tests"]; in Live 12.4.16 through the harness **up to r4** on the
+  standalone Max 9.2.1 (four takes PASS, 66 parameters then; `testlog/tg/2026-12-01.md`). **Not yet in
+  Live:** r5 (Hard Sync, Shift-click, Reverb On's new place, "Sync Len", the 1-ms declick); real clicks of
+  r4 (power glyphs, resets, the Sync die); the dark theme; Push; Live's **bundled Max 9.1.5** since r2.
+- **Heard by the user:** the first listening of v0.1 (tg A the main line), r3 in Live (findings F1–F5),
+  AA 2× ≈ 4×, `xsyncfm` 0 against 2 and the `syncsoft` renders (F10). **Not heard:** the presets (none of
+  307), the r4/r5 changes in Live.
+- **Next:** (1) this cleanup of the documents; (2) Key / quantisation research (G27, below); (3) the
+  release v0.1: Live checks of r4/r5, the bundled-Max round, the preset template and levels, freeze,
+  merge of `tg-overnight`, push, tag `tg-v0.1.0` (`m4l-release` skill; each step on the user's OK).
 
 ## Next
 
-- [ ] **r4 in Live:** (export, host test and smoke test: done, `docs/face-r4-2026-12-01.md` "Tests") a harness
-      round; then the user: the power glyph and resets clickable, the Sync die, Sync On, AA 2× / 4× by ear
-      (`docs/face-r4-2026-12-01.md` "Open").
-- [ ] **Presets after the sync change (face-r4 F10):** the six presets of bank `m9dfukc` were level-matched with
-      `xsyncfm` 2 (now 1, and Par FM's resets declicked): re-measure, unflag `fast-sync` in `presets.md`.
-- [ ] **Presets with AA 2× by default:** the 307 converted presets store no AA, so they now play with 2×;
-      their levels were matched with AA off (−20 dBFS rms). Measure the shift; re-match if it matters.
-- [ ] **Push, revisited (user, 2026-12-01):** not every parameter belongs on Push; decide with the user
-      which banks stay (today 8 banks, every automatable parameter). Also open: what a Push button does
-      with the three-step AA.
-- [ ] **r3 in Live, the rest:** (smoke tests of tg, legacy B, D and a harness round: done, `testlog/tg/2026-12-01.md`)
-      the face at 1× in both themes,
-      the reset and power glyphs, the dimmed reverb panel (Push and automation still move it), the scope's
-      trail and L/R view with real signals, the displays' and AA's CPU (`docs/face-r3-2026-12-01.md` Open).
-- [ ] **Presets, A/B against Reaktor:** after the user's template `.adv` (below): the `.adv` files into
-      `devices/tg/Presets/<bank>/` next to the device (to be gitignored); the user compares in one Live Set with
-      Reaktor as a plug-in, levels matched by ear (the presets sit at −20 dBFS rms).
-- [ ] **Brilliance (handoff §3.3):** tg A's output holds very little above 12 kHz (tone −59 dB, rhythm −68 dB
-      of the total, AA hardly changes it; `check_aa.py`); compare with renders of the original (48 kHz and
-      2×) once recorded.
-
-- [ ] **User, listening of face revision 2** (limiter after the device, monitor down): the r2c face at 1×
-      in both themes, the dice, the NET rewiring, Reverb On (check 25), the dotted values; the open
-      questions of `docs/face-r2-2026-12-01.md` (the Sync order by family vs. by duration for Push
-      encoders and automation sweeps, R4; the 12-px dice instead of 11, R5).
-- [ ] **Key (G27):** bringing the drone into a key as tg B does (Root, Scale, a Key amount; a third
-      Perform column) — the later step, after the user has heard r2 (user, 2026-12-01).
-- [ ] **Presets, listening:** none of the 307 converted presets has been heard; first the two `quiet`
-      ones and the 50 whose Mults differ from 1 (`docs/presets.md` §2.8, §4). Then the user's choice which
-      stay (R7 took every bank; 13 flagged uncertain, `docs/presets.md` §2.10; the three older banks store
-      no voice levels, sync or X/Y).
-- [ ] **Presets, Live:** save one preset of a **fresh** `tg A` in Live as the `.adv` template (just
-      loaded, nothing touched; Live's "Save Preset" in the device title bar, e.g.
-      `Presets/Instruments/Max Instrument/tg A template.adv` in the User Library; a dialog, so most
-      likely the user's step), then
-      `python3 tools/m4l_presets.py template devices/tg A "<saved>.adv"` (writes
-      `presets/A/_template.adv.xml`, checks the defaults) and
-      `python3 tools/m4l_presets.py make devices/tg A "dist/tg/tg A/Presets" --device-ref "../tg A.amxd"`
-      (the bank folders get `../../` themselves) (`docs/presets.md` §7).
-- [ ] **The seven `xy-from-mults` presets** (`docs/presets.md` §2.8): the user saw in Reaktor (2026-12-01)
-      that a recall sets X / Y to the stored positions, not to the centre, so the stored Mults stay
-      (`--mults stored` confirmed for the 49 whose stored Mults follow their stored X / Y). Open: the seven whose stored Mults contradict their
-      stored X / Y; the converter set X / Y to the point that gives the stored Mults. Judge them in the
-      A/B against Reaktor; if the original plays them by the fader positions, the converter needs a
-      third mode.
-- [ ] **Levels are unsmoothed in the engine** (found in Live round 6, not from r2): all eight Levels
-      jumped from 0 to 1 at once through the LOM take the output from exact zero to 0.98 in one sample,
-      near the ceiling for about 20 ms [measured: Live harness 2026-12-01, `docs/live-test-2026-12-01.md`
-      "Round 6" finding 3, take `build/tg/live/16-r2/reverb-tail`]; `lvl1..8` reach the voices without a
-      ramp, and the stereo normaliser's gain had risen in the silence [hypothesis]. A hand on a dial is
-      gradual, automation jumps and the Level die are not. Smooth them in `gen/tg.genexpr` or decide not
-      to.
-- [ ] **`tg B` without its runtime files in Live:** a `tg B` load in the user's Live session at 09:47 on
-      2026-12-01 found none of `tg_voices.js`, `tg_scope.js`, the painters or `tg_b.gendsp`
-      [log: `MaxPlugLib.log`, `build/tg/r2/net-notes.md` F4]: that copy was loaded from a place without
-      `devices/tg/`'s files next to it. Find out where it came from (user's Set).
-- [ ] **tg D "Guest", when it is taken up again** (user, 2026-12-01): instead of the per-voice Syncs,
-      band-specific envelope followers (each voice driven by the envelope of its band of the input).
-- [ ] **User, listening test of tg A, continued** (limiter after the device, monitor down): the questions Q1–Q5
-      and the display and shell choices S1–S9 in `docs/overnight-2026-12-01.md` "Open questions for the
-      user"; the reverb by ear (`docs/reverb.md` §12, "Open" 1–7); the Damping dial's spread
-      (`docs/shell.md` item 11). Everything decided unattended (N1–N15, `port-decisions.md` §9, `reverb.md`
-      RV1–RV18, the variants' decision tables) stands until the user changes it.
+- [ ] **Key / quantisation (G27, user 2026-12-01):** how the tones that arise from the feedback can be
+      brought into certain pitches or a key (Root, Scale, a Key amount; a third Perform column was the
+      earlier sketch). Research first (note in `docs/research/notes/`), then Gemini, then the user
+      (`grilling`). Prior work: `docs/variant-b.md` (tg B's `quant`), `devices/hocket/`.
+- [ ] **Release v0.1, Live checks of r4 / r5** (user, limiter after the device, monitor down; or the
+      harness after an OK): Reverb On, Sync On and the three resets clickable; Shift-click on the Value
+      die and reset (macOS; Windows untested); the Sync die inactive with all voices on Man; Sync On's
+      dimming of Sync Length; "Hard" and "Sync Len" at 1×; both themes; by ear: AA 2× / 4× (then the
+      default), Sync On off / on during play (the 500-ms glide), Hard Sync with the 1-ms declick, the Sync
+      die's Off share (`docs/face-r4-2026-12-01.md` "Open").
+- [ ] **Release v0.1, the round on Live's bundled Max 9.1.5** (`AGENTS.md` "Environment"; never done for
+      r2–r5): the user switches Live to its bundled Max, loads `tg.amxd`, reports the console.
+- [ ] **Release v0.1, presets:** (a) the template: the user saves one preset of a **fresh** `tg.amxd`
+      in Live (just loaded, nothing touched; "Save Preset" in the device title bar), then
+      `tools/m4l_presets.py template` and `make` (`docs/presets.md` §7); (b) ~~levels~~ done (below);
+      (c) the user hears a selection (first the three `quiet` ones and the 50 whose Mults differ from 1,
+      `docs/presets.md` §2.8, §4) and decides which banks ship (R7 took all; 7 flagged `xy-from-mults`,
+      §2.10).
+- [ ] **Release v0.1, freeze, merge, push, tag** (`m4l-release` skill): the user freezes; a fresh-Set
+      test of the frozen device; merge `tg-overnight` into `main` (a push publishes the converted
+      presets), push, tag `tg-v0.1.0`, GitHub release with the frozen device — each on the user's
+      explicit OK. Before any commit: `git status --short` free of WAVs, frozen devices, Reaktor material.
+- [ ] **Push, revisited (user, 2026-12-01, F7):** not every parameter belongs on Push; decide with the
+      user which banks stay (today 8 banks, every automatable parameter); what a Push button does with
+      the three-step AA.
+- [ ] **Idea (user, 2026-12-01): Shift + double-click on a Level dial sets it to 0.** A `live.dial`
+      reports neither double-clicks nor modifiers, and Live itself takes a double-click on a parameter
+      as "reset to default" (1 for Level) [sourced: `refpages/live.dial.maxref.xml`; Live manual §42.4 via
+      `docs/research/notes/m4l-dice-randomise-gestures-2026-12-01.md`]. Options put to the user: (A) Shift +
+      double-click on the voice's column in the voices display toggles its Level 0 ↔ the previous value
+      (mute); (B) Shift-click on the Level row's reset = all eight levels 0; (C) native: click the dial,
+      type 0, Enter; (D) a heuristic on the dial (a jump to 1 while Shift is held → 0), which fails when
+      the Level is already 1 unless Live re-sends the default [open]. Gemini, then the user; v0.1 or later.
+- [ ] **Levels are unsmoothed in the engine** (found in Live round 6): all eight Levels jumped from 0 to 1
+      at once through the LOM take the output from exact zero to 0.98 in one sample, near the ceiling for
+      about 20 ms [measured: Live harness 2026-12-01, `docs/live-test-2026-12-01.md` "Round 6" finding 3];
+      `lvl1..8` reach the voices without a ramp [code]. A hand on a dial is gradual, automation, the Level
+      die and its reset are not. Smooth them in `gen/tg.genexpr` or decide not to.
+- [ ] **User, listening, the rest** (limiter after the device, monitor down): the scope's trail and L/R
+      view with real signals; the dice and the NET rewiring by ear; Reverb On by ear (check 25); the
+      dotted values; the open questions of `docs/face-r2-2026-12-01.md` (the Sync order by family vs. by
+      duration for Push encoders and automation sweeps, R4; the 12-px dice, R5) and
+      `docs/overnight-2026-12-01.md` "Open questions for the user" (Q1–Q5, S1–S9); the reverb
+      (`docs/reverb.md` §12, "Open" 1–7); the Damping dial's spread (`docs/shell.md` item 11). Everything
+      decided unattended (N1–N15, `port-decisions.md` §9, `reverb.md` RV1–RV18) stands until the user
+      changes it.
+- [ ] **Presets, A/B against Reaktor:** after the template (above): the `.adv` files into
+      `devices/tg/Presets/<bank>/` next to the device (to be gitignored); the user compares in one Live
+      Set with Reaktor as a plug-in, levels matched by ear (the presets sit at −20 dBFS rms).
+- [ ] **The seven `xy-from-mults` presets** (`docs/presets.md` §2.8): a recall in Reaktor sets X / Y to
+      the stored positions (user, 2026-12-01), so the stored Mults stay (`--mults stored` for the 49 whose
+      Mults follow their X / Y). Open: the seven whose stored Mults contradict their stored X / Y (the
+      converter set X / Y to the point that gives the stored Mults); judge them in the A/B; if the
+      original plays them by the fader positions, the converter needs a third mode.
+- [ ] **Brilliance:** the output holds very little above 12 kHz (tone −59 dB, rhythm −68 dB of the
+      total; AA hardly changes it, `check_aa.py`); compare with renders of the original (48 kHz and 2×)
+      once recorded.
+- [ ] **Display cost** (check 16): the two displays cost about 9 points of a core in Live after display
+      round 3 [measured: Live harness 2026-12-01, `docs/live-test-2026-12-01.md` "Round 5";
+      `docs/display-cost.md`]; the device adds about 30 points out of view (55 against 25) while Live's
+      meter shows 5 %: measure an empty Max Instrument as the baseline, then decide the frame rates by
+      eye (the `fps` message). r3's trail and L/R view not measured in Live.
 - [ ] **Reverb A/B against Reaktor** (`docs/reverb.md` §12): one render each for the shelf shape, the
-      Diffuser Delay's sign and minimum, the Smoother's restart rule and the Crossfade law; then the
-      whole reverb against the original. The render plan `docs/renders.md` still describes the render copy
-      with the R60L Reverb removed: it needs the reverb back in R1–R3 and a module render of its own.
-      Also open (`reverb.md` §12): a sample-by-sample comparison of the compiled reverb with the reference
-      (needs test outlets).
-- [ ] **Display cost** (check 16): tg's two displays added about 23 points of one core to Live's process
-      while in view, about 18 after display round 2 (redraw only on change, 20 fps); tg's DSP is about 5 %
-      on Live's meter [measured: Live harness 2026-12-01, `docs/live-test-2026-12-01.md` §2.6, "Round 2"].
-      Display round 3 (paint profile in standalone Max, `docs/display-cost.md`: voices at 10 fps, scope at
-      15 fps with every other ring frame) brought it to about 9 points [measured: Live harness
-      2026-12-01, `docs/live-test-2026-12-01.md` "Round 5"]; about 5.5 of those are the scripts' own
-      drawing. Open: the device adds about 30 points of a core to Live's process even out of view (55
-      against 25 without it) while Live's meter shows 5 %: measure an empty Max Instrument as the
-      baseline; then decide the frame rates by eye (the `fps` message).
-- [ ] **Checks still open in Live:** 13 partly (one undo step per bar drag, die roll and NET drag shown;
-      arrangement recording open), 16 partly (CPU of the displays measured; points per frame and Push
-      not), 17 partly (light theme of v0.1 and r2c shown; dark theme and the bars' height open), 18–21,
-      22–26 partly (below). **Before a release:** the r2 round on Live's bundled Max 9.1.5 (round 6 ran
-      the standalone 9.2.1) with the user.
-- [ ] **Variants at rest:** D: on an audio track with a clip (round 3 had no Library source). Frozen
-      copies of A and the variants in one Set: check 21. B moves out once `devices/hocket/` builds.
-- [ ] **Branch `tg-overnight`:** merge into `main` and push are the user's decisions (after the listening
-      session).
+      Diffuser Delay's sign and minimum, the Smoother's restart rule and the Crossfade law; then the whole
+      reverb against the original. `docs/renders.md` still describes the render copy with the R60L Reverb
+      removed: it needs the reverb back in R1–R3 and a module render of its own. Also open: a
+      sample-by-sample comparison of the compiled reverb with the reference (needs test outlets).
+- [ ] **User, in Reaktor:** the readouts N1–N4 and module renders M1–M5 of `docs/renders.md`, M1 (table
+      timing) first; then the render copy without Boost and reverb and the instrument renders R1–R3 at
+      48 kHz and with 2× oversampling. Test inputs in `reference/renders/inputs/` (local only).
+- [ ] **After the probes:** fix `xorder` and `xfclip`, fit the band-pass, the saturator and the
+      normaliser law to M2–M5, and start `docs/deviations.md`.
+- [ ] **X/Y law in Reaktor:** the corner-distance law is built from the original's structure; the IC
+      scaling onto the Mult faders is [hypothesis] and a quantisation to their step size 0.01 [open]
+      (`signal-flow.md` §5, `port-decisions.md` §9.3). In 50 of the 57 snapshots that store X, Y and the
+      Mults every Mult equals `round(1.5 − d_k(X, Y), 2)` [observed: parser, `docs/presets.md` §1.5]; a
+      readout of the Mult faders at an X/Y corner in Reaktor stays the direct proof.
 - [ ] **User:** move the working copy `reference/reaktor/TG-1S_v1.1.ens` (with the bank `m9dfukc`) to
       `reference/reaktor/learning/` and put the untouched original from the User Library back as
       `TG-1S_v1.1.ens` (checksum of the first state in `reference/reaktor/README.md`); then update the
       README table.
 - [ ] **Provenance:** version and terms from the two User Library pages (automated reads refused, HTTP
       403; the user can paste them).
-- [ ] **User, in Reaktor:** the readouts N1–N4 and module renders M1–M5 of `docs/renders.md`, M1
-      (table timing) first; then the render copy without Boost and reverb and the instrument renders
-      R1–R3 at 48 kHz and with 2× oversampling. The test inputs `burst.wav` and `ramp.wav` lie in
-      `reference/renders/inputs/` (generated 2026-11-30, local only).
-- [ ] **After the probes:** fix `xorder` and `xfclip`, fit the band-pass, the saturator and the
-      normaliser law to M2–M5, and start `docs/deviations.md`.
-- [ ] **X/Y law in Reaktor:** the corner-distance law is built from the original's structure; the IC
-      scaling onto the Mult faders is [hypothesis] and a quantisation to their step size 0.01 [open]
-      (`signal-flow.md` §5, `port-decisions.md` §9.3): a readout of the Mult faders at an X/Y corner in
-      Reaktor settles both. The snapshot data supports both: in 50 of the 57 snapshots that store X, Y and
-      the Mults every Mult equals `round(1.5 − d_k(X, Y), 2)` [observed: parser, `docs/presets.md` §1.5;
-      noted in `signal-flow.md` §5]; the readout in Reaktor stays the direct proof.
-- [ ] **Later (v0.2):** randomisers beyond the dice of face r2. Dropped: the per-voice X/Y outputs (for now). Boost came back as the
-      development Param `boost` (N7, Q2).
+- [ ] **Variants at rest (`_legacy/`):** D on an audio track with a clip (round 3 had no Library
+      source); frozen copies of the main device and the variants in one Set (check 21). **tg D "Guest",
+      when it is taken up again** (user, 2026-12-01): band-specific envelope followers instead of the
+      per-voice Syncs.
+- [ ] **Later (v0.2):** randomisers beyond the dice. Dropped for now: the per-voice X/Y outputs. Boost
+      is the development Param `boost` (N7, Q2).
 
 ## Open checks in Max/Live
 
@@ -168,7 +130,7 @@ root `TODO.md`; tg's results for them are recorded there.
 |---|---|---|
 | 17 | tg's face at 1× in Live, light and dark: Tiny Level dials, 34-px Sync menus with "1/32T", 4-px table bands, 68-px bars (enough?), label glyph rows — **partly answered, light theme:** at true 1× the Tiny Level dials are readable, "1/32T", "1/16T", "1/1T" fit the 34-px menus with margin and the ♯ glyph renders, the 4-px table bands and read heads show, the bars follow values set through the LOM, the label glyph rows are legible with no overlap of "Osc" and "Table"; after shell round 3 Size / Decay read "12" / "36" and the voices display has no frame [measured: Live harness 2026-12-01 on bundled Max 9.1.5, `docs/live-test-2026-12-01.md` §2.5 and "Round 2", captures `build/tg/live/08-face/`, `11-recheck/`]. **Face r2c, light theme shown:** the 18-px Edit Mode tab draws its three icons, the three frameless dice (2 / 3 / 4 pips) are crisp at 1×, one table band with the read heads split blue over pink, "×1.00" inside the voices display at the top right of the bars, "1/4D", "1/8D", "1/1D" fit the 34-px menus with margin while **"1/32D" fills its menu almost edge to edge** (legible; the flash outline touches it), a voice on Man shows its note alone in the accent, the Reverb On pill filled / outlined, the NET view drawn; the same layout as the preview render [measured: Live harness 2026-12-01 on the standalone Max 9.2.1, `docs/live-test-2026-12-01.md` "Round 6" §6.4, §6.5, captures `build/tg/live/16-r2/face/`, `clicks-net/`]. Round 6 found the factor readout on the ∅ line of the Freq / Amp pages (finding 2), fixed by V10 (`docs/gui.md` §4.1). Open: the dark theme (the harness cannot switch Live's theme), whether the bars are enough (by hand) | `docs/gui.md` §10, §11 |
 | 18 | Transport edges in Live: what `plugsync~` / `plugphasor~` deliver while stopped and before the first play, during a count-in (negative positions), at loop wraps and position jumps, and whether synced voices stay on the grid there — time signatures **answered:** in 6/8 and 3/2 both count quarter notes, a 1/4 voice resets +1 sample after every quarter as in 4/4 [measured: Live harness 2026-12-01, `docs/live-test-2026-12-01.md` §2.4] | `port-decisions.md` §9.1 "Jumps", §9.5; `check-instrument` does not cover them |
-| 19 | Push banks: tg A's 8 banks in Live's Parameter Banks window and on Push (names; face r2c: Main buttons Run, DC Block; Reverb bank button Reverb On; no Trig; the dice have no Push control); the variants' banks the same way (tg B keeps Trig). Still open after round 6 (no Push; the LOM shows Reverb On among the 65 parameters, not the banks) | `docs/gui.md` §8, `docs/shell.md` item 11; the LOM does not show banks |
+| 19 | Push banks: the 8 banks in Live's Parameter Banks window and on Push (names; Main buttons Sync On, Hard Sync, Anti-Aliasing, DC Block — what a button does with the three-step AA; Reverb bank button Reverb On; the dice and resets have no Push control); the legacy variants' banks the same way (tg B keeps Trig). Still open (no Push in the harness; the LOM shows parameters, not banks). The user wants to revisit Push as a whole first (Next) | `docs/gui.md` §8, `docs/shell.md` item 11; the LOM does not show banks |
 | 20 | Mouse paths in Live: a bar drag (sound follows during the drag, twins update at mouse-up; undo: check 13), a scope X/Y drag moves the X / Y dials, Display View (SCOPE · NET) survives a Set reload, the sync flash of a voice on Man (not caught in the captures). Face r2c: Trig is gone (MIDI A instead; shown in standalone Max, `build/tg/smoke/summary.txt` midi.*); the dice and the NET rewiring are checks 23 and 24. **Bar drag answered:** in Draw the bar follows during the hold while the parameter and its Value twin keep the old value; at the release only that parameter changes (0.50 → 0.549, "0.55"), one undo step; the "NET" / "SCOPE" header switches the view by a real click [measured: Live harness 2026-12-01, `docs/live-test-2026-12-01.md` "Round 6" §6.5 (a), (d), `build/tg/live/16-r2/clicks/`, `clicks-net/`]. Open: Display View across a Set reload (stored-only, not in the LOM), a scope X/Y drag, the sync flash of a voice on Man | `docs/shell.md` items 7, 10; the harness's clicks need an Allow dialog first (`live-test-2026-12-01.md` §2.7) |
 | 21 | Frozen copies of tg A and its variants in one Set: do the runtime files they share by name (`tg_paint_*.js`, and `tg_voices.js` / `tg_scope.js` in A and B) collide? Unfrozen, A + B and A + D in one Set give no console line [measured: Live harness 2026-12-01, `docs/live-test-2026-12-01.md` "Round 3"] | the variants share one folder; release question |
 | 23 | tg A's dice in Live (face r2c): a real click on each die rolls its row once (Value die: the shown channel's eight values; Level die: the eight levels; Sync die: a note value for each voice on a note value, voices on Off or Man untouched); the Value row, Level dials and Sync menus follow and so does the sound; the die draws pressed while held; how many undo steps one roll makes (up to eight writes, check 13) and whether arrangement recording captures it. **Answered except recording and the pressed look:** each real click changed its row once, Value die 8 of 8 FM values, Level die 8 of 8 levels, Sync die only the voices on note values (Off and Man untouched), **one undo step per roll** (one undo restored all eight, redo brought them back) [measured: Live harness 2026-12-01 on the standalone Max 9.2.1, `docs/live-test-2026-12-01.md` "Round 6" §6.5 (c), `build/tg/live/16-r2/clicks/log.json`]. Open: arrangement recording of a roll, the die drawn pressed while held, the sound by ear | `docs/gui.md` §5, R6; `docs/shell.md` item 5 |
@@ -177,6 +139,43 @@ root `TODO.md`; tg's results for them are recorded there.
 | 26 | Dotted Sync values on Live's transport (face r2c): a voice on 1/4D restarts every 1.5 beats while Live plays, after a loop wrap and a position jump too; the Sync menus list 22 items and a voice set to a dotted value from Live (LOM) shows it. Host-measured only [measured: host, `build/tg/log/host-run.log`: dotted periods 1.5 × the straight value within ±1 sample at 120 / 90 BPM, 48 / 44.1 kHz]; standalone Max: a Sync menu takes 17 (1/4D) [measured: `build/tg/smoke/summary.txt` sync.dotted]. **Answered for the running transport:** in Live every Sync lists the 22 items in R1's order, default Off; voice 1 on 1/4D resets on 15 of 15 and on 1/8D on 32 of 32 grid points of 1.5 / 0.75 beats, +1 … +2 samples after each (1/4 for comparison: 23 of 23 at +1) [measured: Live harness 2026-12-01 on the standalone Max 9.2.1, `docs/live-test-2026-12-01.md` "Round 6" §6.1, §6.2, takes `build/tg/live/16-r2/sync-v1-q-dot`, `sync-v1-e-dot`, `sync-v1-q`]. Open: loop wraps and position jumps (check 18) | `docs/engine-interface.md` §4 `sync1..8`; R1 |
 
 ## Done
+
+- 2026-12-01: **Preset levels re-measured with the r5 engine** (AA 2×, `xsyncfm` 1, `syncsoft` 1 ms):
+  median shift −0.02 dB, 18 moved by more than 1 dB; the 16 with Output headroom re-matched to −20 dBFS
+  rms, now 300 of 307 within ±1 dB; W 30 flagged `quiet`; the `fast-sync` flag and its sentence in the six
+  `m9dfukc` info texts removed (they run free as in the original with Hard Sync off) [measured:
+  `build/tg/presets/levels.tsv`, `levels-rematch.tsv`, local; `docs/presets.md` §2.10, §4].
+- 2026-12-01: **Documents brought in line with face revision 5** (cleanup run, this session): `gui.md`
+  as built (one table of revisions, current rects and Push buttons, 67 + 3 parameters, the buffers, the
+  trail and L/R view, the Sync die, resets and Shift-click), this file's Status and Next consolidated,
+  the shell, engine, preset documents and the scripts' docstrings checked against the code.
+- 2026-12-01: **Face revision 4 and r5** (with the user, `docs/face-r4-2026-12-01.md` F1–F10, `gui.md`
+  G34–G41; commits `6877912`, `25fa088`, `433043c`): Reverb On and the row resets in front in the box
+  order (clickable); the Sync die rolls Off too (6 / 26) and is inactive with all voices on Man; the
+  scope's line quieter; **Sync On** (536 112, FM glide 500 ms); **AA Off · 2× · 4×**, default 2×, at
+  770 147 with DC above (load = reset fixed); Reverb On's glyph at 652 112; **Shift-click** on the Value die
+  and reset = all four channels; **Hard Sync** (`xsyncfm` default 1, the grid as the original; "Hard" at
+  592 128, "Sync Len"); the fast oscillator's resets declicked over 1 ms (`syncsoft`, Puckette
+  switch-and-ramp; research note `sync-reset-clicks-2026-12-01.md`). **Measured:** `tools/check.sh tg`
+  OK (55 Node tests); host test all passed at r4 and r5 (every earlier scenario bit-identical; CPU Off /
+  2× / 4× 1.54 / 2.54 / 4.38 s per 60 s; with Hard Sync the click after a pulse +10.2 → +1.2 dB)
+  [`build/tg/log/host-run-r4.log`, `host-run-r5.log`]; smoke tests clean [`smoke-r4.log`, `smoke-r5b.log`];
+  Live harness on r4: four takes PASS, 66 parameters [`testlog/tg/2026-12-01.md`]. Gemini: sessions
+  `aa20ecf5` (engine review), `6e036cb7` (`xsyncfm` 1), `c51f5d51` (the declick). Heard by the user: AA 2×
+  ≈ 4×, `xsyncfm` 0 clearly better than 2, `syncsoft` 1 ms chosen from renders.
+- 2026-12-01: **Face revision 3, the rename, legacy variants** (with the user, `docs/face-r3-2026-12-01.md`
+  S1–S10, `gui.md` G28–G33; commit `0f03bcc`): row resets, Reverb On as a power glyph dimming its panel,
+  AA (2× inside gen~) in Run's place, the scope's 20-ms line trail and L/R view. The instrument named
+  **Tangled Geometry**, the file `tg.amxd` (was `tg A.amxd`); tg B and tg D frozen and loadable in
+  `_legacy/` (smoke tests OK there); Hocket built from tg B (`devices/hocket/`). **Measured:** host test
+  (AA off = r2 in 118 / 118 renders), smoke tests, Live harness (console clean, 65 / 65 parameters, takes
+  finite with AA on and off) [`testlog/tg/2026-12-01.md` "Face revision 3"]. The open item "tg B without
+  its runtime files in Live" (a `tg B` loaded from a place without `devices/tg/`'s files, 09:47) is moot
+  since B lies in `_legacy/` with its own copies.
+- 2026-12-01: **First listening (user):** tg A the main line; tg B "Step" liked at Step 100 % → Hocket;
+  tg C "Chord" dropped (idea in `docs/variants-ideas.md` §4); tg D "Guest" rests. A backup of all four as
+  built: `dist/backup/tg-2026-12-01-overnight-91f31ca.zip` (local) and the local branch
+  `backup/tg-overnight-2026-12-01` (commit `dfebe5d`).
 
 - 2026-12-01: **Face revision 2 (r2c) of tg A and the original's presets** (autonomous run on
   `tg-overnight`, the user away; decisions R1–R8 and the stage log in `docs/face-r2-2026-12-01.md`).

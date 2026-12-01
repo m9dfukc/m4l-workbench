@@ -4,7 +4,7 @@
 |---|---|---|
 | **Tangled Geometry** (`tg.amxd`) | ![Tangled Geometry, light theme](docs/img/tg-a-light.png) | ![Tangled Geometry, dark theme](docs/img/tg-a-dark.png) |
 
-<sub>Preview renders of the face (face revision 2; revision 3 changed details, see The face), not screenshots: drawn outside Max and Live by
+<sub>Preview renders of the face (face revision 5), not screenshots: drawn outside Max and Live by
 `test/preview/render_preview.py` from the device's own display and painter scripts, with demo values in
 the bars, the table, the Sync menus and the scope. Panels, labels and the meter are approximations;
 screenshots from Live replace them with version 1.0.</sub>
@@ -18,12 +18,10 @@ notes. You set where each voice listens, how fast it runs and how it is filtered
 whole network with one X/Y point. Per voice it can lock to Live's tempo or be restarted by MIDI notes.
 A reverb is part of the sound; at small sizes it acts more like a resonator.
 
-The device is `tg.amxd` (called tg A while it had sibling variants, which now rest in `_legacy/`), with its
-third face revision (row resets, a reverb power switch, AA, a scope with a line trail and an L/R view)
-and presets converted from the original's snapshot banks. It is in development: the first version was
-loaded by an automatic test in Live and had one short first listening; face revision 2 was tested in
-Live by an automatic test, revision 3 so far offline only, and **nobody has heard them yet** (see
-Status).
+The device is `tg.amxd` (called tg A while it had sibling variants, which now rest in `_legacy/`), at its
+fifth face revision, with presets converted from the original's snapshot banks. It is in development:
+automatic tests in Live ran up to face revision 4, the user has heard parts of it, the presets nobody yet
+(see Status).
 
 ## What it does
 
@@ -54,8 +52,9 @@ Status).
   amp reads pink; where both fall on one pixel the band splits, blue above pink). At the top right of
   the bars the X/Y factor of the shown channel (e.g. "×1.12", see X/Y macro). Hovering over a column
   highlights that voice in both displays and shows its values in the scope's footer.
-- **Scope and network.** The right-hand display shows every voice as a moving dot, with its freq read
-  on x and its amp read on y (**SCOPE**). **NET** switches to the network: eight nodes in a ring and the
+- **Scope and network.** The right-hand display shows every voice as a fading line over its last 20 ms,
+  with its freq read on x and its amp read on y (**SCOPE**); the small switch at its bottom right shows the
+  output instead, left against right (**L/R**). **NET** switches to the network: eight nodes in a ring and the
   empty slot ∅ at the top. A small dot inside the ring marks where each voice reads (freq on the outer
   track, amp on the inner one), with an arrow to the voice that reads there; a voice reading its own slot
   shows a small loop. Click a node to select a voice (its arrows light up). **Rewiring:** drag a dot onto
@@ -127,12 +126,12 @@ its runtime files (`tg.gendsp`, `tg_*.js`) from the same folder.
 
 **Requirements:** Ableton Live 12 with Max for Live and **Max 9** (the displays use Max's `v8`
 JavaScript engine), which Live bundles since 12.2. The first version was loaded and run by an automatic
-test on macOS in Live 12.4.16 with its bundled Max 9.1.5; the current face revision ran in the same
-Live on the standalone Max 9.2.1. Not tested: Max 9.0.x (Live 12.2, 12.3), Windows, Push, a frozen copy.
+test on macOS in Live 12.4.16 with its bundled Max 9.1.5; face revisions 2–4 ran in the same Live on
+the standalone Max 9.2.1, revision 5 in standalone Max only. Not tested: Max 9.0.x (Live 12.2, 12.3), Windows, Push, a frozen copy.
 
 **Presets:** Tangled Geometry comes with 308 presets as JSON (`presets/`): Init and 307 conversions of the original's
-snapshots in one folder per bank (see Origin and credits), level-matched offline, not yet heard. 13 are
-flagged as uncertain conversions and 2 as quiet in their info texts ([`docs/presets.md`](docs/presets.md)).
+snapshots in one folder per bank (see Origin and credits), level-matched offline (with this version's defaults), not yet heard. 7 are
+flagged as uncertain conversions and 3 as quiet in their info texts ([`docs/presets.md`](docs/presets.md)).
 Live presets (`.adv`) follow; until then the presets cannot be loaded in Live.
 
 ## The face
@@ -333,64 +332,48 @@ They are not part of the parameter reference above.
 
 ## Status
 
-- **v0.1, in development, no release; face revisions 2 and 3 (2026-12-01) on top of it.** The first
-  version had one short first listening; face revisions 2 and 3 and the converted presets have not been
-  heard, and there are no reference renders of the original to compare with.
-- **Face revision 3, checked offline only:** the shell's structure check, 64 Node tests, and the host test:
-  with AA off the engine renders every earlier scenario sample for sample as before (118 of 118), with
-  AA on every render is finite and below full scale, a switch dips the voices to silence for 10 ms and
-  back, and the L/R view's ring holds the output exactly. Not yet run in Max or Live.
-- **Checked offline** (`tools/check.sh tg`): the GenExpr passes gencheck for Max 9.1.5 and 9.2.0. The
-  engine, exported to C++ by standalone Max 9.2.1, passes its host test (132 checks: determinism,
-  tempo sync within ±1 sample at 90 and 120 BPM and 44.1 and 48 kHz, also for the dotted values, jumps,
-  loops and a stopped transport, Man triggers, the X/Y law, the reverb's tail and extremes, the Reverb
-  switch's 30 ms fade without a click, its empty restart and its switch-on without a burst, every render
-  finite; with the reverb on, every earlier render is unchanged sample for sample). The display models
-  pass their Node tests (62,
-  the network editor's and variant D's included), the shell passes its structure check, and every
-  preset passes its check against the shell. The converted presets were level-matched through the
-  engine's C++ export to −20 dBFS rms: 301 of 307 lie within ±1 dB, six stay below it at full Output.
-- **Checked in standalone Max 9.2.1** (smoke test of face revision 2, no sound): the shell loads with
-  a clean console and all its cords, gen~ compiles and fills both display buffers, both displays and
-  the five painters load at their sizes, the init reaches every control, Edit Channel switches the Value
-  row, the MIDI pitch classes restart the right voices on Man, a Sync menu takes a dotted value, the
-  Reverb switch reaches the engine, and each die (fed a message, not a mouse click) rolls its row once.
-  The default state renders finite, with a peak of −0.5 dBFS after the output ceiling. The network
-  view's switch and its rewiring ran there too, with the mouse handlers called by message.
-- **Checked in Live 12.4.16 on the standalone Max 9.2.1, face revision 2** (automatic test on an empty
-  Set, tracks muted, light theme; `docs/live-test-2026-12-01.md` "Round 6"): the device loads with a
-  clean console, all 65 parameters arrive as defined (Reverb On, no Trig, 22 Sync choices), and the
-  default take is healthy and sounds as before (spectrum within 0.2 dB of the first version's). Voices on
-  1/4D and 1/8D restart on every point of Live's dotted grid. Reverb On, switched through Live, cuts the
-  tail without a click and starts the reverb empty again. At 1× the face draws as designed. Real clicks
-  on the device: each die rolls its row once, a drag in the network view rewires only the dragged read,
-  a bar drag writes only its bar, each as **one undo step**; the view switch and selecting and
-  deselecting a voice work. Two defects it found are fixed (a bright burst when Reverb On switched on at
-  a high Mix, and the X/Y factor sitting on the ∅ line). tg B loads and plays as before, also beside A.
-  CPU as in the first version's last round.
-- **Checked in Live 12.4.16 with its bundled Max 9.1.5, first version only** (automatic test on an empty
-  Set, track muted, no clicks; `docs/live-test-2026-12-01.md`): the device loads with a clean console,
-  all 65 parameters arrive as defined, and ten silent takes are healthy (default: peak −9.3 dBFS). A
-  voice on 1/4 restarts one sample after every beat, also in 6/8 and 3/2. A MIDI note restarts a voice
-  on Man. At 1× in the light theme the face draws as designed, and the Sync menus flash. CPU: the DSP
-  takes about 5 % on Live's meter. The displays added about 18 % of one core to Live's process while in
-  view (about 23 % before they were made to redraw only on change); a third round about halved their
-  own drawing time in standalone Max (`docs/display-cost.md`), and in Live they now add about 9 %
-  (round 5 of the Live test). Out of view the device still adds about 30 % of a core to Live's process
-  while Live's meter shows 5 %; whether that is the Max host itself is not measured yet.
-- **Open — needs Live, hands or ears:** face revision 2 on Live's bundled Max 9.1.5 (before a release);
-  the dark theme; whether the network view stays chosen after a Set is saved and reopened; whether
-  arrangement recording captures a bar drag, a die roll or a rewiring drag; the X/Y drag in the scope;
-  Push; the transport while stopped, count-ins and loop wraps in Live; a frozen copy; Live presets. Levels
-  jumped by automation reach the output at once (they are not smoothed yet). By ear: face revision 2 and
-  the presets, the Reverb switch (also its switch-on), what a sync restart should reset
-  (see below), the fixed Boost before the reverb, the default Output (−6 dB, or −12 dB for more headroom
-  at the start), the reverb's damping shelves and modulation depth.
+- **v0.1, in development, no release; face revision 5** (2026-12-01). The first version had one short
+  first listening; the user has since heard the anti-aliasing steps in Live and offline renders of the
+  sync restarts with and without their click. The converted presets have not been heard, and there
+  are no reference renders of the original to compare with.
+- **Checked offline** (`tools/check.sh tg`): the GenExpr passes gencheck for Max 9.1.5 and 9.2.0; the
+  display models pass their 55 Node tests; the shell passes its structure check (67 automatable and 3
+  stored parameters, every rect, the box order that keeps the small glyphs clickable); every preset
+  passes its check against the shell. The engine, exported to C++ by standalone Max 9.2.1, passes its
+  host test: determinism, tempo sync within ±1 sample at 90 and 120 BPM and 44.1 and 48 kHz (dotted values,
+  jumps, loops, a stopped transport), Man triggers, the X/Y law, the reverb and its switch, AA Off / 2× /
+  4× (every render finite and below full scale; loading equals a reset), Sync On, Hard Sync with its
+  softened restart (the click after a pulse drops from +10 dB to about +1 dB), and every earlier scenario
+  unchanged sample for sample. The converted presets were level-matched through the C++ export to
+  −20 dBFS rms (301 of 307 within ±1 dB), **with AA off and the earlier hard restarts**; they now play with
+  AA 2× and the softer restarts, and their levels are to be re-measured.
+- **Checked in standalone Max 9.2.1** (smoke test of face revision 5, no sound): the shell loads with a
+  clean console and all its cords, gen~ compiles and fills both display buffers, the displays and painters
+  load at their sizes, the init reaches every control, the MIDI pitch classes restart the right voices on
+  Man, the dice (fed a message, not a mouse click) roll their rows, the Value die's Shift path loads, and
+  the default state renders finite. The network view's switch and rewiring ran there too.
+- **Checked in Live 12.4.16 on the standalone Max 9.2.1, up to face revision 4** (automatic tests on an
+  empty Set, tracks muted, light theme; `docs/live-test-2026-12-01.md`, `docs/face-r4-2026-12-01.md`): the
+  device loads with a clean console, every parameter arrives as defined, the takes are healthy with AA
+  Off, 2× and 4× and with Sync On on and off. Earlier rounds (face revision 2) showed the dotted grid, the
+  Reverb switch, the face at 1× and real clicks on the device: each die roll, rewiring drag and bar drag
+  is **one undo step**. The first version also ran on Live's **bundled Max 9.1.5** (clean console, a voice
+  on 1/4 one sample after every beat, also in 6/8 and 3/2). CPU: the DSP takes about 5 % on Live's meter
+  (AA Off); the displays add about 9 % of one core while in view; out of view the device still adds about
+  30 % of a core to Live's process while Live's meter shows 5 %, which is not explained yet.
+- **Open — needs Live, hands or ears:** face revision 5 in Live (Hard Sync, Shift-click, the reverb's
+  power glyph on its new row); real clicks on the power glyphs, the row resets and the Sync die; the dark
+  theme; face revisions 2–5 on Live's bundled Max 9.1.5 (before a release); Push (the banks are to be
+  revisited); whether the network view stays chosen after a Set is reopened; arrangement recording of a
+  bar drag, a die roll or a rewiring drag; the X/Y drag in the scope; count-ins and loop wraps; a frozen
+  copy; Live presets. Levels jumped by automation reach the output at once (they are not smoothed yet).
+  By ear: AA 2× against 4×, Sync On's glide, the presets, the Reverb switch, the fixed Boost before the
+  reverb, the default Output (−6 dB, or −12 dB for more headroom), the reverb's damping shelves and
+  modulation depth.
 - **Known behaviour:** the network is chaotic. The same settings start the same way when the device
   loads, but the smallest change can lead somewhere else.
-- **Development switch** (patching view only, not a parameter): `boost` 0 / 1 (the shelves before the
-  reverb, default 1), for A/B in the Max editor. (`xsyncfm`, what a sync restart resets, is the face's Hard
-  Sync now.)
+- **Development switches** (patching view only, not parameters): `boost` 0 / 1 (the shelves before the
+  reverb, default 1), for A/B in the Max editor. What a sync restart resets is the face's Hard Sync.
 - Changes: [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Origin and credits
@@ -419,10 +402,12 @@ and, in detail, in [`docs/reverb.md`](docs/reverb.md) §12 and [`docs/port-decis
 - TG-8H, Reaktor User Library: <https://userlibrary.native-instruments.com/reaktor/item/7181>
 - Video about TG-1S: <https://www.youtube.com/watch?v=gu9ReNCz3r0>
 
-**Licence:** the device's code and docs are MIT ([`LICENSE`](../../LICENSE)). The User Library terms of
-the originals have not been read yet (the pages refuse automated reads); the copyright of the originals
-stays with their authors, and no file of them is redistributed here; the presets hold only parameter
-values carried over from the snapshots, as a tribute.
+**Licence:** the device's code and docs are MIT ([`LICENSE`](../../LICENSE)). The Native Instruments User
+Library terms leave the copyright of an upload with its author and grant downloaders no licence to
+redistribute it ([terms](https://www.native-instruments.com/en/company/legal-information/ul-terms-and-conditions/);
+the two item pages themselves refuse automated reads). This device is an own implementation with credit
+to the originals: no file, code or table of them is shipped. The presets hold only parameter values
+carried over from the snapshots, as a tribute.
 
 ## For developers
 
@@ -456,13 +441,15 @@ generators, checks and tests (paths adjusted to that folder; `_legacy/README.md`
 - **Earlier variants:** their host, smoke and preview scripts are in `_legacy/test/`; their results are in
   each variant's document.
 - **Live:** [`docs/live-test-2026-12-01.md`](docs/live-test-2026-12-01.md) (the automatic loads of the first
-  version of A and of the variants B, C and D on Live's bundled Max 9.1.5).
+  version and of the variants B, C and D on Live's bundled Max 9.1.5, and of face revision 2 on the
+  standalone Max 9.2.1); later rounds in `docs/face-r3-…` and `docs/face-r4-…` "Tests".
 - **README images:** `test/preview/render_preview.py --readme docs/img` (Node 24 on the PATH; the
   parameter tables: `tools/readme_params.py`).
 - Status, open items and open checks: [`TODO.md`](TODO.md); changes: [`CHANGELOG.md`](CHANGELOG.md).
-- Design and decisions: [`docs/gui.md`](docs/gui.md) (the face, G1–G33),
+- Design and decisions: [`docs/gui.md`](docs/gui.md) (the face as built, G1–G41),
   [`docs/face-r2-2026-12-01.md`](docs/face-r2-2026-12-01.md) (face revision 2 and the presets, R1–R8),
   [`docs/face-r3-2026-12-01.md`](docs/face-r3-2026-12-01.md) (face revision 3, S1–S10),
+  [`docs/face-r4-2026-12-01.md`](docs/face-r4-2026-12-01.md) (face revisions 4 and 5, F1–F10),
   [`docs/port-decisions.md`](docs/port-decisions.md) (engine, sync, X/Y),
   [`docs/reverb.md`](docs/reverb.md) (the reverb, RV1–RV18), [`docs/engine-interface.md`](docs/engine-interface.md)
   (gen~ Params, inlets, display buffers), [`docs/shell.md`](docs/shell.md) and

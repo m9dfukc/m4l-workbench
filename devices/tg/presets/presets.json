@@ -45,7 +45,6 @@
       "xy-from-mults": "the stored X/Y faders disagree with the stored Mult knobs; Macro X/Y solved from the Mults (presets.md 2.8)",
       "mult-fold": "no X/Y gives the stored Mults: folded into the channel values (presets.md 2.8)",
       "clipped": "folded channel values capped at 1",
-      "fast-sync": "voices that restart audibly on every pulse with xsyncfm 2 (presets.md 3)",
       "relabelled-sync": "a sync choice whose label tg reads differently (presets.md 2.3)",
       "level": "renders silent, not finite or failed offline (presets.md 4)",
       "quiet": "more than 6 dB below the level target even at the top of Output's match range (presets.md 4)"
@@ -74,26 +73,11 @@
     "1b-lazyfish/041-akkolomulator.json": [
       "quiet"
     ],
-    "1d-lsd-lf/049-w-49.json": [
+    "1d-lsd-lf/030-w-30.json": [
       "quiet"
     ],
-    "1e-m9dfukc/001-gr0ve-01.json": [
-      "fast-sync"
-    ],
-    "1e-m9dfukc/002-gr0ve-02.json": [
-      "fast-sync"
-    ],
-    "1e-m9dfukc/003-tension.json": [
-      "fast-sync"
-    ],
-    "1e-m9dfukc/004-tension.json": [
-      "fast-sync"
-    ],
-    "1e-m9dfukc/005-tension.json": [
-      "fast-sync"
-    ],
-    "1e-m9dfukc/006-gootch.json": [
-      "fast-sync"
+    "1d-lsd-lf/049-w-49.json": [
+      "quiet"
     ]
   }
 }

@@ -12,7 +12,9 @@
 # them, bit for bit below the output ceiling's knee at 0.96); scenario 18 is the reverb
 # (docs/reverb.md 10 - 12); 19 the dotted sync values and 20 the reverb switch rvon (face-r2 R1,
 # port-decisions 9.7); 21 face r3: AA and the L/R ring (check_aa.py; with build/tg/host-r2-ref/, the
-# renders of the r2 engine, every one of them must be equal: AA off is that engine bit for bit).
+# renders of the r2 engine, every one of them must be equal: AA off is that engine bit for bit); 22 face
+# r4 / r5: AA 4x, Sync On, the FM glide, the syncsoft declick (check_aa.py; with build/tg/host-r3-ref/
+# every r3 render must be equal but the five with AA on from the start, whose load dip is gone).
 # If build/tg/host-r1-ref/ exists (renders of the engine before face-r2: 16 sync choices, no rvon, made
 # by this script's previous version), every render it holds must be equal sample for sample (the sync
 # indices Off / Man moved from 14 / 15 to 20 / 21, so the scenarios are the same).
@@ -33,12 +35,12 @@ clang -O2 -w -c "$EXP/gen_dsp/json.c" -o "$OUT/json.o"
 clang -O2 -w -c "$EXP/gen_dsp/json_builder.c" -o "$OUT/json_builder.o"
 clang++ -std=c++17 -O2 -w -I"$EXP" -I"$EXP/gen_dsp" "$HERE/render.cpp" "$EXP/gen_dsp/genlib.cpp" \
   "$OUT/json.o" "$OUT/json_builder.o" -o "$OUT/render"
-# R: the engine dry (the reverb still runs, its Mix is 0 and Boost is off); RV: the device's defaults.
-# r4: AA's default is 2x now; R and RV keep AA off (aa=0), so every earlier scenario renders as before
-R="$OUT/render --set aa=0 --set xsyncfm=2 --set syncsoft=0 --set rvmix=0 --set boost=0"
-RV="$OUT/render --set aa=0 --set xsyncfm=2 --set syncsoft=0"
-# r5: xsyncfm's default is 0 now (the face's Hard Sync off); R and RV keep r4's 2, so every earlier scenario renders as
-# before (the scenarios that set xsyncfm themselves set it after); syncsoft (default 1 ms) likewise stays 0 there
+# R: the engine dry (the reverb still runs, its Mix is 0 and Boost is off); RV: the device's defaults, except for
+# three pins. Both deliberately pin aa=0 xsyncfm=2 syncsoft=0 (the engine's state before r4 / r5), so every earlier
+# scenario renders as before and stays comparable with the reference renders: r4 made AA 2x the default (aa 1),
+# r5 made xsyncfm 1 the default (the face's Hard Sync off; on = 2) and syncsoft 1 ms. The scenarios that set
+# xsyncfm or aa themselves set it after the pin; the device's defaults as shipped are rendered by plain
+# $OUT/render (def_rv, aa_retrig, ss_*)
 
 # Per-voice value sets (channel values 0..1)
 voices() { local ch=$1; shift; local v=1; for x in "$@"; do printf -- '--set %s%d=%s ' "$ch" "$v" "$x"; v=$((v + 1)); done; }
@@ -146,8 +148,9 @@ $R "$OUT/man.wav" --seconds 4 $RHYTHM --set sync1=21 --set sync8=21 --set sync2=
 $R "$OUT/syncosc.wav" --seconds 9 $(voices lvl 0 0 0 0 0 0 0 0) --set sync1=11 --set synclen=4 --set syncphase=0.5 \
   --bpm 120 --play 0.5 0 --pulses "$OUT/syncosc.pulses.txt" --statelog "$OUT/syncosc.statelog.f32"
 # 16 above 1 Hz the original's switch plays Par FM, which has no sync. xsyncfm (decision N8): 0 = the
-#    original, no pulse resets Par FM (Sync Phase changes nothing); 1 = only Man pulses do; 2 = every
-#    pulse does (default). Note values: all voices on 1/4 at 120 BPM (1.95 Hz)
+#    original, no pulse resets Par FM (Sync Phase changes nothing); 1 = only Man pulses do (the device's
+#    default since r5); 2 = every pulse does (R's pin; the face's Hard Sync on). Note values: all voices on
+#    1/4 at 120 BPM (1.95 Hz)
 SFM="$(voices sync 9 9 9 9 9 9 9 9) --bpm 120 --play 0.5 0"
 $R "$OUT/sfm_a.wav" --seconds 4 $SFM --set xsyncfm=0
 $R "$OUT/sfm_b.wav" --seconds 4 $SFM --set xsyncfm=0 --set syncphase=0.5
@@ -264,7 +267,8 @@ $R "$OUT/init192.wav" --sr 192000 --seconds 2
 $R "$OUT/aa_init192.wav" --sr 192000 --seconds 2 --set aa=1
 #    b the switch: on at 2 s, off at 4 s (the voice sum dips over 10 ms, the rate changes at the bottom)
 $R "$OUT/aa_sw.wav" --seconds 6 $TONE --at 2.0 aa=1 --at 4.0 aa=0 --tap "$OUT/aa_sw.tap.wav"
-#    c the L/R ring with tg A's buffer sizes: the same sound, and the ring holds the output
+#    c the L/R ring with the shell's buffer sizes (tg.amxd: tgstate 49 frames, tgscope 4 channels): the same
+#      sound, and the ring holds the output
 $R "$OUT/tone_lr.wav" --seconds 6 $TONE --lr --state "$OUT/tone_lr.state.f32" --scope "$OUT/tone_lr.scope.f32"
 
 # 22 r4 (user, Live 2026-12-01): AA 4x, Sync On, the FM glide off the grid (check_aa.py)

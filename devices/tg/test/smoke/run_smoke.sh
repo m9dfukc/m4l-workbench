@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Smoke test of tg's shell `tg A.amxd` in standalone Max (AGENTS.md exception: a test patch from this repo,
+# Smoke test of tg's shell `tg.amxd` in standalone Max (AGENTS.md exception: a test patch from this repo,
 # NonRealTime driver, Max quits itself; never Live). Builds build/tg/smoke/, parks Max's Crash-Recovery
 # workspace, runs Max, restores the workspace and the audio driver preference if Max left it changed,
 # then evaluates the run (check_smoke.py: Max.log, the probe's record, the recordings) and runs the

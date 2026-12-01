@@ -2,12 +2,13 @@
 
 SemVer per device; tags `tg-v<version>` (monorepo). Nothing has been released yet.
 
-## Unreleased — v0.1, face revision 4 (in development, branch `tg-overnight`)
+## Unreleased — v0.1, face revisions 4 and 5 (in development, branch `tg-overnight`)
 
 The user's first findings with face revision 3 in Live (2026-12-01), fixed and extended; drawn at 1× before
-building, decisions F1–F7 in `docs/face-r4-2026-12-01.md`, the face `docs/gui.md` G34–G38. Checked offline,
-by the host test (AA Off and 2× equal the previous engine) and a smoke test in
-standalone Max; not yet run in Live, nobody has heard it.
+building, decisions F1–F10 in `docs/face-r4-2026-12-01.md`, the face `docs/gui.md` G34–G41. Checked offline,
+by the host test (AA Off and 2× equal the previous engine) and smoke tests in standalone Max; revision 4
+ran in Live through the automatic test (four healthy takes), revision 5 not yet. The user heard AA 2× and
+4× in Live and chose the softer sync restarts from offline renders.
 
 - **Fixed: Reverb On and the row resets could not be clicked.** The boxes lay behind Size's box and behind
   the labels' hover zones; now they lie in front.

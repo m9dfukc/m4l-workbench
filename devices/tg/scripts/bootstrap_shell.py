@@ -1,41 +1,42 @@
 #!/usr/bin/env python3
-"""Bootstrap of the shell of Tangled Geometry, `tg.amxd` (was `tg A.amxd`; face r3, docs/face-r3-2026-12-01.md): an instrument (MIDI in, stereo
-out) on the gen~ engine `tg` with the face decided in docs/gui.md (§1-§3, §7, §8).
+"""Bootstrap of the shell of Tangled Geometry, `tg.amxd` (face revision 5): an instrument (MIDI in, stereo out) on
+the gen~ engine `tg` with the face of docs/gui.md (§1-§3, §7, §8). docs/shell.md describes the patch it builds,
+docs/shell-interface.md the messages between the shell, the displays and gen~.
 
-Face r2c against v0.1 (the v0.1 generator is frozen as bootstrap_shell_v01.py for tg B / tg D, decision R2):
-852 px wide (the page column 18 px, everything right of the Voices panel 12 px to the left); 22 Sync choices
-(dotted values, Off = 20, Man = 21; decision R1); no Trig (MIDI A still fires every voice on Man); the
-"Reverb" label is the Reverb On toggle (gen~ `rvon`); the X/Y factor is drawn inside the voices display
-(`xyinside 1` at load), its "XY" label and comment are gone; three dice (live.text buttons without a
-parameter) roll a row's eight values through the voices display, which writes them like a bar edit
-(decision R6; build/tg/r2/display-notes.md "Shell needs").
-
-Face r3 against r2c (docs/face-r3-2026-12-01.md): a reset glyph right of each row label (live.text buttons without a
-parameter, `reset <n>` into the voices display: the row back to its defaults); the dice 1 px lower (on the rows'
-axis); Reverb On is a power glyph at the reverb panel's top left (no label; r4: at 652 112, the Sync glyph's height), and while it is off the six reverb
-controls and their two captions are drawn inactive (the dials through a tricolor signature, so they stay editable;
-the captions Lo Cut / Hi Cut are painter live.texts that take `active`); Run is gone, AA (Anti-Aliasing, gen~ `aa`:
-the voices at 2x) takes its place.
+History, one line each (the file was `tg A.amxd` until 2026-12-01; the variants tg B / tg D and the frozen v0.1
+generator live in _legacy/scripts/): r2c (docs/face-r2-2026-12-01.md R1-R8), r3 (face-r3-2026-12-01.md), r4 and
+r5 (face-r4-2026-12-01.md F1-F10).
 
 Starts from Live's own instrument template (Max Instrument.amxd), keeps its patcher settings and plugout~,
 and builds (box JSON after real Max-saved boxes, m4l-boxref; pattern of devices/aliasing/scripts/
 bootstrap_shell.py):
-- the face, 852 x 169: five theme panels, 65 automatable live.* parameters and 3 stored-only UI states
-  with the Long / Short names, ranges, defaults and rects of gui.md §3, each with an info text for users;
-  the 4 x 8 Value row with only the selected channel's row visible (Edit Channel -> thispatcher
-  script show / hide), labels as live.comment with an invisible ubutton hover zone in front of each;
-- the engine: `gen~ @gen tg @tgstate ---tgstate @tgscope ---tgscope` with its two buffer~s, every
-  parameter as a `prepend <Param>` message into the left inlet (docs/engine-interface.md §4, contract N2 of
-  docs/overnight-2026-12-01.md), the tempo / transport signals into in1..in4 exactly as
-  engine-interface.md §2 says, outs 1/2 -> plugout~ and the meters (out3 and out4 unconnected);
+- the face, 852 x 169: five theme panels, 67 automatable live.* parameters and 3 stored-only UI states (Edit
+  Channel, Edit Mode, Display View) with the Long / Short names, ranges, defaults and rects of gui.md §3, each
+  with an info text for users; the 4 x 8 Value row with only the selected channel's row visible (Edit Channel
+  -> thispatcher script show / hide); five labels as live.comment and three captions (Sync Len, Lo Cut, Hi Cut)
+  as painter live.texts, each with an invisible ubutton hover zone in front;
+- the switches on the face: Sync On and Reverb On as power glyphs (536 112, 652 112) that draw their group
+  inactive while off (Sync Length / the six reverb controls through a tricolor signature, so they stay
+  editable; the captions through `active`); Hard Sync, a pill above the Phase box (gen~ `xsyncfm` 1 / 2
+  through `+ 1.0`); AA an enum number box (AA Off · AA 2× · AA 4×, default 2×) with DC Block above it; Run is
+  off the face (gen~ `on` stays at 1);
+- three dice and three row resets (live.text buttons without a parameter): a click sends `dice <n>` /
+  `reset <n>` to the voices display, which writes the row like a bar edit; the Value die and the Value reset
+  read Shift at the click (`modifiers`; `dice 0 1` / `reset 0 1` = all four channels); the Sync die is drawn
+  inactive while every voice is on Man (`dicesync` from the voices display);
+- box order = z-order (the first box frontmost): every overlay is listed right before what it covers;
+- the engine: `gen~ @gen tg @tgstate ---tgstate @tgscope ---tgscope` with its two buffer~s (49 frames, 4
+  channels: room for the L/R ring), every parameter as a `prepend <Param>` message into the left inlet
+  (docs/engine-interface.md §4), the tempo / transport signals into in1..in4 exactly as engine-interface.md §2
+  says, outs 1/2 -> plugout~ and the meters (out3 and out4 unconnected);
 - MIDI (gui.md §7): notein -> stripnote -> pitch class -> the trigger counters trg1..trg8 (C .. G one
   voice, A all voices);
 - the two v8ui displays and the painters wired as docs/shell-interface.md says (bar drags straight to
-  gen~, the twins, Level dials and Sync menus at mouse-up or a die click, the scope's X/Y pad into Macro X / Y,
-  the Display View echo, the NET view's rewiring (`rewire 1`; drag values to gen~, the mouse-up value into the
-  twins), the sync flash through the Sync menus' tricolor);
-- two development switches in the patching view only (boost, xsyncfm): a comment, a loadmess with the
-  default and clickable message boxes into gen~, for A/B in the Max editor (no parameters);
+  gen~, the twins, Level dials and Sync menus at mouse-up or a die / reset click, the scope's X/Y pad into
+  Macro X / Y, the Display View echo, the NET view's rewiring, the sync flash through the Sync menus'
+  tricolor; at load `xyinside 1`, `rewire 1`, `contrast 1`, `trail 1`, `lrswitch 1`);
+- one development switch in the patching view only (boost): a comment, a loadmess with the default and
+  clickable message boxes into gen~, for A/B in the Max editor (no parameter);
 - live.banks for Push (gui.md §8) as the patcher's parameterbanks; the device project listing every
   runtime file (Freeze embeds only what the project lists).
 
@@ -61,7 +62,7 @@ TEMPLATE = Path("/Applications/Ableton Live 12 Suite.app/Contents/App-Resources/
 OUT_FILE = "tg.amxd"  # user, 2026-12-01: the file stays tg.amxd; the instrument is "Tangled Geometry" (B, D: _legacy/)
 TITLE = "Tangled Geometry"
 GEN = "tg"
-VERSION = "r3"
+VERSION = "r5"
 
 WIDTH = 852.0
 HEIGHT = 169.0
@@ -83,7 +84,7 @@ PAINTER = {"live.dial": "tg_paint_dial.js", "live.tab": "tg_paint_tab.js", "live
 OUTS = {"live.dial": ["", "float"], "live.tab": ["", "", "float"], "live.text": ["", ""],
         "live.menu": ["", "", "float"], "live.numbox": ["", "float"]}
 # Panel fill: a 7 % black veil reads as a slightly recessed surface in light and dark themes alike (no
-# script recolours it in v0.1; aliasing's pages script does, from live.colors).
+# script recolours it yet; aliasing's pages script does, from live.colors).
 PANEL_FILL = [0.0, 0.0, 0.0, 0.07]
 BYPASS_OFF = [0.0, 1.0, 1.0, 0.0]  # r3: tricolor signature of the dial / number painters: cyan, alpha 1 = inactive look
 FLASH_OFF = [1.0, 0.0, 1.0, 0.0]  # tricolor signature of tg_paint_sync.js: magenta, alpha = flash strength
@@ -125,7 +126,7 @@ def col_x(k: int) -> float:
     return 48.0 + 36.0 * k
 
 
-# Reverb (gui.md §3.4; DSP and defaults: docs/reverb.md §10 RV14, decision N13; rects of face r2c). ONE table, so
+# Reverb (gui.md §3.4; DSP and defaults: docs/reverb.md §10 RV14, decision N13; rects unchanged since r2c). ONE table, so
 # a change is one line: key, Long, Short, min, max, default, unit style, units, gen~ Param, scale to the Param, info
 # text, rect. Size, Decay and Mod are the original's own scales (plain numbers: Size and Decay as whole numbers
 # through the sprintf-style custom unit "%0.0f", the parameter stays float [sourced: m4l-ref/parameters.maxref.xml
@@ -156,7 +157,7 @@ DEV_SWITCHES = [
     ("boost", 1, [0, 1],
      "boost: the original's fixed +9 dB shelves (500 Hz, 2 kHz) before the reverb. 1 = on (as the original), "
      "0 = off. Click to A/B (reverb.md RV13)."),
-    # r5: xsyncfm left the development switches: the face's Hard Sync drives it (0 / 2)
+    # r5: xsyncfm left the development switches: the face's Hard Sync drives it (1 / 2)
 ]
 
 DEVICE_INFO = ("Eight voices in a ring of mutual modulation: each voice writes its output into one slot of a "
@@ -171,8 +172,9 @@ VOICES_INFO = ("One column per voice: its oscillator at the top, the shared tabl
                "a drag does. At the top right of the bars: how much the X/Y point scales the shown channel "
                "right now (×1.00 at the centre).")
 # The dice (decision R6; build/tg/r2/display-notes.md "Shell needs" (a)): live.text buttons WITHOUT a parameter,
-# drawn by tg_paint_toggle.js from their label; a click sends `dice <n>` to the voices display, which rolls the
-# row's eight values and writes them as a bar edit does (outlet 0 to gen~, outlet 1 once to each live.* object).
+# drawn by tg_paint_toggle.js from their label; a click sends `dice <n>` to the voices display (the Value die
+# `dice 0 $1` with Shift, r5: shift_click in build()), which rolls the row's values and writes them as a bar edit
+# does (outlet 0 to gen~, outlet 1 once to each live.* object).
 # (scripting name, label = the painter's glyph, rect, message, info title, info text)
 DICE = [
     ("dice_value", "Dice2", [340, 105, 18, 15], "dice 0", "Roll Values",
@@ -184,9 +186,10 @@ DICE = [
      "Rolls every voice not on Man to a random note value or Off (about one in four goes Off); voices on Man "
      "stay as they are. Inactive while every voice is on Man."),
 ]
-# r3: the row resets, right of each row label (in front of the label's hover zone, so listed before it): live.text buttons WITHOUT a parameter,
-# drawn by tg_paint_toggle.js as the reset glyph; a click sends `reset <n>` to the voices display, which writes the
-# row's defaults as a die does. (scripting name, rect, message, info title, info text)
+# r3: the row resets, right of each row label (in front of the row label's hover zone, so listed before it; F2): live.text
+# buttons WITHOUT a parameter, drawn by tg_paint_toggle.js as the reset glyph; a click sends `reset <n>` to the voices
+# display (the Value reset `reset 0 $1` with Shift, r5), which writes the row's defaults as a die does.
+# (scripting name, rect, message, info title, info text)
 RESETS = [
     ("reset_value", [36, 104, 11, 15], "reset 0", "Reset Values",
      "Sets the eight values of the shown channel (FM, Freq Read, Amp Read or Band) back to 0.5. Shift-click sets "
@@ -274,8 +277,8 @@ def sync_items(k: int) -> list[str]:
 
 
 def controls() -> list[Ctl]:
-    """Every live.* parameter of the face in gui.md §3 order (65 automatable + 3 stored-only; the dice are not
-    parameters, see DICE)."""
+    """Every live.* parameter of the face in gui.md §3 order (67 automatable + 3 stored-only; the dice and the
+    resets are not parameters, see DICE, RESETS)."""
     C: list[Ctl] = []
     both = ("voices", "scope")
     # ---- voices panel (gui.md §3.1) ----
@@ -361,9 +364,8 @@ def controls() -> list[Ctl]:
         cls = "live.dial" if rect[3] == DIAL_H else "live.numbox"
         C.append(Ctl(cls, var, r(*rect), flt(long, short, lo, hi, init, info, unitstyle=us, units=units),
                      gen=gen, scale=scale, extra={"tricolor": list(BYPASS_OFF)}))
-    # Reverb On (r2c decision R1 `rvon`; r3: a power glyph at the panel's top left, in front of Size's box; r4 (F8,
-    # user): at the Sync glyph's height, 652 112, above Lo Cut, overlapping nothing. build() still
-    # lists it before Size)
+    # Reverb On (gen~ `rvon`): a power glyph at the Sync glyph's height, 652 112, above Lo Cut, overlapping nothing
+    # (r2c: a pill, r3: at the panel's top left over Size's box; F8 moved it). build() still lists it before Size
     C.append(Ctl("live.text", "reverb_on", r(652, 112, 15, 15), enm(
         "Reverb On", "Reverb", ["Off", "On"], 1,
         "Switches the reverb after the voices on or off. Off bypasses it with a short fade: the tail is cut, "
@@ -515,8 +517,8 @@ def build(template: dict) -> dict:
 
     # ---- face controls ------------------------------------------------------------------------------------
     ids: dict[str, str] = {}
-    # the first box is the frontmost (.claude/rules/max-patch.md): the power glyph overlaps Size's box, so it goes
-    # right before Size (fix F1, Live 2026-12-01: emitted after Size, it lay behind it and Size took its clicks)
+    # the first box is the frontmost (.claude/rules/max-patch.md): Reverb On goes right before Size (fix F1, Live
+    # 2026-12-01: in r3 it overlapped Size's box and, emitted after it, lay behind it; since F8 it overlaps nothing)
     order = [c for c in C if c.var != "reverb_on"]
     order.insert(next(k for k, c in enumerate(order) if c.var == "rv_size"), by_var["reverb_on"])
     for c in order:
@@ -690,7 +692,7 @@ def build(template: dict) -> dict:
     p.wire(voices, 0, gen, 0)  # bar drags and die rolls straight to gen~ (no undo entries)
     # outlet 1 (mouse-up of a bar edit, a die click): each changed value once into its live.* object, which
     # outputs it and whose prepend re-sends it to gen~ and the displays: the 32 Value twins, the 8 Level dials
-    # (a float 0 .. 1) and the 8 Sync menus (an int 0 .. 19)
+    # (a float 0 .. 1) and the 8 Sync menus (an int 0 .. 20: a note value or Off)
     twin_names = [f"{key}{k + 1}" for key, *_ in CHANNELS for k in range(NV)]
     write_targets = [(n, f"v_{n[:2]}_{n[2:]}") for n in twin_names] + \
         [(f"lvl{k + 1}", f"lvl_{k + 1}") for k in range(NV)] + [(f"sync{k + 1}", f"sync_{k + 1}") for k in range(NV)]
@@ -802,29 +804,30 @@ def build(template: dict) -> dict:
     p.wire(init, 1, bs, 0)
     p.wire(bv, 0, voices, 0)
     p.wire(bs, 0, scope, 0)
-    # face r2c, variant c: the voices display draws the X/Y factor inside the bars (tg B never sends this)
+    # The switches below default to 0 (v0.1's behaviour, which the legacy shells in _legacy/ rely on); this shell
+    # sends 1 for each. r2c: the voices display draws the X/Y factor inside the bars
     xyin = p.msg("xyinside 1", 1000.0, 390.0)
     p.wire(init, 1, xyin, 0)
     p.wire(xyin, 0, voices, 0)
-    # the NET view's rewiring gesture is tg A's alone (tg B's shell never sends it; net-notes NV1)
+    # r2c: the NET view's rewiring gesture (net-notes NV1)
     rew = p.msg("rewire 1", 1150.0, 390.0)
     p.wire(init, 1, rew, 0)
     p.wire(rew, 0, scope, 0)
-    # r3: the scope's higher contrast is tg A's alone (tg B and tg D keep v0.1's look)
+    # r3: the scope's higher contrast
     con = p.msg("contrast 1", 1250.0, 390.0)
     p.wire(init, 1, con, 0)
     p.wire(con, 0, scope, 0)
-    # r3: the scope as fading 1-px lines over 20 ms (after the original's XY Scope), tg A only
+    # r3: the scope as fading 1-px lines over 20 ms (after the original's XY Scope)
     trl = p.msg("trail 1", 1350.0, 390.0)
     p.wire(init, 1, trl, 0)
     p.wire(trl, 0, scope, 0)
-    # r3: the scope's L/R switch (its view needs the L/R ring of the buffers above), tg A only
+    # r3: the scope's L/R switch (its view needs the L/R ring of the buffers above)
     lrs = p.msg("lrswitch 1", 1450.0, 390.0)
     p.wire(init, 1, lrs, 0)
     p.wire(lrs, 0, scope, 0)
     # then bang the controls whose values the displays draw; the recalled values reach gen~ again too,
-    # which changes nothing. NEVER a live.text: a bang fires a button (v0.1's Trig, the dice) and TOGGLES Run,
-    # DC Block and Reverb On [measured: standalone smoke test, build/tg/smoke/summary.txt bang.run / bang.dc];
+    # which changes nothing. NEVER a live.text: a bang fires a button (the dice, the resets) and TOGGLES DC Block,
+    # Reverb On, Sync On [measured: standalone smoke test, build/tg/smoke/summary.txt bang.dc / bang.reverb_on];
     # check_shell.py enforces it. The Sync menus are banged too: the voices display needs their choices.
     for c in C:
         if c.disp or c.var in ("edit_channel", "edit_mode", "display_view"):

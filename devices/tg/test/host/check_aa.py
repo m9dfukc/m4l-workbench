@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
-"""Face r3 checks of the tg host renders (devices/tg/test/host/run.sh): AA (gen~ `aa`, the voices at 2x)
-and the L/R ring (tgscope channels 2, 3). Never plays audio.
+"""Face r3 - r5 checks of the tg host renders (devices/tg/test/host/run.sh): AA (gen~ `aa`, the voices at 2x;
+r4: 4x), the L/R ring (tgscope channels 2, 3), Sync On, the FM glide and syncsoft. Never plays audio.
 
 1. AA off is the engine before r3 bit for bit: every render in --prev2 (the r2 engine's renders, made by
    the previous run.sh) equals the render of the same name now, sample for sample.
 2. AA on: the renders are finite, within -1 .. 1 and not silent; at 96 kHz it acts (the voices at
    192 kHz), above 96 kHz it does nothing (aa_init192 = init192 sample for sample).
 3. The AA switch: the voice sum (out3, the tap) dips to 0 at the switch and comes back; no NaN.
-4. The L/R ring: a render with tg A's buffer sizes (--lr) sounds as one without (tone_lr = tone), and the
+4. The L/R ring: a render with the shell's (tg.amxd) buffer sizes (--lr) sounds as one without (tone_lr = tone), and the
    ring's newest frames are the output's samples every 2 samples at 48 kHz.
 5. Info: the share of energy in 4-12, 12-20 and 20-24 kHz with AA off and on (the measure for "brilliance").
 6. r4 (user, Live 2026-12-01): every render in --prev3 (the r3 engine's renders) equals the render of the same name
@@ -15,6 +15,9 @@ and the L/R ring (tgscope channels 2, 3). Never plays audio.
    than 2x, at 96 kHz the same as 2x; the switch 2x -> 4x -> Off dips and comes back; the defaults as shipped are
    AA 2x; Sync On off = every note-value voice on Off, sample for sample; the Sync On switch and the FM glide
    finite; CPU of AA Off / 2x / 4x (info).
+7. r5 (face-r4 F10): syncsoft, the declick of Par FM's resets: with Hard Sync on (xsyncfm 2) the default 1 ms
+   lowers the click after a grid pulse by more than 5 dB against syncsoft 0; with xsyncfm 1 (the default, Hard
+   Sync off) it changes nothing on the grid, sample for sample.
 
 Usage: uv run python check_aa.py BUILD_HOST_DIR [--prev2 R2_RENDER_DIR] [--prev3 R3_RENDER_DIR]
 Exit 0 when every check passes.

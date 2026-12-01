@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Profiling patch for tg's two displays in standalone Max (devices/tg/test/paintprof/; never Live).
 
-The boxes of `devices/tg/tg A.amxd` (the saved shell, read as it is) without plugout~, plus:
+The boxes of `devices/tg/tg.amxd` (the saved shell, read as it is) without plugout~, plus:
 - `gen~ @gen pp_snap` (pp_snap.genexpr): captures the engine's display buffers (tgstate, tgscope) every
   50 ms of AUDIO time into pp_cst / pp_cring: 200 states in the default state, a 3 s pause in which the
   patch switches the device to a busy state (voices 1-4 on note values, voices 5-8 at audio-rate FM, Macro

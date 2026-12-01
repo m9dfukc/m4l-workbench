@@ -1,6 +1,6 @@
 {
   "name": "002 gr0ve 02",
-  "info": "Converted from the snapshot “gr0ve 02” (bank “m9dfukc”, 002) of the Reaktor ensemble TG-1S: a conversion for this device, not the original's sound. Voices 2, 3 restart audibly on every sync pulse here (at 120 BPM); in the original they run free.",
+  "info": "Converted from the snapshot “gr0ve 02” (bank “m9dfukc”, 002) of the Reaktor ensemble TG-1S: a conversion for this device, not the original's sound.",
   "values": {
     "Macro X": 0.088189,
     "Macro Y": 0.35,
@@ -56,6 +56,6 @@
     "Reverb Mix": 0.0,
     "Reverb Lo Cut": 11.3386,
     "Reverb Hi Cut": 11.811,
-    "Output": -7.9
+    "Output": -9.1
   }
 }

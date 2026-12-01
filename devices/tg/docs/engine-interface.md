@@ -1,32 +1,38 @@
 # tg — engine interface (gen~ `tg`)
 
-What the shell (`tg A.amxd`) and the displays need to know about `gen/tg.genexpr` → `tg.gendsp`:
+What the shell (`tg.amxd`, *Tangled Geometry*; `tg A.amxd` until 2026-12-01) and the displays need to know about `gen/tg.genexpr` → `tg.gendsp`:
 Params, inlets, outlets, display buffers, the reverb's memory and how the `.gendsp` is built (§6). The parameter names are the contract N2 of
-`overnight-2026-12-01.md`, extended by R1 of `face-r2-2026-12-01.md` (22 Sync choices, `rvon`); the
-decisions behind the behaviour are in `port-decisions.md` §9 (§9.7 for R1).
+`overnight-2026-12-01.md`, extended by R1 of `face-r2-2026-12-01.md` (22 Sync choices, `rvon`), S6 of `face-r3-2026-12-01.md` (`aa`)
+and F5, F6, F10 of `face-r4-2026-12-01.md` (r4: `syncon`, `aa` in three steps; r5: `xsyncfm` default 1,
+`syncsoft`); the decisions behind the behaviour are in `port-decisions.md` §5 and §9 (§9.7 for R1).
 
 Evidence: **[measured: host]** = `gen/tg.genexpr` exported to C++ by standalone Max 9.2.1 and run
 in the host test (`test/host/run.sh`, 2026-12-01, all checks passed; log
 `build/tg/log/host-run.log`, local; since face-r2: 129 checks, among them every earlier render equal
 sample for sample to the engine before R1, `build/tg/host-r1-ref/`; after the fix E7 of the switch-on
-burst: 132 checks); **[code]** = as written, not exercised by that test;
+burst: 132 checks; r4 / r5: `build/tg/log/host-run-r4.log`, `host-run-r5.log`, the earlier scenarios
+equal sample for sample but the five r3 renders with AA on from the start, `face-r4-2026-12-01.md` Tests); **[code]** = as written, not exercised by that test;
 **[hypothesis]** = how Max/Live objects behave around it, not yet checked in Live; **[sourced]** = local
 refpage; **[measured: Live]** = the Live harness of 2026-12-01 (`live-test-2026-12-01.md`): `tg A.amxd`
-in Live 12.4.16 on its bundled Max 9.1.5, ten loads, silent takes, no clicks. There the gen~ with the
+(now `tg.amxd`) in Live 12.4.16 on its bundled Max 9.1.5, ten loads, silent takes, no clicks. There the gen~ with the
 inlined reverb compiled and ran with a clean console, the buffer attributes bound (the displays drew live
 state), and synced voices sat on Live's grid (§2). That was the engine before face-r2. The R1 engine
 (22 Sync choices, `rvon`) ran in Live 12.4.16 on the standalone Max 9.2.1 in round 6
 (`live-test-2026-12-01.md` "Round 6 — face r2", evidence `build/tg/live/16-r2/`): clean console, a
 healthy default take, dotted resets on Live's grid, `rvon` through the LOM (§4); the fix E7 came after
-that round. Only the v0.1 engine has had a first listening.
+that round. The user has heard the r3 engine in Live (`face-r4-2026-12-01.md`); for the r4 / r5 engine that
+file lists Live as "not yet".
 
 ## 1. The gen~ box
 
 ```
 gen~ @gen tg @tgstate ---tgstate @tgscope ---tgscope      4 inlets, 4 outlets
-buffer~ ---tgstate @samps 48 1
-buffer~ ---tgscope @samps 2048 2
+buffer~ ---tgstate @samps 49 1
+buffer~ ---tgscope @samps 2048 4
 ```
+
+(r3: 49 frames and 4 channels make room for the L/R ring, §5; a 48-frame / 2-channel pair, the size
+before r3, still works without it.)
 
 - Messages `<param> <value>` go to the **left inlet** (in1 also carries a signal there).
 - The buffer attributes re-point the GenExpr `Buffer tgstate` / `Buffer tgscope` to the
@@ -126,10 +132,9 @@ Sent as `<name> <value>` to gen~'s left inlet. "Voice k" = k = 1 … 8.
 | `alt` | 0 … 1 | 0.504 | Read Curve |
 | `damping` | 2.302585 … 23025.85 | 2302.585 | Damping: the voice normaliser's time to −20 dB, ms |
 | `outdb` | −48 … 0 | −6 | Output, dB |
-| `on` | 0 / 1 | 1 | Run; its rising edge resets the engine. **r3:** off the face (AA took Run's place); stays at 1 |
-| `aa` | 0 / 1 | 0 | **r3** AA (face-r3 S6): 1 = steps A–C at 2 × the rate (`esr = 2 sr`), the voice sums through a 47-tap half-band FIR (Blackman-Harris) back to the host rate; pulses, transport, X/Y, Boost, reverb, output stage at the host rate. A switch dips the voice sum to 0 over 10 ms, changes the rate at the bottom (the FIR's ring cleared), and ramps it back over 10 ms; the voices keep their state; a reset sets the rate at once. No effect above 96 kHz [measured: host, `check_aa.py`: aa 0 = the r2 engine, 118 / 118 renders equal sample for sample; aa 1 finite; at 192 kHz aa 1 = aa 0; the dip reaches 0 after 10 ms] |
-| `aa` (**r4**) | 0 / 1 / 2 | **1** | **r4** (face-r4 F6): 0 Off, 1 2× (r3's On), 2 = steps A–C at 4 × the rate (`esr = 4 sr`): the voice sums go through a 23-tap half-band stage (Blackman-Harris; ring `qbf` 32 × 2, taps `qbc`) after every second sub-step into the 2× stage's ring, then the 47-tap stage as at 2×. 4× up to 48 kHz (above it acts as 2×), 2× up to 96 kHz. Default 2× (the user: "AA should be on by default"). Off and 2× are r3's engine bit for bit [measured: host, `check_aa.py`: 118 / 118 r3 renders equal; 4× finite, at 96 kHz = 2×; `face-r4-2026-12-01.md`] |
-| `syncon` (**r4**) | 0 / 1 | 1 | **r4** Sync On (face-r4 F5): 0 = every voice on a note value runs as on Off (`isnote = (sc < 19.5) * (syncon > 0.5)`: no grid pulses, FMOut the voice's own FM); Man keeps its MIDI pulses. **r4, every voice:** FMOut leaves the tempo value with a 500-ms glide (the FM smoother `sm` slot 8 holds the tempo value while on the grid, reset every sample; r3 jumped) [measured: host, syncon 0 = the voices on Off sample for sample; the glide itself [code]] |
+| `on` | 0 / 1 | 1 | Run; its rising edge resets the engine. Off the face since r3 (AA took Run's place): a development Param that stays at 1 |
+| `aa` | 0 / 1 / 2 | **1** | AA (face-r3 S6; three steps since face-r4 F6): **0 Off; 1 = 2×** (r3's On): steps A–C at 2 × the rate (`esr = 2 sr`), the voice sums through a 47-tap half-band FIR (Blackman-Harris) back to the host rate; **2 = 4×**: steps A–C at 4 × the rate (`esr = 4 sr`), the voice sums through a 23-tap half-band stage (Blackman-Harris; ring `qbf` 32 × 2, taps `qbc`) after every second sub-step into the 2× stage's ring, then the 47-tap stage as at 2×. Pulses, transport, X/Y, Boost, reverb, output stage stay at the host rate. 4× up to 48 kHz (above it acts as 2×), 2× up to 96 kHz, no effect above 96 kHz. A switch dips the voice sum to 0 over 10 ms, changes the rate at the bottom (the FIR rings cleared), and ramps it back over 10 ms; the voices keep their state; a reset (load or Run) sets the rate at once, without the dip (r4: before, a load with AA on dipped). Default 2× since r4 (the user: "AA should be on by default"; r3: 0) [measured: host, `check_aa.py`: aa 0 = the r2 engine, 118 / 118 renders equal sample for sample; Off and 2× are r3's engine bit for bit, 118 / 118 r3 renders equal; 2× and 4× finite; at 192 kHz aa 1 = aa 0; at 96 kHz 4× = 2×; the dip reaches 0 after 10 ms; load = Run's reset at 2× and 4×; `face-r4-2026-12-01.md`] |
+| `syncon` | 0 / 1 | 1 | Sync On (face-r4 F5; the face's power glyph above Sync Length): 0 = every voice on a note value runs as on Off (`isnote = (sc < 19.5) * (syncon > 0.5)`: no grid pulses, FMOut the voice's own FM); Man keeps its MIDI pulses. **Every voice, since r4:** FMOut leaves the tempo value with a 500-ms glide, by Sync On or by its own menu (the FM smoother `sm` slot 8 holds the tempo value while on the grid, reset every sample; r3 jumped) [measured: host, syncon 0 = the voices on Off sample for sample; the glide itself [code]] |
 | `dcblock` | 0 / 1 | 1 | DC Block |
 | `rvsize` | −48 … 60 | 12 | Reverb Size: +12 doubles every delay time (12: 27 … 65 ms); a change glides over 100 ms and bends the pitch of the tail |
 | `rvdecay` | 0 … 120 | 36 | Reverb Decay: +12 doubles the decay time; about 2.5 s at 36, about 2.6 × `122 ms · 2^(Decay/12)` (`reverb.md` §11) |
@@ -141,9 +146,8 @@ Sent as `<name> <value>` to gen~'s left inlet. "Voice k" = k = 1 … 8.
 | `boost` | 0 / 1 | 1 | development (not on the face): the original's Boost before the reverb, two +9 dB shelves (500 Hz, 2 kHz); 0 = off. A/B item (`reverb.md` §12). Independent of `rvon`: with `rvon` 0 the Boost still acts (a copy of it runs in the dry path) [measured: host: rvon 0 with boost 0 = the dry engine] |
 | `xorder` | 0 / 1 / 2 | 0 | development: the table step's order (not on the face) |
 | `xfclip` | 0 / 1 | 1 | development: crossfades clip X (not on the face) |
-| `xsyncfm` | 0 / 1 / 2 | 2 | development (not on the face; overnight decision N8): what a sync pulse resets besides the slow, syncable oscillator (which sounds while the voice's FM value is ≤ 1 Hz). 0 = nothing more, as the original; 1 = a pulse of a voice on Man (MIDI; in tg B also Trig) also resets the fast oscillator; 2 = every pulse resets both, so sync and triggers are heard at any FM value (`port-decisions.md` §9.1) |
-| `xsyncfm` (**r5**) | 0 / 1 / 2 | **1** | **r5** (face-r4 F10, user by ear): default 1: grid pulses reset only the slow oscillator, as the original (no click); MIDI triggers on Man reset the fast one too, so they are heard (Gemini: with 0 a Man trigger above 1 Hz is silent). The face's **Hard Sync** (Off / On) sends 1 or 2 through `+ 1.`; 0 stays a development value. With 2 the high-frequency energy in the 3 ms after a pulse rose +10 … +12.5 dB (clicks) [measured: renders `build/tg/listen/xsyncfm/`, local] |
-| `syncsoft` (**r5**) | 0 … 5 ms | **1** | development (not on the face; face-r4 F10): Puckette's switch-and-ramp for the resets of **Par FM** (the fast oscillator; reset by Man triggers, and by every pulse with Hard Sync on). The phase still jumps on the pulse's sample; the jump (the value it would have had minus the reset value) is added to the output and decays with this time constant (`ssk = exp(-1 / (ms · esr))` per voice-rate sample; vs ch 21, `fixdenorm`, capped at ±2). Par Sync stays hard. 0 = the hard reset bit for bit. Default 1 ms (user by ear of 0 / 0.5 / 1 / 3 ms) [measured: host, Hard Sync on: the click after a pulse +10.2 → +1.2 dB; Hard Sync off: no change on the grid, sample for sample] |
+| `xsyncfm` | 0 / 1 / 2 | **1** | What a sync pulse resets besides the slow, syncable oscillator Par Sync (which sounds while the voice's FM value is ≤ 1 Hz). 0 = nothing more, as the original; **1** = a pulse of a voice on Man (MIDI; in tg B also Trig) also resets the fast oscillator Par FM, a note-value pulse does not, so grid pulses act as in the original (no click) and Man triggers are heard at any FM value; 2 = every pulse resets both, so sync is heard at any FM value (with a click, softened by `syncsoft`). Driven by the face's **Hard Sync** (Off / On → 1 / 2 through `+ 1.`); 0 stays a development value. **r5 (face-r4 F10, user by ear):** default 1; until r4 a development Param with default 2 (overnight decision N8, `port-decisions.md` §9.1). With 2 the high-frequency energy in the 3 ms after a pulse rose +10 … +12.5 dB (clicks) [measured: renders `build/tg/listen/xsyncfm/`, local]; Gemini: with 0 a Man trigger above 1 Hz is silent [measured: host `sfm`, `mfm`: with 0 neither Sync Phase nor a trigger changes a sample above 1 Hz; with 1 only the Man trigger does; with 2 both do] |
+| `syncsoft` | 0 … 5 ms | **1** | development (not on the face; r5, face-r4 F10): Puckette's switch-and-ramp for the resets of **Par FM** (the fast oscillator; reset by Man triggers, and by every pulse with Hard Sync on). The phase still jumps on the pulse's sample; the jump (the value it would have had minus the reset value) is added to the output and decays with this time constant (`ssk = exp(-1 / (ms · esr))` per voice-rate sample; vs ch 21, `fixdenorm`, capped at ±2). Par Sync stays hard. 0 = the hard reset bit for bit. Default 1 ms (user by ear of 0 / 0.5 / 1 / 3 ms) [measured: host, Hard Sync on: the click after a pulse +10.2 → +1.2 dB; Hard Sync off: no change on the grid, sample for sample] |
 
 Gone: `mult1..4` (replaced by `macx`, `macy`).
 
@@ -159,12 +163,12 @@ host, 13 renders against the v0.1 references, and the same with every reverb dia
 
 gen~ writes both; scripts only read. A `buffer~` stores 32-bit floats.
 
-**r3:** tg A's shell sizes both buffers for the L/R ring: `buffer~ ---tgstate @samps 49 1`, `buffer~
+**r3:** the shell (`tg.amxd`) sizes both buffers for the L/R ring: `buffer~ ---tgstate @samps 49 1`, `buffer~
 ---tgscope @samps 2048 4`. The engine writes the L/R ring only when they have that room
 (`channels(tgscope) > 3`, `dim(tgstate) > 48`), so a 48-frame / 2-channel pair works as before
 [measured: host: a render with the larger buffers equals one without].
 
-### 5.1 `tgstate` — `buffer~ ---tgstate @samps 48 1` (1 channel, 48 frames; r3: 49)
+### 5.1 `tgstate` — `buffer~ ---tgstate @samps 49 1` (1 channel, 49 frames; before r3: 48)
 
 Unchanged by face-r2 (R1): the sync choice and `rvon` are not in it.
 
@@ -186,7 +190,7 @@ live) [code; the host test reads the frames only with Run on].
 | 47 | transport playing (0 / 1) |
 | 48 | **r3** (49 frames only): the L/R ring's write index (the frame of `tgscope` channels 2, 3 the next write goes to, 0 … 2047) |
 
-### 5.2 `tgscope` — `buffer~ ---tgscope @samps 2048 2` (2 channels, ring of 2048 frames; r3: 4)
+### 5.2 `tgscope` — `buffer~ ---tgscope @samps 2048 4` (4 channels, ring of 2048 frames; before r3: 2)
 
 **r3, channels 2 and 3 (4-channel buffer only):** the L/R ring: every `lrd` samples (2 at 48 kHz,
 `round(2 sr / 48000)`, at least 1) the output's L and R as they leave the safety stage, one frame each,

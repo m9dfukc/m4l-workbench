@@ -1,4 +1,4 @@
-// tg_scope: the scope / network display of tg (v8ui 160 x 157 at face 380 6; gui.md §4.2).
+// tg_scope: the scope / network display of tg (v8ui 160 x 157 at face 368 6; gui.md §4.2).
 // Bundled by tools/js-build.mjs into devices/tg/tg_scope.js (never edit that file).
 // Pure logic: scope_model.ts (geometry, hit-testing), engine_model.ts (laws, buffers, footer).
 // The message interface is documented for the shell generator in docs/shell-interface.md.

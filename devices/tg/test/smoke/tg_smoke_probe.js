@@ -183,7 +183,7 @@ function boxes() {
 		if (typeof pf === "string" && pf && pf.indexOf("error") !== 0) {
 			const k = cls + " " + pf;
 			info.painters[k] = (info.painters[k] || 0) + 1;
-			// the rect each painter draws in, as the loaded box has it (face r2c: dice, Edit Mode, Reverb On)
+			// the rect each painter draws in, as the loaded box has it (check_smoke.py painters.sizes)
 			if (o.varname) info.painted[String(o.varname)] = { file: pf, rect: attr(o, "presentation_rect", true) };
 		}
 		o = o.nextobject;

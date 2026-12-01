@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Smoke-test patch for standalone Max: the boxes of `devices/tg/tg.amxd` (face r3; the saved shell, read as it is,
+"""Smoke-test patch for standalone Max: the boxes of `devices/tg/tg.amxd` (face revision 5; the saved shell, read as it is,
 not regenerated) with plugout~ replaced by two 5-channel record~ recordings (gen~ outs 1-4 + clock), plus the probe
 tg_smoke_probe.js, which runs the timeline in AUDIO time and then quits Max (NonRealTime driver, no sound).
 
@@ -18,11 +18,11 @@ Recordings: record~ into float32 buffers (gen~ outs 1-4 + the clock), written wi
 
 Timeline (audio ms): steps() below. In short: record default.wav; boxes, cords, buffer snapshot; a bang into
 the device's init chain (the `t b b` after live.thisdevice); Edit Channel 1, 2, 3, 0 with the hidden
-twins read after each; stop default.wav (default state, Run on); record pulses.wav; Sync 1..8 to 21
+twins read after each; stop default.wav (default state); record pulses.wav; Sync 1..8 to 21
 (Man); MIDI note-on / note-off pairs into stripnote (notein cannot be reached in standalone Max), pitches
 60 .. 72 and 57 (A fires every voice on Man: face r2c has no Trig button); Sync 1 to 17 (1/4D, a dotted
-value); Reverb On 0, then 1 (`rvon`); a `bang` into each die (Values on the FM page, Levels, Syncs: only
-voice 1 is on a note value then); Macro X to 0; `bang` into every live.* parameter object; stop
+value); Reverb On 0, then 1 (`rvon`); a `bang` into each die (Values on the FM page, through the Value die's
+Shift path with Shift up; Levels; Syncs: only voice 1 is not on Man then); Macro X to 0; `bang` into every live.* parameter object; stop
 pulses.wav, DSP off, the audio driver back to DRIVER; 1.5 s later the probe writes probe.json and answers
 `done`, which quits Max (`max clean; max quit`). A wall-clock safety (SAFETY_MS) finishes and quits if the
 clock stalls.

@@ -192,7 +192,8 @@ def main(argv: list[str]) -> int:
     ptop = float(np.max(np.abs(data[top][0])))
     check(ptop < 0.9999, f"no render touches the safety clip: largest peak {ptop:.5f} ({top})")
     # the default state (the shell's defaults: every value 0.5, Level 1, Sync Off, Macro centre, the
-    # reverb's defaults, Boost on, Output -6 dB) and the reverb values of the smoke test that clipped
+    # reverb's defaults, Boost on, Output -6 dB; rendered through run.sh's RV, so with its pins aa 0,
+    # xsyncfm 2, syncsoft 0) and the reverb values of the smoke test that clipped
     for n, what in [("rv_init", "default state"), ("rv_shell0", "default state with Size 0, Decay 48, Mix 0.25")]:
         x, sr = data[n]
         a = np.max(np.abs(x), axis=1)
@@ -383,7 +384,9 @@ def main(argv: list[str]) -> int:
           f"{np.mean(before):.4f} before it (expected {wantb:.4f}: the tempo-derived FM value {fm:.5f} Hz)")
 
     # above 1 Hz the switch plays Par FM, which has no sync in the original. xsyncfm (N8): 0 = no
-    # pulse resets Par FM, 1 = only Man pulses, 2 = every pulse (default)
+    # pulse resets Par FM, 1 = only Man pulses (the device's default since r5), 2 = every pulse (run.sh's
+    # R pins 2, so the renders without --set xsyncfm use 2; the face's Hard Sync on). The "(default)" in
+    # the xsyncfm 2 label below means R's pin, not the device's default
     eq = np.array_equal
 
     def mdiff(a: str, b: str) -> float:

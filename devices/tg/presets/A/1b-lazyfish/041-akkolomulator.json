@@ -1,6 +1,6 @@
 {
   "name": "041 Akkolomulator",
-  "info": "Converted from the snapshot “Akkolomulator” (bank “lAZyfISh”, 041) of the Reaktor ensemble TG-1S: a conversion for this device, not the original's sound. Not stored in this snapshot and left at the defaults here: voice levels, sync, Sync Length, Sync Phase. Quieter than the others (about -27 dBFS at Output 0 dB).",
+  "info": "Converted from the snapshot “Akkolomulator” (bank “lAZyfISh”, 041) of the Reaktor ensemble TG-1S: a conversion for this device, not the original's sound. Not stored in this snapshot and left at the defaults here: voice levels, sync, Sync Length, Sync Phase. Quieter than the others (about -29 dBFS at Output 0 dB).",
   "values": {
     "1 Freq Read": 0.143934,
     "2 Freq Read": 0.191955,

@@ -8,7 +8,7 @@ Evidence markers as in `AGENTS.md`.
 ## Method
 
 `devices/tg/test/paintprof/run_paintprof.sh <tag>` (standalone Max 9.2.1, NonRealTime driver, no sound,
-Max quits itself; the repo's Max lock): the boxes of `tg A.amxd` without `plugout~`, plus a test-only gen~
+Max quits itself; the repo's Max lock): the boxes of `tg A.amxd` (the shell when measured; now `tg.amxd`) without `plugout~`, plus a test-only gen~
 (`pp_snap.genexpr`) that copies the engine's `tgstate` and `tgscope` every 50 ms of **audio** time into
 capture buffers: 200 states in the default state, then 200 in a busy state (voices 1–4 on note values,
 5–8 at FM 0.8–0.95, Macro X/Y 0.6 / 0.2). After DSP off the probe **replays** the 400 real engine states

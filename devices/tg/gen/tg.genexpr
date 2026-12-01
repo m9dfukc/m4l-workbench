@@ -37,7 +37,7 @@
 // Buffers (display data, written here, read by the v8ui scripts; docs/engine-interface.md 5)
 //          tgstate  bound by the shell: gen~ @tgstate ---tgstate (1 ch x 48 frames), every STATE_N samples
 //          tgscope  bound by the shell: gen~ @tgscope ---tgscope (2 ch x 2048 frames), a ring of
-//                   (f, a) per voice, 8 frames every D samples; r3 (tg A: 4 ch): channels 2, 3 a ring of
+//                   (f, a) per voice, 8 frames every D samples; r3 (tg.amxd's shell: 4 ch): channels 2, 3 a ring of
 //                   the output (L, R) every LRD samples, its write index in tgstate frame 48 (49 frames).
 //                   With 2 channels / 48 frames the L/R ring is not written.
 // The default buffer names are placeholders: without the shell's attributes the displays stay empty.
@@ -961,7 +961,7 @@ if (dost) {
 o1 = clip(fixdenorm(fixnan(yl)), -1, 1);
 o2 = clip(fixdenorm(fixnan(yr)), -1, 1);
 // ---- L/R ring (face r3, the scope's L/R view): the output every lrd samples into tgscope channels 2, 3
-// (written only when the buffers have room: tg A's shell), also while Off (then it holds silence) ----
+// (written only when the buffers have room: tg.amxd's shell), also while Off (then it holds silence) ----
 lc2 = lctr + 1;
 dolr = (lc2 >= lrd) * lrok;
 lctr = (lc2 >= lrd) ? 0 : lc2;

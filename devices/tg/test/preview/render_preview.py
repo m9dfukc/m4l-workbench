@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Render tg's face preview to PNG without Max, Live or a browser.
+"""Render tg's face preview (face revision 5, as built) to PNG without Max, Live or a browser.
 
 1. Writes the advance widths of Ableton Sans Medium / Bold (from the local Max install) to
    <out>/metrics.json, so the scripts measure text as they would in Max.
@@ -8,9 +8,9 @@
 3. Rasterises each scene with Pillow: shapes 4x supersampled and box-filtered, text afterwards at the
    output scale (the method of the approved mock-up, build/tg/design/mocklib.py), one PNG per scene and
    scale: <out>/<scene>.png (1x) and <out>/<scene>@2x.png.
-4. With --readme DIR: the default scene (FM page, scope view) at 2x as DIR/tg-a-dark.png and
-   DIR/tg-a-light.png, the README images until Live screenshots replace them (as aliasing's
-   readme_images.py; mark them as preview renders in the README).
+4. With --readme DIR: the default scene (FM page, scope view, every switch at its default) at 2x as
+   DIR/tg-a-dark.png and DIR/tg-a-light.png, the README images until Live screenshots replace them
+   (as aliasing's readme_images.py; mark them as preview renders in the README).
 
 For layout review only: Pillow's rasteriser differs from Live's, kerning is ignored.
 

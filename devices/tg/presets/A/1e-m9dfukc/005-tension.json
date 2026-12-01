@@ -1,6 +1,6 @@
 {
   "name": "005 tension ..",
-  "info": "Converted from the snapshot “tension ..” (bank “m9dfukc”, 005) of the Reaktor ensemble TG-1S: a conversion for this device, not the original's sound. Voices 3, 5, 6 restart audibly on every sync pulse here (at 120 BPM); in the original they run free.",
+  "info": "Converted from the snapshot “tension ..” (bank “m9dfukc”, 005) of the Reaktor ensemble TG-1S: a conversion for this device, not the original's sound.",
   "values": {
     "Macro X": 0.440945,
     "Macro Y": 0.016535,
