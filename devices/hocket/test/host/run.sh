@@ -1,0 +1,212 @@
+#!/usr/bin/env bash
+# Host test of the tg gen~ export: compile render.cpp against build/tg/export/cpp, render the
+# scenarios below to build/tg/host/*.wav, then check them with m4l-analyze and check_renders.py.
+# Never plays audio.
+#
+#   devices/tg/test/host/run.sh
+#
+# Needs a current export: tools/gen-export.sh tg (standalone Max, see AGENTS.md).
+# If build/tg/host-v01-ref/ exists (renders of the v0.1 engine before sync, X/Y, the display
+# buffers and the reverb), the checks also compare the unchanged scenarios with it sample for sample.
+# Scenarios 1 - 17 run without Boost and reverb (rvmix 0, boost 0: the engine as it was before
+# them, bit for bit below the output ceiling's knee at 0.96); scenario 18 is the reverb
+# (docs/reverb.md 10 - 12).
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../../.." && pwd)"
+HERE="$ROOT/devices/tg/test/host"
+EXP="$ROOT/build/tg/export/cpp"
+OUT="$ROOT/build/tg/host"
+[ -f "$EXP/tg.cpp" ] || { echo "run.sh: no export in $EXP (tools/gen-export.sh tg)" >&2; exit 2; }
+if [ "$ROOT/devices/tg/tg.gendsp" -nt "$EXP/tg.cpp" ]; then
+  echo "run.sh: WARNING: tg.gendsp is newer than the export - re-run tools/gen-export.sh tg" >&2
+fi
+mkdir -p "$OUT"
+
+echo "== build"
+clang -O2 -w -c "$EXP/gen_dsp/json.c" -o "$OUT/json.o"
+clang -O2 -w -c "$EXP/gen_dsp/json_builder.c" -o "$OUT/json_builder.o"
+clang++ -std=c++17 -O2 -w -I"$EXP" -I"$EXP/gen_dsp" "$HERE/render.cpp" "$EXP/gen_dsp/genlib.cpp" \
+  "$OUT/json.o" "$OUT/json_builder.o" -o "$OUT/render"
+# R: the engine dry (the reverb still runs, its Mix is 0 and Boost is off); RV: the device's defaults
+R="$OUT/render --set rvmix=0 --set boost=0"
+RV="$OUT/render"
+
+# Per-voice value sets (channel values 0..1)
+voices() { local ch=$1; shift; local v=1; for x in "$@"; do printf -- '--set %s%d=%s ' "$ch" "$v" "$x"; v=$((v + 1)); done; }
+# rhythm: FM 0 .. 0.3 -> about 0.08 .. 8 Hz (the rhythmic range), band-passes 0.45 .. 0.8 (P 17 .. 93)
+RHYTHM="$(voices fm 0 0.02 0.05 0.1 0.15 0.2 0.25 0.3) $(voices bd 0.8 0.45 0.6 0.5 0.7 0.55 0.75 0.65)
+  $(voices fr 0.2 0.9 0.4 0.7 0.1 0.6 0.3 0.8) $(voices ar 0.5 0.3 0.8 0.1 0.6 0.9 0.2 0.4)"
+# tone: FM 0.6 .. 0.9 -> audio-rate FM (about 60 .. 700 Hz)
+TONE="$(voices fm 0.6 0.65 0.7 0.75 0.8 0.85 0.9 0.62) $(voices bd 0.7 0.75 0.8 0.65 0.85 0.72 0.78 0.68)
+  $(voices fr 0.2 0.9 0.4 0.7 0.1 0.6 0.3 0.8) $(voices ar 0.5 0.3 0.8 0.1 0.6 0.9 0.2 0.4)"
+ALL1="$(voices fr 1 1 1 1 1 1 1 1) $(voices ar 1 1 1 1 1 1 1 1) $(voices fm 1 1 1 1 1 1 1 1) $(voices bd 1 1 1 1 1 1 1 1)"
+ALL0="$(voices fr 0 0 0 0 0 0 0 0) $(voices ar 0 0 0 0 0 0 0 0) $(voices fm 0 0 0 0 0 0 0 0) $(voices bd 0 0 0 0 0 0 0 0)"
+# sync choices: voice 1 1/4, 2 1/16, 3 1/4T, 4 4/1, 5 1/32T, 6 1/1, 7 Off, 8 Man
+SYNCV="$(voices sync 9 7 3 13 0 11 14 15)"
+# every voice level to 0 at time $1: silence into the reverb while the engine keeps running
+mute() { local v; for v in 1 2 3 4 5 6 7 8; do printf -- '--at %s lvl%d=0 ' "$1" "$v"; done; }
+
+echo "== render"
+# 1 init: the default state, twice (determinism: On's reset at load); the same with the display
+#   buffers unbound (the writes must not change the audio)
+$R "$OUT/init.wav" --seconds 10 --tap "$OUT/init.tap.wav" --state "$OUT/init.state.f32"
+$R "$OUT/init2.wav" --seconds 10
+$R "$OUT/init_nobuf.wav" --seconds 10 --nobuf
+# 2 off: On = 0 from the start -> silent
+$R "$OUT/off.wav" --seconds 1 --set on=0
+# 3 retrig: Off at 1 s, On at 2 s -> 2 .. 3 s equals 0 .. 1 s exactly (port-decisions 4)
+$R "$OUT/retrig.wav" --seconds 3 --at 1.0 on=0 --at 2.0 on=1
+# 4 rhythm: sub-Hz to a few Hz FM; the tap shows the voices at full scale (normaliser floor 1e-30)
+$R "$OUT/rhythm.wav" --seconds 20 $RHYTHM --tap "$OUT/rhythm.tap.wav"
+# 5 tone: audio-rate FM; display buffers dumped, and the same render with them unbound
+$R "$OUT/tone.wav" --seconds 6 $TONE --tap "$OUT/tone.tap.wav" --state "$OUT/tone.state.f32" --scope "$OUT/tone.scope.f32"
+$R "$OUT/tone_nobuf.wav" --seconds 6 $TONE --nobuf
+# 6 the development switches act: table modes 1 and 2, crossfades unclipped
+$R "$OUT/tone_x1.wav" --seconds 6 $TONE --set xorder=1
+$R "$OUT/tone_x2.wav" --seconds 6 $TONE --set xorder=2
+$R "$OUT/tone_xf0.wav" --seconds 6 $TONE --set xfclip=0
+# 7 extremes: every value at the top, curves x^4, shortest Damping, crossfades unclipped, X/Y in the
+#   FM corner (factor 1.49: FM in the MHz range) and in the Freq Read corner (reads up to 40.5);
+#   and everything at the bottom with the longest Damping
+$R "$OUT/ext_hi.wav" --seconds 4 $ALL1 --set macx=0.7 --set macy=0.7 \
+  --set power=0 --set alt=0 --set damping=2.302585 --set xfclip=0 --set outdb=0
+$R "$OUT/ext_hi2.wav" --seconds 4 $ALL1 --set macx=0 --set macy=0 \
+  --set power=0 --set alt=0 --set damping=2.302585 --set xfclip=0 --set outdb=0
+$R "$OUT/ext_lo.wav" --seconds 4 $ALL0 \
+  --set power=1 --set alt=1 --set damping=23025.85 --set outdb=0
+# 7b DC blocker (port-decisions 3.9): ext_lo has a DC plateau; off keeps the original's behaviour;
+#    switching mid-render stays finite
+$R "$OUT/ext_lo_dc0.wav" --seconds 4 $ALL0 \
+  --set power=1 --set alt=1 --set damping=23025.85 --set outdb=0 --set dcblock=0
+$R "$OUT/dcswitch.wav" --seconds 4 --at 1.0 dcblock=0 --at 2.0 dcblock=1 --at 3.0 dcblock=0
+# 8 jumps: values and X/Y change mid-render (ramps), Damping sweeps
+$R "$OUT/jumps.wav" --seconds 6 $TONE --at 1.0 fm1=0 --at 1.0 macx=0.7 --at 1.0 macy=0.7 --at 2.0 bd2=1 --at 2.5 alt=0 \
+  --at 3.0 macx=0 --at 3.0 macy=0 --at 3.5 damping=2.302585 --at 4.5 damping=23025.85 --at 5.0 lvl3=0
+# 9 sample rates
+$R "$OUT/init44.wav" --sr 44100 --seconds 4
+$R "$OUT/init96.wav" --sr 96000 --seconds 4 --state "$OUT/init96.state.f32"
+
+# 10 sync (port-decisions 9.1): the transport starts at 0.5 s on beat 0; two tempi; display buffers
+#    unbound once more
+$R "$OUT/sync120.wav" --seconds 10 $RHYTHM $SYNCV --bpm 120 --play 0.5 0 \
+  --pulses "$OUT/sync120.pulses.txt" --state "$OUT/sync120.state.f32"
+$R "$OUT/sync120_nobuf.wav" --seconds 10 $RHYTHM $SYNCV --bpm 120 --play 0.5 0 --nobuf
+$R "$OUT/sync90.wav" --seconds 10 $RHYTHM $SYNCV --bpm 90 --play 0.5 0 --pulses "$OUT/sync90.pulses.txt"
+$R "$OUT/sync120_lag1.wav" --seconds 10 $RHYTHM $SYNCV --bpm 120 --play 0.5 0 --lag 1 \
+  --pulses "$OUT/sync120_lag1.pulses.txt"
+$R "$OUT/sync120_44.wav" --sr 44100 --vs 256 --seconds 10 $RHYTHM $SYNCV --bpm 120 --play 0.5 0 \
+  --pulses "$OUT/sync120_44.pulses.txt"
+# 11 a jump of the song position at 3.2 s to beat 33.3 (in2 fresh, and one block late); a tempo change
+$R "$OUT/syncjump.wav" --seconds 8 $RHYTHM $SYNCV --bpm 120 --play 0.5 0 --jump 3.2 33.3 \
+  --pulses "$OUT/syncjump.pulses.txt"
+$R "$OUT/syncjump_lag1.wav" --seconds 8 $RHYTHM $SYNCV --bpm 120 --play 0.5 0 --jump 3.2 33.3 --lag 1 \
+  --pulses "$OUT/syncjump_lag1.pulses.txt"
+$R "$OUT/synctempo.wav" --seconds 8 $RHYTHM $SYNCV --bpm 120 --play 0.5 0 --tempo 4.5 60 \
+  --pulses "$OUT/synctempo.pulses.txt"
+# 12 loops: 4 beats and 3 beats (voice 6 on 1/1 and voice 4 on 4/1 fire only at the wrap), fresh and late
+$R "$OUT/syncloop4.wav" --seconds 8 $RHYTHM $SYNCV --bpm 120 --play 0.5 0 --loop 0 4 \
+  --pulses "$OUT/syncloop4.pulses.txt"
+$R "$OUT/syncloop3.wav" --seconds 8 $RHYTHM $SYNCV --bpm 120 --play 0.5 0 --loop 0 3 \
+  --pulses "$OUT/syncloop3.pulses.txt"
+$R "$OUT/syncloop3_lag1.wav" --seconds 8 $RHYTHM $SYNCV --bpm 120 --play 0.5 0 --loop 0 3 --lag 1 \
+  --pulses "$OUT/syncloop3_lag1.pulses.txt"
+# 13 stop at 2.11 s, inside a block (no pulses while stopped), restart at 3 s on beat 8; the same
+#    with late messages
+$R "$OUT/syncstop.wav" --seconds 5 $RHYTHM $SYNCV --bpm 120 --play 0.5 0 --stop 2.11 --play 3.0 8 \
+  --pulses "$OUT/syncstop.pulses.txt"
+$R "$OUT/syncstop_lag1.wav" --seconds 5 $RHYTHM $SYNCV --bpm 120 --play 0.5 0 --stop 2.11 --play 3.0 8 --lag 1 \
+  --pulses "$OUT/syncstop_lag1.pulses.txt"
+# 13b "playing" without a tempo: the song position stands still on beat 8 -> one pulse at the start, no more
+$R "$OUT/syncfreeze.wav" --seconds 2 $RHYTHM $SYNCV --play 0.5 8 --pulses "$OUT/syncfreeze.pulses.txt"
+# 13c in2 stands still for 300 blocks (0.8 beat at 120 BPM): the whole beats are counted from the
+#     ramp's wraps; and a count-in: the transport starts two beats before the song's start
+$R "$OUT/synchold.wav" --seconds 10 $RHYTHM $SYNCV --bpm 120 --play 0.5 0 --hold2 300 \
+  --pulses "$OUT/synchold.pulses.txt"
+$R "$OUT/syncneg.wav" --seconds 6 $RHYTHM $SYNCV --bpm 120 --play 0.5 -2 --pulses "$OUT/syncneg.pulses.txt"
+# 14 Man: voices 1 and 8 on Man, voice 2 on 1/4 (transport stopped), voice 3 Off; counter changes
+$R "$OUT/man.wav" --seconds 4 $RHYTHM --set sync1=15 --set sync8=15 --set sync2=9 \
+  --at 1.0 trg8=1 --at 1.5 trg8=2 --at 2.0 trg1=7 --at 2.5 trg2=3 --at 3.0 trg3=1 --at 3.5 trg8=0 \
+  --pulses "$OUT/man.pulses.txt" --state "$OUT/man.state.f32"
+# 15 the pulse resets the oscillator: all levels 0 (the table stays 0: A = 1, F = the tempo-derived
+#    value), voice 1 on 1/1 at 120 BPM with Sync Length x1/2 (0.243 Hz), Sync Phase 0.5 (the peak)
+$R "$OUT/syncosc.wav" --seconds 9 $(voices lvl 0 0 0 0 0 0 0 0) --set sync1=11 --set synclen=4 --set syncphase=0.5 \
+  --bpm 120 --play 0.5 0 --pulses "$OUT/syncosc.pulses.txt" --statelog "$OUT/syncosc.statelog.f32"
+# 16 above 1 Hz the original's switch plays Par FM, which has no sync. xsyncfm (decision N8): 0 = the
+#    original, no pulse resets Par FM (Sync Phase changes nothing); 1 = only Man pulses do; 2 = every
+#    pulse does (default). Note values: all voices on 1/4 at 120 BPM (1.95 Hz)
+SFM="$(voices sync 9 9 9 9 9 9 9 9) --bpm 120 --play 0.5 0"
+$R "$OUT/sfm_a.wav" --seconds 4 $SFM --set xsyncfm=0
+$R "$OUT/sfm_b.wav" --seconds 4 $SFM --set xsyncfm=0 --set syncphase=0.5
+$R "$OUT/sfm_e.wav" --seconds 4 $SFM --set xsyncfm=1
+$R "$OUT/sfm_f.wav" --seconds 4 $SFM --set xsyncfm=1 --set syncphase=0.5
+$R "$OUT/sfm_c.wav" --seconds 4 $SFM
+$R "$OUT/sfm_d.wav" --seconds 4 $SFM --set syncphase=0.5
+#    Man: all voices on Man at the default FM (23 Hz), one trigger of voice 3 at 1 s
+MFM="$(voices sync 15 15 15 15 15 15 15 15)"
+$R "$OUT/mfm_0n.wav" --seconds 3 $MFM --set xsyncfm=0
+$R "$OUT/mfm_0.wav" --seconds 3 $MFM --set xsyncfm=0 --at 1.0 trg3=1
+$R "$OUT/mfm_1.wav" --seconds 3 $MFM --set xsyncfm=1 --at 1.0 trg3=1
+$R "$OUT/mfm_2.wav" --seconds 3 $MFM --at 1.0 trg3=1
+$R "$OUT/mfm_2p.wav" --seconds 3 $MFM --at 1.0 trg3=1 --set syncphase=0.5
+# 17 X/Y (port-decisions 9.3): the factors at the centre (as a double and as Live's 32-bit float)
+#    and at the four corners
+$R "$OUT/xy_c32.wav" --seconds 1 --set macx=0.35354998707771301 --set macy=0.35354998707771301 --state "$OUT/xy_c32.state.f32"
+$R "$OUT/xy_00.wav" --seconds 1 --set macx=0 --set macy=0 --state "$OUT/xy_00.state.f32"
+$R "$OUT/xy_07.wav" --seconds 1 --set macx=0 --set macy=0.7 --state "$OUT/xy_07.state.f32"
+$R "$OUT/xy_77.wav" --seconds 1 --set macx=0.7 --set macy=0.7 --state "$OUT/xy_77.state.f32"
+$R "$OUT/xy_70.wav" --seconds 1 --set macx=0.7 --set macy=0 --state "$OUT/xy_70.state.f32"
+$R "$OUT/xy_move.wav" --seconds 2 --at 1.0 macx=0 --at 1.0 macy=0 --statelog "$OUT/xy_move.statelog.f32"
+
+# 18 Boost and reverb (docs/reverb.md). The tap is the reverb's output before the output normaliser.
+#    a the defaults, twice (the modulation's random is seeded: the same after every reset); retrig
+$RV "$OUT/rv_init.wav" --seconds 10 --tap "$OUT/rv_init.tap.wav"
+$RV "$OUT/rv_init2.wav" --seconds 10
+$RV "$OUT/rv_retrig.wav" --seconds 3 --at 1.0 on=0 --at 2.0 on=1
+#      the reverb values of the smoke test of 2026-12-01 (Size 0, Decay 48, Mix 0.25), whose start
+#      transient sat on the safety clip before the output ceiling (port-decisions 3.9)
+$RV "$OUT/rv_shell0.wav" --seconds 5 --set rvsize=0 --set rvdecay=48 --set rvmix=0.25
+#    b Mix 0 and Boost off with every reverb dial at an extreme: nothing leaks (equals init);
+#      Mix 0 with Boost on: the Boost alone is heard
+$R "$OUT/rv_dryext.wav" --seconds 10 --set rvsize=60 --set rvdecay=120 --set rvmod=2 --set rvlocut=30 --set rvhicut=30
+$RV "$OUT/rv_boost.wav" --seconds 4 --set rvmix=0
+#    c the tail: wet only, every voice level to 0 at 2 s; at the default decay and at the longest
+$RV "$OUT/rv_tail.wav" --seconds 8 $TONE --set rvmix=1 $(mute 2.0) --tap "$OUT/rv_tail.tap.wav"
+$RV "$OUT/rv_tail_long.wav" --seconds 8 $TONE --set rvmix=1 --set rvsize=24 --set rvdecay=120 --set rvmod=2 \
+  $(mute 2.0) --tap "$OUT/rv_tail_long.tap.wav"
+#    d extremes at 44.1, 48 and 96 kHz, wet only: (a) the engine's ext_hi into the smallest room with
+#      the longest decay and full modulation, (b) tone into the largest room, longest decay, both cuts
+#      at 30 dB, (c) the engine's DC plateau (ext_lo, DC blocker off) into the longest decay
+for SR in 44100 48000 96000; do
+  $RV "$OUT/rv_ext_a_$SR.wav" --sr $SR --seconds 4 $ALL1 --set macx=0.7 --set macy=0.7 --set power=0 --set alt=0 \
+    --set damping=2.302585 --set xfclip=0 --set outdb=0 \
+    --set rvmix=1 --set rvsize=-48 --set rvdecay=120 --set rvmod=2 --set rvlocut=0 --set rvhicut=0 \
+    --tap "$OUT/rv_ext_a_$SR.tap.wav"
+  $RV "$OUT/rv_ext_b_$SR.wav" --sr $SR --seconds 4 $TONE --set outdb=0 \
+    --set rvmix=1 --set rvsize=60 --set rvdecay=120 --set rvmod=2 --set rvlocut=30 --set rvhicut=30 \
+    --tap "$OUT/rv_ext_b_$SR.tap.wav"
+  $RV "$OUT/rv_ext_c_$SR.wav" --sr $SR --seconds 4 $ALL0 --set power=1 --set alt=1 --set damping=23025.85 \
+    --set outdb=0 --set dcblock=0 --set rvmix=1 --set rvsize=0 --set rvdecay=120 --set rvmod=0 --set rvhicut=0 \
+    --tap "$OUT/rv_ext_c_$SR.tap.wav"
+done
+#    e the dials jump mid-render: Size across its range (the delay times glide over 100 ms), Decay,
+#      Mod, Mix, the cuts, Boost
+$RV "$OUT/rv_jumps.wav" --seconds 7 $TONE --set rvmix=1 --at 1.0 rvsize=-48 --at 1.5 rvsize=60 --at 2.0 rvdecay=120 \
+  --at 2.5 rvsize=-48 --at 3.0 rvmod=2 --at 3.5 rvsize=24 --at 4.0 rvdecay=0 --at 4.5 rvmix=0 --at 5.0 rvmix=1 \
+  --at 5.5 rvhicut=30 --at 5.5 rvlocut=30 --at 6.0 boost=0 --at 6.5 rvsize=60 --tap "$OUT/rv_jumps.tap.wav"
+#    f cost: 60 s of tone at 48 kHz, wall-clock seconds (the engine before the reverb: 1.02 s on
+#      the development machine, 2026-12-01; docs/reverb.md 11)
+/usr/bin/time -p $RV "$OUT/cpu_rv.wav" --seconds 60 $TONE 2> "$OUT/cpu_rv.time"
+echo "cpu: 60 s render with the reverb: $(awk '/^real/ {print $2}' "$OUT/cpu_rv.time") s"
+
+echo "== m4l-analyze"
+cd "$ROOT/tools"
+export UV_CACHE_DIR="${UV_CACHE_DIR:-$ROOT/.uv-cache}"
+uv run m4l-analyze "$OUT"/{init,off,rhythm,tone,ext_hi,ext_hi2,ext_lo,ext_lo_dc0,dcswitch,jumps,init44,init96,sync120,syncjump,man}.wav
+uv run m4l-analyze "$OUT"/{rv_init,rv_tail,rv_jumps,rv_ext_a_48000,rv_ext_b_48000,rv_ext_c_48000}.wav
+uv run m4l-analyze --null "$OUT/init.wav" "$OUT/init2.wav"
+
+echo "== checks"
+REF=()
+[ -d "$ROOT/build/tg/host-v01-ref" ] && REF=(--ref "$ROOT/build/tg/host-v01-ref")
+uv run python "$HERE/check_renders.py" "$OUT" ${REF[@]+"${REF[@]}"}

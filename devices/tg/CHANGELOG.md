@@ -46,10 +46,11 @@ to it yet. Decisions and open questions: `docs/overnight-2026-12-01.md`, `docs/p
   profile of the displays. **In Live** (automatic, bundled Max 9.1.5): clean console, 65 of 65
   parameters as defined, healthy silent takes, a 1/4 voice restarting one sample after every beat (also
   in 6/8 and 3/2), MIDI restarts on Man.
-- **Variants (experiments):** `tg B.amxd` "Step", `tg C.amxd` "Chord" (with a lowest-free-node
-  allocator for its notes) and `tg D.amxd` "Guest" (an audio effect), each with its own DSP, displays,
-  host test and smoke test, each loaded once in Live by the automatic test (C before its allocator
-  replaced `poly`); see `docs/variant-b.md`, `variant-c.md`, `variant-d.md`. Not heard either.
+- **Variants (experiments):** `tg B.amxd` "Step" and `tg D.amxd` "Guest" (an audio effect), each with
+  its own DSP, host test and smoke test, each loaded in Live by the automatic test; see
+  `docs/variant-b.md`, `variant-d.md`. A third, `tg C.amxd` "Chord", was built the same night and
+  removed after the user's first listening (2026-12-01); tg B is to become a device of its own
+  (`devices/hocket/`).
 
 Where tg departs from the original in ways you may hear:
 

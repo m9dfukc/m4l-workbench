@@ -1,0 +1,497 @@
+// Runs tg's entry bundles (tg_*.ts, built here as tools/js-build.mjs builds them: painters ES5, the
+// displays es2020) in a Node vm with mock box / mgraphics / Buffer / Task / outlet.
+// Catches runtime errors and calls to mgraphics methods that do not exist (the list comes from the
+// MGraphics class of @types/maxmsp), and checks the displays' message interface: the write policy of
+// the voices display (drag -> outlet 0, mouse-up -> outlet 1 once per changed value), the link
+// messages, the sync flash, the X/Y pad and the view switch of the scope. It does not judge the look
+// (that is the preview and the Live test).
+import assert from "node:assert/strict";
+import { readdirSync, readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { test } from "node:test";
+import { fileURLToPath } from "node:url";
+import vm from "node:vm";
+
+import { build } from "esbuild";
+
+const here = dirname(fileURLToPath(import.meta.url));
+const src = join(here, "..", "src");
+const root = join(here, "..", "..", "..", "..");
+
+function mgraphicsMethods(): Set<string> {
+	const dts = readFileSync(join(root, "node_modules", "@types", "maxmsp", "index.d.ts"), "utf8");
+	const start = dts.indexOf("declare class MGraphics {");
+	const end = dts.indexOf("\n}", start);
+	return new Set([...dts.slice(start, end).matchAll(/^\s{4}([a-z_]+)\(/gm)].map((m) => m[1]));
+}
+const METHODS = mgraphicsMethods();
+
+function mockMgraphics(w: number, h: number, calls: string[]) {
+	const target: Record<string, unknown> = { size: [w, h], relative_coords: 0, autofill: 0 };
+	return new Proxy(target, {
+		get(t, prop: string) {
+			if (prop in t) return t[prop];
+			if (!METHODS.has(prop)) throw new Error(`mgraphics.${prop} does not exist in MGraphics`);
+			return (...args: unknown[]) => {
+				for (const a of args) if (typeof a === "number" && !Number.isFinite(a)) throw new Error(`mgraphics.${prop}: non-finite argument`);
+				calls.push(prop);
+				if (prop === "text_measure") return [String(args[0]).length * 5, 10];
+				return undefined;
+			};
+		},
+		set(t, prop: string, v) {
+			t[prop] = v;
+			return true;
+		},
+	});
+}
+
+const bundles = new Map<string, string>();
+async function bundle(entry: string): Promise<string> {
+	if (!bundles.has(entry)) {
+		const r = await build({
+			entryPoints: [join(src, entry)],
+			bundle: true,
+			format: "cjs",
+			platform: "neutral",
+			target: entry.startsWith("tg_paint_") ? "es5" : "es2020",
+			treeShaking: false,
+			write: false,
+			logLevel: "silent",
+		});
+		bundles.set(entry, r.outputFiles[0].text.replace(/^"use strict";\n/m, ""));
+	}
+	return bundles.get(entry)!;
+}
+
+test("the entries are the files gui.md §3 and §4 need", () => {
+	// tg A's entries; the variants' tg_b_* / tg_c_* / tg_d_* entries are tested by their builders
+	const entries = readdirSync(src).filter((f) => /^tg_(paint_\w+|voices|scope)\.ts$/.test(f));
+	assert.deepEqual(entries.sort(), [
+		"tg_paint_dial.ts",
+		"tg_paint_number.ts",
+		"tg_paint_sync.ts",
+		"tg_paint_tab.ts",
+		"tg_paint_toggle.ts",
+		"tg_scope.ts",
+		"tg_voices.ts",
+	]);
+});
+
+async function runPainter(entry: string, size: [number, number], attrs: Record<string, unknown>, value: unknown, varname: string, dark: boolean, getcolor = true): Promise<string[]> {
+	const calls: string[] = [];
+	const max = getcolor ? { getcolor: (id: string) => (id === "live_control_fg" ? (dark ? [0.8, 0.8, 0.8, 1] : [0.1, 0.1, 0.1, 1]) : [1, 0.68, 0.34, 1]) } : {};
+	const box = { varname, getattr: (n: string) => (n in attrs ? attrs[n] : null), setattr() {}, getvalueof: () => value };
+	const ctx = vm.createContext({ box, mgraphics: mockMgraphics(size[0], size[1], calls), max, post() {}, error() {} });
+	vm.runInContext(await bundle(entry), ctx);
+	vm.runInContext("paint()", ctx);
+	return calls;
+}
+
+const SYNC = ["1/32T", "1/16T", "1/8T", "1/4T", "1/2T", "1/1T", "1/32", "1/16", "1/8", "1/4", "1/2", "1/1", "2/1", "4/1", "Off", "Man C"];
+
+test("painters: every face case, both themes, without getcolor, garbage", async () => {
+	const cases: [string, [number, number], Record<string, unknown>, unknown, string][] = [
+		["tg_paint_dial.ts", [52, 48], { _parameter_type: 0, _parameter_range: [0, 0.7], _parameter_shortname: "X" }, 0.35355, "macx"],
+		["tg_paint_dial.ts", [52, 48], { _parameter_type: 0, _parameter_range: [2.302585, 23025.85], _parameter_exponent: 3, _parameter_unitstyle: 2, _parameter_shortname: "Damping" }, 2302.585, "damping"],
+		["tg_paint_dial.ts", [52, 48], { _parameter_type: 0, _parameter_range: [-48, 60], _parameter_shortname: "Size" }, 0, "rvsize"],
+		["tg_paint_dial.ts", [25, 23], { _parameter_type: 0, _parameter_range: [0, 1] }, 0.8, "lvl1"],
+		["tg_paint_dial.ts", [40, 36], { _parameter_type: 0, _parameter_range: [0, 1], active: 0 }, 0.2, ""],
+		["tg_paint_tab.ts", [38, 60], { _parameter_type: 2, _parameter_range: ["FM", "Freq", "Amp", "Band"], num_lines_presentation: 4, multiline: 1 }, 1, "edit_channel"],
+		["tg_paint_tab.ts", [30, 45], { _parameter_type: 2, _parameter_range: ["Draw", "Morph", "Rand"], num_lines_presentation: 3, multiline: 1 }, 2, "edit_mode"],
+		["tg_paint_toggle.ts", [52, 15], { text: "Run", texton: "Run" }, 1, "run"],
+		["tg_paint_toggle.ts", [30, 15], { text: "Trig" }, 0, "trig"],
+		["tg_paint_number.ts", [34, 15], { _parameter_type: 0, _parameter_range: [0, 1] }, 0.5, "fm1"],
+		["tg_paint_number.ts", [52, 15], { _parameter_type: 2, _parameter_range: ["×8", "×4", "×2", "×1"] }, 3, "synclen"],
+		["tg_paint_sync.ts", [34, 15], { _parameter_type: 2, _parameter_range: SYNC, tricolor: [1, 0, 1, 1] }, 15, "sync1"],
+		["tg_paint_sync.ts", [34, 15], { _parameter_type: 2, _parameter_range: SYNC, tricolor: [0.5, 0.5, 0.5, 1] }, 0, "sync2"],
+		["tg_paint_sync.ts", [34, 15], {}, "garbage", ""],
+	];
+	for (const [entry, size, attrs, value, name] of cases) {
+		for (const dark of [true, false]) {
+			const calls = await runPainter(entry, size, attrs, value, name, dark);
+			assert.ok(calls.length > 3, `${entry} ${name} drew nothing`);
+		}
+		await runPainter(entry, size, attrs, value, name, true, false);
+	}
+});
+
+test("sync painter: the flash outline only with the tricolor signature", async () => {
+	const lit = await runPainter("tg_paint_sync.ts", [34, 15], { _parameter_type: 2, _parameter_range: SYNC, tricolor: [1, 0, 1, 1] }, 14, "sync1", true);
+	const dark = await runPainter("tg_paint_sync.ts", [34, 15], { _parameter_type: 2, _parameter_range: SYNC, tricolor: [0.3, 0.3, 0.3, 1] }, 14, "sync1", true);
+	assert.equal(lit.filter((c) => c === "stroke").length, 1);
+	assert.equal(dark.filter((c) => c === "stroke").length, 0);
+});
+
+// ---- displays -----------------------------------------------------------------------------------
+
+interface Display {
+	call(fn: string, ...args: unknown[]): unknown;
+	/** move the displays' clock (Date.now in the vm) forward */
+	advance(ms: number): void;
+	interval(): number;
+	msg(name: string, ...args: unknown[]): void;
+	out: unknown[][];
+	calls: string[];
+	tick(): void;
+	buffers: Record<string, number[][]>;
+}
+
+async function loadDisplay(entry: string, w: number, h: number): Promise<Display> {
+	const calls: string[] = [];
+	const out: unknown[][] = [];
+	const buffers: Record<string, number[][]> = {};
+	let task: { fn: () => void; interval: number } | null = null;
+	let clockMs = 1_000_000;
+	class Buffer {
+		name: string;
+		constructor(n: string) {
+			this.name = n;
+		}
+		peek(ch: number, f: number, n: number): number[] {
+			const d = buffers[this.name]?.[ch - 1] ?? [];
+			const o: number[] = [];
+			for (let i = 0; i < n; i++) o.push(d[f + i] ?? 0);
+			return o;
+		}
+		poke() {}
+	}
+	class Task {
+		fn: () => void;
+		running = false;
+		interval = 0;
+		constructor(fn: () => void) {
+			this.fn = fn;
+			task = this;
+		}
+		repeat() {
+			this.running = true;
+		}
+		cancel() {
+			this.running = false;
+		}
+	}
+	const ctx = vm.createContext({
+		mgraphics: mockMgraphics(w, h, calls),
+		Buffer,
+		Task,
+		outlet: (...a: unknown[]) => out.push(a),
+		post() {},
+		max: { getcolor: (id: string) => (id === "live_control_fg" ? [0.8, 0.8, 0.8, 1] : [1, 0.68, 0.34, 1]) },
+		messagename: "",
+		inlets: 0,
+		outlets: 0,
+		Date: { now: () => clockMs },
+	});
+	vm.runInContext(await bundle(entry), ctx);
+	const fn = (name: string): ((...a: unknown[]) => unknown) => {
+		const f = ctx[name];
+		assert.equal(typeof f, "function", `${entry} has no handler ${name}`);
+		return f as (...a: unknown[]) => unknown;
+	};
+	return {
+		call: (name, ...a) => fn(name)(...a),
+		msg: (name, ...a) => {
+			ctx.messagename = name;
+			fn("anything")(...a);
+		},
+		out,
+		calls,
+		tick: () => task?.fn(),
+		advance: (ms: number) => {
+			clockMs += ms;
+		},
+		interval: () => task?.interval ?? 0,
+		buffers,
+	};
+}
+
+function stateFrames(): number[] {
+	const a = new Array<number>(48).fill(0);
+	for (let v = 0; v < 8; v++) {
+		a[v] = Math.sin(v);
+		a[8 + v] = Math.cos(v) * 0.8;
+		a[16 + v] = v + 0.3;
+		a[24 + v] = 7.8 - v * 0.5;
+	}
+	a[16 + 7] = 8; // parked
+	a[34] = 1.25; // FM factor > 1 (engine order Freq, Amp, FM, Band): hatched band
+	a[32] = a[33] = a[35] = 1;
+	a[44] = 100;
+	return a;
+}
+
+test("voices display: paints every channel and edit mode; inlet and outlet count", async () => {
+	const d = await loadDisplay("tg_voices.ts", 288, 94);
+	d.buffers.st = [stateFrames()];
+	d.call("buffers", "st");
+	for (let c = 0; c < 4; c++) {
+		d.call("channel", c);
+		d.call("paint");
+	}
+	d.call("hover", 3);
+	d.call("paint");
+	d.call("dark", 0);
+	d.call("rolecolor", "accent", 0, 1, 0, 1);
+	d.call("paint");
+	assert.ok(d.calls.includes("fill") && d.calls.includes("show_text"));
+});
+
+test("voices display: write policy — drag to gen~ (outlet 0), mouse-up to the twins once (outlet 1)", async () => {
+	const d = await loadDisplay("tg_voices.ts", 288, 94);
+	d.call("channel", 2); // Amp page
+	d.call("editmode", 0);
+	for (let v = 1; v <= 8; v++) d.msg(`ar${v}`, 0.5);
+	d.msg("ar3", 0.25);
+	d.out.length = 0;
+	// press in column 0 at value 1, drag across to column 3 at value 0, then back a little
+	d.call("onclick", 10, 25, 1, 0, 0);
+	d.call("ondrag", 17 + 3 * 36, 92, 1);
+	d.call("ondrag", 17 + 2 * 36, 80, 1);
+	const gen = d.out.filter((m) => m[0] === 0);
+	const twins = () => d.out.filter((m) => m[0] === 1);
+	assert.ok(gen.length >= 4, "drag values go to gen~");
+	assert.ok(gen.every((m) => /^ar[1-8]$/.test(String(m[1])) && typeof m[2] === "number"));
+	assert.equal(twins().length, 0, "no twin writes during the drag");
+	d.call("ondrag", 17 + 2 * 36, 80, 0); // mouse-up
+	const names = twins().map((m) => m[1]);
+	assert.deepEqual([...names].sort(), ["ar1", "ar2", "ar3", "ar4"]);
+	assert.equal(new Set(names).size, names.length, "each twin once");
+	// link: the pressed voice is selected, hover follows
+	assert.ok(d.out.some((m) => m[0] === 2 && m[1] === "select" && m[2] === 1));
+	assert.ok(d.out.some((m) => m[0] === 2 && m[1] === "hover"));
+	// an echo of a twin during a later drag does not fight the gesture
+	d.out.length = 0;
+	d.call("editmode", 1); // Morph
+	d.call("onclick", 100, 50, 1, 0, 0);
+	d.msg("ar1", 0.9); // ignored while dragging this channel
+	d.call("ondrag", 100, 40, 1);
+	d.call("ondrag", 100, 40, 0);
+	const morph = d.out.filter((m) => m[0] === 1);
+	assert.equal(morph.length, 8, "Morph moves all eight bars");
+});
+
+test("voices display: double-click sets 0.5; a press above the bars only selects", async () => {
+	const d = await loadDisplay("tg_voices.ts", 288, 94);
+	d.call("channel", 0);
+	d.msg("fm5", 0.9);
+	d.out.length = 0;
+	d.call("onclick", 150, 5, 1, 0, 0);
+	d.call("ondrag", 150, 60, 1);
+	d.call("ondrag", 150, 60, 0);
+	assert.deepEqual(
+		d.out.map((m) => m[1]),
+		["select", "hover"],
+	);
+	d.out.length = 0;
+	d.call("ondblclick", 4 * 36 + 5, 60);
+	assert.deepEqual(d.out, [
+		[0, "fm5", 0.5],
+		[1, "fm5", 0.5],
+	]);
+});
+
+test("voices display: sync flash on a reset counter change, off after 80 ms; X/Y factor text", async () => {
+	const d = await loadDisplay("tg_voices.ts", 288, 94);
+	const s = stateFrames();
+	d.buffers.st = [s];
+	d.call("buffers", "st");
+	d.call("channel", 0);
+	d.tick(); // first read: no flash
+	assert.ok(!d.out.some((m) => m[1] === "flash"));
+	assert.ok(d.out.some((m) => m[0] === 3 && m[1] === "xy" && m[2] === "×1.25"));
+	s[36 + 4] += 1;
+	d.tick();
+	assert.ok(d.out.some((m) => m[0] === 3 && m[1] === "flash" && m[2] === 5 && m[3] === 1));
+	d.advance(90); // past the flash time
+	d.tick();
+	assert.ok(d.out.some((m) => m[0] === 3 && m[1] === "flash" && m[2] === 5 && m[3] === 0));
+	d.out.length = 0;
+	d.call("channel", 1);
+	assert.deepEqual(d.out, [[3, "xy", "×1.00"]]);
+});
+
+test("scope display: views, pad, Center, node select, footer, ring", async () => {
+	const d = await loadDisplay("tg_scope.ts", 160, 157);
+	const s = stateFrames();
+	const f: number[] = [];
+	const a: number[] = [];
+	for (let i = 0; i < 2048; i++) {
+		f.push(Math.sin(i / 50));
+		a.push(Math.cos(i / 31));
+	}
+	d.buffers.st = [s];
+	d.buffers.sc = [f, a];
+	d.call("buffers", "st", "sc");
+	d.tick();
+	d.call("paint");
+	const fills = d.calls.filter((c) => c === "fill").length;
+	const rects = d.calls.filter((c) => c === "rectangle").length;
+	assert.ok(fills >= 3 && fills <= 20, `dots drawn in buckets (${fills} fills)`);
+	assert.ok(rects >= 300 && rects <= 330, `640 ring frames, every other row drawn: 320 squares (${rects})`);
+	// pad: drag in the square writes macx / macy, double-click centres
+	d.out.length = 0;
+	d.call("onclick", 15, 145.9);
+	d.call("ondrag", 145, 16, 1);
+	d.call("ondrag", 145, 16, 0);
+	assert.deepEqual(d.out.slice(0, 2), [
+		[0, "macx", 0],
+		[0, "macy", 0.00054],
+	]);
+	assert.deepEqual(d.out.slice(2), [
+		[0, "macx", 0.7],
+		[0, "macy", 0.7],
+	]);
+	d.out.length = 0;
+	d.call("ondblclick", 80, 80);
+	assert.deepEqual(d.out, [
+		[0, "macx", 0.35355],
+		[0, "macy", 0.35355],
+	]);
+	d.call("onclick", 60, 60);
+	d.out.length = 0;
+	d.call("onclick", 130, 8); // Center
+	assert.equal(d.out.length, 2);
+	// echo of the dials does not move the crosshair while dragging; view switch goes out
+	d.out.length = 0;
+	d.call("onclick", 50, 8);
+	assert.deepEqual(d.out, [[1, "view", 1]]);
+	d.call("paint");
+	// network: click a node selects, hover a node goes out
+	d.out.length = 0;
+	d.call("onidle", 80 + Math.cos((-50 * Math.PI) / 180) * 54, 82 + Math.sin((-50 * Math.PI) / 180) * 54);
+	assert.deepEqual(d.out, [[2, "hover", 1]]);
+	d.call("onclick", 80 + Math.cos((-10 * Math.PI) / 180) * 54, 82 + Math.sin((-10 * Math.PI) / 180) * 54);
+	assert.deepEqual(d.out[1], [2, "select", 2]);
+	d.call("paint");
+	// a view message from the shell (recall) does not echo
+	d.out.length = 0;
+	d.call("view", 0);
+	d.msg("macx", 0.1);
+	d.msg("lvl2", 0.5);
+	d.call("select", 3);
+	d.call("paint");
+	assert.deepEqual(d.out, []);
+});
+
+// ---- redraw gating and drawing cost (Live test 2026-12-01, §2.6) ------------------------------------
+
+function count(calls: string[], from: number, names: string[]): number {
+	return calls.slice(from).filter((c) => names.includes(c)).length;
+}
+
+test("voices display: a static state redraws nothing after the first frame; a moving one once per tick, batched", async () => {
+	const d = await loadDisplay("tg_voices.ts", 288, 94);
+	const s = stateFrames();
+	d.buffers.st = [s];
+	d.call("buffers", "st");
+	d.tick();
+	let mark = d.calls.length;
+	for (let i = 0; i < 10; i++) d.tick();
+	assert.equal(count(d.calls, mark, ["redraw"]), 0, "static state: no redraw");
+	// the ring index and BPM change while nothing the display shows does: still no redraw
+	s[44] = (s[44] + 8) % 2048;
+	s[46] = 121;
+	d.tick();
+	assert.equal(count(d.calls, mark, ["redraw"]), 0, "invisible changes: no redraw");
+	// a burst of parameter messages is coalesced into one redraw at the next tick
+	for (let k = 1; k <= 8; k++) d.msg(`fm${k}`, 0.1 * k);
+	assert.equal(count(d.calls, mark, ["redraw"]), 0);
+	d.tick();
+	assert.equal(count(d.calls, mark, ["redraw"]), 1, "one redraw for eight messages");
+	// another page's values do not redraw
+	mark = d.calls.length;
+	d.msg("bd3", 0.9);
+	d.tick();
+	assert.equal(count(d.calls, mark, ["redraw"]), 0);
+	// moving: the oscillators change every tick (20 ticks per second); engine-driven redraws at 10 fps
+	mark = d.calls.length;
+	for (let i = 1; i <= 10; i++) {
+		for (let v = 0; v < 8; v++) s[v] = Math.sin(i + v);
+		d.advance(50);
+		d.tick();
+	}
+	assert.equal(count(d.calls, mark, ["redraw"]), 5, "moving: 10 fps on a 20-per-second tick");
+	d.call("fps", 20);
+	mark = d.calls.length;
+	for (let i = 11; i <= 20; i++) {
+		for (let v = 0; v < 8; v++) s[v] = Math.sin(i + v);
+		d.advance(50);
+		d.tick();
+	}
+	assert.equal(count(d.calls, mark, ["redraw"]), 10, "fps 20: one redraw per tick");
+	d.call("fps", 10);
+	// an edit repaints at once, whatever the gate
+	mark = d.calls.length;
+	d.call("onclick", 100, 50, 1, 0, 0);
+	d.call("ondrag", 100, 40, 1);
+	d.call("ondrag", 100, 40, 0);
+	assert.ok(count(d.calls, mark, ["redraw"]) >= 2, "edits redraw at once");
+	// one paint: batched (was about 90 fills and strokes)
+	mark = d.calls.length;
+	d.call("hover", 3);
+	d.call("paint");
+	const ops = count(d.calls, mark, ["fill", "stroke"]);
+	assert.ok(ops <= 30, `fills + strokes per paint: ${ops}`);
+});
+
+test("scope display: a static network redraws nothing; a moving one once per tick, at most 12 dot fills", async () => {
+	const d = await loadDisplay("tg_scope.ts", 160, 157);
+	const s = stateFrames();
+	const f = new Array<number>(2048).fill(0.2);
+	const a = new Array<number>(2048).fill(-0.3);
+	d.buffers.st = [s];
+	d.buffers.sc = [f, a];
+	d.call("buffers", "st", "sc");
+	d.tick();
+	let mark = d.calls.length;
+	// static: the engine runs (the write index moves) but every voice sits on its point
+	for (let i = 0; i < 10; i++) {
+		s[44] = (s[44] + 8 * 13) % 2048;
+		d.tick();
+	}
+	assert.equal(count(d.calls, mark, ["redraw"]), 0, "static network: no redraw");
+	// Run off: nothing moves at all
+	for (let i = 0; i < 5; i++) d.tick();
+	assert.equal(count(d.calls, mark, ["redraw"]), 0);
+	// moving figures: one redraw per tick
+	mark = d.calls.length;
+	for (let i = 0; i < 10; i++) {
+		for (let j = 0; j < 2048; j++) {
+			f[j] = Math.sin(j / 40 + i);
+			a[j] = Math.cos(j / 23 + i);
+		}
+		s[44] = (s[44] + 8 * 13) % 2048;
+		d.tick();
+	}
+	assert.equal(count(d.calls, mark, ["redraw"]), 10);
+	mark = d.calls.length;
+	d.call("hover", 2);
+	d.tick();
+	d.call("paint");
+	const fills = count(d.calls, mark, ["fill"]);
+	const rects = count(d.calls, mark, ["rectangle"]);
+	assert.ok(fills <= 12 + 4, `fills per paint: ${fills}`);
+	assert.ok(rects <= 320 + 4, `squares per paint: ${rects}`);
+	assert.equal(d.interval(), 67, "15 fps by default");
+	d.call("fps", 10);
+	assert.equal(d.interval(), 100);
+	// the network view does not read the ring and redraws only when reads or slots move
+	d.call("view", 1);
+	mark = d.calls.length;
+	for (let i = 0; i < 5; i++) {
+		s[44] = (s[44] + 8) % 2048;
+		d.tick();
+	}
+	assert.equal(count(d.calls, mark, ["redraw"]), 0);
+	s[16] += 0.5;
+	d.tick();
+	assert.equal(count(d.calls, mark, ["redraw"]), 1);
+	// persist rounds to whole ring rows of 8
+	d.call("view", 0);
+	d.call("persist", 100);
+	d.tick();
+	mark = d.calls.length;
+	d.call("paint");
+	assert.ok(count(d.calls, mark, ["rectangle"]) <= 56 + 4); // 104 frames, every other row
+});

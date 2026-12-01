@@ -11,11 +11,11 @@ device checks, done log. Which item goes where: `AGENTS.md` "TODO files". Eviden
 | Device | TODO |
 |---|---|
 | `aliasing` (Aliasing Anti, Aliasing Rungler) | [`devices/aliasing/TODO.md`](devices/aliasing/TODO.md) |
-| `tg` (inspired by the Reaktor ensemble TG-1S): v0.1 `tg A.amxd` and the variants B / C / D on the branch `tg-overnight`, tested offline and in Live, not heard yet | [`devices/tg/TODO.md`](devices/tg/TODO.md) |
+| `tg` (inspired by the Reaktor ensemble TG-1S): v0.1 `tg A.amxd` on the branch `tg-overnight`, tested offline and in Live, first listening 2026-12-01; variants B and D at rest | [`devices/tg/TODO.md`](devices/tg/TODO.md) |
+| `hocket` (Hocket: tg's variant B "Step" as a device of its own): a seed of copied sources, not built | [`devices/hocket/TODO.md`](devices/hocket/TODO.md) |
 
-- **Next:** `tg`: the user's listening session of the overnight run and the decisions it asks for
-  (`devices/tg/TODO.md`, `devices/tg/docs/overnight-2026-12-01.md`), then the merge of `tg-overnight`
-  (user). Workbench: check which Max Live runs (item "Live's Max" below).
+- **Next:** `tg`: face revision 2 of tg A from the user's first listening (`devices/tg/TODO.md`),
+  then the merge of `tg-overnight` (user). Workbench: check which Max Live runs (item "Live's Max" below).
 
 ## Open
 

@@ -13,16 +13,30 @@ checks in Max/Live, then the done log. Evidence markers as in `AGENTS.md`.
   X/Y, the display buffers and the reverb (`gen/tg.genexpr` + `gen/lib/tg_reverb.genexpr` → `tg.gendsp`);
   the shell `tg A.amxd`, generated (`scripts/bootstrap_shell.py`, `docs/shell.md`). Tested by the host
   test, a standalone smoke test and the Live harness on Live's bundled Max 9.1.5
-  (`docs/live-test-2026-12-01.md`). **Nobody has listened to it yet.**
-- **Three experimental variants** in the same folder, also unheard: `tg B.amxd` "Step", `tg C.amxd`
-  "Chord", `tg D.amxd` "Guest" (`docs/variant-b.md`, `variant-c.md`, `variant-d.md`).
-- **Next:** the user's listening session and decisions: start with "Morning summary" and "Open
-  questions for the user" in `docs/overnight-2026-12-01.md`. In parallel the user's probes and renders
-  in Reaktor (`docs/renders.md`, M1 first).
+  (`docs/live-test-2026-12-01.md`).
+- **First listening (user, 2026-12-01, a first impression):** **tg A is the main line** (the most
+  interesting, closest to the original). **tg B "Step"** is liked with Step at 100 % and becomes a
+  device of its own, **Hocket** (`devices/hocket/TODO.md`, a seed; `tg B.amxd` stays here until that device loads).
+  **tg C "Chord" is dropped** (its files are removed; the idea stays in `docs/variants-ideas.md` §4).
+  **tg D "Guest"** rests: a good idea that did not sound good yet. A backup of all four as built lies
+  in `dist/backup/tg-2026-12-01-overnight-91f31ca.zip` (local) and on the local branch
+  `backup/tg-overnight-2026-12-01`.
+- **Next:** face revision 2 of tg A from the user's notes (item below): mock-up first, then engine,
+  displays and shell in one round.
 
 ## Next
 
-- [ ] **User, listening test of tg A** (limiter after the device, monitor down): the questions Q1–Q5
+- [ ] **Face revision 2 of tg A** (user, 2026-12-01, after the first listening; mock-ups local in
+      `build/tg/design/r2/`): (1) the Sync choices also as dotted values, not only triplets; (2) the two
+      table bands show the same values: one band with both read heads in it, also where they overlap;
+      (3) the edit-mode selector no wider than its icons; (4) Trig may go; in its place a dice that
+      randomises the Syncs, and a way to randomise the other rows without drawing; (5) the "Reverb"
+      label looks lost: a reverb on/off switch instead; (6) an idea wanted: bringing the drone into a
+      key as tg B does (Root, Scale), and how the face would show it. Decisions by the user after the
+      drawing; then `gui.md` is updated and engine, displays and shell follow.
+- [ ] **tg D "Guest", when it is taken up again** (user, 2026-12-01): instead of the per-voice Syncs,
+      band-specific envelope followers (each voice driven by the envelope of its band of the input).
+- [ ] **User, listening test of tg A, continued** (limiter after the device, monitor down): the questions Q1–Q5
       and the display and shell choices S1–S9 in `docs/overnight-2026-12-01.md` "Open questions for the
       user"; the reverb by ear (`docs/reverb.md` §12, "Open" 1–7); the Damping dial's spread
       (`docs/shell.md` item 11). Everything decided unattended (N1–N15, `port-decisions.md` §9, `reverb.md`
@@ -45,13 +59,8 @@ checks in Max/Live, then the done log. Evidence markers as in `AGENTS.md`.
 - [ ] **Checks still open in Live:** 13 (undo of a bar edit; needs a real drag), 16 partly (CPU of the
       displays measured; points per frame and Push not), 17 partly (light theme shown; dark theme, NET view
       and the bars' height open), 18–21 below.
-- [ ] **Variants:** C: the node allocation (`poly 8 1` rotates the nodes, so a chord's FM chain depends on
-      what was played before) and Drone's default (Ratio bars load at 0.28, A's FM at 0.5; 14.4 dB from
-      A's default spectrum) were being fixed in a second round of C's builder late in the night: state in
-      `docs/variant-c.md` and the stage log; then a Live re-check of C (also open: playback started inside a
-      held chord lit one node of four; Glide / Attack show two decimals). D: on an audio track with a clip
-      (round 3 had no Library source). Frozen copies of A and the variants in one Set: check 21. Which
-      variants stay is the user's call after listening.
+- [ ] **Variants at rest:** D: on an audio track with a clip (round 3 had no Library source). Frozen
+      copies of A and the variants in one Set: check 21. B moves out once `devices/hocket/` builds.
 - [ ] **Branch `tg-overnight`:** merge into `main` and push are the user's decisions (after the listening
       session).
 - [ ] **User:** move the working copy `reference/reaktor/TG-1S_v1.1.ens` (with the bank `m9dfukc`) to

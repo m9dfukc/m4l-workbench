@@ -274,20 +274,20 @@ Not automatable; stored with the Live Set.
 
 ## Variants (experiments)
 
-Three more devices in this folder are experiments on the same idea, each with its own DSP and displays.
-Each was loaded in Live by the automatic test; like tg A, none has been listened to yet:
+Two more devices in this folder are experiments on the same idea, each with its own DSP. Each was
+loaded in Live by the automatic test. Both are at rest while tg A is worked on:
 
 - **tg B "Step"** (`tg B.amxd`, instrument): every voice looks at the table only on its own note value
   and holds what it saw, so the network becomes an eight-part pattern in a scale on Live's grid —
-  [`docs/variant-b.md`](docs/variant-b.md).
-- **tg C "Chord"** (`tg C.amxd`, instrument): every MIDI note switches one node on at its pitch, so the
-  chord you hold is an eight-operator FM patch — [`docs/variant-c.md`](docs/variant-c.md).
+  [`docs/variant-b.md`](docs/variant-b.md). It is going to become a device of its own
+  ([`devices/hocket/`](../hocket/TODO.md), a seed so far).
 - **tg D "Guest"** (`tg D.amxd`, audio effect): the track's audio, split into eight bands, takes the next
   eight slots of the table, and **Listen** moves the voices' reads into it —
   [`docs/variant-d.md`](docs/variant-d.md).
 
-The ideas behind all three: [`docs/variants-ideas.md`](docs/variants-ideas.md). They are not part of the
-parameter reference above. <!-- params-skip: tg B.amxd, tg C.amxd, tg D.amxd -->
+A third experiment, tg C "Chord" (MIDI notes switching the nodes on), was dropped after the first
+listening. The ideas behind all of them: [`docs/variants-ideas.md`](docs/variants-ideas.md). The variants
+are not part of the parameter reference above. <!-- params-skip: tg B.amxd, tg D.amxd -->
 
 ## Status
 
@@ -394,7 +394,7 @@ Max, the `.amxd` is the source of truth. Offline checks: `tools/check.sh tg` fro
 ```
 devices/tg/
 ├── tg A.amxd              # unfrozen shell (Max Instrument): tg A
-├── tg B/C/D.amxd          # the variants (experiments), with tg_b/c/d.gendsp and tg_c_*.js, tg_d_*.js
+├── tg B.amxd, tg D.amxd   # the variants (experiments), with tg_b.gendsp, tg_d.gendsp and tg_d_*.js
 ├── tg.gendsp              # generated from gen/tg.genexpr + gen/lib/tg_reverb.genexpr (inlined)
 ├── tg_*.js                # bundled from js/src/*.ts (two v8ui displays, five painters)
 ├── gen/                   # GenExpr sources; lib/ = the reverb library
