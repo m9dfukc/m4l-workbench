@@ -35,10 +35,14 @@ log. Evidence markers as in `AGENTS.md`.
       Live. Then remove `tg B.amxd`, `tg_b.gendsp` and the `*_b*` files from `devices/tg/` and the
       variant's mentions in tg's documents. Until then nothing in `devices/tg/` moves: the user's Live
       Set holds `tg B`.
-- [ ] **2. The user's preset** (2026-12-01: the settings of `tg B` in the user's Live Set, wanted as a
-      later preset): once it is saved with Live's Save Preset, read it with the `preset-import` skill
-      (`tools/m4l_presets.py read`) into this device's first preset JSON. Parameter Long Names must
-      survive step 1 for that, or the import maps them.
+- [ ] **2. The user's preset** (2026-12-01): the settings of `tg B` in the user's Live Set, saved as
+      "tg B - preset" and read from the `.adv` with the functions of `tools/m4l_presets.py` (tg has no
+      preset manifest yet) [measured: 68 of 68 stored parameters found, 57 differ from the defaults]:
+      `presets/301-tg-b-preset.json` (the values that differ from tg B's defaults at `91f31ca`) and
+      `presets/301-tg-b-preset.all.json` (every stored parameter in its real unit, so the sound
+      survives changed defaults). Still to do when the device is built: map the Long Names that step 1
+      or items 3–6 change (Step, the Sync choices), a preset manifest, the name, the level and the
+      info text (`preset-import` skill §3). A copy of the `.adv` lies in `dist/backup/` (local).
 - [ ] **3. Step is the instrument** (user): no Step amount, always fully stepped; drop the blend with
       the free-running drone and everything that only serves it. Decide what happens to the neutral
       setting's null test against tg A (it goes with the blend).
