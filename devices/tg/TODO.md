@@ -53,6 +53,14 @@ checks in Max/Live, then the done log. Evidence markers as in `AGENTS.md`.
       brought into certain pitches or a key (Root, Scale, a Key amount; a third Perform column was the
       earlier sketch). Research first (note in `docs/research/notes/`), then Gemini, then the user
       (`grilling`). Prior work: `docs/variant-b.md` (tg B's `quant`), `devices/hocket/`.
+- [ ] **Face, minor (user, 2026-12-01, after the release):** (a) the caption "Sync Len" above Sync Length
+      becomes **"Sync"** (caption only: the Long Name "Sync Length" stays, it is frozen since the release);
+      (b) **Sync On off dims the whole sync block** of the Perform panel, not only Sync Length and its
+      caption: also Hard Sync and Sync Phase (today `DIM_GROUPS` `sync_on` in `check_shell.py`, the dimming
+      wires in `bootstrap_shell.py`; `gui.md` G37). Open for the user when it is built: Sync Phase still
+      acts on the Man voices' MIDI restarts while Sync On is off (why F5 left it bright), Hard Sync then
+      changes nothing (no grid restarts; Man resets the fast oscillator anyway) — dim Phase anyway, or
+      keep it bright? Draw it at 1× first (both themes); a shell change, so ask before writing `tg.amxd`.
 - [ ] **Push, revisited (user, 2026-12-01, F7):** not every parameter belongs on Push; decide with the
       user which banks stay (today 8 banks, every automatable parameter); what a Push button does with
       the three-step AA.
