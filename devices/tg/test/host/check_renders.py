@@ -169,7 +169,8 @@ def main(argv: list[str]) -> int:
                 "rv_tail_long", "rv_jumps"] + rv_ext
     # face-r2 (run.sh 19, 20): dotted sync values, the reverb switch
     r2_names = ["dot120", "dot90", "dot120_44", "dotjump", "dotloop3", "dotosc", "rv_off", "rv_off_b0", "rv_sw",
-                "rv_sw_on", "rv_sw_dry", "rv_on4", "rv_sw03", "rv_retrig_off"]
+                "rv_sw_on", "rv_sw_dry", "rv_on4", "rv_sw03", "rv_retrig_off", "rv_on1", "rv_on1_st", "rv_on06",
+                "rv_on06_st", "rv_on1t", "rv_on1t_st"]
     names += rv_names + r2_names
     data = {n: wav(n) for n in names}
 
@@ -602,6 +603,32 @@ def main(argv: list[str]) -> int:
     hard = np.concatenate([ton[:k1], tdry[k1:]])
     hr = max(stepratio(hard, k1, d1), stepratio(hard, k1, d2))
     check(hr > 1.25, f"rv_sw: the bound catches a click: a hard switch at 2 s gives {hr:.2f} x")
+    # switch-on into the running engine (E7): no burst. The share of power above 4 kHz (L + R, Hann window)
+    # in each 0.1 s window of the first 0.5 s after the switch may exceed the steady render's (reverb on
+    # throughout, the same window) by at most 6 dB, and the largest sample step in 0 .. 0.7 s may be at
+    # most 1.5 x the steady render's there. Why 6 dB / 1.5 x: neighbouring steady windows differ by up to
+    # about 2 dB and the steps by about 1.2 x; the engine before E7 gave +28 dB / 2.27 x (Mix 1) and
+    # +23 dB / 2.40 x (Mix 0.6) in the first window and fails both. The tone case does not separate the
+    # two engines (its own dense high band masks the step): it guards the fix with a loud dense input
+
+    def hfshare(x: np.ndarray, sr: int) -> float:
+        p = np.abs(np.fft.rfft(x * np.hanning(x.size))) ** 2
+        f = np.fft.rfftfreq(x.size, 1 / sr)
+        return 10 * math.log10(max(float(p[f >= 4000].sum()), 1e-300) / max(float(p.sum()), 1e-300))
+
+    for n, what in [("rv_on1", "defaults, Mix 1"), ("rv_on06", "defaults, Mix 0.6"),
+                    ("rv_on1t", "tone at Output 0 dB, Mix 1")]:
+        x, sr = data[n]
+        y, _ = data[n + "_st"]
+        a, b = x.sum(axis=1), y.sum(axis=1)
+        k = 3 * sr
+        h = int(0.1 * sr)
+        ex = [hfshare(a[k + i * h:k + (i + 1) * h], sr) - hfshare(b[k + i * h:k + (i + 1) * h], sr) for i in range(5)]
+        st = float(np.max(np.abs(np.diff(a[k:k + 7 * h])))) / max(float(np.max(np.abs(np.diff(b[k:k + 7 * h])))), 1e-30)
+        check(max(ex) <= 6.0 and st <= 1.5,
+              f"{n}: switch-on without a burst ({what}): HF share of the first five 0.1 s windows "
+              f"{', '.join(f'{e:+.1f}' for e in ex)} dB against the reverb on throughout (bound +6 dB); "
+              f"largest step {st:.2f} x (bound 1.5)")
     x, sr = data["rv_retrig_off"]
     a, b = seg(x, sr, 0.0, 1.0), seg(x, sr, 2.0, 3.0)
     check(np.array_equal(a, b) and float(np.max(np.abs(seg(x, sr, 1.05, 2.0)))) == 0.0,

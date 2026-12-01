@@ -427,8 +427,11 @@ test("voices display: xyinside 1 draws the factor inside and stops `xy`; 0 is v0
 		return on - d.calls.slice(mark2).filter((c) => c === "rectangle_rounded").length;
 	};
 	assert.ok(plates(0, 0.2) > 0, "×1.25: chip");
-	assert.equal(plates(1, 0.2), 0, "×1.00 over a low bar 8: no chip");
-	assert.ok(plates(1, 1) > 0, "×1.00 over a tall bar 8: chip");
+	assert.equal(plates(3, 0.2), 0, "Band page, ×1.00, low bar 8, the line far below: no chip");
+	assert.ok(plates(3, 1) > 0, "×1.00 over a tall bar 8: chip");
+	// V10: Freq page at the default Read Curve: the ∅ line runs through the readout's rows: chip
+	d.msg("alt", 0.504);
+	assert.ok(plates(1, 0.2) > 0, "Freq page, ×1.00: the line under the readout gets the chip");
 });
 
 test("voices display: dice roll a row, each changed parameter once to gen~ and once to its object", async () => {

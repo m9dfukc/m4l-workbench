@@ -263,6 +263,68 @@ test("X/Y factor readout: the chip only when the factor is not 1.00 or bar 8 rea
 	assert.equal(V.factorChip(one, one, vOut), false);
 });
 
+test("V10: the zone label never overlaps the readout or its line; the chip hides a line through it", () => {
+	const one = E.factorText(1);
+	const rb = V.readoutBox(20); // "×1.00" at 8 pt is about 20 px
+	assert.deepEqual(rb, { x0: V.W - 25, y0: V.CHIP_Y0, x1: V.W, y1: V.CHIP_Y1 });
+	const low = new Array<number>(8).fill(0.3);
+	// the line through the readout's rows: chip (quiet otherwise)
+	assert.equal(V.factorChip(one, one, 0.3, V.CHIP_Y0 + 0.5), true);
+	assert.equal(V.factorChip(one, one, 0.3, V.CHIP_Y1 - 0.5), true);
+	assert.equal(V.factorChip(one, one, 0.3, V.CHIP_Y1 + 0.5), false);
+	assert.equal(V.factorChip(one, one, 0.3, V.CHIP_Y0 - 0.5), false);
+	assert.equal(V.factorChip(one, one, 0.3, null), false);
+	// the Live case (Freq page, default curve): the line near the top of the bars
+	const yFreq = V.zoneY(E.zoneLines(E.CH_FREQ, 1, 0.504, 0.504)[0].value);
+	assert.ok(yFreq < V.CHIP_Y1, `the Freq line at the default curve runs at the top (${yFreq})`);
+	let lab = V.zoneLabel(yFreq, V.NULL_W, rb, low, null);
+	assert.equal(lab.below, false, "room above the line (rows 19-24)");
+	assert.ok(lab.box.x1 <= rb.x0 - 2, "left of the readout");
+	// Read Curve 0 on the Freq page: the line at face row 30 (local 23): no room above, below it
+	const yTop = V.zoneY(E.zoneLines(E.CH_FREQ, 1, 0, 0)[0].value);
+	assert.equal(yTop, 23.5);
+	lab = V.zoneLabel(yTop, V.NULL_W, rb, low, null);
+	assert.equal(lab.below, true, "no room above: below the line");
+	assert.deepEqual([lab.box.y0, lab.box.y1], [25, 32]);
+	assert.ok(lab.box.x1 <= rb.x0 - 2, "left of the readout");
+	// v0.1 (no readout, tg B): right-aligned above the line, never moved, no plate
+	lab = V.zoneLabel(50.5, V.NULL_W, null, new Array<number>(8).fill(1), [0, 90]);
+	assert.deepEqual(lab, { box: { x0: V.W - 2 - V.NULL_W, y0: 43, x1: V.W - 2, y1: 49 }, below: false, plate: false });
+	// far from the readout: as v0.1 (right edge, above)
+	lab = V.zoneLabel(60.5, 22, rb, low, null);
+	assert.deepEqual([lab.box.x1, lab.below, lab.plate], [V.W - 2, false, false]);
+	// a tall bar 8 under "20 Hz": a plate (the mock-up's doubt 2); the hatch: a plate
+	assert.equal(V.zoneLabel(60.5, 22, rb, [...low.slice(0, 7), 0.9], null).plate, true);
+	assert.equal(V.zoneLabel(60.5, 22, rb, low, [40, 70]).plate, true);
+	assert.equal(V.zoneLabel(60.5, 22, rb, low, [20, 40]).plate, false);
+	// sweep every page, curve and factor: no overlap with the readout, the line or the band; inside the display
+	let cases = 0;
+	for (const ch of [E.CH_FM, E.CH_FREQ, E.CH_AMP, E.CH_BAND])
+		for (let c = 0; c <= 1.0001; c += 0.02)
+			for (const m of [0.5, 0.8, 1, 1.1, 1.25, 1.6, 2.5])
+				for (const w of [V.NULL_W, 22]) {
+					for (const z of E.zoneLines(ch, m, c, c)) {
+						const y = V.zoneY(z.value);
+						const r = Math.floor(y);
+						for (const bars of [low, new Array<number>(8).fill(1), [0.1, 0.9, 0.2, 1, 0, 0.5, 0.95, 1]]) {
+							const l = V.zoneLabel(y, w, rb, bars, null);
+							const b = l.box;
+							const tag = `ch ${ch} curve ${c.toFixed(2)} m ${m} y ${y}`;
+							assert.ok(!(b.x0 < rb.x1 && rb.x0 < b.x1 && b.y0 < rb.y1 && rb.y0 < b.y1), `label over the readout: ${tag}`);
+							assert.ok(!(b.y0 <= r && r < b.y1), `label on its line: ${tag}`);
+							assert.ok(b.y0 >= V.BAR_Y - 2 && b.y1 <= V.H && b.x0 >= 0, `label outside the bars: ${tag}`);
+							// the plate (1 px around the box) never covers the line row either
+							if (l.plate) assert.ok(!(b.y0 - 1 <= r && r < b.y1 + 1), `plate on the line: ${tag}`);
+							cases++;
+						}
+						// the dashes behind the readout are always hidden by the chip
+						const rr = Math.floor(y);
+						if (rr >= rb.y0 && rr < rb.y1) assert.equal(V.factorChip(one, one, 0, y), true);
+					}
+				}
+	assert.ok(cases > 1000, `${cases} cases`);
+});
+
 test("fold law: v = 1 - |((v0 + d) mod 2) - 1|", () => {
 	near(V.fold(0.5), 0.5);
 	near(V.fold(1.2), 0.8);

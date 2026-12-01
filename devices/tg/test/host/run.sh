@@ -239,6 +239,15 @@ $RV "$OUT/rv_on4.wav" $SW --set rvon=0 --at 4.0 rvon=1 --tap "$OUT/rv_on4.tap.wa
 $RV "$OUT/rv_sw03.wav" --seconds 6 --at 2.0 rvon=0 --at 4.0 rvon=1 --tap "$OUT/rv_sw03.tap.wav"
 #    c Run's reset with the reverb off: Off at 1 s, On at 2 s repeats the first second exactly
 $RV "$OUT/rv_retrig_off.wav" --seconds 3 --set rvon=0 --at 1.0 on=0 --at 2.0 on=1
+#    d switch-on into the running engine (E7, Live round 6): rvon 0 -> 1 at 3 s against the reverb on
+#      throughout (the steady state at the same times): defaults at Mix 1 and 0.6, and a loud dense input
+#      (tone, Output 0 dB) at Mix 1
+$RV "$OUT/rv_on1.wav" --seconds 5 --set rvmix=1 --set rvon=0 --at 3.0 rvon=1
+$RV "$OUT/rv_on1_st.wav" --seconds 5 --set rvmix=1
+$RV "$OUT/rv_on06.wav" --seconds 5 --set rvmix=0.6 --set rvon=0 --at 3.0 rvon=1
+$RV "$OUT/rv_on06_st.wav" --seconds 5 --set rvmix=0.6
+$RV "$OUT/rv_on1t.wav" --seconds 5 $TONE --set outdb=0 --set rvmix=1 --set rvon=0 --at 3.0 rvon=1
+$RV "$OUT/rv_on1t_st.wav" --seconds 5 $TONE --set outdb=0 --set rvmix=1
 
 echo "== m4l-analyze"
 cd "$ROOT/tools"

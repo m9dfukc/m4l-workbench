@@ -6,16 +6,19 @@ SemVer per device; tags `tg-v<version>` (monorepo). Nothing has been released ye
 
 The face of **tg A** revised after the user's first listening (2026-12-01), and presets from the
 original's snapshot banks. Built and checked offline and in standalone Max 9.2.1 (host test, smoke test,
-the network view's run); **not yet loaded in Live**, and nobody has heard it. Decisions R1–R8:
-`docs/face-r2-2026-12-01.md`; the face: `docs/gui.md` G20–G27.
+the network view's run), then run by the automatic test in Live 12.4.16 on the standalone Max 9.2.1
+(round 6, light theme, silent takes and real clicks on the device, `docs/live-test-2026-12-01.md`
+"Round 6 — face r2"); nobody has heard it, and the round on Live's bundled Max 9.1.5 is still to come.
+Decisions R1–R8: `docs/face-r2-2026-12-01.md`; the face: `docs/gui.md` G20–G27.
 
 - **Sync:** 22 choices per voice: the dotted note values 1/32D … 1/1D (1.5 × the straight value) join
   the triplets and straight values, ordered by family, then Off and Man (indices 0–21, Off 20, Man 21;
   stored values from v0.1 move: 14 → 20, 15 → 21). Dotted pulses sit on their grid within ±1 sample.
 - **Reverb On:** the "Reverb" title became an automatable switch (default on). Off crossfades to the
   dry path in 30 ms, cuts the tail and skips the reverb's processing; on again starts from an empty
-  reverb. With it on, the engine is the previous one sample for sample. On Push it is the Reverb bank's
-  button.
+  reverb whose input fades in over 50 ms (**fix after the Live test:** without it, switching on at a high
+  Mix made a bright burst of about half a second). With it on, the engine is the previous one sample for
+  sample. On Push it is the Reverb bank's button.
 - **Trig is gone** (button, parameter, Push button). The MIDI note A still restarts every voice on Man.
 - **Dice:** a die at the end of the Value, Level and Sync rows rolls that row once (the shown
   channel's eight values, the eight levels, or a note value for each voice on a note value); the values
@@ -23,7 +26,9 @@ the network view's run); **not yet loaded in Live**, and nobody has heard it. De
 - **Voices display:** one table band (5 px) with both read heads, split blue over pink where they meet;
   the bars 72 px (were 68); the X/Y factor drawn at the top right of the bars, on a small chip when
   something lies under it (the "XY" comments are gone); the Edit Mode tab 18 px wide with new icons
-  (Rand: up/down arrows). The face is **852 px** wide (was 864).
+  (Rand: up/down arrows). The face is **852 px** wide (was 864). **Fix after the Live test:** the zone
+  line's label (∅, "20 Hz") and the factor no longer overlap (on the Freq and Amp pages "×1.00" sat on
+  the ∅ line).
 - **Network view, redrawn and editable:** each voice's freq and amp reads as dots on two tracks inside
   the ring, arrows to the reading voice, a loop for a voice reading itself, arrowheads on the selected
   voice. Drag a dot onto another voice or the empty slot ∅ to rewire that voice's Freq Read or Amp Read
@@ -38,10 +43,16 @@ the network view's run); **not yet loaded in Live**, and nobody has heard it. De
 - **Variants:** `tg B.amxd` and `tg D.amxd` are untouched; their generators and checks use a frozen copy
   of the v0.1 generator. tg B loads the shared scripts and so shows the one-band layout and the new
   network drawing (without rewiring); tg D keeps its own two-band layout.
-- **Tests:** host test 129 checks (was 105; dotted pulses and FM values, Off / Man at 20 / 21, the
-  Reverb switch's fade, cut and empty restart; every earlier render unchanged); Node tests 61; smoke test
-  of A (dotted value, Reverb On, the dice fed a message, painted sizes, no Trig), B and D; the network
-  view's switch and rewiring in standalone Max (14 of 14); every preset checked against the shell.
+- **Tests:** host test 132 checks (was 105; dotted pulses and FM values, Off / Man at 20 / 21, the
+  Reverb switch's fade, cut and empty restart, the switch-on without a burst; every earlier render
+  unchanged); Node tests 62; smoke test of A (dotted value, Reverb On, the dice fed a message, painted
+  sizes, no Trig), B and D; the network view's switch and rewiring in standalone Max (14 of 14); every
+  preset checked against the shell. **In Live** (automatic, standalone Max 9.2.1): clean console, 65 of
+  65 parameters as defined, a healthy silent take (0.20 dB from v0.1's), dotted values restarting on
+  Live's 1.5 × grid, Reverb On cutting the tail without a click, the face at 1× in the light theme, and
+  real clicks: each die roll, NET rewiring drag and bar drag is one undo step. tg B alone and beside A
+  as before. Both fixes were checked again in Live: no burst after switch-on at Mix 60 and 100, no
+  overlap of the factor readout with the zone line on the Freq and Amp pages.
 
 ## Unreleased — v0.1 (in development)
 

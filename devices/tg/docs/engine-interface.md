@@ -8,14 +8,17 @@ decisions behind the behaviour are in `port-decisions.md` §9 (§9.7 for R1).
 Evidence: **[measured: host]** = `gen/tg.genexpr` exported to C++ by standalone Max 9.2.1 and run
 in the host test (`test/host/run.sh`, 2026-12-01, all checks passed; log
 `build/tg/log/host-run.log`, local; since face-r2: 129 checks, among them every earlier render equal
-sample for sample to the engine before R1, `build/tg/host-r1-ref/`); **[code]** = as written, not exercised by that test;
+sample for sample to the engine before R1, `build/tg/host-r1-ref/`; after the fix E7 of the switch-on
+burst: 132 checks); **[code]** = as written, not exercised by that test;
 **[hypothesis]** = how Max/Live objects behave around it, not yet checked in Live; **[sourced]** = local
 refpage; **[measured: Live]** = the Live harness of 2026-12-01 (`live-test-2026-12-01.md`): `tg A.amxd`
 in Live 12.4.16 on its bundled Max 9.1.5, ten loads, silent takes, no clicks. There the gen~ with the
 inlined reverb compiled and ran with a clean console, the buffer attributes bound (the displays drew live
-state), and synced voices sat on Live's grid (§2). That was the engine before face-r2; the R1 engine
-(22 Sync choices, `rvon`) has run in the host test and in standalone Max 9.2.1 (smoke test) only. Only
-the v0.1 engine has had a first listening.
+state), and synced voices sat on Live's grid (§2). That was the engine before face-r2. The R1 engine
+(22 Sync choices, `rvon`) ran in Live 12.4.16 on the standalone Max 9.2.1 in round 6
+(`live-test-2026-12-01.md` "Round 6 — face r2", evidence `build/tg/live/16-r2/`): clean console, a
+healthy default take, dotted resets on Live's grid, `rvon` through the LOM (§4); the fix E7 came after
+that round. Only the v0.1 engine has had a first listening.
 
 ## 1. The gen~ box
 
@@ -131,7 +134,7 @@ Sent as `<name> <value>` to gen~'s left inlet. "Voice k" = k = 1 … 8.
 | `rvmix` | 0 … 1 | 0.3 | Reverb Mix: 0 dry … 1 wet, sine law, 100 ms ramp (the shell's dial shows %, × 0.01) |
 | `rvlocut` | 0 … 30 | 0 | Reverb Lo Cut: dB per pass of the loop below 262 Hz |
 | `rvhicut` | 0 … 30 | 6 | Reverb Hi Cut: dB per pass above 2.1 kHz / 5.3 kHz (the two halves of the loop) |
-| `rvon` | 0 / 1 | 1 | Reverb on/off (face-r2 R1). 0: a **30 ms** linear crossfade from the reverb's output to the dry path (the `rvmix` 0 path: the voice sum after Boost), then the reverb stops: its tail is cut and it costs nothing. 1 again: the reverb restarts **empty** (as after Run) and fades in over 30 ms; switched back on within the 30 ms fade-out it simply continues. Run's reset sets the crossfade to the target without a fade [measured: host: rvon 0 = the rvmix 0 path sample for sample; the fade is 30.0 ms and adds no step (largest step and second difference 0.93 × those of the signal around it; a hard switch: 134 ×); a switch-on equals a reverb that never ran; 60 s of tone render in 1.15 s with rvon 0 against 1.50 s with 1] |
+| `rvon` | 0 / 1 | 1 | Reverb on/off (face-r2 R1). 0: a **30 ms** linear crossfade from the reverb's output to the dry path (the `rvmix` 0 path: the voice sum after Boost), then the reverb stops: its tail is cut and it costs nothing. 1 again: the reverb restarts **empty** (as after Run), its **input** (the voice sum) fades in over **50 ms** (smoothstep) so the empty reverb fills up from silence, and the output crossfades over 30 ms, with the dry path making up the reverb's dry share until the input fade is done; switched back on within the 30 ms fade-out it simply continues. Run's reset sets both to their targets without a fade [measured: host: rvon 0 = the rvmix 0 path sample for sample; the off fade is 30.0 ms and adds no step (largest step and second difference ≤ 0.96 × those of the signal around it; a hard switch: 134 ×); a switch-on equals a reverb that never ran; a switch-on at Mix 1 / 0.6 into the running engine has the high band (> 4 kHz) of a reverb that was on throughout within +2.0 dB in every 0.1 s window (before E7: +28 / +23 dB, a bright burst of about 0.5 s, Live round 6); 60 s of tone render in 1.16 s with rvon 0 against 1.51 s with 1] |
 | `boost` | 0 / 1 | 1 | development (not on the face): the original's Boost before the reverb, two +9 dB shelves (500 Hz, 2 kHz); 0 = off. A/B item (`reverb.md` §12). Independent of `rvon`: with `rvon` 0 the Boost still acts (a copy of it runs in the dry path) [measured: host: rvon 0 with boost 0 = the dry engine] |
 | `xorder` | 0 / 1 / 2 | 0 | development: the table step's order (not on the face) |
 | `xfclip` | 0 / 1 | 1 | development: crossfades clip X (not on the face) |

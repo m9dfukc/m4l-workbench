@@ -321,11 +321,68 @@ export const FACTOR_BASE = BAR_Y + 9;
 export const CHIP_Y0 = BAR_Y + 1;
 export const CHIP_Y1 = BAR_Y + 12;
 
+/** A rect in local pixels, x0 / y0 inclusive, x1 / y1 exclusive. */
+export interface Box {
+	x0: number;
+	y0: number;
+	x1: number;
+	y1: number;
+}
+
+function overlaps(a: Box, b: Box): boolean {
+	return a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1;
+}
+
+/** The readout's box: the factor text (width w, right-aligned at W - 2) and 3 px before it, the chip's rows. */
+export function readoutBox(w: number): Box {
+	return { x0: Math.round(W - 2 - w) - 3, y0: CHIP_Y0, x1: W, y1: CHIP_Y1 };
+}
+
 /**
  * Whether the factor gets its chip (a plate in the display's tone behind the text): only when something
- * lies under it, i.e. the factor is not ×1.00 (the beyond-audio hatch can be there) or the page's bar 8
- * reaches up into the chip. `text` is factorText(factor), `unity` factorText(1).
+ * lies under it, i.e. the factor is not ×1.00 (the beyond-audio hatch can be there), the page's bar 8
+ * reaches up into the chip, or the page's zone line (its y, k + 0.5, or null) runs through the chip's
+ * rows (V10: the chip then hides the dashes behind the text). `text` is factorText(factor), `unity`
+ * factorText(1).
  */
-export function factorChip(text: string, unity: string, bar8: number): boolean {
-	return text !== unity || barTop(bar8) < CHIP_Y1;
+export function factorChip(text: string, unity: string, bar8: number, lineY: number | null = null): boolean {
+	if (text !== unity || barTop(bar8) < CHIP_Y1) return true;
+	if (lineY === null) return false;
+	const r = Math.floor(lineY);
+	return r >= CHIP_Y0 && r < CHIP_Y1;
+}
+
+/** Width of the ∅ glyph's box (a circle of radius 2.5 centred 4 px left of the box's right edge). */
+export const NULL_W = 8;
+
+/** Where a zone label goes (gui.md §4.1, V10), its box and whether it gets a plate. */
+export interface ZoneLabel {
+	box: Box;
+	below: boolean;
+	plate: boolean;
+}
+
+/**
+ * The zone line's label (∅ or "20 Hz", width w) for a line at y (a pixel row k + 0.5), with tg A's
+ * readout box (null = v0.1: the label right-aligned at W - 2 above the line, never moved, no plate):
+ * - above the line (rows k-7 .. k-2) as in v0.1; below it (rows k+2 .. k+8) when above would reach
+ *   into the table band (its top above BAR_Y - 2);
+ * - right-aligned at W - 2; moved left to end 2 px before the readout's box when it would overlap it;
+ * - on a plate in the display's tone when a bar under it (`bars`, the page's values) reaches into its
+ *   rows, or the hatch (`hatch` = [y0, y1) or null) does, so it stays readable over a tall bar.
+ */
+export function zoneLabel(y: number, w: number, readout: Box | null, bars: number[], hatch: number[] | null): ZoneLabel {
+	const r = Math.floor(y);
+	const right = W - 2;
+	if (!readout) return { box: { x0: right - w, y0: r - 7, x1: right, y1: r - 1 }, below: false, plate: false };
+	const below = r - 7 < BAR_Y - 2;
+	const box: Box = below ? { x0: right - w, y0: r + 2, x1: right, y1: r + 9 } : { x0: right - w, y0: r - 7, x1: right, y1: r - 1 };
+	if (overlaps(box, readout)) {
+		box.x1 = readout.x0 - 2;
+		box.x0 = box.x1 - w;
+	}
+	let top = Infinity;
+	for (let k = 0; k < NV; k++) if (colX(k) < box.x1 && colX(k) + COL_W > box.x0) top = Math.min(top, barTop(bars[k] ?? 0));
+	const plate = top < box.y1 || (hatch !== null && hatch[0] < box.y1 && hatch[1] > box.y0);
+	return { box, below, plate };
 }

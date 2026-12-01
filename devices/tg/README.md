@@ -21,8 +21,8 @@ A reverb is part of the sound; at small sizes it acts more like a resonator.
 The device described here is **tg A** (`tg A.amxd`), with its second face revision (dotted sync values,
 dice, a reverb switch, an editable network view) and presets converted from the original's snapshot
 banks. It is in development: the first version was loaded by an automatic test in Live and had one short
-first listening; the revised face has been tested offline and in standalone Max only, and **nobody has heard
-it yet** (see Status).
+first listening; the revised face has been tested offline, in standalone Max and by an automatic test in
+Live, and **nobody has heard it yet** (see Status).
 
 ## What it does
 
@@ -113,8 +113,8 @@ its runtime files (`tg.gendsp`, `tg_*.js`) from the same folder.
 
 **Requirements:** Ableton Live 12 with Max for Live and **Max 9** (the displays use Max's `v8`
 JavaScript engine), which Live bundles since 12.2. The first version was loaded and run by an automatic
-test on macOS in Live 12.4.16 with its bundled Max 9.1.5; the current face revision has run in standalone
-Max 9.2.1 only. Not tested: Max 9.0.x (Live 12.2, 12.3), Windows, Push, a frozen copy.
+test on macOS in Live 12.4.16 with its bundled Max 9.1.5; the current face revision ran in the same
+Live on the standalone Max 9.2.1. Not tested: Max 9.0.x (Live 12.2, 12.3), Windows, Push, a frozen copy.
 
 **Presets:** tg A comes with 308 presets as JSON (`presets/`): Init and 307 conversions of the original's
 snapshots in one folder per bank (see Origin and credits), level-matched offline, not yet heard. 13 are
@@ -324,11 +324,12 @@ are not part of the parameter reference above. <!-- params-skip: tg B.amxd, tg D
   had one short first listening; face revision 2 and the converted presets have not been
   heard, and there are no reference renders of the original to compare with.
 - **Checked offline** (`tools/check.sh tg`): the GenExpr passes gencheck for Max 9.1.5 and 9.2.0. The
-  engine, exported to C++ by standalone Max 9.2.1, passes its host test (129 checks: determinism,
+  engine, exported to C++ by standalone Max 9.2.1, passes its host test (132 checks: determinism,
   tempo sync within ±1 sample at 90 and 120 BPM and 44.1 and 48 kHz, also for the dotted values, jumps,
   loops and a stopped transport, Man triggers, the X/Y law, the reverb's tail and extremes, the Reverb
-  switch's 30 ms fade without a click and its empty restart, every render finite; with the reverb on,
-  every earlier render is unchanged sample for sample). The display models pass their Node tests (61,
+  switch's 30 ms fade without a click, its empty restart and its switch-on without a burst, every render
+  finite; with the reverb on, every earlier render is unchanged sample for sample). The display models
+  pass their Node tests (62,
   the network editor's and variant D's included), the shell passes its structure check, and every
   preset passes its check against the shell. The converted presets were level-matched through the
   engine's C++ export to −20 dBFS rms: 301 of 307 lie within ±1 dB, six stay below it at full Output.
@@ -339,6 +340,17 @@ are not part of the parameter reference above. <!-- params-skip: tg B.amxd, tg D
   Reverb switch reaches the engine, and each die (fed a message, not a mouse click) rolls its row once.
   The default state renders finite, with a peak of −0.5 dBFS after the output ceiling. The network
   view's switch and its rewiring ran there too, with the mouse handlers called by message.
+- **Checked in Live 12.4.16 on the standalone Max 9.2.1, face revision 2** (automatic test on an empty
+  Set, tracks muted, light theme; `docs/live-test-2026-12-01.md` "Round 6"): the device loads with a
+  clean console, all 65 parameters arrive as defined (Reverb On, no Trig, 22 Sync choices), and the
+  default take is healthy and sounds as before (spectrum within 0.2 dB of the first version's). Voices on
+  1/4D and 1/8D restart on every point of Live's dotted grid. Reverb On, switched through Live, cuts the
+  tail without a click and starts the reverb empty again. At 1× the face draws as designed. Real clicks
+  on the device: each die rolls its row once, a drag in the network view rewires only the dragged read,
+  a bar drag writes only its bar, each as **one undo step**; the view switch and selecting and
+  deselecting a voice work. Two defects it found are fixed (a bright burst when Reverb On switched on at
+  a high Mix, and the X/Y factor sitting on the ∅ line). tg B loads and plays as before, also beside A.
+  CPU as in the first version's last round.
 - **Checked in Live 12.4.16 with its bundled Max 9.1.5, first version only** (automatic test on an empty
   Set, track muted, no clicks; `docs/live-test-2026-12-01.md`): the device loads with a clean console,
   all 65 parameters arrive as defined, and ten silent takes are healthy (default: peak −9.3 dBFS). A
@@ -349,11 +361,12 @@ are not part of the parameter reference above. <!-- params-skip: tg B.amxd, tg D
   own drawing time in standalone Max (`docs/display-cost.md`), and in Live they now add about 9 %
   (round 5 of the Live test). Out of view the device still adds about 30 % of a core to Live's process
   while Live's meter shows 5 %; whether that is the Max host itself is not measured yet.
-- **Open — needs Live, hands or ears:** face revision 2 in Live (load, console, parameters, the face at
-  1× in both themes); a real die click and how many undo steps it makes; the network view's clicks and
-  its rewiring drag; undo and automation of a bar drag that writes eight values; the X/Y drag in the
-  scope; Push; the transport while stopped, count-ins and loop wraps in Live; a frozen copy; Live
-  presets. By ear: face revision 2 and the presets, the Reverb switch, what a sync restart should reset
+- **Open — needs Live, hands or ears:** face revision 2 on Live's bundled Max 9.1.5 (before a release);
+  the dark theme; whether the network view stays chosen after a Set is saved and reopened; whether
+  arrangement recording captures a bar drag, a die roll or a rewiring drag; the X/Y drag in the scope;
+  Push; the transport while stopped, count-ins and loop wraps in Live; a frozen copy; Live presets. Levels
+  jumped by automation reach the output at once (they are not smoothed yet). By ear: face revision 2 and
+  the presets, the Reverb switch (also its switch-on), what a sync restart should reset
   (see below), the fixed Boost before the reverb, the default Output (−6 dB, or −12 dB for more headroom
   at the start), the reverb's damping shelves and modulation depth.
 - **Known behaviour:** the network is chaotic. The same settings start the same way after Run, but the

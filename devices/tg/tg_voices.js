@@ -906,8 +906,33 @@ function rollSync(cur, rng = Math.random) {
 var FACTOR_BASE = BAR_Y + 9;
 var CHIP_Y0 = BAR_Y + 1;
 var CHIP_Y1 = BAR_Y + 12;
-function factorChip(text2, unity, bar8) {
-  return text2 !== unity || barTop(bar8) < CHIP_Y1;
+function overlaps(a, b) {
+  return a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1;
+}
+function readoutBox(w) {
+  return { x0: Math.round(W - 2 - w) - 3, y0: CHIP_Y0, x1: W, y1: CHIP_Y1 };
+}
+function factorChip(text2, unity, bar8, lineY = null) {
+  if (text2 !== unity || barTop(bar8) < CHIP_Y1) return true;
+  if (lineY === null) return false;
+  const r = Math.floor(lineY);
+  return r >= CHIP_Y0 && r < CHIP_Y1;
+}
+var NULL_W = 8;
+function zoneLabel(y, w, readout, bars, hatch) {
+  const r = Math.floor(y);
+  const right = W - 2;
+  if (!readout) return { box: { x0: right - w, y0: r - 7, x1: right, y1: r - 1 }, below: false, plate: false };
+  const below = r - 7 < BAR_Y - 2;
+  const box = below ? { x0: right - w, y0: r + 2, x1: right, y1: r + 9 } : { x0: right - w, y0: r - 7, x1: right, y1: r - 1 };
+  if (overlaps(box, readout)) {
+    box.x1 = readout.x0 - 2;
+    box.x0 = box.x1 - w;
+  }
+  let top = Infinity;
+  for (let k = 0; k < NV; k++) if (colX(k) < box.x1 && colX(k) + COL_W > box.x0) top = Math.min(top, barTop(bars[k] ?? 0));
+  const plate = top < box.y1 || hatch !== null && hatch[0] < box.y1 && hatch[1] > box.y0;
+  return { box, below, plate };
 }
 
 // devices/tg/js/src/tg_voices.ts
@@ -1260,14 +1285,17 @@ function drawHeads(p, f) {
     mgraphics.fill();
   }
 }
-function drawZones(p) {
+function drawZones(p, readout) {
   const c = shades(p);
   const m = st.xyf[chan];
   const band = beyondAudio(chan, m);
+  let hatch = null;
+  let lineY = null;
   mgraphics.set_line_width(1);
   if (band) {
     const y0 = barTop(band.hi);
     const y1 = barTop(band.lo);
+    hatch = [y0, y1];
     rgba(c.hatch);
     for (const s of hatchSegments(0, y0, W, y1 - y0, 5)) {
       mgraphics.move_to(s[0], s[1]);
@@ -1284,9 +1312,23 @@ function drawZones(p) {
       mgraphics.line_to(x + 3, y);
     }
     mgraphics.stroke();
-    if (z.mark === "null") nullSymbol(W - 6, y - 5, 2.5, c.zone);
-    else text("20 Hz", W - 2, y - 2, c.zone, 8, false, "right");
+    lineY = y;
+    const isNull = z.mark === "null";
+    let w = NULL_W;
+    if (!isNull) {
+      setFont(8, false);
+      w = measure("20 Hz");
+    }
+    const lab = zoneLabel(y, w, readout, values[chan], hatch);
+    if (lab.plate) {
+      rgba(p.disp);
+      roundRect(lab.box.x0 - 2, lab.box.y0 - 1, lab.box.x1 - lab.box.x0 + 4, lab.box.y1 - lab.box.y0 + 2, 2);
+      mgraphics.fill();
+    }
+    if (isNull) nullSymbol(lab.box.x1 - 4, lab.below ? y + 5 : y - 5, 2.5, c.zone);
+    else text("20 Hz", lab.box.x1, lab.below ? y + 8 : y - 2, c.zone, 8, false, "right");
   }
+  return lineY;
 }
 function paint() {
   if (!prof.on) return paintFrame();
@@ -1307,15 +1349,16 @@ function paintFrame() {
   const t1 = prof.on ? prof.now() : 0;
   drawHeads(p, f);
   const t2 = prof.on ? prof.now() : 0;
-  drawZones(p);
-  if (xyInside) {
+  if (!xyInside) drawZones(p, null);
+  else {
     const s = factorText(st.xyf[chan]);
     const one = factorText(1);
-    if (factorChip(s, one, values[chan][NV - 1])) {
-      setFont(8, false);
-      const tx = Math.round(W - 2 - measure(s));
+    setFont(8, false);
+    const rb = readoutBox(measure(s));
+    const lineY = drawZones(p, rb);
+    if (factorChip(s, one, values[chan][NV - 1], lineY)) {
       rgba(p.disp);
-      roundRect(tx - 3, CHIP_Y0, W - (tx - 3), CHIP_Y1 - CHIP_Y0, 2);
+      roundRect(rb.x0, CHIP_Y0, rb.x1 - rb.x0, CHIP_Y1 - CHIP_Y0, 2);
       mgraphics.fill();
     }
     text(s, W - 2, FACTOR_BASE, s === one ? shades(p).zone : p.label, 8, false, "right");

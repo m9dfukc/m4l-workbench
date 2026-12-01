@@ -247,6 +247,7 @@ History dbll(0);      // the dry path's Boost (rvon): lo and hi shelf states, pe
 History dbhl(0);
 History dblr(0);
 History dbhr(0);
+History rvic(0);      // reverb: samples since its last start by rvon (the input fade-in), n50 when done
 
 // ---- Constants and per-sample values ----
 NV = 8;                                  // voices (round 2 Q4)
@@ -264,6 +265,7 @@ sr = samplerate;
 n500 = 0.5 * sr;
 n20 = 0.02 * sr;
 n30 = 0.03 * sr;
+n50 = max(floor(0.05 * sr + 0.5), 1);
 n100 = 0.1 * sr;
 XYC = 0.35355;                           // the X/Y centre (the original's reset value, 0.7071 / 2)
 sd = max(floor(SCOPE_D48 * sr / 48000 + 0.5), 1);    // the scope's write interval D in samples
@@ -358,11 +360,20 @@ wdc = lramp(gsm, 0, 4, dcblock > 0.5, n20, rst);
 // dry path (the Boost alone, = the rvmix 0 path). The reverb runs while it is on or fading out; once
 // the fade-out ends it stops (its state is left as it was) and the next start resets it: it starts
 // empty. At the engine's reset the crossfade jumps, as the DC blocker's does.
+// A start by rvon also fades the reverb's INPUT in over 50 ms (smoothstep): an empty reverb fed the
+// running voice sum as a step spreads that step's broadband energy through its diffusers for half a
+// second, a bright burst (Live round 6; port-decisions 9.7, E7). At the engine's reset the voices start
+// from silence themselves, so there is no input fade there (and rvon 1 stays the previous engine).
 rvt = rvon > 0.5;
 rvw = lramp(gsm, 0, 8, rvt, n30, rst);
 rvrun = max(rvt, rvw > 0);
 rvrs = max(rst, rvrun * (prvrun < 0.5));
 prvrun = rvrun * run;
+rvbeg = rvrs * (1 - rst);
+ric = rst ? n50 : (rvbeg ? 0 : min(rvic + 1, n50));
+rvic = ric;
+rvir = ric / n50;
+rvin = rvir * rvir * (3 - 2 * rvir);
 
 // ---- Tempo and transport (port-decisions 9.1) ----
 // Tempo from plugsync~'s samples per beat; 120 BPM until Live reports one. Unsmoothed, as the
@@ -654,13 +665,21 @@ if (run) {
 	// values while it is skipped). The engine's reset and every start of rvon restart it empty. With
 	// rvmix 0 and boost 0 its output is suml, sumr bit for bit (host test: the renders of the engine
 	// before the reverb).
+	// Its input: the voice sum, faded in over 50 ms after a start by rvon (rvin, exactly 1 otherwise).
+	rinl = (rvin > 0.9999999) ? suml : suml * rvin;
+	rinr = (rvin > 0.9999999) ? sumr : sumr * rvin;
 	if (rvrun) {
-		rvl = rv_process(rvbuf, rvst, 200000, suml, sumr, rvsize, rvdecay, rvmod, rvmix, rvlocut, rvhicut, boost, rvrs);
+		rvl = rv_process(rvbuf, rvst, 200000, rinl, rinr, rvsize, rvdecay, rvmod, rvmix, rvlocut, rvhicut, boost, rvrs);
 		rvr = rv_right(rvst);
 	}
-	// the crossfade: exactly the reverb's output at rvw 1, exactly the dry path at rvw 0
-	bxl = (rvw > 0.9999999) ? rvl : ((rvw < 0.0000001) ? dryl : rvw * rvl + (1 - rvw) * dryl);
-	bxr = (rvw > 0.9999999) ? rvr : ((rvw < 0.0000001) ? dryr : rvw * rvr + (1 - rvw) * dryr);
+	// While the input fades in, the reverb's own dry share (Mix's cos weight x the boosted input) is
+	// short by (1 - rvin): the dry path makes it up, so only the wet part fills in from silence. The
+	// cos weight is the reverb's Mix ramp of this sample (rvst slot 40).
+	rvk = cos(halfpi * peek(rvst, 40, 0)) * (1 - rvin);
+	// the crossfade: exactly the reverb's output at rvw 1 (input fade done), exactly the dry path at rvw 0
+	rdone = (rvw > 0.9999999) * (rvin > 0.9999999);
+	bxl = rdone ? rvl : ((rvw < 0.0000001) ? dryl : rvw * (rvl + rvk * dryl) + (1 - rvw) * dryl);
+	bxr = rdone ? rvr : ((rvw < 0.0000001) ? dryr : rvw * (rvr + rvk * dryr) + (1 - rvw) * dryr);
 
 	// ---- Output stage (port-decisions 3.9) ----
 	// Stereo inf norm per channel: x / OnePoleLP(PeakDetect(Rel 60, x))

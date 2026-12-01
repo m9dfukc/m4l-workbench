@@ -533,8 +533,33 @@ function rollSync(cur, rng = Math.random) {
 var FACTOR_BASE = BAR_Y + 9;
 var CHIP_Y0 = BAR_Y + 1;
 var CHIP_Y1 = BAR_Y + 12;
-function factorChip(text2, unity, bar8) {
-  return text2 !== unity || barTop(bar8) < CHIP_Y1;
+function overlaps(a, b) {
+  return a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1;
+}
+function readoutBox(w) {
+  return { x0: Math.round(W - 2 - w) - 3, y0: CHIP_Y0, x1: W, y1: CHIP_Y1 };
+}
+function factorChip(text2, unity, bar8, lineY = null) {
+  if (text2 !== unity || barTop(bar8) < CHIP_Y1) return true;
+  if (lineY === null) return false;
+  const r = Math.floor(lineY);
+  return r >= CHIP_Y0 && r < CHIP_Y1;
+}
+var NULL_W = 8;
+function zoneLabel(y, w, readout, bars, hatch) {
+  const r = Math.floor(y);
+  const right = W - 2;
+  if (!readout) return { box: { x0: right - w, y0: r - 7, x1: right, y1: r - 1 }, below: false, plate: false };
+  const below = r - 7 < BAR_Y - 2;
+  const box = below ? { x0: right - w, y0: r + 2, x1: right, y1: r + 9 } : { x0: right - w, y0: r - 7, x1: right, y1: r - 1 };
+  if (overlaps(box, readout)) {
+    box.x1 = readout.x0 - 2;
+    box.x0 = box.x1 - w;
+  }
+  let top = Infinity;
+  for (let k = 0; k < NV; k++) if (colX(k) < box.x1 && colX(k) + COL_W > box.x0) top = Math.min(top, barTop(bars[k] ?? 0));
+  const plate = top < box.y1 || hatch !== null && hatch[0] < box.y1 && hatch[1] > box.y0;
+  return { box, below, plate };
 }
 
 // devices/tg/js/src/guest_model.ts

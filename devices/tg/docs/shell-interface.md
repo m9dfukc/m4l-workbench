@@ -9,9 +9,11 @@ Params and buffers are `engine-interface.md`.
 Evidence: everything here is **[code]**: built (`tools/js-build.mjs`), unit-tested in Node
 (`js/test/models.test.ts`, `js/test/entries.test.ts`, `js/test/net.test.ts`) and drawn in the offline
 preview (`test/preview/render_preview.py`). The v0.1 interface ran in standalone Max 9.2.1 (smoke test)
-and in Live on its bundled Max 9.1.5 (`live-test-2026-12-01.md`); the face-r2c additions have run in
-standalone Max 9.2.1 only [measured: smoke 2026-12-01 10:32, `build/tg/smoke/summary.txt`; §4's paths:
-`build/tg/net/summary.txt`]. Items marked **[hypothesis]** are Max/Live behaviour the scripts rely on.
+and in Live on its bundled Max 9.1.5 (`live-test-2026-12-01.md`); the face-r2c additions ran in
+standalone Max 9.2.1 [measured: smoke 2026-12-01 10:32, `build/tg/smoke/summary.txt`; §4's paths:
+`build/tg/net/summary.txt`] and in Live 12.4.16 on the standalone Max 9.2.1, with real clicks on the
+dice, the NET view and a bar [measured: Live harness 2026-12-01, `live-test-2026-12-01.md` "Round 6"
+§6.4, §6.5, `build/tg/live/16-r2/`]. Items marked **[hypothesis]** are Max/Live behaviour the scripts rely on.
 
 ## 1. Runtime files
 
@@ -92,7 +94,7 @@ the script paints its own rounded `disp` surface. `ignoreclick 0`.
 | `lvl1..8 <v>` | the Level dials' `prepend lvl<k>` | not drawn; the Level die (r2) rolls from them |
 | `sync1..8 <v>` | **r2, tg A:** the Sync menus' `prepend sync<k>` (index 0 … 21) | not drawn; the Sync die skips voices on Off (20) or Man (21). Until a voice's `sync<k>` has arrived it counts as Off, so a shell that does not send them (tg B) has an inert Sync die |
 | `dice <0..2>` | **r2, tg A:** the three dice `live.text`s (button mode, `parameter_enable 0`), each → a message box `dice 0` / `dice 1` / `dice 2` | rolls a row once (gui.md §5): 0 = the selected channel's eight values, uniform 0 … 1; 1 = the eight levels, uniform 0 … 1; 2 = a uniform note value 0 … 19 for each voice on a note value. Output: below |
-| `xyinside <0\|1>` | **r2, tg A:** a message box `xyinside 1` in the `live.thisdevice` init step (with `buffers`, before the bangs) | 1 = the selected channel's X/Y factor is drawn at the top right of the bars (gui.md §4.1) and `xy` is no longer sent; 0 (default) = v0.1: not drawn, `xy` sent |
+| `xyinside <0\|1>` | **r2, tg A:** a message box `xyinside 1` in the `live.thisdevice` init step (with `buffers`, before the bangs) | 1 = the selected channel's X/Y factor is drawn at the top right of the bars (gui.md §4.1) and `xy` is no longer sent; the zone line's label then keeps out of the readout (below its line near the top, left of the readout, on a plate over a tall bar; V10); 0 (default) = v0.1: not drawn, `xy` sent, the label as in v0.1 |
 | `power <v>`, `alt <v>` | FM Curve, Read Curve `prepend` | zone-line positions |
 | `fps <n>` | optional | engine-driven redraws per second, default 10 (edits and hover repaint at once) |
 | `hover <0..8>`, `select <0..8>` | `tg_scope.js` outlet 2 (directly) | the scope's hovered / selected voice |
@@ -163,8 +165,12 @@ parameter value) is never sent on.
 Evidence: [code] `js/test/net.test.ts`; the message paths above (header click → `route view` → tab →
 `prepend view`, the stored value 1 at load, `rewire 1`, a tail drag through both reject outlets, the
 twin once at mouse-up) ran in standalone Max 9.2.1 with the mouse handlers called by message
-[measured: `test/net/run_net.sh`, `build/tg/net/summary.txt`, 2026-12-01]; real mouse clicks in Live
-are [open] (check 17, NET half; check 20).
+[measured: `test/net/run_net.sh`, `build/tg/net/summary.txt`, 2026-12-01]. Real clicks in Live: the
+header switches the view both ways, a node click selects, a freq-dot drag to node 7 and an amp-dot drag
+to ∅ change only that voice's Freq Read / Amp Read (0.855, 1.00), the twin updates once at mouse-up,
+one undo step, a click on empty space deselects [measured: Live harness 2026-12-01, `live-test-2026-12-01.md`
+"Round 6" §6.5 (a), (b), `build/tg/live/16-r2/clicks-net/`]. Open: Display View across a Set reload
+(check 20), Cmd-drag, tg B.
 
 ## 5. Buffers
 

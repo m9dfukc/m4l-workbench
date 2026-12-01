@@ -11,21 +11,30 @@ device checks, done log. Which item goes where: `AGENTS.md` "TODO files". Eviden
 | Device | TODO |
 |---|---|
 | `aliasing` (Aliasing Anti, Aliasing Rungler) | [`devices/aliasing/TODO.md`](devices/aliasing/TODO.md) |
-| `tg` (inspired by the Reaktor ensemble TG-1S): v0.1 `tg A.amxd` on the branch `tg-overnight`, first listening 2026-12-01; face revision 2 and 307 presets converted from the original's snapshots built 2026-12-01, tested offline and in standalone Max, not yet in Live or heard; variants B and D at rest | [`devices/tg/TODO.md`](devices/tg/TODO.md) |
+| `tg` (inspired by the Reaktor ensemble TG-1S): v0.1 `tg A.amxd` on the branch `tg-overnight`, first listening 2026-12-01; face revision 2 and 307 presets converted from the original's snapshots built 2026-12-01, tested offline, in standalone Max and in Live 12.4.16 on the standalone Max 9.2.1 (harness round 6, light theme, real clicks), not heard; variants B and D at rest | [`devices/tg/TODO.md`](devices/tg/TODO.md) |
 | `hocket` (Hocket: tg's variant B "Step" as a device of its own): a seed of copied sources, not built | [`devices/hocket/TODO.md`](devices/hocket/TODO.md) |
 
-- **Next:** `tg`: face revision 2 in Live (harness), then the user's listening of r2 and the presets
-  (`devices/tg/TODO.md`), then the merge of `tg-overnight` (user). Workbench: check which Max Live runs
+- **Next:** `tg`: the user's listening of face revision 2 and the presets (`devices/tg/TODO.md`),
+  then the merge of `tg-overnight` (user). Workbench: check which Max Live runs
   (item "Live's Max" below).
 
 ## Open
 
-- [ ] **Live's Max (user):** in every Live harness run of 2026-12-01 Live ran its **bundled Max 9.1.5**
-      [measured: `MaxPlugLib.log` "Max is starting: Version 9.1.5", Live's `Log.txt` "Max: Version 9.1.5";
-      `devices/tg/docs/live-test-2026-12-01.md` §2], while `AGENTS.md` "Environment" says development
-      runs the standalone Max in Live and "User setup" below records the switch as done. Check Live
-      Settings → File & Folder → Max Application; if Live should stay on 9.1.5, `AGENTS.md`
-      "Environment" needs a correction (the user's call).
+- [ ] **Live's Max (user):** in the Live harness rounds 1–5 of 2026-12-01 Live ran its **bundled Max
+      9.1.5** [measured: `MaxPlugLib.log` "Max is starting: Version 9.1.5", Live's `Log.txt` "Max: Version
+      9.1.5"; `devices/tg/docs/live-test-2026-12-01.md` §2], while `AGENTS.md` "Environment" says
+      development runs the standalone Max in Live and "User setup" below records the switch as done. In
+      round 6 (10:36) Live ran the **standalone Max 9.2.1** again [measured: `MaxPlugLib.log` "Max is
+      starting: Version 9.2.1 (b6a40ee953d)", `Log.txt` "Max: Version 9.2.1 (b6a40ee953d)" 10:36:40;
+      `live-test-2026-12-01.md` "Round 6"]. Open: why rounds 1–5 ran 9.1.5 (Live Settings → File & Folder
+      → Max Application); each Live run should record which Max it ran (the user's call whether
+      `AGENTS.md` needs a line).
+- [ ] **`tools/live/`: the Info View check cannot read a short title.** The harness's own Info View
+      check read "" for the `v8ui` titled "Scope" (Live shows it; a window capture proves it), so clicks
+      inside such a box had to be confirmed through the Info View's body text instead
+      (`build/tg/r2/live/net.mjs`) [measured: Live harness 2026-12-01, `devices/tg/docs/live-test-2026-12-01.md`
+      "Round 6" §6.5 and finding 4]. Fix in the harness wrapper or the check (match the body text as a
+      fallback) before the next click run.
 - [ ] **`gen/lib/` in the conventions (user):** since 2026-12-01 a device may keep `require` libraries in
       `devices/<name>/gen/lib/`, and `tools/check.sh` inlines them into the `.gendsp` (Done below);
       `AGENTS.md` "Architecture" and "Files" name only `gen/`. Whether they should name `gen/lib/` and the
@@ -92,11 +101,11 @@ new check takes the next free number (27).
 | 9 | v8: are handlers attached via `globalThis` called? (only when the TS layer comes) — not needed: js-build keeps top-level `function` handlers | TS build choice |
 | 10 | Does freezing include `require`d `.genexpr` files; does the frozen device run in a fresh set on stock Live 9.1.5? — partly: t7 (2026-11-25) Freeze reported `jsscriptnobox: can't find file aliasing_paint_dial.js` with an empty device project → the shells now list their runtime files in `project.contents.code`; second attempt: Freeze embeds all 10 / 9 files byte-identical, both frozen copies load and work in Live 12.4.16 / Max 9.2.1 from the Desktop [measured: testlog t7]; stock Live's Max 9.1.5: both faces work, clean console (which copy, frozen or not: not reported) [measured: testlog 2026-11-26, rel-0.3.0-beta.1 (d)]; open: a load with the repo out of reach | release gate |
 | 11 | Does a py2max-generated `.amxd` load in Live? (only if a generated shell is ever wanted) | generated shells |
-| 13 | Undo and automation when a display writes 8 automatable twin parameters at mouse-up (tg's bar editor): one undo step or eight, and does arrangement recording capture it? (research note `m4l-array-editors-and-displays-2026-11-30.md` P1–P4) — still open: the Live harness's clicks ask for Allow in a dialog first (`clickHost` unset), so a real drag needs the user (`devices/tg/docs/live-test-2026-12-01.md` §2.7). Since tg's face r2c the same question for a die roll (up to eight parameters at once) and a NET rewiring drag (one parameter at mouse-up) (`devices/tg/TODO.md` checks 23, 24) | drawing editors over Live parameters (`tg`) |
+| 13 | Undo and automation when a display writes 8 automatable twin parameters at mouse-up (tg's bar editor): one undo step or eight, and does arrangement recording capture it? (research note `m4l-array-editors-and-displays-2026-11-30.md` P1–P4) — in rounds 1–5 the harness's clicks asked for Allow in a dialog first (`clickHost` unset; `devices/tg/docs/live-test-2026-12-01.md` §2.7). **Undo answered (one step each):** with the click host set for the run, a real bar drag in tg's editor (one parameter at mouse-up), a die roll that changed eight parameters (one Live undo restored all eight, redo brought them back) and a NET rewiring drag each made **one undo step**; during a drag the parameter and its twin keep the old value until the release [measured: Live harness 2026-12-01, Live 12.4.16 on the standalone Max 9.2.1, `devices/tg/docs/live-test-2026-12-01.md` "Round 6" §6.5 (b), (c), (d), `build/tg/live/16-r2/clicks/log.json`]. Open: whether arrangement recording captures such a write; the bundled Max 9.1.5 | drawing editors over Live parameters (`tg`) |
 | 14 | A `jspainterfile` on `live.menu`: does setting an unused colour attribute from the patch repaint it, so the painter can draw a flash? Fallback: the native `bordercolor` — **answered (yes):** setting `tricolor` repaints tg's Sync menus, the flash outline shows on 1/4, 1/8, 1/16 while playing [measured: Live harness 2026-12-01, bundled Max 9.1.5, `devices/tg/docs/live-test-2026-12-01.md` §2.5, `zoom-sync-rows.png`] | tg's sync flash |
 | 15 | ~~A painter on a vertical `live.slider` with `relative 1` as a large knob~~ — **dropped**: tg's Damping became a regular dial (`devices/tg/docs/gui.md` G15) | — |
 | 16 | A `v8ui` scope at 30 fps: points per frame in a 130-px square, gen~ ring writes every D samples, Live's CPU meter; does a `v8ui` load on Push 3 standalone (research P12, P13) — partly: tg's DSP is about 5 % on Live's meter; its two displays in view add about 23 points of one core to Live's process (UI thread, not on Live's meter), about 18 after redrawing only on change at 20 fps, and go idle with Run off [measured: Live harness 2026-12-01, `devices/tg/docs/live-test-2026-12-01.md` §2.6, "Round 2"]; tg's ring writes every 16 samples at 48 kHz [measured: host, `devices/tg/docs/port-decisions.md` §9.4]. Open: points per frame in Live, Push 3 standalone; tg's further display round: `devices/tg/TODO.md` | tg's scope |
-| 22 | A `live.text` in button mode **without a parameter** (`parameter_enable 0`) with a `jspainterfile`: does a real click in Live send its bang (as a parameter button does, aliasing D74), does its painter get value 1 while pressed, and does it stay out of Live's parameter list, undo history and Push? Shown so far only with the box fed `bang` in standalone Max 9.2.1 [measured: `devices/tg/test/smoke/` run 2026-12-01, `build/tg/smoke/summary.txt` dice.*] | tg's dice (`devices/tg/TODO.md` check 23) |
+| 22 | A `live.text` in button mode **without a parameter** (`parameter_enable 0`) with a `jspainterfile`: does a real click in Live send its bang (as a parameter button does, aliasing D74), does its painter get value 1 while pressed, and does it stay out of Live's parameter list, undo history and Push? Standalone Max 9.2.1 with the box fed `bang` [measured: `devices/tg/test/smoke/` run 2026-12-01, `build/tg/smoke/summary.txt` dice.*]. **Answered for the click and the parameter list:** in Live a real click on each of tg's three dice sent its bang (each changed its row once), and the device's parameter list holds 65 of 65 as defined, without the dice [measured: Live harness 2026-12-01, Live 12.4.16 on the standalone Max 9.2.1, `devices/tg/docs/live-test-2026-12-01.md` "Round 6" §6.1, §6.5 (c), `build/tg/live/16-r2/clicks/log.json`]; the roll's writes are one undo step (check 13). Open: the painter's pressed state, Push, the bundled Max 9.1.5 | tg's dice (`devices/tg/TODO.md` check 23) |
 
 ## Done
 

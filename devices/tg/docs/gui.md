@@ -171,8 +171,16 @@ shares the FreqTable's data, `inventory.md` §5); r2 keeps one band of 5 px and 
   zone tone at ×1.00, the label tone otherwise. A small **chip** in the display's background tone
   (radius 2, face y 28–38, from 3 px left of the text to the display's right edge) lies behind the text
   only when something lies under it: the factor is not ×1.00 (the beyond-audio hatch can be there), or
-  bar 8 of the page reaches into the chip; otherwise no chip. The factor is quantised to its text, so
-  it repaints only when the text changes. Switched on by the shell's `xyinside 1` (tg A only;
+  bar 8 of the page reaches into the chip, or the page's zone line runs through the chip's rows (the
+  chip then hides the dashes behind the text); otherwise no chip. The factor is quantised to its text, so
+  it repaints only when the text changes.
+- **Zone label and readout never overlap (V10, after Live round 6, defect 2):** with the readout on,
+  the zone line's label (∅ on Freq / Amp, "20 Hz" on FM / Band) sits above its line as before, but
+  **below** it when above would reach into the table band (the line within 9 px of the bars' top, e.g.
+  Freq at Read Curve 0), and **left of the readout** (ending 2 px before its box) when it would overlap
+  it; it gets a small **plate** in the display's tone when a bar under it (e.g. a tall bar 8) or the
+  hatch reaches into its rows, so "20 Hz" stays readable over a tall bar. Neither the label nor its plate
+  ever covers its line. Without the readout (tg B, tg D) the label is drawn as in v0.1. Switched on by the shell's `xyinside 1` (tg A only;
   `shell-interface.md` §3); without it (tg B, tg D) the display sends the text to the page column as
   in v0.1.
 - **Zone lines** on the bars, neutral grey, dashed, moving with X/Y and the curves: FM page: the
@@ -223,7 +231,9 @@ shares the FreqTable's data, `inventory.md` §5); r2 keeps one band of 5 px and 
   voices display, whose bar follows), at mouse-up the Value twin once; after mouse-up the tail stays at
   its target until the engine's read has caught up (at most 0.7 s). [code: `js/test/net.test.ts`;
   the message paths ran in standalone Max 9.2.1 with the mouse handlers called by message:
-  `test/net/run_net.sh`, `build/tg/net/summary.txt`, 2026-12-01; real clicks in Live: open]
+  `test/net/run_net.sh`, `build/tg/net/summary.txt`, 2026-12-01] [measured: real clicks in Live 12.4.16
+  on the standalone Max 9.2.1, `live-test-2026-12-01.md` "Round 6" §6.5 (b): drag to node 7 → 0.855, to
+  ∅ → 1.00, only the dragged read changes, one undo step; Cmd-drag and tg B: open]
 - **Footer** (y 151–162): the hovered or selected voice in units, e.g. "3 · 39.2 Hz · reads 3.8 / 3.5
   · 1.2 kHz", shortened with "…" to fit; during a rewiring drag who reads what and the value
   ("3 reads 7 (freq) · 0.86", "3 reads empty (amp) · 1.00", "3 reads pos 4.64 (freq) · 1.00 max");
@@ -358,13 +368,13 @@ Numbers shared with the other TODO files (`TODO.md` root and `devices/tg/TODO.md
 
 | # | Check | Where |
 |---|---|---|
-| 13 | Undo and automation when a display writes 8 automatable twins at mouse-up: one undo step or eight? does arrangement recording capture it? (research P1–P4). **r2:** the same for a die (up to eight writes per click) | root TODO |
+| 13 | Undo and automation when a display writes 8 automatable twins at mouse-up: one undo step or eight? does arrangement recording capture it? (research P1–P4). **r2:** the same for a die (up to eight writes per click). **Undo shown:** a bar drag, a die roll (eight writes) and a NET rewiring drag are one undo step each [measured: Live harness 2026-12-01, standalone Max 9.2.1, `live-test-2026-12-01.md` "Round 6" §6.5, `build/tg/live/16-r2/clicks/log.json`]; arrangement recording open | root TODO |
 | 14 | `live.menu` with a `jspainterfile`: does setting an unused colour attribute from the patch repaint it, so a painter can draw a flash? fallback `bordercolor` — **shown (yes):** setting `tricolor` repaints the Sync menus; the outline appears on 1/4, 1/8, 1/16 while playing; a Man voice's flash not caught [measured: Live harness 2026-12-01, bundled Max 9.1.5, `live-test-2026-12-01.md` §2.5, `zoom-sync-rows.png`] | root TODO |
 | 15 | ~~A painter on a vertical `live.slider` as a large knob~~: dropped, Damping is a regular dial (G15) | root TODO |
 | 16 | `v8ui` scope: points per frame at 30 fps in a 130-px square (8 × N), the gen~ ring writes (D = 4 … 16), Live's CPU meter; Push standalone loads `v8ui` or not (research P12, P13) | root TODO |
-| 17 | tg's face at 1× in Live, light and dark: Tiny Level dials, 34-px Sync menus with "1/32T", 4-px table bands, 68-px bars, label glyph rows — **light theme shown:** Tiny dials readable, "1/32T" fits the 34-px menus, ♯ renders, bands, heads and bars follow the live state, glyph rows legible, no overlap of "Osc" and "Table" [measured: Live harness 2026-12-01, `live-test-2026-12-01.md` §2.5, "Round 2"]. Open: the dark theme, the NET view, whether 68-px bars are enough (by hand). **r2 (open):** the r2c face at 1× in Live: the 5-px band and its split heads, the 72-px bars, "1/32D" in the 34-px menus, the dice glyphs and the 10 × 11 tab icons on whole pixels, the X/Y factor and its chip, the Reverb On pill; the drawings are Pillow renders (`build/tg/preview/`), Live may differ by a pixel | `devices/tg/TODO.md` |
-| 22 | A parameterless button-mode `live.text` with a painter (the dice): a real click sends its bang, the painter sees it pressed | root TODO |
-| 23–26 | **r2:** the dice in Live (23), the NET view's clicks and rewiring drag (24), Reverb On by ear (25), dotted Sync values on Live's transport (26) | `devices/tg/TODO.md` |
+| 17 | tg's face at 1× in Live, light and dark: Tiny Level dials, 34-px Sync menus with "1/32T", 4-px table bands, 68-px bars, label glyph rows — **light theme shown:** Tiny dials readable, "1/32T" fits the 34-px menus, ♯ renders, bands, heads and bars follow the live state, glyph rows legible, no overlap of "Osc" and "Table" [measured: Live harness 2026-12-01, `live-test-2026-12-01.md` §2.5, "Round 2"]. Open: the dark theme, the NET view, whether 68-px bars are enough (by hand). **r2, light theme shown:** the 18-px tab's icons, the dice crisp at 1×, one band with split heads, "×1.00" inside the display, "1/4D", "1/8D", "1/1D" with margin, "1/32D" almost edge to edge but legible, a Man voice's note alone in the accent, the Reverb On pill filled / outlined, the NET view drawn; the factor on the ∅ line of Freq / Amp (finding 2) led to V10 (§4.1) [measured: Live harness 2026-12-01, standalone Max 9.2.1, `live-test-2026-12-01.md` "Round 6" §6.4, `build/tg/live/16-r2/face/`]. Open: the dark theme, the bars' height by hand | `devices/tg/TODO.md` |
+| 22 | A parameterless button-mode `live.text` with a painter (the dice): a real click sends its bang, the painter sees it pressed — **click shown:** each real click on a die rolled its row once; the dice are not among the 65 parameters ("Round 6" §6.1, §6.5 (c)). Open: the pressed look | root TODO |
+| 23–26 | **r2:** the dice in Live (23: rows and one undo step shown), the NET view's clicks and rewiring drag (24: view switch, select, drag to a node and to ∅, deselect, one undo step shown; Cmd-drag, tg B open), Reverb On (25: tail cut and empty restart without a click shown through the LOM; the switch-on burst at high Mix led to E7; by ear open), dotted Sync values on Live's transport (26: 1/4D and 1/8D on the grid shown; loops and jumps open) — all "Round 6" of `live-test-2026-12-01.md` | `devices/tg/TODO.md` |
 
 ## 11. Notes
 

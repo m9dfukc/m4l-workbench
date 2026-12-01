@@ -91,6 +91,10 @@ import {
 	DIE_SYNC,
 	DIE_VALUE,
 	FACTOR_BASE,
+	NULL_W,
+	readoutBox,
+	zoneLabel,
+	type Box,
 	headCells,
 	hoverAt,
 	parseSyncName,
@@ -517,14 +521,22 @@ function drawHeads(p: Palette, f: number): void {
 	}
 }
 
-function drawZones(p: Palette): void {
+/**
+ * The hatch, the zone line and its label. `readout` = the factor readout's box (xyinside 1) or null (v0.1).
+ * With a readout the label avoids it (V10: below the line near the top, left of the readout, on a plate
+ * over a tall bar or the hatch). Returns the zone line's y, or null.
+ */
+function drawZones(p: Palette, readout: Box | null): number | null {
 	const c = shades(p);
 	const m = st.xyf[chan];
 	const band = beyondAudio(chan, m);
+	let hatch: number[] | null = null;
+	let lineY: number | null = null;
 	mgraphics.set_line_width(1);
 	if (band) {
 		const y0 = barTop(band.hi);
 		const y1 = barTop(band.lo);
+		hatch = [y0, y1];
 		rgba(c.hatch);
 		for (const s of hatchSegments(0, y0, W, y1 - y0, 5)) {
 			mgraphics.move_to(s[0], s[1]);
@@ -541,9 +553,23 @@ function drawZones(p: Palette): void {
 			mgraphics.line_to(x + 3, y);
 		}
 		mgraphics.stroke();
-		if (z.mark === "null") nullSymbol(W - 6, y - 5, 2.5, c.zone);
-		else text("20 Hz", W - 2, y - 2, c.zone, 8, false, "right");
+		lineY = y;
+		const isNull = z.mark === "null";
+		let w = NULL_W;
+		if (!isNull) {
+			setFont(8, false);
+			w = measure("20 Hz");
+		}
+		const lab = zoneLabel(y, w, readout, values[chan], hatch);
+		if (lab.plate) {
+			rgba(p.disp);
+			roundRect(lab.box.x0 - 2, lab.box.y0 - 1, lab.box.x1 - lab.box.x0 + 4, lab.box.y1 - lab.box.y0 + 2, 2);
+			mgraphics.fill();
+		}
+		if (isNull) nullSymbol(lab.box.x1 - 4, lab.below ? y + 5 : y - 5, 2.5, c.zone);
+		else text("20 Hz", lab.box.x1, lab.below ? y + 8 : y - 2, c.zone, 8, false, "right");
 	}
+	return lineY;
 }
 
 function paint(): void {
@@ -566,19 +592,20 @@ function paintFrame(): void {
 	const t1 = prof.on ? prof.now() : 0;
 	drawHeads(p, f);
 	const t2 = prof.on ? prof.now() : 0;
-	drawZones(p);
-	if (xyInside) {
+	if (!xyInside) drawZones(p, null);
+	else {
 		// variant c: the page's X/Y factor, top right of the bars, 8 pt in the style of the "20 Hz" label.
 		// r2c: a compact chip in the display's background tone behind the text whenever something lies
-		// under it (bar 8 reaching up into it, or the hatch while the factor is not 1.00); the text in the
-		// quiet zone tone at 1.00, in the label tone otherwise
+		// under it (bar 8, the hatch while the factor is not 1.00, or the zone line: V10); the zone label
+		// keeps out of the readout's box. The text in the quiet zone tone at 1.00, the label tone otherwise
 		const s = factorText(st.xyf[chan]);
 		const one = factorText(1);
-		if (factorChip(s, one, values[chan][NV - 1])) {
-			setFont(8, false);
-			const tx = Math.round(W - 2 - measure(s));
+		setFont(8, false);
+		const rb = readoutBox(measure(s));
+		const lineY = drawZones(p, rb);
+		if (factorChip(s, one, values[chan][NV - 1], lineY)) {
 			rgba(p.disp);
-			roundRect(tx - 3, CHIP_Y0, W - (tx - 3), CHIP_Y1 - CHIP_Y0, 2);
+			roundRect(rb.x0, CHIP_Y0, rb.x1 - rb.x0, CHIP_Y1 - CHIP_Y0, 2);
 			mgraphics.fill();
 		}
 		text(s, W - 2, FACTOR_BASE, s === one ? shades(p).zone : p.label, 8, false, "right");

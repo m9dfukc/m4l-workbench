@@ -292,7 +292,7 @@ function faceBoxes(sc) {
 	// perform panel
 	const px = 550 + S;
 	b.push(dial(px, 6, "X", "macx", 0, 0.7, sc.macx), dial(px + 54, 6, "Y", "macy", 0, 0.7, sc.macy));
-	b.push(dial(px, 58, "FM", "power", 0, 1, ST.power), dial(px + 54, 58, "Read", "alt", 0, 1, ST.alt));
+	b.push(dial(px, 58, "FM", "power", 0, 1, ST.power), dial(px + 54, 58, "Read", "alt", 0, 1, sc.alt ?? ST.alt));
 	b.push(comment(px, 128, 52, "Sync Length", { center: true }), comment(px + 54, 128, 52, "Phase", { center: true }));
 	b.push(numbox(px, 147, 52, 3, { _parameter_type: 2, _parameter_range: ["×8", "×4", "×2", "×1", "×½", "×¼", "×⅛"] }, "synclen"));
 	b.push(numbox(px + 54, 147, 52, 0, { _parameter_range: [-1, 1] }, "syncphase"));
@@ -322,8 +322,8 @@ function stateFrames(sc) {
 		a[k] = RAW[k];
 		a[8 + k] = TBL[k];
 		const V = sc.vals ?? ST;
-		a[16 + k] = Math.min(8, 8 * corr(V.fr[k] * f.fr, ST.alt));
-		a[24 + k] = Math.min(8, 8 * corr2(V.ar[k] * f.ar, ST.alt));
+		a[16 + k] = Math.min(8, 8 * corr(V.fr[k] * f.fr, sc.alt ?? ST.alt));
+		a[24 + k] = Math.min(8, 8 * corr2(V.ar[k] * f.ar, sc.alt ?? ST.alt));
 		a[36 + k] = 10 + k;
 	}
 	a[32] = f.fr; // engine order Freq, Amp, FM, Band (engine-interface.md §5.1)
@@ -458,7 +458,7 @@ function scene(name, theme, sc) {
 		for (let c = 0; c < 4; c++) for (let k = 0; k < 8; k++) d.msg(`${CHANS[c]}${k + 1}`, V[CHANS[c]][k]);
 		for (let k = 0; k < 8; k++) d.msg(`lvl${k + 1}`, ST.lv[k]);
 		d.msg("power", ST.power);
-		d.msg("alt", ST.alt);
+		d.msg("alt", sc.alt ?? ST.alt);
 	}
 	scope.msg("macx", sc.macx);
 	scope.msg("macy", sc.macy);
@@ -532,6 +532,11 @@ for (const theme of ["dark", "light"]) {
 	SCENES.push(scene(`tg-${theme}-hover3-scope`, theme, { ...base, flashVoices: [], hoverColumn: 2 }));
 	SCENES.push(scene(`tg-${theme}-freq-net-sel3`, theme, { ...base, chan: 1, view: 1, flashVoices: [], netClick: 2 }));
 	SCENES.push(scene(`tg-${theme}-fm-xy-morph`, theme, { ...base, mode: 1, macx: 0.56, macy: 0.18, factors: { fm: 1.25, fr: 0.9, ar: 1.1, bd: 1 }, flashVoices: [3] }));
+	// V10: the Freq and Amp pages at the default curves (the zone line under the readout: chip, ∅ left of
+	// it), and the Freq page at Read Curve 0 (the line at the top: ∅ below it)
+	SCENES.push(scene(`tg-${theme}-freq`, theme, { ...base, chan: 1 }));
+	SCENES.push(scene(`tg-${theme}-amp`, theme, { ...base, chan: 2 }));
+	SCENES.push(scene(`tg-${theme}-freq-read0`, theme, { ...base, chan: 1, alt: 0 }));
 	// r2c: bar 8 tall at x1.00 (the factor's chip), the Rand mode, the Value die pressed, the reverb off
 	SCENES.push(scene(`tg-${theme}-tall8-rand-dice`, theme, { ...base, vals: { ...ST, fm: [...ST.fm.slice(0, 7), 0.95] }, mode: 2, pressed: "dice_value", reverbOff: true, flashVoices: [] }));
 }

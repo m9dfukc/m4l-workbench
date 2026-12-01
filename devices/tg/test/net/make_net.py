@@ -3,7 +3,8 @@
 `tg_scope.js` (Display View `live.tab` -> `prepend view` -> display; display outlet 0 -> `route macx macy`,
 outlet 1 -> `route view` -> the tab), plus what the rewiring needs from the shell (the reject outlets of
 those two routes; here they are logged as `gen` and `twin`). "new" loads the working tree's
-`tg_scope.js`, "old" loads git HEAD's bundle (copied as `tg_scope_head.js`, the state the user tried).
+`tg_scope.js`, "old" loads the bundle of commit dfebe5d (v0.1, before the NET rework; copied as `tg_scope_head.js`,
+the state the user tried). Pinned to that commit: HEAD has had the rework since 3e678c8.
 The new display's Display View tab is stored at 1 (parameter_initial), the old one's at 0.
 
 No DSP and no audio: the probe (`tg_net_probe.js`) writes an engine state into the state buffer and drives
@@ -47,7 +48,7 @@ def main(argv: list[str]) -> int:
     out.mkdir(parents=True, exist_ok=True)
     shutil.copy2(DEVICE / "tg_scope.js", out / "tg_scope.js")
     shutil.copy2(HERE / PROBE, out / PROBE)
-    head = subprocess.run(["git", "show", "HEAD:devices/tg/tg_scope.js"], cwd=ROOT, check=True, capture_output=True).stdout
+    head = subprocess.run(["git", "show", "dfebe5d:devices/tg/tg_scope.js"], cwd=ROOT, check=True, capture_output=True).stdout
     (out / "tg_scope_head.js").write_bytes(head)
 
     _, amxd = bs.read_amxd(DEVICE / bs.OUT_FILE)
