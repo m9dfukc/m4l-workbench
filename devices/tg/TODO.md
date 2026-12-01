@@ -75,6 +75,21 @@ checks in Max/Live, then the done log. Evidence markers as in `AGENTS.md`.
       files get new names, so a user who unzips over 0.1.0-beta.1 keeps the old, numbered files beside
       them (say so in the release notes); `check_presets` (unique names) and the preset-name rule in
       `docs/presets.md` (P-rows) follow.
+- [ ] **Sync in the converted presets (user, 2026-12-01: "the sync settings of the Reaktor presets seem not
+      taken over; where a snapshot is on Manual, map to the voice's Man note").** Found: where a snapshot
+      stores its sync knobs, the conversion maps them, Manual included, to the voice's "Man ‹note›" (e.g.
+      Mongrel 027 DancingRings 2: voices 2–8 on Man C♯ … Man G, in the JSON and the `.adv`) [code:
+      `tools/local/tg_snapshots_to_json.py` `sync_index`; `dist/…/mongrel/027 DancingRings 2.adv`]. But only
+      **21 of 309** presets store sync at all (Mongrel 13, m9dfukc 8); the other 288 (the three older banks,
+      37 of Mongrel's) store no sync knob and take tg's default Off (`docs/presets.md` §1.2, §2.10). In
+      Reaktor such a recall keeps the previous state or sets the knobs' **"Default if Missing"** value —
+      if that is Manual, Reaktor plays those voices on Manual where tg plays Off [hypothesis;
+      `docs/presets.md` §7 "Default if Missing … sync" open]. To do: (1) the user names a preset where the
+      sync differs; (2) read the Sync knobs' Properties (Default if Missing, value) in Reaktor (remote
+      control, read-only, or the user); (3) if Manual: the converter writes "Man ‹note›" for every voice
+      whose snapshot stores no sync (also Sync Length / Sync Phase / Level by the same rule), regenerate,
+      re-match levels, new `.adv`; note that a voice on Man without MIDI runs free, as on Off, until a note
+      C … G (A for all) restarts it.
 - [ ] **Push, revisited (user, 2026-12-01, F7):** not every parameter belongs on Push; decide with the
       user which banks stay (today 8 banks, every automatable parameter); what a Push button does with
       the three-step AA.
