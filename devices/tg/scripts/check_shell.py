@@ -138,7 +138,7 @@ BANKS = [
 ] + [(name, [f"{k} {long}" for k in range(1, NV + 1)], []) for name, long in
      (("FM", "FM"), ("Freq Read", "Freq Read"), ("Amp Read", "Amp Read"), ("Band", "Band"), ("Level", "Level"),
       ("Sync", "Sync"))]
-DEV_PARAMS = {"xorder", "xfclip", "on"}  # r3: `on` (Run's reset) stays at its default 1, off the face  # development switches left at their defaults (engine-interface.md §4)
+DEV_PARAMS = {"xorder", "xfclip", "on", "syncsoft"}  # r5: syncsoft, the declick under test  # r3: `on` (Run's reset) stays at its default 1, off the face  # development switches left at their defaults (engine-interface.md §4)
 PENDING = {"rvsize", "rvdecay", "rvmod", "rvmix", "rvlocut", "rvhicut"}  # the reverb port adds them
 TWINS = [f"{key}{k}" for key in ("fm", "fr", "ar", "bd") for k in range(1, NV + 1)]
 LEVELS = [f"lvl{k}" for k in range(1, NV + 1)]

@@ -191,6 +191,23 @@ def main(argv: list[str]) -> int:
         parts = ", ".join(f"{lo / 1000:.0f}-{hi_ / 1000:.0f} kHz {10 * np.log10(max(spec[(fr >= lo) & (fr < hi_)].sum() / tot, 1e-30)):.1f} dB"
                           for lo, hi_ in [(4000, 12000), (12000, 20000), (20000, sr / 2)])
         print(f"info aa4_{n}.wav: energy share {parts}")
+    # r5 syncsoft: the high-frequency energy in the 3 ms after each 1/16 grid point against the 3 ms before it
+    def click_db(n: str) -> float:
+        x, sr = wav(n)
+        m = x.mean(axis=1).astype(np.float64)
+        hp = np.diff(m, prepend=m[0])
+        n3 = int(0.003 * sr)
+        a_, b_ = [], []
+        for k in range(8, int((len(m) / sr - 0.6) / 0.125)):
+            i = int((0.5 + k * 0.125) * sr)
+            a_.append(np.mean(hp[i:i + n3] ** 2))
+            b_.append(np.mean(hp[i - n3:i] ** 2))
+        return float(10 * np.log10(np.mean(a_) / np.mean(b_)))
+    c0, c1 = click_db("ss_hard0.wav"), click_db("ss_hard1.wav")
+    ok(c0 - c1 > 5, f"syncsoft 1 ms (default) with Hard Sync on: the click after a pulse {c0:+.1f} -> {c1:+.1f} dB")
+    a, _ = wav("ss_grid1.wav")
+    b, _ = wav("ss_grid0.wav")
+    ok(a.shape == b.shape and np.array_equal(a, b), "Hard Sync off: syncsoft changes nothing on the grid (ss_grid1 = ss_grid0)")
     for k, label in ((0, "Off"), (1, "2x"), (2, "4x")):
         f = d / f"cpu_aa{k}.time"
         if f.exists():

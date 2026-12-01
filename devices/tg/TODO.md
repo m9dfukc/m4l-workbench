@@ -54,9 +54,8 @@ checks in Max/Live, then the done log. Evidence markers as in `AGENTS.md`.
 - [ ] **r4 in Live:** (export, host test and smoke test: done, `docs/face-r4-2026-12-01.md` "Tests") a harness
       round; then the user: the power glyph and resets clickable, the Sync die, Sync On, AA 2× / 4× by ear
       (`docs/face-r4-2026-12-01.md` "Open").
-- [ ] **Sync clicks (face-r4 F10):** decided by ear (`xsyncfm` 1 by default, Hard Sync for 2). Open: a
-      switch-and-ramp declick for the fast oscillator's resets (`docs/research/notes/sync-reset-clicks-2026-12-01.md`);
-      the six presets of bank `m9dfukc` were level-matched with `xsyncfm` 2: re-measure.
+- [ ] **Presets after the sync change (face-r4 F10):** the six presets of bank `m9dfukc` were level-matched with
+      `xsyncfm` 2 (now 1, and Par FM's resets declicked): re-measure, unflag `fast-sync` in `presets.md`.
 - [ ] **Presets with AA 2× by default:** the 307 converted presets store no AA, so they now play with 2×;
       their levels were matched with AA off (−20 dBFS rms). Measure the shift; re-match if it matters.
 - [ ] **Push, revisited (user, 2026-12-01):** not every parameter belongs on Push; decide with the user

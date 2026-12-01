@@ -345,7 +345,8 @@ def controls() -> list[Ctl]:
         "Hard Sync", "Hard", ["Off", "On"], 0,
         "Off: a restart on the grid resets only the slow oscillator, as in the original, so voices above 1 Hz go "
         "on without a click; a MIDI trigger on Man still restarts the fast one, so you hear it. On: every restart "
-        "also resets the fast oscillator, so each grid pulse is heard at any FM rate, tight and with a click."),
+        "also resets the fast oscillator, so each grid pulse is heard at any FM rate, tight, with a short soft "
+        "attack."),
         gen="xsyncfm", offset=1.0, extra={"mode": 1, "text": "Hard", "texton": "Hard"}))
     # r4 (F5, user 2026-12-01): Sync On, a power glyph above Sync Length (2 px from the panel's left edge, as the
     # reverb's); off: every voice on a note value runs as on Off, Sync Length drawn dimmed

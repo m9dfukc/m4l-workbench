@@ -79,8 +79,8 @@ Status).
   stopped there are no grid restarts; synced voices keep their tempo-derived rate. A restart on the grid resets
   only the slow oscillator, as in the original, so voices above 1 Hz go on without a click (a MIDI trigger on
   Man restarts the fast one too, so you hear it); **Hard Sync** ("Hard", right
-  above the Phase box) makes every restart reset the fast oscillator too: each pulse is heard at any FM rate, tight and
-  with a click. **Sync On** (the
+  above the Phase box) makes every restart reset the fast oscillator too: each pulse is heard at any FM rate, tight, with
+  a short attack (the fast oscillator's restarts are softened over about 1 ms, so they do not click). **Sync On** (the
   power glyph above Sync Length) switches the clock sync off for a moment: every voice on a note value
   then runs as on Off (no grid restarts, its FM glides to its own value in half a second), voices on Man
   still restart from MIDI, and the note values and Sync Length stay for when it comes back on. Leaving the
@@ -271,7 +271,7 @@ At the X/Y centre (0.354, 0.354) every channel factor is exactly 1. Corners: X 0
 | FM Curve | 0 … 1 | 0.504 | Bends the response of all FM values: how much of each FM bar lies in rhythm and how much in tone. |
 | Read Curve | 0 … 1 | 0.504 | Bends the response of all Freq Read and Amp Read values: how they spread across the table's slots. |
 | Sync On | Off · On | On | Switches the clock sync of the voices on note values on or off. Off, they run free as on Off: no restarts on the grid, and their FM glides to its own value in half a second. Voices on Man still restart from MIDI. The note values and the Sync Length stay; Sync Length is drawn dimmed while it is off. |
-| Hard Sync | Off · On | Off | Off: a restart on the grid resets only the slow oscillator, as in the original, so voices above 1 Hz go on without a click; a MIDI trigger on Man still restarts the fast one, so you hear it. On: every restart also resets the fast oscillator, so each grid pulse is heard at any FM rate, tight and with a click. |
+| Hard Sync | Off · On | Off | Off: a restart on the grid resets only the slow oscillator, as in the original, so voices above 1 Hz go on without a click; a MIDI trigger on Man still restarts the fast one, so you hear it. On: every restart also resets the fast oscillator, so each grid pulse is heard at any FM rate, tight, with a short soft attack. |
 | Sync Length | ×8 · ×4 · ×2 · ×1 · ×½ · ×¼ · ×⅛ | ×1 | Scales the tempo-derived FM rate of every voice that syncs to a note value; the restarts keep their note value. |
 | Sync Phase | −1 … +1 | 0 | Where in its cycle an oscillator starts again on a restart: 0 is the rising zero crossing, ±1 a whole cycle away. |
 <!-- /params -->

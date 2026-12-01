@@ -208,6 +208,11 @@ Param xfclip(1, min = 0, max = 1);
 // r5 (user, 2026-12-01, face-r4 F10): default 1 (2 clicked audibly at every grid pulse; 0 would leave MIDI triggers
 // on Man unheard above 1 Hz); the face's Hard Sync sends 1 (off) or 2 (on); 0 stays a development value
 Param xsyncfm(1, min = 0, max = 2);
+// r5 syncsoft (development, face-r4 F10; Puckette's switch-and-ramp): a reset of Par FM (the fast oscillator) still
+// lands on the pulse's sample, but the jump it makes is added back and decays with this time constant, ms, so the
+// edge is about that long instead of a step. 0 = the hard reset, bit for bit. Par Sync (the slow one) stays hard.
+// Default 1 ms (user by ear of 0 / 0.5 / 1 / 3 ms, 2026-12-01)
+Param syncsoft(1, min = 0, max = 5);
 
 // ---- Display buffers (written only; docs/engine-interface.md 5) ----
 Buffer tgstate("tg_tgstate_unbound");
@@ -225,8 +230,9 @@ Data sm(8, 12);
 // output of the previous sample, 4-5 band-pass states, 6 peak; this sample: 7 a, 8 A, 9 output s,
 // 10 f, 11 frx, 12 FMOut, 14 sync pulse (0/1); 13 the trigger counter last seen, 15 the sync-reset
 // counter (kept over a reset), 16 samples since the last note-value pulse, 17 arx; r3 (host rate, for the
-// sub-steps): 18 this sample's Par FM reset (xsyncfm), 19 on a note value (0/1), 20 the tempo-derived FM value
-Data vs(8, 21);
+// sub-steps): 18 this sample's Par FM reset (xsyncfm), 19 on a note value (0/1), 20 the tempo-derived FM value;
+// r5: 21 the declick offset of Par FM after a reset (syncsoft)
+Data vs(8, 22);
 // Pulses per beat (quarter note) of the sync choices 0 .. 19 as numerator (ch 0) / denominator (ch 1):
 // the straight values and the triplets over 1, the dotted ones over 3 (so spos x num stays exact);
 // written at reset
@@ -348,6 +354,7 @@ if (rst) {
 		}
 		poke(vs, 1000000, v, 16, 0);
 		poke(vs, 0, v, 17, 0);
+		poke(vs, 0, v, 21, 0);
 	}
 	// pulses per quarter note, in the face's order (port-decisions 9.1, 9.7): 1/32T 1/16T 1/8T 1/4T
 	// 1/2T 1/1T, 1/32 1/16 1/8 1/4 1/2 1/1 2/1 4/1 (numerators over 1); 1/32D 1/16D 1/8D 1/4D 1/2D
@@ -483,6 +490,8 @@ if (aasw) {
 osn = (osn2 > 1.5) ? 4 : 1 + osn2;       // sub-steps per host sample: 1, 2 or (r4) 4
 esr = sr * osn;                          // the voices' rate
 n500e = 0.5 * esr;
+sson = syncsoft > 0.001;                 // r5: the declick's decay per voice-rate sample (0 when off)
+ssk = sson * exp(-1 / (max(syncsoft, 0.001) * 0.001 * esr));
 dke = exp(-ln10 / (damping * 0.001 * esr));
 fcmaxe = 0.49 * esr;
 
@@ -680,8 +689,15 @@ if (run) {
 			// sort 8: Par FM, fed the F of the previous sample ("Z" at its F input)
 			// (xsyncfm: a sync pulse sets its phase to Sync Phase too; the original's Par FM has no sync)
 			phfa = wrap(peek(vs, v, 0) + 2 * (FB + peek(vs, v, 2)) / esr, -1, 1);
-			phf = (first * peek(vs, v, 18)) ? phreset : phfa;
-			oscf = amp * par(phf);
+			rf = first * peek(vs, v, 18);
+			phf = rf ? phreset : phfa;
+			// r5 syncsoft: at a reset the jump (the value it would have had minus the reset value) becomes an offset
+			// that decays by ssk per sample; off (sson 0) the offset stays 0 and the output is the hard reset's
+			// (Gemini's review: fixdenorm for the decaying tail, and a cap at the largest single jump, 2, so rapid MIDI
+			// retriggers cannot stack it)
+			dof = sson * clamp(fixdenorm(peek(vs, v, 21) * ssk + rf * (par(phfa) - par(phreset))), -2, 2);
+			poke(vs, dof, v, 21, 0);
+			oscf = sson ? amp * (par(phf) + dof) : amp * par(phf);
 			// sort 4, 9: OldNewParaSwitch: Par FM above 1 Hz, else Par Sync of the previous sample
 			osc = (fmo > 1) ? oscf : peek(vs, v, 3);
 			// sort 10: 2-Pole band-pass, TPT state-variable filter scaled to unity peak; pitch unsmoothed

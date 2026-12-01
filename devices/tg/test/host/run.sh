@@ -35,10 +35,10 @@ clang++ -std=c++17 -O2 -w -I"$EXP" -I"$EXP/gen_dsp" "$HERE/render.cpp" "$EXP/gen
   "$OUT/json.o" "$OUT/json_builder.o" -o "$OUT/render"
 # R: the engine dry (the reverb still runs, its Mix is 0 and Boost is off); RV: the device's defaults.
 # r4: AA's default is 2x now; R and RV keep AA off (aa=0), so every earlier scenario renders as before
-R="$OUT/render --set aa=0 --set xsyncfm=2 --set rvmix=0 --set boost=0"
-RV="$OUT/render --set aa=0 --set xsyncfm=2"
+R="$OUT/render --set aa=0 --set xsyncfm=2 --set syncsoft=0 --set rvmix=0 --set boost=0"
+RV="$OUT/render --set aa=0 --set xsyncfm=2 --set syncsoft=0"
 # r5: xsyncfm's default is 0 now (the face's Hard Sync off); R and RV keep r4's 2, so every earlier scenario renders as
-# before (the scenarios that set xsyncfm themselves set it after)
+# before (the scenarios that set xsyncfm themselves set it after); syncsoft (default 1 ms) likewise stays 0 there
 
 # Per-voice value sets (channel values 0..1)
 voices() { local ch=$1; shift; local v=1; for x in "$@"; do printf -- '--set %s%d=%s ' "$ch" "$v" "$x"; v=$((v + 1)); done; }
@@ -293,6 +293,14 @@ $R "$OUT/syncon0_ref.wav" --seconds 8 $RHYTHM $(voices sync 20 20 20 20 20 20 20
 $R "$OUT/syncon_sw.wav" --seconds 6 $SFM --at 2.0 syncon=0 --at 4.0 syncon=1 --pulses "$OUT/syncon_sw.pulses.txt"
 $R "$OUT/fmglide.wav" --seconds 4 $(voices lvl 0 0 0 0 0 0 0 0) --set sync1=11 --set fm1=0.8 --bpm 120 --play 0.5 0 \
   --at 2.0 sync1=20 --statelog "$OUT/fmglide.statelog.f32"
+#    d2 r5 syncsoft (the declick of Par FM's resets): Hard Sync on (xsyncfm 2), tone on note values, at 0 (the hard
+#       reset) and at the default (1 ms); and the default with xsyncfm 1 (Hard Sync off) = the same without syncsoft
+#       (no Par FM reset on the grid, so nothing to declick)
+SS="$TONE $(voices sync 9 8 7 9 8 7 3 20) --bpm 120 --play 0.5 0"
+$OUT/render "$OUT/ss_hard0.wav" --seconds 8 $SS --set xsyncfm=2 --set syncsoft=0
+$OUT/render "$OUT/ss_hard1.wav" --seconds 8 $SS --set xsyncfm=2
+$OUT/render "$OUT/ss_grid1.wav" --seconds 8 $SS
+$OUT/render "$OUT/ss_grid0.wav" --seconds 8 $SS --set syncsoft=0
 #    e cost: 60 s of tone with the device's reverb at AA Off, 2x and 4x (wall-clock seconds)
 for A_ in 0 1 2; do
   /usr/bin/time -p $OUT/render "$OUT/cpu_aa$A_.wav" --seconds 60 $TONE --set aa=$A_ 2> "$OUT/cpu_aa$A_.time"
