@@ -73,6 +73,7 @@ Newest last. A wake-up reads this first. Times from the system clock and the com
 | 12-01 01:26 | 4 Live re-check done | **H round 2** (01:23–01:26, HEAD `cd908cb`, bundled Max 9.1.5): console clean, 65 / 65 parameters, regression take as round 1; Size / Decay read "12" / "36", the frame around the voices display is gone; **display cost about 18 points of a core instead of about 23** (Live process, tg in view; idle with Run off) — less than hoped: with Run on the network always moves, so both displays repaint at 20 fps. A third display round (profile each display's paint time in standalone Max, then cut) is queued after the variants. Dark theme stays [open] (no clicks). Live quit, lock released | done [measured: Live] | (this commit) |
 | 12-01 01:27 | 5 variants B and D built | **B "Step"** (`ff2b17e`): `gen/tg_b.genexpr`, `tg B.amxd`, host test 91 / 91, null test against A exact in 18 scenarios, smoke run in Max clean. **D "Guest"** (`c55d9fb`): `gen/tg_d.genexpr`, own displays, Audio Effect shell `tg D.amxd`, host test 35 checks, null test exact in 6 pairs, smoke run clean. Both carry the shell round 3 and display round 2 changes. `tools/check.sh --no-write tg` OK (lead, 01:27). Previews looked at (`build/tg/preview-b/`, `preview-d/`). Neither loaded in Live yet. **C "Chord" still building** | C running | `ff2b17e`, `c55d9fb` |
 | 12-01 01:33 | 5 Live loads of B and D done | **H round 3** (01:28–01:31, HEAD `590c441`, bundled Max 9.1.5): B and D load with a clean console, parameters match, faces right; B's take changes on the grid (spectral flux after the step times 2.7 × the flux between them, A about 1.0); D loads as an Audio Effect, silence in gives exact silence, with tg A in front as a silent source the output follows Listen; A + B and A + D in one Set give no collision message. Tool gap: `check-instrument.mjs` has no source option for effects (root TODO). Live quit, lock released | done [measured: Live] | (this commit) |
+| 12-01 01:33 | 5 variant C built | **C "Chord"** (`10d2208`): `gen/tg_c.genexpr`, three displays (Ratio page, Note row, scope footer), shell `tg C.amxd` 918 px, host test (Drone equals A bit for bit in 11 scenarios, tuning within 0.001 cent), smoke run in Max 12 / 12; preview looked at. `tools/check.sh --no-write tg` OK (lead). **H round 4** started (first Live load of C with MIDI notes). **S1 round 3** started (profiles paint time of the displays in standalone Max, cuts what the numbers support, ports into the forks of C and D) | H round 4, S1 round 3 running | `10d2208` |
 
 ## Tests
 
@@ -146,6 +147,23 @@ decisions its builder took. Limiter after the device, monitor down.
 - **Builder's decisions:** `xsyncfm` loads as 1 here (with 2 the patterns collapse into short loops);
   Pluck is Off by default (otherwise silence with the transport stopped); the decay is called
   "Pluck" because the reverb has a "Decay".
+
+### tg C "Chord" — the network under the fingers (`docs/variant-c.md`)
+
+- **Idea:** MIDI notes switch the eight nodes on; a node without a note writes silence into the
+  table. One key is a plain tone, every further key adds a modulator, and the order of the keys
+  decides who modulates whom: the chord is the FM patch.
+- **Changed:** engine copy `gen/tg_c.genexpr` (note and gate per node through `poly 8 1`, ratio
+  steps on the FM channel, FM and AM depth, attack / release, pitch bend, key-tracked band-pass, a
+  fixed gain instead of the output normaliser); modes Poly, Stack (one key plays all eight, with
+  glide) and Drone (= A); face 918 px with a Ratio page, a Note row in place of Sync, Attack /
+  Release / Velocity in the Out panel.
+- **Try:** hold C2, add E2, G2 and B2, release C2, then roll the same chord downwards and listen to
+  the colour change.
+- **Tested:** Drone equals A bit for bit (11 scenarios); pitch within 0.001 cent at 48 and
+  44.1 kHz; 1 / 2 / 3 / 4 keys give 2 / 15 / 31 / 57 partials; eight notes at full velocity stay
+  below the clip; smoke run in standalone Max 12 / 12 [measured: host, smoke].
+- **Builder's decisions:** one parameter beyond the brief (Velocity); 16 decisions in the document.
 
 ### tg D "Guest" — the network as an audio effect (`docs/variant-d.md`)
 
