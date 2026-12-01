@@ -9,50 +9,50 @@ checks in Max/Live, then the done log. Evidence markers as in `AGENTS.md`.
 - **Device:** **Tangled Geometry** (`tg.amxd`; called `tg A` until 2026-12-01), an **original design
   inspired by** the Reaktor ensemble **TG-1S v1.1** (user, 2026-11-30); analysis, port decisions and
   face in `docs/` (see Done).
-- **v0.1 at face revision 5** on the branch **`tg-overnight`** (not merged, not pushed): the engine
+- **Released: 0.1.0-beta.1** (2026-12-01, GitHub pre-release, tag `tg-v0.1.0-beta.1`; face revision 5,
+  merged into `main`): the engine
   (`gen/tg.genexpr` + `gen/lib/tg_reverb.genexpr` → `tg.gendsp`), the generated shell
   (`scripts/bootstrap_shell.py`, `docs/shell.md`), the face of `docs/gui.md` (revisions r2c, r3, r4/r5:
   `docs/face-r2-2026-12-01.md`, `face-r3-…`, `face-r4-…`), 67 automatable + 3 stored-only parameters,
   309 presets converted from the original's snapshot banks (`presets/A/`, `docs/presets.md`). The
   variants tg B and tg D rest frozen and loadable in `_legacy/`; B continues as **Hocket**
   (`devices/hocket/`).
-- **Tested:** offline (`tools/check.sh tg`, 55 Node tests; host test all passed at r5, every earlier
-  scenario bit-identical) and in standalone Max 9.2.1 (smoke tests r5) [measured:
-  `docs/face-r4-2026-12-01.md` "Tests"]; in Live 12.4.16 through the harness **up to r4** on the
-  standalone Max 9.2.1 (four takes PASS, 66 parameters then; `testlog/tg/2026-12-01.md`). **Not yet in
-  Live:** r5 (Hard Sync, Shift-click, Reverb On's new place, "Sync Len", the 1-ms declick); real clicks of
-  r4 (power glyphs, resets, the Sync die); the dark theme; Push; Live's **bundled Max 9.1.5** since r2.
+- **Tested:** offline (`tools/check.sh tg`, 55 Node tests; host test all passed with the Level ramps, every
+  earlier scenario with constant Levels bit-identical) and in standalone Max 9.2.1 (smoke test, console
+  clean) [measured: `build/tg/log/host-run-r6.log`, `smoke-r6.log`]; in Live 12.4.16 by the user on the
+  standalone Max 9.2.1 (r5: clicks, Shift-click, both themes, listening) and on the **bundled Max 9.1.5**
+  (`e72957c`), both as intended; frozen with the bundled Max 9.1.5, 310 Live presets made from the
+  user's template (`testlog/tg/2026-12-01.md`). **Not yet:** Push; Windows; a fresh-Set test of the frozen
+  copy (not reported before the release).
 - **Heard by the user:** the first listening of v0.1 (tg A the main line), r3 in Live (findings F1–F5),
-  AA 2× ≈ 4×, `xsyncfm` 0 against 2 and the `syncsoft` renders (F10). **Not heard:** the presets (none of
-  309).
-- **Next:** (1) this cleanup of the documents; (2) Key / quantisation research (G27, below); (3) the
-  release v0.1: Live checks of r4/r5, the bundled-Max round, the preset template and levels, freeze,
-  merge of `tg-overnight`, push, tag `tg-v0.1.0` (`m4l-release` skill; each step on the user's OK).
+  AA 2× ≈ 4×, `xsyncfm` 0 against 2 and the `syncsoft` renders (F10), r5 in Live. The user's first preset A/B against
+  Reaktor: **more metallic than the original** (Next).
+- **Next:** the sound against the original (the metallic A/B finding, below); then Key / quantisation
+  (G27): a scratch model first.
 
 ## Next
 
+- [ ] **The sound against the original: more metallic (user's A/B, 2026-12-01).** With the same snapshot
+      in Live, the device sounds more metallic, the Reaktor original fuller, rounder, "simply better" —
+      also with AA 4× (so aliasing in the voices is not the main cause). Suspects, in order [hypothesis]:
+      (1) the voices' band-pass: our TPT SVF with a fixed Q ≈ 1.47 takes its law from the Multi 2-Pole
+      module, not measured for the 2-Pole of TG-1S (`port-decisions.md` §3.6, probe M3 open): a narrower
+      or more resonant band rings, and the table feedback stacks it; (2) the saturator and the
+      normaliser law, fitted without a measurement (§3.7, §3.9; M4, M5); (3) the reverb: RV1–RV18 decided
+      unattended (the Diffuser Delay's sign and minimum, the shelves, the modulation depth; `reverb.md`
+      §12), and the fixed Boost (+9 dB at 500 Hz and 2 kHz) before it; (4) the table's read / write order
+      (`xorder`, probe M1): a sample's offset in the feedback moves the FM side bands; (5) less likely:
+      64-bit against Reaktor's 32-bit float, or a different sample rate in Live and Reaktor (the one- and
+      two-sample loops depend on it). **Plan:** both at the same sample rate, Reaktor's 2× oversampling
+      off, our AA off; (a) reverb Mix 0 on both: the difference gone → the reverb, else the voices; (b)
+      one voice solo (other Levels 0), same preset; (c) the user records 10 s of the same preset from
+      both into `reference/renders/` (local), Claude compares spectra (`m4l-analyze`, Welch PSD: narrow
+      peaks or a surplus at 2–5 kHz); then the module renders of `docs/renders.md` (M3 band-pass first,
+      or the reverb renders) and a fit. `reaktor-port` skill.
 - [ ] **Key / quantisation (G27, user 2026-12-01):** how the tones that arise from the feedback can be
       brought into certain pitches or a key (Root, Scale, a Key amount; a third Perform column was the
       earlier sketch). Research first (note in `docs/research/notes/`), then Gemini, then the user
       (`grilling`). Prior work: `docs/variant-b.md` (tg B's `quant`), `devices/hocket/`.
-- [ ] **Release v0.1, Live checks of r4 / r5** (user, limiter after the device, monitor down; or the
-      harness after an OK): Reverb On, Sync On and the three resets clickable; Shift-click on the Value
-      die and reset (macOS; Windows untested); the Sync die inactive with all voices on Man; Sync On's
-      dimming of Sync Length; "Hard" and "Sync Len" at 1×; both themes; by ear: AA 2× / 4× (then the
-      default), Sync On off / on during play (the 500-ms glide), Hard Sync with the 1-ms declick, the Sync
-      die's Off share (`docs/face-r4-2026-12-01.md` "Open").
-- [ ] **Release v0.1, the round on Live's bundled Max 9.1.5** (`AGENTS.md` "Environment"; never done for
-      r2–r5): the user switches Live to its bundled Max, loads `tg.amxd`, reports the console.
-- [ ] **Release v0.1, presets:** (a) the template: the user saves one preset of a **fresh** `tg.amxd`
-      in Live (just loaded, nothing touched; "Save Preset" in the device title bar), then
-      `tools/m4l_presets.py template` and `make` (`docs/presets.md` §7); (b) ~~levels~~ done (below);
-      (c) the user hears a selection (first the three `quiet` ones and the 50 whose Mults differ from 1,
-      `docs/presets.md` §2.8, §4) and decides which banks ship (R7 took all; 7 flagged `xy-from-mults`,
-      §2.10).
-- [ ] **Release v0.1, freeze, merge, push, tag** (`m4l-release` skill): the user freezes; a fresh-Set
-      test of the frozen device; merge `tg-overnight` into `main` (a push publishes the converted
-      presets), push, tag `tg-v0.1.0`, GitHub release with the frozen device — each on the user's
-      explicit OK. Before any commit: `git status --short` free of WAVs, frozen devices, Reaktor material.
 - [ ] **Push, revisited (user, 2026-12-01, F7):** not every parameter belongs on Push; decide with the
       user which banks stay (today 8 banks, every automatable parameter); what a Push button does with
       the three-step AA.
@@ -64,9 +64,10 @@ checks in Max/Live, then the done log. Evidence markers as in `AGENTS.md`.
       (`docs/reverb.md` §12, "Open" 1–7); the Damping dial's spread (`docs/shell.md` item 11). Everything
       decided unattended (N1–N15, `port-decisions.md` §9, `reverb.md` RV1–RV18) stands until the user
       changes it.
-- [ ] **Presets, A/B against Reaktor:** after the template (above): the `.adv` files into
-      `devices/tg/Presets/<bank>/` next to the device (to be gitignored); the user compares in one Live
-      Set with Reaktor as a plug-in, levels matched by ear (the presets sit at −20 dBFS rms).
+- [ ] **Presets, A/B against Reaktor (started 2026-12-01, the first finding above):** the user compares
+      the release presets (`dist/Tangled Geometry/Presets/`) in one Live Set with Reaktor as a plug-in,
+      levels matched by ear (the presets sit at −20 dBFS rms); first the three `quiet` ones and the 50
+      whose Mults differ from 1 (`docs/presets.md` §2.8, §4).
 - [ ] **The seven `xy-from-mults` presets** (`docs/presets.md` §2.8): a recall in Reaktor sets X / Y to
       the stored positions (user, 2026-12-01), so the stored Mults stay (`--mults stored` for the 49 whose
       Mults follow their X / Y). Open: the seven whose stored Mults contradict their stored X / Y (the
@@ -127,6 +128,14 @@ root `TODO.md`; tg's results for them are recorded there.
 
 ## Done
 
+- 2026-12-01: **Released 0.1.0-beta.1** (tag `tg-v0.1.0-beta.1`, GitHub pre-release, asset
+  `Tangled-Geometry-0.1.0-beta.1.zip`): frozen by the user with Live's bundled Max 9.1.5
+  (`dist/Tangled Geometry/Tangled Geometry.amxd`, local); the `.adv` template from the frozen device
+  (`presets/A/_template.adv.xml`), 310 Live presets (`Init` and a folder per bank, the bank folders
+  named after the banks without the order prefix, user); `tg-overnight` merged into `main` (fast
+  forward) and deleted. The user's preset A/B against Reaktor started (the metallic finding, Next).
+- 2026-12-01: **The round on Live's bundled Max 9.1.5** (`e72957c`, the user): loads and plays as intended,
+  no error line from the device [log: `Log.txt` "Max: Version 9.1.5" 18:13; `testlog/tg/2026-12-01.md`].
 - 2026-12-01: **The Levels ramp over 20 ms** (user; the open item from Live round 6, finding 3: all eight
   Levels jumped 0 → 1 took the output to 0.98 in one sample): `lvl1..8` reach the voices through a 20-ms
   linear ramp (`gen/tg.genexpr` `lsm`), so automation, the Level die, the row reset and Live's reset to
@@ -139,8 +148,7 @@ root `TODO.md`; tg's results for them are recorded there.
 - 2026-12-01: **Presets converted again** from the ensemble's 14:20 save (two new snapshots in the user's
   bank `m9dfukc`: 007 syncopating, 008 live is fading; the other 307 unchanged) with the updated local
   converter (`tg.amxd`, no `fast-sync`, level match on the r5 engine): every earlier preset identical except
-  Output, 302 of 309 within ±1 dB of −20 dBFS rms; the bank folders keep their names (user: `m9dfukc`
-  stays `1e`) [measured: `build/tg/presets/convert-r5.log`, local; `docs/presets.md` §1.1, §4]. The user's
+  Output, 302 of 309 within ±1 dB of −20 dBFS rms; the bank folders named after the banks, without the order prefix `1a-` … `1e-` (user) [measured: `build/tg/presets/convert-r5.log`, local; `docs/presets.md` §1.1, §4]. The user's
   hand test of r5 in Live (standalone Max 9.2.1): everything as intended (`testlog/tg/2026-12-01.md`).
   Dropped (user): a Shift + double-click gesture on the Level dials (a `live.dial` reports no
   double-click; no hack).

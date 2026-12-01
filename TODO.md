@@ -11,11 +11,10 @@ device checks, done log. Which item goes where: `AGENTS.md` "TODO files". Eviden
 | Device | TODO |
 |---|---|
 | `aliasing` (Aliasing Anti, Aliasing Rungler) | [`devices/aliasing/TODO.md`](devices/aliasing/TODO.md) |
-| `tg` (Tangled Geometry, `tg.amxd`; inspired by the Reaktor ensemble TG-1S): v0.1 at face revision 5 on the branch `tg-overnight` (not merged, not pushed); tested offline, in standalone Max 9.2.1 and through the Live harness up to r4 (standalone Max 9.2.1); r5 and the bundled Max 9.1.5 not yet in Live; 307 presets converted from the original's snapshots, none heard; the variants tg B and tg D frozen in `devices/tg/_legacy/` | [`devices/tg/TODO.md`](devices/tg/TODO.md) |
+| `tg` (Tangled Geometry, `tg.amxd`; inspired by the Reaktor ensemble TG-1S): **0.1.0-beta.1 released** (2026-12-01, face revision 5; tested in Live 12.4.16 on the bundled Max 9.1.5 and the standalone Max 9.2.1); 310 presets; the user's A/B against the original started (more metallic); the variants tg B and tg D frozen in `devices/tg/_legacy/` | [`devices/tg/TODO.md`](devices/tg/TODO.md) |
 | `hocket` (Hocket: tg's variant B "Step" as a device of its own): built from tg B under its own names, `tools/check.sh hocket` OK; tests not yet ported, not loaded in Max or Live | [`devices/hocket/TODO.md`](devices/hocket/TODO.md) |
 
-- **Next:** `tg`: Key / quantisation research, then the release v0.1 (Live checks of r4 / r5, the
-  bundled-Max round, presets, freeze, merge of `tg-overnight`, push; `devices/tg/TODO.md`). Workbench: check which Max Live runs
+- **Next:** `tg`: the sound against the original (A/B, `devices/tg/TODO.md`), then Key / quantisation. Workbench: check which Max Live runs
   (item "Live's Max" below).
 
 ## Open

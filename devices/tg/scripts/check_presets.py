@@ -2,7 +2,8 @@
 """Check the tg presets (docs/presets.md §5, after aliasing's D97-D105).
 
 Layout: presets/<face>/001-init.json (first), 2NN / 3NN files (Claude's sounds, the user's own), and
-one folder per bank of the original's converted snapshots, presets/<face>/1a-mongrel/ … 1e-m9dfukc/,
+one folder per bank of the original's converted snapshots, presets/<face>/<bank>/ (the manifest's `banks` keys: mongrel, lazyfish, light-speed-drivers, lsd-lf,
+m9dfukc; user, 2026-12-01: no order prefix),
 with NNN-slug.json (NNN = the snapshot's slot). Checked: every preset JSON against its shell
 (tools/m4l_presets.py validate: names, ranges, enum items, defaults left out, unique names), the
 layout and file names, that presets/ holds nothing but preset JSON (and Live templates), that each
@@ -27,7 +28,7 @@ import m4l_presets as mp  # noqa: E402
 
 REQUIRED_FIRST = "Init"
 TOP = re.compile(r"^(001|[23]\d\d)-[a-z0-9-]+\.json$")
-BANK = re.compile(r"^1[a-e]-[a-z0-9-]+$")
+BANK = re.compile(r"^[a-z0-9][a-z0-9-]*$")  # and one of the manifest's bank folders
 IN_BANK = re.compile(r"^\d{3}-[a-z0-9-]+\.json$")
 ORIGIN = re.compile(r"^Converted from the snapshot “.+” \(bank “.+”, \d{3}\) of the Reaktor ensemble TG-1S")
 
@@ -46,10 +47,12 @@ def main() -> int:
         for p in sorted(root.rglob("*")):
             rel = p.relative_to(root)
             if p.is_dir():
-                if len(rel.parts) > 1 or not BANK.match(p.name):
-                    errors.append(f"presets/{face}/{rel}: folder is not a bank folder 1a-… 1e-…")
+                if len(rel.parts) > 1 or not BANK.match(p.name) or p.name not in m.get("banks", {}):
+                    errors.append(f"presets/{face}/{rel}: folder is not one of the manifest's bank folders")
                 continue
             if p.name == "_template.adv.xml" and len(rel.parts) == 1:
+                continue
+            if p.name == ".DS_Store":  # Finder's, gitignored: not a layout error
                 continue
             if p.suffix != ".json":
                 errors.append(f"presets/{face}/{rel}: only preset JSON belongs here")

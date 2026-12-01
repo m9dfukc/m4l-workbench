@@ -10,29 +10,29 @@
     "Edit Mode",
     "Display View"
   ],
-  "converted": "Folders 1a-1e: the snapshots of the Reaktor ensemble TG-1S, converted for Tangled Geometry (tg A until 2026-12-01; user, 2026-12-01). Conversions, not the original's sound: mapping and known deviations in docs/presets.md.",
+  "converted": "One folder per bank: the snapshots of the Reaktor ensemble TG-1S, converted for Tangled Geometry (tg A until 2026-12-01; user, 2026-12-01). Conversions, not the original's sound: mapping and known deviations in docs/presets.md.",
   "banks": {
-    "1a-mongrel": {
+    "mongrel": {
       "bank": "Mongrel",
       "presets": 50,
       "note": "Stored over the life of TG-1S: of these 50, 37 store no sync knobs, 38 no Sync Length, 29 no Sync Phase and 21 no voice levels (left at the defaults); \"Silence\" (muted) is left out"
     },
-    "1b-lazyfish": {
+    "lazyfish": {
       "bank": "lAZyfISh",
       "presets": 100,
       "note": "Older snapshots: they store the channels, the two curves and the reverb only; voice levels, sync and X/Y stay at the defaults"
     },
-    "1c-light-speed-drivers": {
+    "light-speed-drivers": {
       "bank": "Light Speed Drivers",
       "presets": 101,
       "note": "Older snapshots: they store the channels, the two curves and the reverb only; voice levels, sync and X/Y stay at the defaults"
     },
-    "1d-lsd-lf": {
+    "lsd-lf": {
       "bank": "LSD / LF",
       "presets": 50,
       "note": "Older snapshots: they store the channels, the two curves and the reverb only; voice levels, sync and X/Y stay at the defaults"
     },
-    "1e-m9dfukc": {
+    "m9dfukc": {
       "bank": "m9dfukc",
       "presets": 8,
       "note": "The user's own snapshots"
@@ -49,35 +49,35 @@
       "level": "renders silent, not finite or failed offline (presets.md 4)",
       "quiet": "more than 6 dB below the level target even at the top of Output's match range (presets.md 4)"
     },
-    "1a-mongrel/005-quietloud3.json": [
-      "xy-from-mults"
-    ],
-    "1a-mongrel/006-quietloud4.json": [
-      "xy-from-mults"
-    ],
-    "1a-mongrel/015-cominatya.json": [
-      "xy-from-mults"
-    ],
-    "1a-mongrel/017-violentvolcano.json": [
-      "xy-from-mults"
-    ],
-    "1a-mongrel/018-violentvolcano-2-band6.json": [
-      "xy-from-mults"
-    ],
-    "1a-mongrel/026-dancingrings.json": [
-      "xy-from-mults"
-    ],
-    "1a-mongrel/050-holycannoli.json": [
-      "xy-from-mults"
-    ],
-    "1b-lazyfish/041-akkolomulator.json": [
+    "lazyfish/041-akkolomulator.json": [
       "quiet"
     ],
-    "1d-lsd-lf/030-w-30.json": [
+    "lsd-lf/030-w-30.json": [
       "quiet"
     ],
-    "1d-lsd-lf/049-w-49.json": [
+    "lsd-lf/049-w-49.json": [
       "quiet"
+    ],
+    "mongrel/005-quietloud3.json": [
+      "xy-from-mults"
+    ],
+    "mongrel/006-quietloud4.json": [
+      "xy-from-mults"
+    ],
+    "mongrel/015-cominatya.json": [
+      "xy-from-mults"
+    ],
+    "mongrel/017-violentvolcano.json": [
+      "xy-from-mults"
+    ],
+    "mongrel/018-violentvolcano-2-band6.json": [
+      "xy-from-mults"
+    ],
+    "mongrel/026-dancingrings.json": [
+      "xy-from-mults"
+    ],
+    "mongrel/050-holycannoli.json": [
+      "xy-from-mults"
     ]
   }
 }

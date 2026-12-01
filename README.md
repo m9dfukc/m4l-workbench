@@ -16,6 +16,7 @@ Each device keeps its sound and logic in text files that diff and review well:
 | Device | Status | Origin |
 |---|---|---|
 | [`aliasing`](devices/aliasing/) | **0.4.0-beta.1** (two devices, Aliasing Anti and Aliasing Rungler; [releases](https://github.com/m9dfukc/m4l-workbench/releases)) | original design, inspired by the Reaktor User Library ensemble *aliasing Synth* by D. Pank |
+| [`tg`](devices/tg/) | **0.1.0-beta.1** (*Tangled Geometry*, an eight-voice feedback drone instrument with 310 presets; [releases](https://github.com/m9dfukc/m4l-workbench/releases)) | original design, inspired by the Reaktor User Library ensemble *TG-1S* |
 
 ## Layout
 
@@ -35,7 +36,7 @@ tools/live/            optional Live automation (install, on/off, in-Live checks
 [Releases](https://github.com/m9dfukc/m4l-workbench/releases)): Ableton Live 12 with Max for Live (Suite,
 or Standard with the Max for Live add-on). The devices need **Max 9**, which Live bundles since 12.2;
 no separate Max install is needed. Tested Max versions are listed in each release (aliasing
-0.4.0-beta.1: Live 12.4.16 with its bundled Max 9.1.5, and Max 9.2.1).
+0.4.0-beta.1 and Tangled Geometry 0.1.0-beta.1: Live 12.4.16 with its bundled Max 9.1.5, and Max 9.2.1).
 
 **Developing in this workbench:** a standalone **Max 9.2+** with a full licence (gen~ code export for
 the offline tests), Node.js + pnpm, Python via [uv](https://docs.astral.sh/uv/). The GenExpr is

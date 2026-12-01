@@ -1,8 +1,19 @@
 # tg — changelog
 
-SemVer per device; tags `tg-v<version>` (monorepo). Nothing has been released yet.
+SemVer per device; tags `tg-v<version>` (monorepo).
 
-## Unreleased — v0.1, face revisions 4 and 5 (in development, branch `tg-overnight`)
+## 0.1.0-beta.1 — 2026-12-01
+
+First public beta (GitHub pre-release, tag `tg-v0.1.0-beta.1`): **Tangled Geometry**, an eight-voice
+instrument in which the voices modulate each other through a shared table, with tempo sync per voice, an
+X/Y macro, a scope and network view, a reverb and 310 presets (Init and conversions of the original's
+snapshot banks, in one folder per bank). Frozen with Live's bundled Max 9.1.5; tested on macOS in Live
+12.4.16 with its bundled Max 9.1.5 and with the standalone Max 9.2.1. Not yet verified: Windows (Shift-click
+included), Push. Known: with the same snapshot it sounds more metallic than the original (A/B by the user);
+the measurements against the original are the next step. The sections below are the development history
+up to this release.
+
+## Face revisions 4 and 5 (development, 2026-12-01)
 
 The user's first findings with face revision 3 in Live (2026-12-01), fixed and extended; drawn at 1× before
 building, decisions F1–F10 in `docs/face-r4-2026-12-01.md`, the face `docs/gui.md` G34–G41. Checked offline,
@@ -33,7 +44,7 @@ ran in Live through the automatic test (four healthy takes), revision 5 not yet.
 - **Presets:** two new ones in the bank m9dfukc (syncopating, live is fading); every preset's level
   matched again with this version's defaults (AA 2×, the softer sync restarts).
 
-## Face revision 3 (in development)
+## Face revision 3 (development, 2026-12-01)
 
 Face revision 3 of **tg A** with the user (2026-12-01), drawn at 1× before it was built; decisions S1–S10
 in `docs/face-r3-2026-12-01.md`, the face `docs/gui.md` G28–G33. Checked offline and by the host test
@@ -104,7 +115,7 @@ Decisions R1–R8: `docs/face-r2-2026-12-01.md`; the face: `docs/gui.md` G20–G
   as before. Both fixes were checked again in Live: no burst after switch-on at Mix 60 and 100, no
   overlap of the factor readout with the zone line on the Freq and Amp pages.
 
-## Unreleased — v0.1 (in development)
+## v0.1 (development, 2026-11-30 – 2026-12-01)
 
 The first version of **tg A** (`tg A.amxd`), built and checked offline and in standalone Max 9.2.1
 (host test of the C++ export, smoke test of the shell), then loaded by an automatic test in Live

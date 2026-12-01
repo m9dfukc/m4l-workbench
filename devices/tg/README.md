@@ -120,19 +120,25 @@ automatic tests in Live ran up to face revision 4, the user has heard parts of i
 
 ## Install
 
-There is **no release yet**: no frozen download. To try the development version, clone this repository,
-add the folder `devices/tg/` to Live's Places, and drag `tg.amxd` onto a MIDI track. The device loads
-its runtime files (`tg.gendsp`, `tg_*.js`) from the same folder.
+**Release:** [**0.1.0-beta.1**](https://github.com/m9dfukc/m4l-workbench/releases/tag/tg-v0.1.0-beta.1) (GitHub pre-release, tag `tg-v0.1.0-beta.1`), asset
+`Tangled-Geometry-0.1.0-beta.1.zip`. Unzip it anywhere, add the folder `Tangled Geometry` to Live's Places
+(or copy it into your User Library), and drag `Tangled Geometry.amxd` onto a MIDI track. The presets lie in
+`Presets/` next to it: `Init` and one folder per bank; they find the device by its file name, so keep the
+folder as it is.
 
 **Requirements:** Ableton Live 12 with Max for Live and **Max 9** (the displays use Max's `v8`
-JavaScript engine), which Live bundles since 12.2. The first version was loaded and run by an automatic
-test on macOS in Live 12.4.16 with its bundled Max 9.1.5; face revisions 2–4 ran in the same Live on
-the standalone Max 9.2.1, revision 5 in standalone Max only. Not tested: Max 9.0.x (Live 12.2, 12.3), Windows, Push, a frozen copy.
+JavaScript engine), which Live bundles since 12.2. Tested on macOS in Live 12.4.16 with its **bundled Max
+9.1.5** and with the standalone Max 9.2.1; frozen with Live's bundled Max 9.1.5. Not tested: Max 9.0.x
+(Live 12.2, 12.3), Windows, Push.
 
-**Presets:** Tangled Geometry comes with 310 presets as JSON (`presets/`): Init and 309 conversions of the original's
-snapshots in one folder per bank (see Origin and credits), level-matched offline (with this version's defaults), not yet heard. 7 are
-flagged as uncertain conversions and 3 as quiet in their info texts ([`docs/presets.md`](docs/presets.md)).
-Live presets (`.adv`) follow; until then the presets cannot be loaded in Live.
+**Presets:** 310 presets: Init and 309 conversions of the original's snapshots in one folder per bank (see
+Origin and credits), level-matched offline with this version's defaults; 7 are flagged as uncertain
+conversions and 3 as quiet in their info texts ([`docs/presets.md`](docs/presets.md)). They are
+conversions, not the original's sound: in a first A/B the device sounds more metallic than the original
+(see Status).
+
+**Development version:** clone this repository, add `devices/tg/` to Live's Places and drag `tg.amxd`
+onto a MIDI track; it loads its runtime files (`tg.gendsp`, `tg_*.js`) from the same folder.
 
 ## The face
 
@@ -332,7 +338,7 @@ They are not part of the parameter reference above.
 
 ## Status
 
-- **v0.1, in development, no release; face revision 5** (2026-12-01). The first version had one short
+- **0.1.0-beta.1, the first public beta** (2026-12-01), face revision 5. The first version had one short
   first listening; the user has since heard the anti-aliasing steps in Live and offline renders of the
   sync restarts with and without their click. The converted presets have not been heard, and there
   are no reference renders of the original to compare with.
@@ -369,6 +375,10 @@ They are not part of the parameter reference above.
   By ear: AA 2× against 4×, Sync On's glide, the presets, the Reverb switch, the fixed Boost before the
   reverb, the default Output (−6 dB, or −12 dB for more headroom), the reverb's damping shelves and
   modulation depth.
+- **Known difference from the original (A/B by the user, 2026-12-01):** with the same snapshot the device
+  sounds **more metallic, the original fuller and rounder**, also with AA 4×. The suspects (the voices'
+  band-pass, the saturator, the reverb, the table's read order) are listed in [`TODO.md`](TODO.md); the
+  measurements against the original come next.
 - **Known behaviour:** the network is chaotic. The same settings start the same way when the device
   loads, but the smallest change can lead somewhere else.
 - **Development switches** (patching view only, not parameters): `boost` 0 / 1 (the shelves before the
@@ -385,7 +395,7 @@ authors are named in the ensemble and on its User Library pages. tg takes up TG-
 oscillators driven by linear FM that modulate each other through a shared table, with band-passes,
 normalisers and an X/Y control over four per-voice channels. It builds its own instrument around that:
 DSP, controls, displays and face are new, written from our own analysis of how the ensemble works. No
-file, code or table of the original is copied or shipped. The presets in the folders 1a – 1e carry over
+file, code or table of the original is copied or shipped. The presets in the bank folders (mongrel, lazyfish, light-speed-drivers, lsd-lf, m9dfukc) carry over
 the parameter settings of the ensemble's snapshot banks (Mongrel, lAZyfISh, Light Speed Drivers, LSD /
 LF and the user's own), converted onto tg's controls as a tribute: they are conversions, not the
 original's sound ([`docs/presets.md`](docs/presets.md)). Each preset's info text names its bank and slot.

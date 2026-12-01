@@ -10,7 +10,7 @@ session, local only, `tools/local/out/tg/`). The decoded dump of the original st
 converted presets are in `presets/` (user, 2026-12-01, §5). This file quotes values only of the user's
 own bank `m9dfukc` where an example is needed.
 
-> **What a reader must know.** The presets in `presets/A/1a-…` to `1e-…` are **conversions** of the
+> **What a reader must know.** The presets in the bank folders of `presets/A/` are **conversions** of the
 > original's snapshots onto Tangled Geometry's parameters, not recordings or copies of the original's
 > sound: Tangled Geometry is a re-derived engine with known deviations (§3), and where a snapshot does not store a control or
 > its stored values contradict each other, the conversion has to choose (§2.1, §2.8). Each preset's
@@ -230,11 +230,11 @@ the per-bank notes are under `banks`):
 
 | Flag | Presets | What is uncertain |
 |---|---|---|
-| older bank (`banks` note) | all of 1b lAZyfISh (100), 1c Light Speed Drivers (101), 1d LSD / LF (50) | the snapshot stores only the channels, the two curves and the reverb; voice levels, sync and X/Y take tg's defaults (§2.1). In Reaktor such a recall keeps whatever was set before (§1.2), so the original itself had no fixed sound for these controls |
-| partly stored (`banks` note) | 1a Mongrel: of 50, 37 without sync knobs, 38 without Sync Length, 29 without Sync Phase, 21 without voice levels | as above, for those controls |
-| `xy-from-mults` | 1a Mongrel 005 QuietLoud3, 006 QuietLoud4, 015 CominAtYa, 017 ViolentVolcano, 018 ViolentVolcano 2 BAND6, 026 DancingRings, 050 HolyCannoli | the stored X/Y faders contradict the stored Mults; Macro X/Y is set from the Mults (§2.8), so the face shows another X/Y than Reaktor's faders did |
-| ~~`fast-sync`~~ | (all six of 1e m9dfukc until r5) | **removed 2026-12-01:** voices on note values above 1 Hz restarted audibly on every pulse with `xsyncfm` 2 where the original runs free; with the r5 default 1 (Hard Sync off) they run free as in the original, so the flag, its manifest entries and the sentence in the six info texts went (§3) |
-| `quiet` | 1b lAZyfISh 041 Akkolomulator (−29.3 dBFS), 1d LSD / LF 030 W 30 (−27.1 dBFS, since r5), 049 W 49 (−40.0 dBFS) | more than 6 dB below the level target even at Output 0 dB (§4) |
+| older bank (`banks` note) | all of lAZyfISh (100), Light Speed Drivers (101), LSD / LF (50) | the snapshot stores only the channels, the two curves and the reverb; voice levels, sync and X/Y take tg's defaults (§2.1). In Reaktor such a recall keeps whatever was set before (§1.2), so the original itself had no fixed sound for these controls |
+| partly stored (`banks` note) | Mongrel: of 50, 37 without sync knobs, 38 without Sync Length, 29 without Sync Phase, 21 without voice levels | as above, for those controls |
+| `xy-from-mults` | Mongrel 005 QuietLoud3, 006 QuietLoud4, 015 CominAtYa, 017 ViolentVolcano, 018 ViolentVolcano 2 BAND6, 026 DancingRings, 050 HolyCannoli | the stored X/Y faders contradict the stored Mults; Macro X/Y is set from the Mults (§2.8), so the face shows another X/Y than Reaktor's faders did |
+| ~~`fast-sync`~~ | (all six of m9dfukc until r5) | **removed 2026-12-01:** voices on note values above 1 Hz restarted audibly on every pulse with `xsyncfm` 2 where the original runs free; with the r5 default 1 (Hard Sync off) they run free as in the original, so the flag, its manifest entries and the sentence in the six info texts went (§3) |
+| `quiet` | lAZyfISh 041 Akkolomulator (−29.3 dBFS), LSD / LF 030 W 30 (−27.1 dBFS, since r5), 049 W 49 (−40.0 dBFS) | more than 6 dB below the level target even at Output 0 dB (§4) |
 | the seven `xy-from-mults` (above) | Mongrel 7 | whether Reaktor plays them by the stored Mults or by the law of the recalled X / Y faders (§2.8) |
 
 ## 3. Known deviations that change how a converted snapshot sounds
@@ -318,7 +318,7 @@ own. This replaces the cautious first policy (all local until the user picks).
 | # | Decision | Reason |
 |---|---|---|
 | P1 | **Every snapshot of the five banks becomes a preset of Tangled Geometry** (then `tg A`) in `presets/A/` (309: Mongrel 50, lAZyfISh 100, Light Speed Drivers 101, LSD / LF 50, m9dfukc 8; 307 before the 14:20 save). Left out: "Silence" (Mongrel 001, muted in the original). The local listening folder `presets-reaktor/` is gone (the `.gitignore` line stays for aliasing) | user, 2026-12-01 |
-| P2 | **Layout: one folder per bank** below the face, in the ensemble's bank order: `1a-mongrel/`, `1b-lazyfish/`, `1c-light-speed-drivers/`, `1d-lsd-lf/`, `1e-m9dfukc/`; inside, `NNN-slug.json` with NNN = the snapshot's slot as Reaktor shows it (001 … 101), so the original's bank and slot order is kept. `001-init.json` stays first at the face's top level; aliasing's ranges `2NN` (Claude's sounds) and `3NN` (the user's own from Live, `preset-import`) stay free at the top level and sort after the bank folders | aliasing's manifest and ranges (D99, D110) with room for 307 presets; a folder per bank keeps Live's browser usable |
+| P2 | **Layout: one folder per bank** below the face, named after the bank: `mongrel/`, `lazyfish/`, `light-speed-drivers/`, `lsd-lf/`, `m9dfukc/` (until 2026-12-01 with an order prefix `1a-` … `1e-`; user: plain names, Live's browser sorts them by name); inside, `NNN-slug.json` with NNN = the snapshot's slot as Reaktor shows it (001 … 101), so the original's bank and slot order is kept. `001-init.json` stays first at the face's top level (`Init.adv` in the release); aliasing's ranges `2NN` (Claude's sounds) and `3NN` (the user's own from Live, `preset-import`) stay free at the top level | aliasing's manifest and ranges (D99, D110) with room for 307 presets; a folder per bank keeps Live's browser usable |
 | P3 | **Names:** "NNN ‹snapshot name›" (e.g. "002 Init", "005 tension .."), with `/ \ : * ? " < > \|` replaced by "-": unique across the face (our "Init" and Mongrel's "002 Init"; "050 S 50" and "051 S 50" in Light Speed Drivers) and the list order of Reaktor | — |
 | P4 | A preset holds only values that differ from the device's defaults; UI state (Edit Channel, Edit Mode, Display View) never | D99, D102 |
 | P5 | **Info text:** "Converted from the snapshot “‹name›” (bank “‹bank›”, ‹NNN›) of the Reaktor ensemble TG-1S: a conversion for this device, not the original's sound.", then one sentence per uncertainty (§2.10). Credit only by bank name as the ensemble shows it, and the README's loose credit of the original's authors; nothing more | user, 2026-12-01; D110 (tribute line) |

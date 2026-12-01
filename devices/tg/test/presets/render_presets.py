@@ -20,7 +20,7 @@ the local converter's level matching (docs/presets.md §4).
 Never plays audio. Needs the renderer built by test/host/run.sh (build/tg/host/render) from a
 current export (tools/gen-export.sh tg).
 
-Usage: devices/tg/test/presets/render_presets.py [--face A] [--folder 1a-mongrel]
+Usage: devices/tg/test/presets/render_presets.py [--face A] [--folder mongrel]
        [--seconds S] [--settle S] [--sr HZ] [--bpm BPM] [--target DB] [--limit N] [NAME ...]
        (run with `uv run --project tools python …` for numpy and soundfile)
 """
@@ -177,7 +177,7 @@ def measure(values: dict, gmap: dict, wav: Path, seconds: float = 8.0, settle: f
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description="Render every tg preset offline and report its level.")
     ap.add_argument("names", nargs="*", help="only these preset names")
-    ap.add_argument("--folder", default=None, help="only this bank folder (e.g. 1e-m9dfukc); '.' = top level")
+    ap.add_argument("--folder", default=None, help="only this bank folder (e.g. m9dfukc); '.' = top level")
     ap.add_argument("--face", default=None)
     ap.add_argument("--seconds", type=float, default=8.0)
     ap.add_argument("--settle", type=float, default=2.0, help="seconds left out of the rms")
