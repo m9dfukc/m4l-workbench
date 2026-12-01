@@ -61,6 +61,20 @@ checks in Max/Live, then the done log. Evidence markers as in `AGENTS.md`.
       acts on the Man voices' MIDI restarts while Sync On is off (why F5 left it bright), Hard Sync then
       changes nothing (no grid restarts; Man resets the fast oscillator anyway) — dim Phase anyway, or
       keep it bright? Draw it at 1× first (both themes); a shell change, so ask before writing `tg.amxd`.
+- [ ] **Preset names without the slot prefix (user, 2026-12-01, after the release):** drop the leading
+      `NNN ` from every preset name ("017 ViolentVolcano" → "ViolentVolcano"); change nothing else in a
+      name. Where names then collide, append a running number at the end, and write every name of a
+      collision in one case. Today (case-insensitive, all 310) that is two collisions: **"Init"** (the
+      top-level Init and Mongrel 002 "Init": the top one stays "Init", Mongrel's becomes "Init 2") and
+      **"S 50"** twice in Light Speed Drivers: slots 050 and 051 store identical values (a duplicate in the
+      original's bank), so **051 goes** (user: one of them; the converter skips it, `light-speed-drivers`
+      100 presets, 309 in all). Where: the local converter (`tools/local`, the
+      `name` it writes; private repo) and the committed JSON; the JSON file names keep `NNN-slug` (the
+      repository's order), the info texts keep the slot. Consequences: Live's browser sorts the `.adv`
+      files by name, so a bank no longer shows in the original's slot order; the next release's `.adv`
+      files get new names, so a user who unzips over 0.1.0-beta.1 keeps the old, numbered files beside
+      them (say so in the release notes); `check_presets` (unique names) and the preset-name rule in
+      `docs/presets.md` (P-rows) follow.
 - [ ] **Push, revisited (user, 2026-12-01, F7):** not every parameter belongs on Push; decide with the
       user which banks stay (today 8 banks, every automatable parameter); what a Push button does with
       the three-step AA.
