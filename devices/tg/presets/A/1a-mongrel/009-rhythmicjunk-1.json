@@ -42,6 +42,7 @@
     "Reverb Decay": 12.2835,
     "Reverb Mod": 1.84252,
     "Reverb Mix": 37.7953,
-    "Reverb Hi Cut": 30.0
+    "Reverb Hi Cut": 30.0,
+    "Output": -5.6
   }
 }

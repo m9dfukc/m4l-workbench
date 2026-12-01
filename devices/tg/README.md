@@ -129,7 +129,7 @@ JavaScript engine), which Live bundles since 12.2. The first version was loaded 
 test on macOS in Live 12.4.16 with its bundled Max 9.1.5; face revisions 2–4 ran in the same Live on
 the standalone Max 9.2.1, revision 5 in standalone Max only. Not tested: Max 9.0.x (Live 12.2, 12.3), Windows, Push, a frozen copy.
 
-**Presets:** Tangled Geometry comes with 308 presets as JSON (`presets/`): Init and 307 conversions of the original's
+**Presets:** Tangled Geometry comes with 310 presets as JSON (`presets/`): Init and 309 conversions of the original's
 snapshots in one folder per bank (see Origin and credits), level-matched offline (with this version's defaults), not yet heard. 7 are
 flagged as uncertain conversions and 3 as quiet in their info texts ([`docs/presets.md`](docs/presets.md)).
 Live presets (`.adv`) follow; until then the presets cannot be loaded in Live.
@@ -345,8 +345,7 @@ They are not part of the parameter reference above.
   4× (every render finite and below full scale; loading equals a reset), Sync On, Hard Sync with its
   softened restart (the click after a pulse drops from +10 dB to about +1 dB), and every earlier scenario
   unchanged sample for sample. The converted presets were level-matched through the C++ export to
-  −20 dBFS rms (301 of 307 within ±1 dB), **with AA off and the earlier hard restarts**; they now play with
-  AA 2× and the softer restarts, and their levels are to be re-measured.
+  −20 dBFS rms with this version's defaults (302 of 309 within ±1 dB).
 - **Checked in standalone Max 9.2.1** (smoke test of face revision 5, no sound): the shell loads with a
   clean console and all its cords, gen~ compiles and fills both display buffers, the displays and painters
   load at their sizes, the init reaches every control, the MIDI pitch classes restart the right voices on

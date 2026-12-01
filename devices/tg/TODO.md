@@ -13,7 +13,7 @@ checks in Max/Live, then the done log. Evidence markers as in `AGENTS.md`.
   (`gen/tg.genexpr` + `gen/lib/tg_reverb.genexpr` → `tg.gendsp`), the generated shell
   (`scripts/bootstrap_shell.py`, `docs/shell.md`), the face of `docs/gui.md` (revisions r2c, r3, r4/r5:
   `docs/face-r2-2026-12-01.md`, `face-r3-…`, `face-r4-…`), 67 automatable + 3 stored-only parameters,
-  307 presets converted from the original's snapshot banks (`presets/A/`, `docs/presets.md`). The
+  309 presets converted from the original's snapshot banks (`presets/A/`, `docs/presets.md`). The
   variants tg B and tg D rest frozen and loadable in `_legacy/`; B continues as **Hocket**
   (`devices/hocket/`).
 - **Tested:** offline (`tools/check.sh tg`, 55 Node tests; host test all passed at r5, every earlier
@@ -24,7 +24,7 @@ checks in Max/Live, then the done log. Evidence markers as in `AGENTS.md`.
   r4 (power glyphs, resets, the Sync die); the dark theme; Push; Live's **bundled Max 9.1.5** since r2.
 - **Heard by the user:** the first listening of v0.1 (tg A the main line), r3 in Live (findings F1–F5),
   AA 2× ≈ 4×, `xsyncfm` 0 against 2 and the `syncsoft` renders (F10). **Not heard:** the presets (none of
-  307), the r4/r5 changes in Live.
+  309).
 - **Next:** (1) this cleanup of the documents; (2) Key / quantisation research (G27, below); (3) the
   release v0.1: Live checks of r4/r5, the bundled-Max round, the preset template and levels, freeze,
   merge of `tg-overnight`, push, tag `tg-v0.1.0` (`m4l-release` skill; each step on the user's OK).
@@ -56,15 +56,7 @@ checks in Max/Live, then the done log. Evidence markers as in `AGENTS.md`.
 - [ ] **Push, revisited (user, 2026-12-01, F7):** not every parameter belongs on Push; decide with the
       user which banks stay (today 8 banks, every automatable parameter); what a Push button does with
       the three-step AA.
-- [ ] **Idea (user, 2026-12-01): Shift + double-click on a Level dial sets it to 0.** A `live.dial`
-      reports neither double-clicks nor modifiers, and Live itself takes a double-click on a parameter
-      as "reset to default" (1 for Level) [sourced: `refpages/live.dial.maxref.xml`; Live manual §42.4 via
-      `docs/research/notes/m4l-dice-randomise-gestures-2026-12-01.md`]. Options put to the user: (A) Shift +
-      double-click on the voice's column in the voices display toggles its Level 0 ↔ the previous value
-      (mute); (B) Shift-click on the Level row's reset = all eight levels 0; (C) native: click the dial,
-      type 0, Enter; (D) a heuristic on the dial (a jump to 1 while Shift is held → 0), which fails when
-      the Level is already 1 unless Live re-sends the default [open]. Gemini, then the user; v0.1 or later.
-- [ ] **Levels are unsmoothed in the engine** (found in Live round 6): all eight Levels jumped from 0 to 1
+- [ ] **Levels are unsmoothed in the engine (user, 2026-12-01: a 20-ms ramp, for v0.1)** (found in Live round 6): all eight Levels jumped from 0 to 1
       at once through the LOM take the output from exact zero to 0.98 in one sample, near the ceiling for
       about 20 ms [measured: Live harness 2026-12-01, `docs/live-test-2026-12-01.md` "Round 6" finding 3];
       `lvl1..8` reach the voices without a ramp [code]. A hand on a dial is gradual, automation, the Level
@@ -140,6 +132,14 @@ root `TODO.md`; tg's results for them are recorded there.
 
 ## Done
 
+- 2026-12-01: **Presets converted again** from the ensemble's 14:20 save (two new snapshots in the user's
+  bank `m9dfukc`: 007 syncopating, 008 live is fading; the other 307 unchanged) with the updated local
+  converter (`tg.amxd`, no `fast-sync`, level match on the r5 engine): every earlier preset identical except
+  Output, 302 of 309 within ±1 dB of −20 dBFS rms; the bank folders keep their names (user: `m9dfukc`
+  stays `1e`) [measured: `build/tg/presets/convert-r5.log`, local; `docs/presets.md` §1.1, §4]. The user's
+  hand test of r5 in Live (standalone Max 9.2.1): everything as intended (`testlog/tg/2026-12-01.md`).
+  Dropped (user): a Shift + double-click gesture on the Level dials (a `live.dial` reports no
+  double-click; no hack).
 - 2026-12-01: **Preset levels re-measured with the r5 engine** (AA 2×, `xsyncfm` 1, `syncsoft` 1 ms):
   median shift −0.02 dB, 18 moved by more than 1 dB; the 16 with Output headroom re-matched to −20 dBFS
   rms, now 300 of 307 within ±1 dB; W 30 flagged `quiet`; the `fast-sync` flag and its sentence in the six

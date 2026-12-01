@@ -20,17 +20,17 @@ own bank `m9dfukc` where an example is needed.
 > Mults; the seven are open (§2.8). Levels are matched offline (§4). None of them has been heard yet.
 
 **Status:** the decoding is done, checked against captures (§1.4) and cross-checked by Gemini (§8);
-the mapping (§2) is built into a local converter, which writes 307 presets into `presets/A/` (§5),
-validated against the shell and level-matched offline (§4), first with the r2 engine, then re-measured
-and re-matched with the r5 engine at its defaults (AA 2×, `xsyncfm` 1, `syncsoft` 1 ms); nothing has been
-heard; Live presets (`.adv`) are open (§7).
+the mapping (§2) is built into a local converter, which writes 309 presets into `presets/A/` (§5),
+validated against the shell and level-matched offline (§4) with the r5 engine at its defaults (AA 2×,
+`xsyncfm` 1, `syncsoft` 1 ms; the first conversion matched with the r2 engine); nothing has been heard;
+Live presets (`.adv`) are open (§7).
 
 ## 1. Decoding the Reaktor 6 snapshots
 
 ### 1.1 Where they are
 
-The ensemble (`reference/reaktor/TG-1S_v1.1.ens`, the save of 2026-11-30 22:31, SHA-256 `a32c733b…`)
-holds six banks under the instrument [observed: parser]:
+The ensemble (`reference/reaktor/TG-1S_v1.1.ens`, the save of 2026-12-01 14:20, SHA-256 `26276ddd…`;
+the first conversion read the save of 2026-11-30 22:31, `a32c733b…`) holds six banks under the instrument [observed: parser]:
 
 | Bank | Snapshots | What they store (§1.3) |
 |---|---|---|
@@ -39,9 +39,10 @@ holds six banks under the instrument [observed: parser]:
 | lAZyfISh | 100 | the TG-8H controls only: channels, POWER/ALT, reverb |
 | Light Speed Drivers | 101 | the same |
 | LSD / LF | 50 | the same |
-| m9dfukc | **6** | the user's own (gr0ve 01, gr0ve 02, tension, tension ., tension .., gootch): everything except the Out level |
+| m9dfukc | **8** | the user's own (gr0ve 01, gr0ve 02, tension, tension ., tension .., gootch; since the 14:20 save of 2026-12-01 also syncopating, live is fading): everything except the Out level |
 
-308 snapshots in all. `inventory.md` §8 (written before the last save) counts 4 in `m9dfukc`. The
+310 snapshots in all (308 in the 22:31 save; the 14:20 save adds the two of `m9dfukc` and changes no other
+snapshot [measured: `tg_snapshots.py` dumps of both saves compared control for control, 2026-12-01]). `inventory.md` §8 (written before the last save) counts 4 in `m9dfukc`. The
 22:31 save also drops three modules of the 16:44 save that the local dumps (`tools/local/out/tg/tg1s.txt`)
 still show: the unconnected Sine Sync oscillator at the ensemble level and its two constants (module
 IDs 31012 … 31014); the current file has 1746 modules with IDs up to 30980 [observed: parser, both
@@ -292,12 +293,18 @@ the r5 export, same render settings) [measured: host renders 2026-12-01, `build/
 more than 3 dB; 284 still lay within ±1 dB of −20. **Re-matched** by the same rule (Output carries the
 match, −36 … 0 dB): the 16 outside ±1 dB with Output headroom got a new Output (new − old = −20 − rms,
 rounded to 0.1 dB; three landed on the default −6 dB and dropped the value) and render at −20.0 ± 0.1
-dBFS, 005 S 5 at −21.0 on Output 0 [measured: `build/tg/presets/levels-rematch.tsv`]. Now **300 of 307
-lie within ±1 dB of −20**; seven stay below at Output 0 dB: 002 Init (Mongrel, −24.9), 026 Bneck Co Cata
-(lAZyfISh, −22.8), 041 Akkolomulator (lAZyfISh, −29.3, `quiet`), 026 S 26 (Light Speed Drivers, −22.8),
-082 S 81 (Light Speed Drivers, −24.2), 030 W 30 (LSD / LF, −27.1, now `quiet`), 049 W 49 (LSD / LF, −40.0,
-`quiet`). The re-match was done on the committed JSON, not by the local converter: a new conversion must
-use the r5 engine for its level match and drop its `fast-sync` rule.
+dBFS, 005 S 5 at −21.0 on Output 0 [measured: `build/tg/presets/levels-rematch.tsv`].
+
+**Converted again with the r5 engine** (2026-12-01, the 14:20 save with two new snapshots of `m9dfukc`;
+the converter updated: `tg.amxd`, no `fast-sync` rule; its level match renders through the r5 export)
+[measured: `build/tg/presets/convert-r5.log`, `tools/local/out/tg/tg1s-presets-report.tsv`, local]: the
+307 earlier presets come out identical in every value, name and info text except Output (the match's own
+rounding: within a few tenths of a dB of the hand re-match above), so the mapping holds for the current
+shell; **302 of 309 lie within ±1 dB of −20**; the two new ones (007 syncopating, 008 live is fading) at
+−20.0 with Output −5.9 / −7.5, no flag. Seven stay below at Output 0 dB: 002 Init (Mongrel, −24.9), 026
+Bneck Co Cata (lAZyfISh, −22.8), 041 Akkolomulator (lAZyfISh, −29.3, `quiet`), 026 S 26 (Light Speed
+Drivers, −22.8), 082 S 81 (Light Speed Drivers, −24.2), 030 W 30 (LSD / LF, −27.1, `quiet`), 049 W 49
+(LSD / LF, −40.0, `quiet`).
 
 These are offline numbers of tg's engine, not of the original; whether Live plays them at the same
 level (and the network's start from an empty table after Run) is [open].
@@ -310,7 +317,7 @@ own. This replaces the cautious first policy (all local until the user picks).
 
 | # | Decision | Reason |
 |---|---|---|
-| P1 | **Every snapshot of the five banks becomes a preset of Tangled Geometry** (then `tg A`) in `presets/A/` (307: Mongrel 50, lAZyfISh 100, Light Speed Drivers 101, LSD / LF 50, m9dfukc 6). Left out: "Silence" (Mongrel 001, muted in the original). The local listening folder `presets-reaktor/` is gone (the `.gitignore` line stays for aliasing) | user, 2026-12-01 |
+| P1 | **Every snapshot of the five banks becomes a preset of Tangled Geometry** (then `tg A`) in `presets/A/` (309: Mongrel 50, lAZyfISh 100, Light Speed Drivers 101, LSD / LF 50, m9dfukc 8; 307 before the 14:20 save). Left out: "Silence" (Mongrel 001, muted in the original). The local listening folder `presets-reaktor/` is gone (the `.gitignore` line stays for aliasing) | user, 2026-12-01 |
 | P2 | **Layout: one folder per bank** below the face, in the ensemble's bank order: `1a-mongrel/`, `1b-lazyfish/`, `1c-light-speed-drivers/`, `1d-lsd-lf/`, `1e-m9dfukc/`; inside, `NNN-slug.json` with NNN = the snapshot's slot as Reaktor shows it (001 … 101), so the original's bank and slot order is kept. `001-init.json` stays first at the face's top level; aliasing's ranges `2NN` (Claude's sounds) and `3NN` (the user's own from Live, `preset-import`) stay free at the top level and sort after the bank folders | aliasing's manifest and ranges (D99, D110) with room for 307 presets; a folder per bank keeps Live's browser usable |
 | P3 | **Names:** "NNN ‹snapshot name›" (e.g. "002 Init", "005 tension .."), with `/ \ : * ? " < > \|` replaced by "-": unique across the face (our "Init" and Mongrel's "002 Init"; "050 S 50" and "051 S 50" in Light Speed Drivers) and the list order of Reaktor | — |
 | P4 | A preset holds only values that differ from the device's defaults; UI state (Edit Channel, Edit Mode, Display View) never | D99, D102 |
@@ -351,7 +358,7 @@ byte-identical before and after [measured: 2026-12-01]).
   `--device-ref` the presets point to the release file `Tangled Geometry.amxd` next to them (the
   manifest's `release`); `--device-ref "../tg.amxd"` points them to the unfrozen shell instead (the
   bank folders get one more `../`).
-- [open] Listening: none of the 307 has been heard; the quiet ones (§4) and the 50 with Mults ≠ 1
+- [open] Listening: none of the 309 has been heard; the quiet ones (§4) and the 50 with Mults ≠ 1
   (§2.8) first.
 - [open] Reaktor's recall of the seven `xy-from-mults` snapshots (§2.8): stored Mults or the faders'
   law. The centre reset on recall is refuted by the user's readout (2026-12-01).

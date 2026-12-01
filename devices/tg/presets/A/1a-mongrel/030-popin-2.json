@@ -52,6 +52,7 @@
     "Reverb Mod": 0.645669,
     "Reverb Mix": 33.0709,
     "Reverb Lo Cut": 5.66929,
-    "Reverb Hi Cut": 18.189
+    "Reverb Hi Cut": 18.189,
+    "Output": -5.3
   }
 }
