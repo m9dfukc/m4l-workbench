@@ -65,7 +65,8 @@ async function bundle(entry: string): Promise<string> {
 }
 
 test("the entries are the files gui.md §3 and §4 need", () => {
-	const entries = readdirSync(src).filter((f) => f.startsWith("tg_") && f.endsWith(".ts"));
+	// tg A's entries; the variants' tg_b_* / tg_c_* / tg_d_* entries are tested by their builders
+	const entries = readdirSync(src).filter((f) => /^tg_(paint_\w+|voices|scope)\.ts$/.test(f));
 	assert.deepEqual(entries.sort(), [
 		"tg_paint_dial.ts",
 		"tg_paint_number.ts",
@@ -320,7 +321,9 @@ test("scope display: views, pad, Center, node select, footer, ring", async () =>
 	d.tick();
 	d.call("paint");
 	const fills = d.calls.filter((c) => c === "fill").length;
-	assert.ok(fills > 20, "dots drawn in buckets");
+	const rects = d.calls.filter((c) => c === "rectangle").length;
+	assert.ok(fills >= 3 && fills <= 20, `dots drawn in buckets (${fills} fills)`);
+	assert.ok(rects >= 600, `640 ring frames drawn as squares (${rects})`);
 	// pad: drag in the square writes macx / macy, double-click centres
 	d.out.length = 0;
 	d.call("onclick", 15, 145.9);
@@ -364,4 +367,107 @@ test("scope display: views, pad, Center, node select, footer, ring", async () =>
 	d.call("select", 3);
 	d.call("paint");
 	assert.deepEqual(d.out, []);
+});
+
+// ---- redraw gating and drawing cost (Live test 2026-12-01, §2.6) ------------------------------------
+
+function count(calls: string[], from: number, names: string[]): number {
+	return calls.slice(from).filter((c) => names.includes(c)).length;
+}
+
+test("voices display: a static state redraws nothing after the first frame; a moving one once per tick, batched", async () => {
+	const d = await loadDisplay("tg_voices.ts", 288, 94);
+	const s = stateFrames();
+	d.buffers.st = [s];
+	d.call("buffers", "st");
+	d.tick();
+	let mark = d.calls.length;
+	for (let i = 0; i < 10; i++) d.tick();
+	assert.equal(count(d.calls, mark, ["redraw"]), 0, "static state: no redraw");
+	// the ring index and BPM change while nothing the display shows does: still no redraw
+	s[44] = (s[44] + 8) % 2048;
+	s[46] = 121;
+	d.tick();
+	assert.equal(count(d.calls, mark, ["redraw"]), 0, "invisible changes: no redraw");
+	// a burst of parameter messages is coalesced into one redraw at the next tick
+	for (let k = 1; k <= 8; k++) d.msg(`fm${k}`, 0.1 * k);
+	assert.equal(count(d.calls, mark, ["redraw"]), 0);
+	d.tick();
+	assert.equal(count(d.calls, mark, ["redraw"]), 1, "one redraw for eight messages");
+	// another page's values do not redraw
+	mark = d.calls.length;
+	d.msg("bd3", 0.9);
+	d.tick();
+	assert.equal(count(d.calls, mark, ["redraw"]), 0);
+	// moving: the oscillators change every tick
+	mark = d.calls.length;
+	for (let i = 1; i <= 10; i++) {
+		for (let v = 0; v < 8; v++) s[v] = Math.sin(i + v);
+		d.tick();
+	}
+	assert.equal(count(d.calls, mark, ["redraw"]), 10, "moving: one redraw per tick");
+	// one paint: batched (was about 90 fills and strokes)
+	mark = d.calls.length;
+	d.call("hover", 3);
+	d.call("paint");
+	const ops = count(d.calls, mark, ["fill", "stroke"]);
+	assert.ok(ops <= 30, `fills + strokes per paint: ${ops}`);
+});
+
+test("scope display: a static network redraws nothing; a moving one once per tick, at most 12 dot fills", async () => {
+	const d = await loadDisplay("tg_scope.ts", 160, 157);
+	const s = stateFrames();
+	const f = new Array<number>(2048).fill(0.2);
+	const a = new Array<number>(2048).fill(-0.3);
+	d.buffers.st = [s];
+	d.buffers.sc = [f, a];
+	d.call("buffers", "st", "sc");
+	d.tick();
+	let mark = d.calls.length;
+	// static: the engine runs (the write index moves) but every voice sits on its point
+	for (let i = 0; i < 10; i++) {
+		s[44] = (s[44] + 8 * 13) % 2048;
+		d.tick();
+	}
+	assert.equal(count(d.calls, mark, ["redraw"]), 0, "static network: no redraw");
+	// Run off: nothing moves at all
+	for (let i = 0; i < 5; i++) d.tick();
+	assert.equal(count(d.calls, mark, ["redraw"]), 0);
+	// moving figures: one redraw per tick
+	mark = d.calls.length;
+	for (let i = 0; i < 10; i++) {
+		for (let j = 0; j < 2048; j++) {
+			f[j] = Math.sin(j / 40 + i);
+			a[j] = Math.cos(j / 23 + i);
+		}
+		s[44] = (s[44] + 8 * 13) % 2048;
+		d.tick();
+	}
+	assert.equal(count(d.calls, mark, ["redraw"]), 10);
+	mark = d.calls.length;
+	d.call("hover", 2);
+	d.tick();
+	d.call("paint");
+	const fills = count(d.calls, mark, ["fill"]);
+	const rects = count(d.calls, mark, ["rectangle"]);
+	assert.ok(fills <= 12 + 4, `fills per paint: ${fills}`);
+	assert.ok(rects <= 640 + 4, `squares per paint: ${rects}`);
+	// the network view does not read the ring and redraws only when reads or slots move
+	d.call("view", 1);
+	mark = d.calls.length;
+	for (let i = 0; i < 5; i++) {
+		s[44] = (s[44] + 8) % 2048;
+		d.tick();
+	}
+	assert.equal(count(d.calls, mark, ["redraw"]), 0);
+	s[16] += 0.5;
+	d.tick();
+	assert.equal(count(d.calls, mark, ["redraw"]), 1);
+	// persist rounds to whole ring rows of 8
+	d.call("view", 0);
+	d.call("persist", 100);
+	d.tick();
+	mark = d.calls.length;
+	d.call("paint");
+	assert.ok(count(d.calls, mark, ["rectangle"]) <= 104 + 4);
 });

@@ -2,7 +2,7 @@
 // palette with colour overrides by message, text and shape helpers on mgraphics. es2020 (v8ui only;
 // the painters use paint_max.ts).
 
-import { themePalette, type Palette, type RGBA } from "./kit.ts";
+import { colorOf, luminance, themePalette, type Palette, type RGBA } from "./kit.ts";
 
 export const FONT = "Ableton Sans Medium";
 export const FONT_BOLD = "Ableton Sans Bold";
@@ -16,12 +16,20 @@ const ROLES = ["disp", "text", "label", "freq", "amp", "accent", "track", "field
 export function setOverride(role: string, c: number[]): boolean {
 	if (ROLES.indexOf(role) < 0 || c.length < 3 || c.some((x) => !Number.isFinite(x))) return false;
 	overrides[role] = [c[0], c[1], c[2], c.length >= 4 ? c[3] : 1];
+	cacheSig = "";
 	return true;
 }
 
 export function setDark(v: number | null): void {
 	darkOverride = v === null ? null : v !== 0;
+	cacheSig = "";
 }
+
+// The palette is rebuilt only when the theme colours it comes from change (Live test 2026-12-01: the
+// displays rebuilt it on every paint). The same object comes back otherwise, so memoByPalette can key
+// derived colours on it.
+let cache: Palette | null = null;
+let cacheSig = "";
 
 function getcolorFn(): ((id: string) => any) | null {
 	try {
@@ -34,18 +42,61 @@ function getcolorFn(): ((id: string) => any) | null {
 
 /** The palette for this paint: Live's theme, then the dark override, then the colour overrides. */
 export function currentPalette(): Palette {
-	let p = themePalette(getcolorFn());
+	const gc = getcolorFn();
+	let sig = "x";
+	if (gc) {
+		try {
+			const fg = colorOf(gc("live_control_fg"));
+			const acc = colorOf(gc("live_control_selection"));
+			sig = `${fg ? (luminance(fg) > 0.45 ? 1 : 0) : "-"}|${acc ? acc.map((x) => Math.round(x * 255)).join(",") : "-"}`;
+		} catch (e) {
+			sig = "e";
+		}
+	}
+	if (cache && sig === cacheSig) return cache;
+	let p = themePalette(gc);
 	if (darkOverride !== null && darkOverride !== p.dark) {
 		const acc = p.accent;
 		p = themePalette(() => (darkOverride ? [0.8, 0.8, 0.8, 1] : [0.1, 0.1, 0.1, 1]));
 		p.accent = acc;
 	}
 	for (const k of Object.keys(overrides)) (p as unknown as Record<string, RGBA>)[k] = overrides[k];
+	cache = p;
+	cacheSig = sig;
 	return p;
+}
+
+/**
+ * fn(p) computed once per palette object: derived colours (mixes) built when the theme changes
+ * instead of on every paint.
+ */
+export function memoByPalette<T>(fn: (p: Palette) => T): (p: Palette) => T {
+	let lastP: Palette | null = null;
+	let last: T;
+	return (p: Palette): T => {
+		if (p !== lastP) {
+			last = fn(p);
+			lastP = p;
+		}
+		return last;
+	};
+}
+
+/** Add n rectangles (x, y, w, h quadruples from `r`, starting at `offset`) to the path. */
+export function rectsPath(r: ArrayLike<number>, n: number, offset = 0): void {
+	for (let i = 0; i < n; i++) {
+		const j = offset + 4 * i;
+		mgraphics.rectangle(r[j], r[j + 1], r[j + 2], r[j + 3]);
+	}
 }
 
 export function rgba(c: RGBA, alpha = 1): void {
 	mgraphics.set_source_rgba(c[0], c[1], c[2], c[3] * alpha);
+}
+
+/** Set the source to a + (b - a) t without allocating (per-voice shades). */
+export function rgbaMix(a: RGBA, b: RGBA, t: number): void {
+	mgraphics.set_source_rgba(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t, a[3] + (b[3] - a[3]) * t);
 }
 
 export function setFont(size: number, bold = false): void {

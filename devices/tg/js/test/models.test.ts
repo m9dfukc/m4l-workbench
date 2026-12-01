@@ -5,6 +5,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import * as E from "../src/engine_model.ts";
+import { FrameKey } from "../src/frame_model.ts";
 import * as K from "../src/kit.ts";
 import * as S from "../src/scope_model.ts";
 import * as V from "../src/voices_model.ts";
@@ -329,4 +330,76 @@ test("kit: sync items, flash signature, theme palette, edit icons", () => {
 	assert.equal(K.formatValue(-6, 4, "", null), "-6.0 dB");
 	assert.equal(K.formatValue(0.35355, 1, "", null), "0.35");
 	assert.equal(K.formatValue(3, 1, "", ["×8", "×4", "×2", "×1"]), "×1");
+});
+
+// ---- frame gating -------------------------------------------------------------------------------
+
+test("FrameKey: changed only when a quantised value changes", () => {
+	const k = new FrameKey(8);
+	k.pushQ(0.5, 0.01);
+	assert.equal(k.commit(), true); // first frame
+	k.pushQ(0.5004, 0.01);
+	assert.equal(k.commit(), false);
+	k.pushQ(0.52, 0.01);
+	assert.equal(k.commit(), true);
+	k.pushQ(0.52, 0.01);
+	k.push(1);
+	assert.equal(k.commit(), true); // length changed
+	k.pushQ(0.52, 0.01);
+	k.push(1);
+	assert.equal(k.commit(), false);
+	k.invalidate();
+	k.pushQ(0.52, 0.01);
+	k.push(1);
+	assert.equal(k.commit(), true);
+	k.push(Number.NaN);
+	k.push(1);
+	assert.equal(k.commit(), true);
+});
+
+test("decodeStateInto reuses the object; voicesStateKey ignores sub-pixel changes", () => {
+	const a = new Array<number>(48).fill(0);
+	const s = E.emptyState();
+	const osc = s.osc;
+	E.decodeStateInto(a, s);
+	assert.equal(s.osc, osc);
+	const k = new FrameKey(V.VOICES_KEY_SIZE);
+	V.voicesStateKey(k, s, 0);
+	assert.equal(k.commit(), true);
+	a[0] = 0.01; // 0.04 px
+	a[16] = 0.001; // a head moves 0.04 px
+	E.decodeStateInto(a, s);
+	V.voicesStateKey(k, s, 0);
+	assert.equal(k.commit(), false);
+	a[0] = 0.5;
+	E.decodeStateInto(a, s);
+	V.voicesStateKey(k, s, 0);
+	assert.equal(k.commit(), true);
+});
+
+test("ScopeDots: buckets by group and age, change detection to 0.5 px, no growth", () => {
+	const d = new S.ScopeDots(64);
+	const f = Array.from({ length: 40 }, (_, i) => Math.sin(i));
+	const a = Array.from({ length: 40 }, (_, i) => Math.cos(i));
+	assert.equal(d.fill(f.slice(0, 30), a.slice(0, 30), f.slice(30), a.slice(30), 8, 2), true);
+	let total = 0;
+	for (let l = 0; l < S.DOT_GROUPS * S.AGE_BUCKETS; l++) total += d.counts[l];
+	assert.equal(total, 40);
+	let focus = 0;
+	for (let b = 0; b < S.AGE_BUCKETS; b++) focus += d.counts[S.AGE_BUCKETS + b];
+	assert.equal(focus, 5); // frames 8 + i with i mod 8 = 2
+	// the newest dot of the list: matches scopePoint
+	const [x, y] = S.scopePoint(f[39], a[39]);
+	const list = (39 % 8 === 2 ? 1 : 0) * S.AGE_BUCKETS + S.AGE_BUCKETS - 1;
+	const j = (list * d.cap + d.counts[list] - 1) * 2;
+	near(d.xy[j], x, 1e-4);
+	near(d.xy[j + 1], y, 1e-4);
+	assert.equal(d.fill(f, a, null, null, 8, 2), false); // same picture, other chunking
+	assert.equal(d.fill(f, a, null, null, 8, 3), true); // focus changed
+	const g = f.slice();
+	g[5] += 0.001; // 0.07 px
+	assert.equal(d.fill(g, a, null, null, 8, 3), false);
+	g[5] += 0.05;
+	assert.equal(d.fill(g, a, null, null, 8, 3), true);
+	assert.equal(d.fill([Number.NaN], [0], null, null, 0, -1), true);
 });

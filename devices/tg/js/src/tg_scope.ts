@@ -13,11 +13,11 @@
 // node = select that voice; no X/Y dragging. Footer: the focus voice in units, else a hint.
 //
 // Messages in (inlet 0):
-//   buffers <state> <scope>    names of buffer~ ---tgstate and ---tgscope; starts the 30 fps timer
+//   buffers <state> <scope>    names of buffer~ ---tgstate and ---tgscope; starts the timer (20 fps)
 //   view <0|1>                 Scope, Net (the hidden Display View live.tab: recall and echo)
-//   persist <frames>           ring frames drawn per redraw, all voices together (8 .. 2048; default
-//                              1200 = 50 ms: gen~ writes 3000 points per voice and second,
-//                              engine-interface.md §5.2); lower it if check 16 finds the cost too high
+//   persist <frames>           ring frames drawn per redraw, all voices together (8 .. 2048, rounded
+//                              to a multiple of 8; default 640 = 80 points per voice, about 27 ms:
+//                              gen~ writes 3000 points per voice and second, engine-interface.md §5.2)
 //   fm1..bd8 <v>, lvl1..8 <v>, power <v>, alt <v>, macx <v>, macy <v>
 //                              parameter values (the same "prepend <name>" messages gen~ gets)
 //   hover <0..8>, select <0..8> the voices display's hovered / selected voice (1-based, 0 = none)
@@ -27,6 +27,12 @@
 //   0  macx <v>, macy <v>      the X/Y pad (drag, double-click, Center) -> the Macro X / Y dials
 //   1  view <0|1>              a click on SCOPE / NET -> the hidden Display View live.tab
 //   2  hover <0..8>, select <0..8>   to the voices display
+//
+// Redraw (Live test 2026-12-01, §2.6): the timer runs at 20 fps (frame_model FRAME_MS); a frame is
+// drawn only when the dots moved (ScopeDots.fill compares their positions to 0.5 px), the network or
+// footer state changed (scopeStateKey) or a message / the mouse marked the display dirty. The dots
+// are drawn as one path and one fill per group (focus / others) and brightness step: at most 12 fills.
+// The ring is read with one block peek per channel and span (no per-sample reads, no concatenation).
 //
 // Max calls handlers by message name: they stay top-level function declarations (js-build checks).
 
@@ -42,22 +48,21 @@ import {
 	STATE_FRAMES,
 	ampRead,
 	bandHz,
-	decodeState,
+	decodeStateInto,
 	emptyState,
 	fmHz,
 	footerText,
 	freqRead,
 	parseParamName,
-	ringDots,
 	ringSpans,
-	type Dot,
-	type EngineState,
 } from "./engine_model.ts";
+import { FRAME_MS, FrameKey } from "./frame_model.ts";
 import { mixColor, type Palette } from "./kit.ts";
-import { currentPalette, fillRect, measure, nullSymbol, nums, polyline, rgba, roundRect, setDark, setFont, setOverride, text } from "./display_max.ts";
+import { currentPalette, fillRect, measure, memoByPalette, nullSymbol, nums, polyline, rgba, rgbaMix, roundRect, setDark, setFont, setOverride, text } from "./display_max.ts";
 import {
 	AGE_BUCKETS,
 	CENTER_PILL,
+	DOT_GROUPS,
 	FOOTER_BASE,
 	FOOTER_W,
 	FOOTER_X,
@@ -67,11 +72,12 @@ import {
 	NET_R,
 	NET_TEXT_X,
 	NODE_R,
+	SCOPE_KEY_SIZE,
 	SCOPE_TEXT_X,
 	SQUARE,
+	ScopeDots,
 	VIEW_NET,
 	VIEW_SCOPE,
-	ageBucket,
 	arrowPath,
 	crossPoint,
 	dashes,
@@ -82,7 +88,7 @@ import {
 	nodeAt,
 	nullPoint,
 	ringPoint,
-	scopePoint,
+	scopeStateKey,
 } from "./scope_model.ts";
 
 inlets = 1;
@@ -92,12 +98,10 @@ mgraphics.init();
 mgraphics.relative_coords = 0;
 mgraphics.autofill = 0;
 
-const FPS_INTERVAL_MS = 33; // <= 30 fps
-
 let stateBuf: Buffer | null = null;
 let scopeBuf: Buffer | null = null;
-let st: EngineState = emptyState();
-let dots: Dot[] = [];
+const st = emptyState();
+const dots = new ScopeDots(RING_FRAMES);
 let persistFrames = PERSIST_FRAMES;
 
 const values: number[][] = [0, 1, 2, 3].map(() => new Array<number>(NV).fill(0.5));
@@ -108,42 +112,63 @@ let hoverV = -1;
 let selectV = -1;
 let padDrag = false;
 
+const key = new FrameKey(SCOPE_KEY_SIZE);
+let dirty = true;
+
 const timer = new Task(tick);
-timer.interval = FPS_INTERVAL_MS;
+timer.interval = FRAME_MS;
 
 // ---- data ---------------------------------------------------------------------------------------
 
-function arr(x: unknown): number[] {
-	if (Array.isArray(x)) return x as number[];
-	return [Number(x)];
-}
-
-function readData(): void {
+/** Read the state and, in the scope view, the ring; true when the picture changed. */
+function readData(): boolean {
 	if (stateBuf) {
 		try {
-			st = decodeState(stateBuf.peek(1, 0, STATE_FRAMES));
+			decodeStateInto(stateBuf.peek(1, 0, STATE_FRAMES), st);
 		} catch (e) {
-			st = emptyState();
+			// keep the last state
 		}
 	}
-	if (!scopeBuf || viewValue !== VIEW_SCOPE) return;
-	try {
-		const spans = ringSpans(st.ring, persistFrames);
-		const f: number[] = [];
-		const a: number[] = [];
-		for (const s of spans) {
-			f.push(...arr(scopeBuf.peek(1, s.start, s.n)));
-			a.push(...arr(scopeBuf.peek(2, s.start, s.n)));
+	let moved = false;
+	if (scopeBuf && viewValue === VIEW_SCOPE) {
+		try {
+			const spans = ringSpans(st.ring, persistFrames);
+			if (spans.length) {
+				const f0 = scopeBuf.peek(1, spans[0].start, spans[0].n);
+				const a0 = scopeBuf.peek(2, spans[0].start, spans[0].n);
+				const f1 = spans.length > 1 ? scopeBuf.peek(1, spans[1].start, spans[1].n) : null;
+				const a1 = spans.length > 1 ? scopeBuf.peek(2, spans[1].start, spans[1].n) : null;
+				moved = dots.fill(arr(f0), arr(a0), f1 && arr(f1), a1 && arr(a1), spans[0].start, focus());
+			}
+		} catch (e) {
+			// keep the last dots
 		}
-		dots = spans.length ? ringDots(f, a, spans[0].start) : [];
-	} catch (e) {
-		dots = [];
 	}
+	scopeStateKey(key, st, viewValue, focus());
+	return key.commit() || moved;
+}
+
+function arr(x: unknown): ArrayLike<number> {
+	return typeof x === "number" ? [x] : (x as ArrayLike<number>);
+}
+
+/** Redraw now (mouse, view and page changes): the next tick does not repeat it. */
+function redrawNow(): void {
+	dirty = false;
+	mgraphics.redraw();
+}
+
+/** Redraw now if the timer is not running yet, else at the next tick (coalesces message bursts). */
+function invalidate(): void {
+	dirty = true;
+	if (!timer.running) mgraphics.redraw();
 }
 
 function tick(): void {
-	readData();
-	mgraphics.redraw();
+	if (readData() || dirty) {
+		dirty = false;
+		mgraphics.redraw();
+	}
 }
 
 function focus(): number {
@@ -155,42 +180,51 @@ function focus(): number {
 function buffers(state: string, scope: string): void {
 	stateBuf = state ? new Buffer(String(state)) : null;
 	scopeBuf = scope ? new Buffer(String(scope)) : null;
+	dots.invalidate();
+	key.invalidate();
 	readData();
 	if (!timer.running) timer.repeat();
-	mgraphics.redraw();
+	redrawNow();
 }
 
 function view(v: number): void {
-	viewValue = Number(v) ? VIEW_NET : VIEW_SCOPE;
+	const nv = Number(v) ? VIEW_NET : VIEW_SCOPE;
 	padDrag = false;
+	if (nv === viewValue) return;
+	viewValue = nv;
+	dots.invalidate();
 	readData();
-	mgraphics.redraw();
+	redrawNow();
 }
 
 function persist(v: number): void {
-	const n = Math.round(Number(v));
+	const n = Math.round(Number(v) / NV) * NV;
 	if (n >= 8 && n <= RING_FRAMES) persistFrames = n;
 }
 
 function hover(v: number): void {
 	const k = Math.round(Number(v)) - 1;
-	hoverV = k >= 0 && k < NV ? k : -1;
-	mgraphics.redraw();
+	const h = k >= 0 && k < NV ? k : -1;
+	if (h === hoverV) return;
+	hoverV = h;
+	invalidate();
 }
 
 function select(v: number): void {
 	const k = Math.round(Number(v)) - 1;
-	selectV = k >= 0 && k < NV ? k : -1;
-	mgraphics.redraw();
+	const s = k >= 0 && k < NV ? k : -1;
+	if (s === selectV) return;
+	selectV = s;
+	invalidate();
 }
 
 function rolecolor(role: string, ...c: number[]): void {
-	if (setOverride(String(role), nums(c))) mgraphics.redraw();
+	if (setOverride(String(role), nums(c))) invalidate();
 }
 
 function dark(v: number): void {
 	setDark(Number(v));
-	mgraphics.redraw();
+	invalidate();
 }
 
 /** Parameter values: fm1..bd8, lvl1..8, power, alt, macx, macy (other names are ignored). */
@@ -201,19 +235,30 @@ function anything(...args: unknown[]): void {
 	if (name in pv) {
 		// the pad owns Macro X / Y while dragging (the dials echo what it sent)
 		if (padDrag && (name === "macx" || name === "macy")) return;
+		if (pv[name] === n) return;
 		pv[name] = n;
+		if ((name === "macx" || name === "macy") && viewValue !== VIEW_SCOPE) return;
+		if ((name === "power" || name === "alt") && focus() < 0 && st.live) return;
 	} else {
 		const p = parseParamName(name);
 		if (!p) return;
-		if ("lvl" in p) levels[p.lvl] = n;
-		else values[p.ch][p.v] = n;
+		const voice = "lvl" in p ? p.lvl : p.v;
+		if ("lvl" in p) {
+			if (levels[p.lvl] === n) return;
+			levels[p.lvl] = n;
+		} else {
+			if (values[p.ch][p.v] === n) return;
+			values[p.ch][p.v] = n;
+		}
+		// drawn only in the footer (the focus voice) and, with the DSP off, in the network's arrows
+		if (voice !== focus() && (st.live || viewValue !== VIEW_NET)) return;
 	}
-	mgraphics.redraw();
+	invalidate();
 }
 
 function bang(): void {
 	readData();
-	mgraphics.redraw();
+	redrawNow();
 }
 
 function notifydeleted(): void {
@@ -227,7 +272,7 @@ function setMacro(mx: number, my: number): void {
 	if (my !== pv.macy) outlet(0, "macy", my);
 	pv.macx = mx;
 	pv.macy = my;
-	mgraphics.redraw();
+	redrawNow();
 }
 
 function setView(v: number): void {
@@ -235,15 +280,16 @@ function setView(v: number): void {
 	viewValue = v;
 	padDrag = false;
 	outlet(1, "view", v);
+	dots.invalidate();
 	readData();
-	mgraphics.redraw();
+	redrawNow();
 }
 
 function setHover(k: number): void {
 	if (k === hoverV) return;
 	hoverV = k;
 	outlet(2, "hover", k + 1);
-	mgraphics.redraw();
+	redrawNow();
 }
 
 function onclick(x: number, y: number): void {
@@ -263,7 +309,7 @@ function onclick(x: number, y: number): void {
 	if (k >= 0 && k !== selectV) {
 		selectV = k;
 		outlet(2, "select", k + 1);
-		mgraphics.redraw();
+		redrawNow();
 	}
 }
 
@@ -292,46 +338,47 @@ function onidleout(): void {
 
 // ---- drawing ------------------------------------------------------------------------------------
 
+const shades = memoByPalette((p: Palette) => ({
+	dl: mixColor(p.disp, p.label, 0.55),
+	pill: mixColor(p.disp, p.label, 0.5),
+	axis: mixColor(p.disp, p.label, 0.12),
+	ring: mixColor(p.disp, p.label, 0.22),
+	nullCol: mixColor(p.disp, p.label, 0.7),
+}));
+
 function drawHeader(p: Palette): void {
-	const dl = mixColor(p.disp, p.label, 0.55);
+	const c = shades(p);
 	const scope = viewValue === VIEW_SCOPE;
-	text("SCOPE", SCOPE_TEXT_X, HEADER_BASE, scope ? p.text : dl, 9.5, scope);
-	text("NET", NET_TEXT_X, HEADER_BASE, scope ? dl : p.text, 9.5, !scope);
+	text("SCOPE", SCOPE_TEXT_X, HEADER_BASE, scope ? p.text : c.dl, 9.5, scope);
+	text("NET", NET_TEXT_X, HEADER_BASE, scope ? c.dl : p.text, 9.5, !scope);
 	if (scope) {
 		const r = CENTER_PILL;
-		rgba(mixColor(p.disp, p.label, 0.5));
+		rgba(c.pill);
 		mgraphics.set_line_width(1);
 		roundRect(r.x + 0.5, r.y + 0.5, r.w - 1, r.h - 1, 5.5);
 		mgraphics.stroke();
-		text("Center", r.x + r.w / 2 + 0.5, r.y + 9, dl, 8, false, "center");
+		text("Center", r.x + r.w / 2 + 0.5, r.y + 9, c.dl, 8, false, "center");
 	}
 }
 
 function drawScope(p: Palette, f: number): void {
 	const s = SQUARE;
-	const axis = mixColor(p.disp, p.label, 0.12);
-	fillRect(s.x + Math.floor(s.w / 2), s.y, 1, s.h, axis);
-	fillRect(s.x, s.y + Math.floor(s.h / 2), s.w, 1, axis);
-	// dots: one fill per voice and age bucket
-	const buckets: number[][][] = [];
-	for (let v = 0; v < NV; v++) {
-		buckets.push([]);
-		for (let b = 0; b < AGE_BUCKETS; b++) buckets[v].push([]);
-	}
-	for (const d of dots) {
-		const [x, y] = scopePoint(d.x, d.y);
-		buckets[d.voice][ageBucket(d.age)].push(x, y);
-	}
-	for (let v = 0; v < NV; v++) {
-		const on = f === v;
+	fillRect(s.x + Math.floor(s.w / 2), s.y, 1, s.h, shades(p).axis);
+	fillRect(s.x, s.y + Math.floor(s.h / 2), s.w, 1, shades(p).axis);
+	// dots: one path and one fill per group and brightness step
+	for (let g = 0; g < DOT_GROUPS; g++) {
+		const on = g === 1;
 		const col = on ? p.accent : p.text;
 		const dimmed = f >= 0 && !on ? 0.4 : 1;
 		const sz = on ? 1.6 : 1.2;
+		const hs = sz / 2;
 		for (let b = 0; b < AGE_BUCKETS; b++) {
-			const pts = buckets[v][b];
-			if (!pts.length) continue;
-			rgba(mixColor(p.disp, col, dotLevel((b + 0.5) / AGE_BUCKETS) * dimmed));
-			for (let i = 0; i < pts.length; i += 2) mgraphics.rectangle(pts[i] - sz / 2, pts[i + 1] - sz / 2, sz, sz);
+			const list = g * AGE_BUCKETS + b;
+			const n = dots.counts[list];
+			if (!n) continue;
+			const o = list * dots.cap * 2;
+			for (let i = 0; i < n; i++) mgraphics.rectangle(dots.xy[o + 2 * i] - hs, dots.xy[o + 2 * i + 1] - hs, sz, sz);
+			rgbaMix(p.disp, col, dotLevel((b + 0.5) / AGE_BUCKETS) * dimmed);
 			mgraphics.fill();
 		}
 	}
@@ -343,20 +390,20 @@ function drawScope(p: Palette, f: number): void {
 	mgraphics.stroke();
 	mgraphics.set_line_width(1.2);
 	mgraphics.set_line_cap("butt");
-	for (const [ax, ay, bx, by] of [
-		[-9, 0, -6, 0],
-		[6, 0, 9, 0],
-		[0, -9, 0, -6],
-		[0, 6, 0, 9],
-	]) {
-		mgraphics.move_to(cx + ax, cy + ay);
-		mgraphics.line_to(cx + bx, cy + by);
-	}
+	mgraphics.move_to(cx - 9, cy);
+	mgraphics.line_to(cx - 6, cy);
+	mgraphics.move_to(cx + 6, cy);
+	mgraphics.line_to(cx + 9, cy);
+	mgraphics.move_to(cx, cy - 9);
+	mgraphics.line_to(cx, cy - 6);
+	mgraphics.move_to(cx, cy + 6);
+	mgraphics.line_to(cx, cy + 9);
 	mgraphics.stroke();
 }
 
 function drawNet(p: Palette, f: number): void {
-	rgba(mixColor(p.disp, p.label, 0.22));
+	const c = shades(p);
+	rgba(c.ring);
 	mgraphics.set_line_width(1);
 	mgraphics.ellipse(NET_CX - NET_R, NET_CY - NET_R, 2 * NET_R, 2 * NET_R);
 	mgraphics.stroke();
@@ -364,31 +411,32 @@ function drawNet(p: Palette, f: number): void {
 	rgba(p.disp);
 	mgraphics.ellipse(ex - 6, ey - 6, 12, 12);
 	mgraphics.fill();
-	nullSymbol(ex, ey, 3.5, mixColor(p.disp, p.label, 0.7));
-	const reads = (k: number): [number, number] =>
-		st.live
-			? [st.frx[k], st.arx[k]]
-			: [freqRead(values[CH_FREQ][k], st.xyf[CH_FREQ], pv.alt), ampRead(values[CH_AMP][k], st.xyf[CH_AMP], pv.alt)];
-	// arrows: the focus voice's last, on top
-	const order = [0, 1, 2, 3, 4, 5, 6, 7].filter((k) => k !== f);
-	if (f >= 0) order.push(f);
+	nullSymbol(ex, ey, 3.5, c.nullCol);
+	const fr = (k: number): number => (st.live ? st.frx[k] : freqRead(values[CH_FREQ][k], st.xyf[CH_FREQ], pv.alt));
+	const ar = (k: number): number => (st.live ? st.arx[k] : ampRead(values[CH_AMP][k], st.xyf[CH_AMP], pv.alt));
+	// arrows: the dimmed ones first (one stroke per colour), then the focus voice's on top
 	mgraphics.set_line_cap("butt");
-	for (const k of order) {
-		const on = f < 0 || f === k;
-		const level = f < 0 ? 0.6 : on ? 1 : 0.25;
-		const [fr, ar] = reads(k);
-		mgraphics.set_line_width(f === k ? 1.3 : 1);
-		rgba(mixColor(p.disp, p.freq, level));
-		polyline(arrowPath(fr, k));
+	const level = f < 0 ? 0.6 : 0.25;
+	mgraphics.set_line_width(1);
+	rgbaMix(p.disp, p.freq, level);
+	for (let k = 0; k < NV; k++) if (k !== f) polyline(arrowPath(fr(k), k));
+	mgraphics.stroke();
+	rgbaMix(p.disp, p.amp, level);
+	for (let k = 0; k < NV; k++) if (k !== f) for (const seg of dashes(arrowPath(ar(k), k))) polyline(seg);
+	mgraphics.stroke();
+	if (f >= 0) {
+		mgraphics.set_line_width(1.3);
+		rgba(p.freq);
+		polyline(arrowPath(fr(f), f));
 		mgraphics.stroke();
-		rgba(mixColor(p.disp, p.amp, level));
-		for (const seg of dashes(arrowPath(ar, k))) polyline(seg);
+		rgba(p.amp);
+		for (const seg of dashes(arrowPath(ar(f), f))) polyline(seg);
 		mgraphics.stroke();
 	}
 	for (let k = 0; k < NV; k++) {
 		const [nx, ny] = ringPoint(k);
 		const tv = Math.abs(st.slot[k]);
-		rgba(mixColor(p.disp, p.text, 0.15 + 0.6 * tv));
+		rgbaMix(p.disp, p.text, 0.15 + 0.6 * tv);
 		mgraphics.ellipse(nx - NODE_R, ny - NODE_R, 2 * NODE_R, 2 * NODE_R);
 		mgraphics.fill();
 		if (k === f) {
@@ -417,7 +465,7 @@ function drawFooter(p: Palette, f: number): void {
 		return;
 	}
 	const hint = viewValue === VIEW_SCOPE ? "x freq read · y amp read" : "click a node: select";
-	text(hint, FOOTER_X, FOOTER_BASE, mixColor(p.disp, p.label, 0.55), 8);
+	text(hint, FOOTER_X, FOOTER_BASE, shades(p).dl, 8);
 }
 
 function paint(): void {

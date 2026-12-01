@@ -2,7 +2,8 @@
 // at 380 6, gui.md §4.2). Pure: no Max API; unit-tested in js/test/scope_model.test.ts.
 // Coordinates are local to the box (face x - 380, face y - 6).
 
-import { MACRO_MAX, NV } from "./engine_model.ts";
+import { MACRO_MAX, NV, RING_FRAMES, type EngineState } from "./engine_model.ts";
+import type { FrameKey } from "./frame_model.ts";
 
 export const W = 160;
 export const H = 157;
@@ -140,3 +141,115 @@ export const AGE_BUCKETS = 6;
 export function ageBucket(age: number): number {
 	return Math.min(AGE_BUCKETS - 1, Math.floor(clamp(age, 0, 1) * AGE_BUCKETS));
 }
+
+// ---- the scope's dots without per-frame allocation (Live test 2026-12-01, §2.6) ----------------------
+
+/** Dot groups: 0 = every voice but the focus voice, 1 = the focus voice (accent, bigger dots). */
+export const DOT_GROUPS = 2;
+
+/**
+ * The scope's dots, sorted into DOT_GROUPS x AGE_BUCKETS lists of square centres, so a frame draws one
+ * path and one fill per group and brightness step (at most 12 fills) and changes colour only between
+ * them. fill() also tells whether the picture changed: it compares the dots' positions (to 0.5 px)
+ * and groups with the previous fill, so a static network or a stopped engine repaints nothing.
+ * Preallocated for the whole ring; no allocation per frame.
+ */
+export class ScopeDots {
+	/** centres: list (g * AGE_BUCKETS + b) holds counts[list] points at xy[(list * cap + i) * 2] */
+	readonly xy: Float32Array;
+	readonly counts: Int32Array;
+	readonly cap: number;
+	private key: Int32Array;
+	private lastKey: Int32Array;
+	private lastN = -1;
+	private lastFocus = -2;
+
+	constructor(cap = RING_FRAMES) {
+		this.cap = cap;
+		this.xy = new Float32Array(DOT_GROUPS * AGE_BUCKETS * cap * 2);
+		this.counts = new Int32Array(DOT_GROUPS * AGE_BUCKETS);
+		this.key = new Int32Array(cap * 2);
+		this.lastKey = new Int32Array(cap * 2);
+	}
+
+	/**
+	 * Sort the ring frames read oldest first, given as up to two chunks (f0, a0) and (f1, a1) (the wrap),
+	 * frame `first` belonging to voice first mod 8. Returns true when the picture differs from the last
+	 * fill. Non-finite points are left out.
+	 */
+	fill(
+		f0: ArrayLike<number>,
+		a0: ArrayLike<number>,
+		f1: ArrayLike<number> | null,
+		a1: ArrayLike<number> | null,
+		first: number,
+		focus: number,
+	): boolean {
+		const n0 = Math.min(f0.length, a0.length);
+		const n1 = f1 && a1 ? Math.min(f1.length, a1.length) : 0;
+		const n = Math.min(this.cap, n0 + n1);
+		this.counts.fill(0);
+		let changed = n !== this.lastN || focus !== this.lastFocus;
+		const sx = SQUARE.x;
+		const sy = SQUARE.y;
+		const sw = SQUARE.w / 2;
+		const sh = SQUARE.h / 2;
+		for (let i = 0; i < n; i++) {
+			const fv = i < n0 ? Number(f0[i]) : Number(f1![i - n0]);
+			const av = i < n0 ? Number(a0[i]) : Number(a1![i - n0]);
+			let kx = -100000;
+			let ky = -100000;
+			if (Number.isFinite(fv) && Number.isFinite(av)) {
+				const x = sx + ((fv < -1 ? -1 : fv > 1 ? 1 : fv) + 1) * sw;
+				const y = sy + (1 - (av < -1 ? -1 : av > 1 ? 1 : av)) * sh;
+				const voice = (first + i) % NV;
+				const g = voice === focus ? 1 : 0;
+				const b = n > 1 ? Math.min(AGE_BUCKETS - 1, Math.floor((i / (n - 1)) * AGE_BUCKETS)) : AGE_BUCKETS - 1;
+				const list = g * AGE_BUCKETS + b;
+				const j = (list * this.cap + this.counts[list]) * 2;
+				this.xy[j] = x;
+				this.xy[j + 1] = y;
+				this.counts[list]++;
+				kx = Math.round(x * 2);
+				ky = Math.round(y * 2);
+			}
+			this.key[2 * i] = kx;
+			this.key[2 * i + 1] = ky;
+			if (!changed && (kx !== this.lastKey[2 * i] || ky !== this.lastKey[2 * i + 1])) changed = true;
+		}
+		const t = this.lastKey;
+		this.lastKey = this.key;
+		this.key = t;
+		this.lastN = n;
+		this.lastFocus = focus;
+		return changed;
+	}
+
+	/** Forget the last picture (the next fill reports a change). */
+	invalidate(): void {
+		this.lastN = -1;
+	}
+}
+
+/**
+ * The engine-state part of the scope's frame key: in the network view the read positions (arrows, to
+ * 0.01 slot) and the slot values (node fill, to 1/100); in both views the focus voice's reads for the
+ * footer (to 0.05, the footer shows 0.1).
+ */
+export function scopeStateKey(key: FrameKey, st: EngineState, view: number, focus: number): void {
+	if (view === VIEW_NET) {
+		for (let k = 0; k < NV; k++) {
+			key.pushQ(st.frx[k], 0.01);
+			key.pushQ(st.arx[k], 0.01);
+			key.pushQ(Math.abs(st.slot[k]), 0.01);
+		}
+	}
+	if (focus >= 0 && focus < NV) {
+		key.pushQ(st.frx[focus], 0.05);
+		key.pushQ(st.arx[focus], 0.05);
+	}
+	key.push(st.live ? 1 : 0);
+}
+
+/** Size of a FrameKey that holds scopeStateKey plus a few entry values. */
+export const SCOPE_KEY_SIZE = 3 * NV + 16;

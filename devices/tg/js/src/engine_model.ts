@@ -126,11 +126,13 @@ export const XYF_FRAME = [2, 0, 1, 3];
 
 export const RING_FRAMES = 2048;
 /**
- * Ring frames for about 50 ms of persistence (gui.md §4.2): gen~ writes 3000 points per voice and
- * second at any sample rate (D = round(16 sr / 48000), engine-interface.md §5.2), so 50 ms = 150
- * points per voice = 1200 frames. Check 16 decides whether a frame can draw that many dots.
+ * Ring frames drawn per scope frame (all voices; a multiple of 8). gen~ writes 3000 points per voice
+ * and second at any sample rate (D = round(16 sr / 48000), engine-interface.md §5.2). 1200 frames
+ * (50 ms, gui.md §4.2) were the first choice; the Live test (2026-12-01, §2.6) asked for less work per
+ * frame, so 640 frames = 80 points per voice, about 27 ms: the newest stretch of each figure. The
+ * `persist` message sets it per display.
  */
-export const PERSIST_FRAMES = 1200;
+export const PERSIST_FRAMES = 640;
 
 export interface EngineState {
 	osc: number[];
@@ -172,28 +174,38 @@ export function emptyState(): EngineState {
 
 /** Decode a peek of the 48 state frames (short or garbage input gives zeros). */
 export function decodeState(a: ArrayLike<number> | null | undefined): EngineState {
-	const s = emptyState();
+	return decodeStateInto(a, emptyState());
+}
+
+function at(a: ArrayLike<number>, i: number): number {
+	return i < a.length ? fin(a[i]) : 0;
+}
+
+/**
+ * decodeState into an existing state object (no allocation; the displays call it on every timer
+ * tick). Missing input leaves s as it is.
+ */
+export function decodeStateInto(a: ArrayLike<number> | null | undefined, s: EngineState): EngineState {
 	if (!a) return s;
-	const at = (i: number): number => (i < a.length ? fin(a[i]) : 0);
 	for (let v = 0; v < NV; v++) {
-		s.osc[v] = Math.max(-1, Math.min(1, at(ST_OSC + v)));
-		s.slot[v] = Math.max(-1, Math.min(1, at(ST_SLOT + v)));
-		s.frx[v] = Math.max(0, Math.min(8, at(ST_FRX + v)));
-		s.arx[v] = Math.max(0, Math.min(8, at(ST_ARX + v)));
-		s.resets[v] = at(ST_RESET + v);
+		s.osc[v] = Math.max(-1, Math.min(1, at(a, ST_OSC + v)));
+		s.slot[v] = Math.max(-1, Math.min(1, at(a, ST_SLOT + v)));
+		s.frx[v] = Math.max(0, Math.min(8, at(a, ST_FRX + v)));
+		s.arx[v] = Math.max(0, Math.min(8, at(a, ST_ARX + v)));
+		s.resets[v] = at(a, ST_RESET + v);
 	}
 	let live = false;
 	for (let c = 0; c < 4; c++) {
-		const f = at(ST_XYF + XYF_FRAME[c]);
+		const f = at(a, ST_XYF + XYF_FRAME[c]);
 		if (f > 0) live = true;
 		s.xyf[c] = f > 0 ? f : 1;
 	}
 	s.live = live;
-	const r = Math.floor(at(ST_RING));
+	const r = Math.floor(at(a, ST_RING));
 	s.ring = ((r % RING_FRAMES) + RING_FRAMES) % RING_FRAMES;
-	s.d = Math.max(0, at(ST_D));
-	s.bpm = Math.max(0, at(ST_BPM));
-	s.playing = at(ST_PLAY) > 0.5;
+	s.d = Math.max(0, at(a, ST_D));
+	s.bpm = Math.max(0, at(a, ST_BPM));
+	s.playing = at(a, ST_PLAY) > 0.5;
 	return s;
 }
 

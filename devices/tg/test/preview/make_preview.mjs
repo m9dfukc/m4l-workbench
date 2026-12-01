@@ -248,7 +248,7 @@ const corr2 = (x, s) => ((x = Math.max(0, x)), (1 - s) * x ** 0.25 + s * x ** 4)
 
 function dial(x, y, name, longname, lo, hi, v, extra = {}) {
 	return { kind: "painter", file: "tg_paint_dial.js", rect: [x, y, 52, 48], varname: extra.varname ?? longname.toLowerCase(), value: v,
-		attrs: { _parameter_type: 0, _parameter_range: [lo, hi], _parameter_shortname: name, _parameter_unitstyle: extra.unitstyle ?? 1, _parameter_exponent: extra.exponent ?? 1 } };
+		attrs: { _parameter_type: 0, _parameter_range: [lo, hi], _parameter_shortname: name, _parameter_unitstyle: extra.unitstyle ?? 1, _parameter_units: extra.units ?? "", _parameter_exponent: extra.exponent ?? 1 } };
 }
 function numbox(x, y, w, v, attrs, varname = "") {
 	return { kind: "painter", file: "tg_paint_number.js", rect: [x, y, w, 15], value: v, varname, attrs: { _parameter_type: 0, _parameter_range: [0, 1], _parameter_unitstyle: 1, ...attrs } };
@@ -286,12 +286,12 @@ function faceBoxes(sc) {
 	b.push(numbox(550, 147, 52, 3, { _parameter_type: 2, _parameter_range: ["×8", "×4", "×2", "×1", "×½", "×¼", "×⅛"] }, "synclen"));
 	b.push(numbox(604, 147, 52, 0, { _parameter_range: [-1, 1] }, "syncphase"));
 	// reverb panel (working ranges)
-	b.push(dial(666, 6, "Size", "rvsize", -48, 60, 12, { unitstyle: 0 }), dial(720, 6, "Decay", "rvdecay", 0, 120, 36, { unitstyle: 0 }));
+	b.push(dial(666, 6, "Size", "rvsize", -48, 60, 12, { unitstyle: 9, units: "%0.0f" }), dial(720, 6, "Decay", "rvdecay", 0, 120, 36, { unitstyle: 9, units: "%0.0f" }));
 	b.push(dial(666, 58, "Mod", "rvmod", 0, 2, 0.5), dial(720, 58, "Mix", "rvmix", 0, 100, 30, { unitstyle: 5 }));
 	b.push(comment(666, 109, 52, "Reverb"), comment(666, 128, 52, "Lo Cut", { center: true }), comment(720, 128, 52, "Hi Cut", { center: true }));
-	b.push(numbox(666, 147, 52, 0, { _parameter_range: [0, 30] }, "rvlocut"), numbox(720, 147, 52, 6, { _parameter_range: [0, 30] }, "rvhicut"));
+	b.push(numbox(666, 147, 52, 0, { _parameter_range: [0, 30], _parameter_unitstyle: 4 }, "rvlocut"), numbox(720, 147, 52, 6, { _parameter_range: [0, 30], _parameter_unitstyle: 4 }, "rvhicut"));
 	// out panel
-	b.push(dial(782, 6, "Damping", "damping", 2.302585, 23025.85, 2302.585, { unitstyle: 2, exponent: 3, varname: "damping" }));
+	b.push(dial(782, 6, "Damping", "damping", 2.302585, 23025.85, 2302.585, { unitstyle: 2, exponent: 6, varname: "damping" }));
 	b.push(dial(782, 58, "Output", "outdb", -48, 0, -6, { unitstyle: 4 }));
 	b.push({ kind: "painter", file: "tg_paint_toggle.js", rect: [782, 128, 52, 15], value: 1, varname: "run", attrs: { text: "Run", texton: "Run" } });
 	b.push({ kind: "painter", file: "tg_paint_toggle.js", rect: [782, 147, 52, 15], value: 1, varname: "dcblock", attrs: { text: "DC", texton: "DC" } });
@@ -471,6 +471,7 @@ function scene(name, theme, sc) {
 		if (m[0] === 3 && m[1] === "xy") xyText = m[2];
 	}
 	for (const m of sout) if (m[0] === 2) voices.call(m[1], m[2]);
+	scope.tick(); // the scope regroups its dots for the focus voice on its next frame
 	const boxes = faceBoxes({ ...sc, flash, xyText });
 	ops.push({ t: "fill", c: s.bg, polys: [[[0, 0], [W, 0], [W, H], [0, H]]] });
 	for (const b of boxes) {

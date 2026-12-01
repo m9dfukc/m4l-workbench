@@ -81,7 +81,7 @@ var ST_BPM = 46;
 var ST_PLAY = 47;
 var XYF_FRAME = [2, 0, 1, 3];
 var RING_FRAMES = 2048;
-var PERSIST_FRAMES = 1200;
+var PERSIST_FRAMES = 640;
 function fin(x) {
   const n = Number(x);
   return Number.isFinite(n) ? n : 0;
@@ -102,28 +102,32 @@ function emptyState() {
   };
 }
 function decodeState(a) {
-  const s = emptyState();
+  return decodeStateInto(a, emptyState());
+}
+function at(a, i) {
+  return i < a.length ? fin(a[i]) : 0;
+}
+function decodeStateInto(a, s) {
   if (!a) return s;
-  const at = (i) => i < a.length ? fin(a[i]) : 0;
   for (let v = 0; v < NV; v++) {
-    s.osc[v] = Math.max(-1, Math.min(1, at(ST_OSC + v)));
-    s.slot[v] = Math.max(-1, Math.min(1, at(ST_SLOT + v)));
-    s.frx[v] = Math.max(0, Math.min(8, at(ST_FRX + v)));
-    s.arx[v] = Math.max(0, Math.min(8, at(ST_ARX + v)));
-    s.resets[v] = at(ST_RESET + v);
+    s.osc[v] = Math.max(-1, Math.min(1, at(a, ST_OSC + v)));
+    s.slot[v] = Math.max(-1, Math.min(1, at(a, ST_SLOT + v)));
+    s.frx[v] = Math.max(0, Math.min(8, at(a, ST_FRX + v)));
+    s.arx[v] = Math.max(0, Math.min(8, at(a, ST_ARX + v)));
+    s.resets[v] = at(a, ST_RESET + v);
   }
   let live = false;
   for (let c = 0; c < 4; c++) {
-    const f = at(ST_XYF + XYF_FRAME[c]);
+    const f = at(a, ST_XYF + XYF_FRAME[c]);
     if (f > 0) live = true;
     s.xyf[c] = f > 0 ? f : 1;
   }
   s.live = live;
-  const r = Math.floor(at(ST_RING));
+  const r = Math.floor(at(a, ST_RING));
   s.ring = (r % RING_FRAMES + RING_FRAMES) % RING_FRAMES;
-  s.d = Math.max(0, at(ST_D));
-  s.bpm = Math.max(0, at(ST_BPM));
-  s.playing = at(ST_PLAY) > 0.5;
+  s.d = Math.max(0, at(a, ST_D));
+  s.bpm = Math.max(0, at(a, ST_BPM));
+  s.playing = at(a, ST_PLAY) > 0.5;
   return s;
 }
 function changedResets(prev, cur) {
@@ -191,6 +195,50 @@ function hzShort(f) {
 function factorText(m) {
   return `\xD7${(Number.isFinite(m) ? m : 1).toFixed(2)}`;
 }
+
+// devices/tg/js/src/frame_model.ts
+var FRAME_MS = 50;
+var FrameKey = class {
+  constructor(size) {
+    this.n = 0;
+    this.lastN = -1;
+    this.cur = new Float64Array(size);
+    this.last = new Float64Array(size);
+  }
+  /** Start a new frame's key. */
+  reset() {
+    this.n = 0;
+  }
+  push(v) {
+    if (this.n < this.cur.length) this.cur[this.n++] = Number.isFinite(v) ? v : -1e9;
+  }
+  /** Quantise v to steps of `step` and push it. */
+  pushQ(v, step) {
+    this.push(Math.round(v / step));
+  }
+  /** Compare with the last committed key and keep this one; true = changed. */
+  commit() {
+    let changed = this.n !== this.lastN;
+    if (!changed) {
+      for (let i = 0; i < this.n; i++) {
+        if (this.cur[i] !== this.last[i]) {
+          changed = true;
+          break;
+        }
+      }
+    }
+    const t = this.last;
+    this.last = this.cur;
+    this.cur = t;
+    this.lastN = this.n;
+    this.n = 0;
+    return changed;
+  }
+  /** Forget the last key (the next commit reports a change). */
+  invalidate() {
+    this.lastN = -1;
+  }
+};
 
 // devices/tg/js/src/kit.ts
 function hex(h, a) {
@@ -427,11 +475,15 @@ var ROLES = ["disp", "text", "label", "freq", "amp", "accent", "track", "field"]
 function setOverride(role, c) {
   if (ROLES.indexOf(role) < 0 || c.length < 3 || c.some((x) => !Number.isFinite(x))) return false;
   overrides[role] = [c[0], c[1], c[2], c.length >= 4 ? c[3] : 1];
+  cacheSig = "";
   return true;
 }
 function setDark(v) {
   darkOverride = v === null ? null : v !== 0;
+  cacheSig = "";
 }
+var cache = null;
+var cacheSig = "";
 function getcolorFn() {
   try {
     if (typeof max !== "undefined" && max && typeof max.getcolor === "function") return (id) => max.getcolor(id);
@@ -440,17 +492,51 @@ function getcolorFn() {
   return null;
 }
 function currentPalette() {
-  let p = themePalette(getcolorFn());
+  const gc = getcolorFn();
+  let sig = "x";
+  if (gc) {
+    try {
+      const fg = colorOf(gc("live_control_fg"));
+      const acc = colorOf(gc("live_control_selection"));
+      sig = `${fg ? luminance(fg) > 0.45 ? 1 : 0 : "-"}|${acc ? acc.map((x) => Math.round(x * 255)).join(",") : "-"}`;
+    } catch (e) {
+      sig = "e";
+    }
+  }
+  if (cache && sig === cacheSig) return cache;
+  let p = themePalette(gc);
   if (darkOverride !== null && darkOverride !== p.dark) {
     const acc = p.accent;
     p = themePalette(() => darkOverride ? [0.8, 0.8, 0.8, 1] : [0.1, 0.1, 0.1, 1]);
     p.accent = acc;
   }
   for (const k of Object.keys(overrides)) p[k] = overrides[k];
+  cache = p;
+  cacheSig = sig;
   return p;
+}
+function memoByPalette(fn) {
+  let lastP = null;
+  let last;
+  return (p) => {
+    if (p !== lastP) {
+      last = fn(p);
+      lastP = p;
+    }
+    return last;
+  };
+}
+function rectsPath(r, n, offset = 0) {
+  for (let i = 0; i < n; i++) {
+    const j = offset + 4 * i;
+    mgraphics.rectangle(r[j], r[j + 1], r[j + 2], r[j + 3]);
+  }
 }
 function rgba(c, alpha = 1) {
   mgraphics.set_source_rgba(c[0], c[1], c[2], c[3] * alpha);
+}
+function rgbaMix(a, b, t) {
+  mgraphics.set_source_rgba(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t, a[3] + (b[3] - a[3]) * t);
 }
 function setFont(size, bold = false) {
   mgraphics.select_font_face(bold ? FONT_BOLD : FONT);
@@ -587,6 +673,82 @@ var AGE_BUCKETS = 6;
 function ageBucket(age) {
   return Math.min(AGE_BUCKETS - 1, Math.floor(clamp2(age, 0, 1) * AGE_BUCKETS));
 }
+var DOT_GROUPS = 2;
+var ScopeDots = class {
+  constructor(cap = RING_FRAMES) {
+    this.lastN = -1;
+    this.lastFocus = -2;
+    this.cap = cap;
+    this.xy = new Float32Array(DOT_GROUPS * AGE_BUCKETS * cap * 2);
+    this.counts = new Int32Array(DOT_GROUPS * AGE_BUCKETS);
+    this.key = new Int32Array(cap * 2);
+    this.lastKey = new Int32Array(cap * 2);
+  }
+  /**
+   * Sort the ring frames read oldest first, given as up to two chunks (f0, a0) and (f1, a1) (the wrap),
+   * frame `first` belonging to voice first mod 8. Returns true when the picture differs from the last
+   * fill. Non-finite points are left out.
+   */
+  fill(f0, a0, f1, a1, first, focus2) {
+    const n0 = Math.min(f0.length, a0.length);
+    const n1 = f1 && a1 ? Math.min(f1.length, a1.length) : 0;
+    const n = Math.min(this.cap, n0 + n1);
+    this.counts.fill(0);
+    let changed = n !== this.lastN || focus2 !== this.lastFocus;
+    const sx = SQUARE.x;
+    const sy = SQUARE.y;
+    const sw = SQUARE.w / 2;
+    const sh = SQUARE.h / 2;
+    for (let i = 0; i < n; i++) {
+      const fv = i < n0 ? Number(f0[i]) : Number(f1[i - n0]);
+      const av = i < n0 ? Number(a0[i]) : Number(a1[i - n0]);
+      let kx = -1e5;
+      let ky = -1e5;
+      if (Number.isFinite(fv) && Number.isFinite(av)) {
+        const x = sx + ((fv < -1 ? -1 : fv > 1 ? 1 : fv) + 1) * sw;
+        const y = sy + (1 - (av < -1 ? -1 : av > 1 ? 1 : av)) * sh;
+        const voice = (first + i) % NV;
+        const g = voice === focus2 ? 1 : 0;
+        const b = n > 1 ? Math.min(AGE_BUCKETS - 1, Math.floor(i / (n - 1) * AGE_BUCKETS)) : AGE_BUCKETS - 1;
+        const list = g * AGE_BUCKETS + b;
+        const j = (list * this.cap + this.counts[list]) * 2;
+        this.xy[j] = x;
+        this.xy[j + 1] = y;
+        this.counts[list]++;
+        kx = Math.round(x * 2);
+        ky = Math.round(y * 2);
+      }
+      this.key[2 * i] = kx;
+      this.key[2 * i + 1] = ky;
+      if (!changed && (kx !== this.lastKey[2 * i] || ky !== this.lastKey[2 * i + 1])) changed = true;
+    }
+    const t = this.lastKey;
+    this.lastKey = this.key;
+    this.key = t;
+    this.lastN = n;
+    this.lastFocus = focus2;
+    return changed;
+  }
+  /** Forget the last picture (the next fill reports a change). */
+  invalidate() {
+    this.lastN = -1;
+  }
+};
+function scopeStateKey(key2, st2, view2, focus2) {
+  if (view2 === VIEW_NET) {
+    for (let k = 0; k < NV; k++) {
+      key2.pushQ(st2.frx[k], 0.01);
+      key2.pushQ(st2.arx[k], 0.01);
+      key2.pushQ(Math.abs(st2.slot[k]), 0.01);
+    }
+  }
+  if (focus2 >= 0 && focus2 < NV) {
+    key2.pushQ(st2.frx[focus2], 0.05);
+    key2.pushQ(st2.arx[focus2], 0.05);
+  }
+  key2.push(st2.live ? 1 : 0);
+}
+var SCOPE_KEY_SIZE = 3 * NV + 16;
 
 // devices/tg/js/src/tg_scope.ts
 inlets = 1;
@@ -594,11 +756,10 @@ outlets = 3;
 mgraphics.init();
 mgraphics.relative_coords = 0;
 mgraphics.autofill = 0;
-var FPS_INTERVAL_MS = 33;
 var stateBuf = null;
 var scopeBuf = null;
 var st = emptyState();
-var dots = [];
+var dots = new ScopeDots(RING_FRAMES);
 var persistFrames = PERSIST_FRAMES;
 var values = [0, 1, 2, 3].map(() => new Array(NV).fill(0.5));
 var levels = new Array(NV).fill(1);
@@ -607,37 +768,50 @@ var viewValue = VIEW_SCOPE;
 var hoverV = -1;
 var selectV = -1;
 var padDrag = false;
+var key = new FrameKey(SCOPE_KEY_SIZE);
+var dirty = true;
 var timer = new Task(tick);
-timer.interval = FPS_INTERVAL_MS;
-function arr(x) {
-  if (Array.isArray(x)) return x;
-  return [Number(x)];
-}
+timer.interval = FRAME_MS;
 function readData() {
   if (stateBuf) {
     try {
-      st = decodeState(stateBuf.peek(1, 0, STATE_FRAMES));
+      decodeStateInto(stateBuf.peek(1, 0, STATE_FRAMES), st);
     } catch (e) {
-      st = emptyState();
     }
   }
-  if (!scopeBuf || viewValue !== VIEW_SCOPE) return;
-  try {
-    const spans = ringSpans(st.ring, persistFrames);
-    const f = [];
-    const a = [];
-    for (const s of spans) {
-      f.push(...arr(scopeBuf.peek(1, s.start, s.n)));
-      a.push(...arr(scopeBuf.peek(2, s.start, s.n)));
+  let moved = false;
+  if (scopeBuf && viewValue === VIEW_SCOPE) {
+    try {
+      const spans = ringSpans(st.ring, persistFrames);
+      if (spans.length) {
+        const f0 = scopeBuf.peek(1, spans[0].start, spans[0].n);
+        const a0 = scopeBuf.peek(2, spans[0].start, spans[0].n);
+        const f1 = spans.length > 1 ? scopeBuf.peek(1, spans[1].start, spans[1].n) : null;
+        const a1 = spans.length > 1 ? scopeBuf.peek(2, spans[1].start, spans[1].n) : null;
+        moved = dots.fill(arr(f0), arr(a0), f1 && arr(f1), a1 && arr(a1), spans[0].start, focus());
+      }
+    } catch (e) {
     }
-    dots = spans.length ? ringDots(f, a, spans[0].start) : [];
-  } catch (e) {
-    dots = [];
   }
+  scopeStateKey(key, st, viewValue, focus());
+  return key.commit() || moved;
+}
+function arr(x) {
+  return typeof x === "number" ? [x] : x;
+}
+function redrawNow() {
+  dirty = false;
+  mgraphics.redraw();
+}
+function invalidate() {
+  dirty = true;
+  if (!timer.running) mgraphics.redraw();
 }
 function tick() {
-  readData();
-  mgraphics.redraw();
+  if (readData() || dirty) {
+    dirty = false;
+    mgraphics.redraw();
+  }
 }
 function focus() {
   return hoverV >= 0 ? hoverV : selectV;
@@ -645,36 +819,45 @@ function focus() {
 function buffers(state, scope) {
   stateBuf = state ? new Buffer(String(state)) : null;
   scopeBuf = scope ? new Buffer(String(scope)) : null;
+  dots.invalidate();
+  key.invalidate();
   readData();
   if (!timer.running) timer.repeat();
-  mgraphics.redraw();
+  redrawNow();
 }
 function view(v) {
-  viewValue = Number(v) ? VIEW_NET : VIEW_SCOPE;
+  const nv = Number(v) ? VIEW_NET : VIEW_SCOPE;
   padDrag = false;
+  if (nv === viewValue) return;
+  viewValue = nv;
+  dots.invalidate();
   readData();
-  mgraphics.redraw();
+  redrawNow();
 }
 function persist(v) {
-  const n = Math.round(Number(v));
+  const n = Math.round(Number(v) / NV) * NV;
   if (n >= 8 && n <= RING_FRAMES) persistFrames = n;
 }
 function hover(v) {
   const k = Math.round(Number(v)) - 1;
-  hoverV = k >= 0 && k < NV ? k : -1;
-  mgraphics.redraw();
+  const h = k >= 0 && k < NV ? k : -1;
+  if (h === hoverV) return;
+  hoverV = h;
+  invalidate();
 }
 function select(v) {
   const k = Math.round(Number(v)) - 1;
-  selectV = k >= 0 && k < NV ? k : -1;
-  mgraphics.redraw();
+  const s = k >= 0 && k < NV ? k : -1;
+  if (s === selectV) return;
+  selectV = s;
+  invalidate();
 }
 function rolecolor(role, ...c) {
-  if (setOverride(String(role), nums(c))) mgraphics.redraw();
+  if (setOverride(String(role), nums(c))) invalidate();
 }
 function dark(v) {
   setDark(Number(v));
-  mgraphics.redraw();
+  invalidate();
 }
 function anything(...args) {
   const name = String(messagename);
@@ -682,18 +865,28 @@ function anything(...args) {
   if (!Number.isFinite(n)) return;
   if (name in pv) {
     if (padDrag && (name === "macx" || name === "macy")) return;
+    if (pv[name] === n) return;
     pv[name] = n;
+    if ((name === "macx" || name === "macy") && viewValue !== VIEW_SCOPE) return;
+    if ((name === "power" || name === "alt") && focus() < 0 && st.live) return;
   } else {
     const p = parseParamName(name);
     if (!p) return;
-    if ("lvl" in p) levels[p.lvl] = n;
-    else values[p.ch][p.v] = n;
+    const voice = "lvl" in p ? p.lvl : p.v;
+    if ("lvl" in p) {
+      if (levels[p.lvl] === n) return;
+      levels[p.lvl] = n;
+    } else {
+      if (values[p.ch][p.v] === n) return;
+      values[p.ch][p.v] = n;
+    }
+    if (voice !== focus() && (st.live || viewValue !== VIEW_NET)) return;
   }
-  mgraphics.redraw();
+  invalidate();
 }
 function bang() {
   readData();
-  mgraphics.redraw();
+  redrawNow();
 }
 function notifydeleted() {
   timer.cancel();
@@ -703,21 +896,22 @@ function setMacro(mx, my) {
   if (my !== pv.macy) outlet(0, "macy", my);
   pv.macx = mx;
   pv.macy = my;
-  mgraphics.redraw();
+  redrawNow();
 }
 function setView(v) {
   if (v === viewValue) return;
   viewValue = v;
   padDrag = false;
   outlet(1, "view", v);
+  dots.invalidate();
   readData();
-  mgraphics.redraw();
+  redrawNow();
 }
 function setHover(k) {
   if (k === hoverV) return;
   hoverV = k;
   outlet(2, "hover", k + 1);
-  mgraphics.redraw();
+  redrawNow();
 }
 function onclick(x, y) {
   const hh = headerHit(x, y, viewValue);
@@ -736,7 +930,7 @@ function onclick(x, y) {
   if (k >= 0 && k !== selectV) {
     selectV = k;
     outlet(2, "select", k + 1);
-    mgraphics.redraw();
+    redrawNow();
   }
 }
 function ondrag(x, y, but) {
@@ -758,44 +952,44 @@ function onidle(x, y) {
 function onidleout() {
   if (viewValue === VIEW_NET) setHover(-1);
 }
+var shades = memoByPalette((p) => ({
+  dl: mixColor(p.disp, p.label, 0.55),
+  pill: mixColor(p.disp, p.label, 0.5),
+  axis: mixColor(p.disp, p.label, 0.12),
+  ring: mixColor(p.disp, p.label, 0.22),
+  nullCol: mixColor(p.disp, p.label, 0.7)
+}));
 function drawHeader(p) {
-  const dl = mixColor(p.disp, p.label, 0.55);
+  const c = shades(p);
   const scope = viewValue === VIEW_SCOPE;
-  text("SCOPE", SCOPE_TEXT_X, HEADER_BASE, scope ? p.text : dl, 9.5, scope);
-  text("NET", NET_TEXT_X, HEADER_BASE, scope ? dl : p.text, 9.5, !scope);
+  text("SCOPE", SCOPE_TEXT_X, HEADER_BASE, scope ? p.text : c.dl, 9.5, scope);
+  text("NET", NET_TEXT_X, HEADER_BASE, scope ? c.dl : p.text, 9.5, !scope);
   if (scope) {
     const r = CENTER_PILL;
-    rgba(mixColor(p.disp, p.label, 0.5));
+    rgba(c.pill);
     mgraphics.set_line_width(1);
     roundRect(r.x + 0.5, r.y + 0.5, r.w - 1, r.h - 1, 5.5);
     mgraphics.stroke();
-    text("Center", r.x + r.w / 2 + 0.5, r.y + 9, dl, 8, false, "center");
+    text("Center", r.x + r.w / 2 + 0.5, r.y + 9, c.dl, 8, false, "center");
   }
 }
 function drawScope(p, f) {
   const s = SQUARE;
-  const axis = mixColor(p.disp, p.label, 0.12);
-  fillRect(s.x + Math.floor(s.w / 2), s.y, 1, s.h, axis);
-  fillRect(s.x, s.y + Math.floor(s.h / 2), s.w, 1, axis);
-  const buckets = [];
-  for (let v = 0; v < NV; v++) {
-    buckets.push([]);
-    for (let b = 0; b < AGE_BUCKETS; b++) buckets[v].push([]);
-  }
-  for (const d of dots) {
-    const [x, y] = scopePoint(d.x, d.y);
-    buckets[d.voice][ageBucket(d.age)].push(x, y);
-  }
-  for (let v = 0; v < NV; v++) {
-    const on = f === v;
+  fillRect(s.x + Math.floor(s.w / 2), s.y, 1, s.h, shades(p).axis);
+  fillRect(s.x, s.y + Math.floor(s.h / 2), s.w, 1, shades(p).axis);
+  for (let g = 0; g < DOT_GROUPS; g++) {
+    const on = g === 1;
     const col = on ? p.accent : p.text;
     const dimmed = f >= 0 && !on ? 0.4 : 1;
     const sz = on ? 1.6 : 1.2;
+    const hs = sz / 2;
     for (let b = 0; b < AGE_BUCKETS; b++) {
-      const pts = buckets[v][b];
-      if (!pts.length) continue;
-      rgba(mixColor(p.disp, col, dotLevel((b + 0.5) / AGE_BUCKETS) * dimmed));
-      for (let i = 0; i < pts.length; i += 2) mgraphics.rectangle(pts[i] - sz / 2, pts[i + 1] - sz / 2, sz, sz);
+      const list = g * AGE_BUCKETS + b;
+      const n = dots.counts[list];
+      if (!n) continue;
+      const o = list * dots.cap * 2;
+      for (let i = 0; i < n; i++) mgraphics.rectangle(dots.xy[o + 2 * i] - hs, dots.xy[o + 2 * i + 1] - hs, sz, sz);
+      rgbaMix(p.disp, col, dotLevel((b + 0.5) / AGE_BUCKETS) * dimmed);
       mgraphics.fill();
     }
   }
@@ -806,19 +1000,19 @@ function drawScope(p, f) {
   mgraphics.stroke();
   mgraphics.set_line_width(1.2);
   mgraphics.set_line_cap("butt");
-  for (const [ax, ay, bx, by] of [
-    [-9, 0, -6, 0],
-    [6, 0, 9, 0],
-    [0, -9, 0, -6],
-    [0, 6, 0, 9]
-  ]) {
-    mgraphics.move_to(cx + ax, cy + ay);
-    mgraphics.line_to(cx + bx, cy + by);
-  }
+  mgraphics.move_to(cx - 9, cy);
+  mgraphics.line_to(cx - 6, cy);
+  mgraphics.move_to(cx + 6, cy);
+  mgraphics.line_to(cx + 9, cy);
+  mgraphics.move_to(cx, cy - 9);
+  mgraphics.line_to(cx, cy - 6);
+  mgraphics.move_to(cx, cy + 6);
+  mgraphics.line_to(cx, cy + 9);
   mgraphics.stroke();
 }
 function drawNet(p, f) {
-  rgba(mixColor(p.disp, p.label, 0.22));
+  const c = shades(p);
+  rgba(c.ring);
   mgraphics.set_line_width(1);
   mgraphics.ellipse(NET_CX - NET_R, NET_CY - NET_R, 2 * NET_R, 2 * NET_R);
   mgraphics.stroke();
@@ -826,27 +1020,31 @@ function drawNet(p, f) {
   rgba(p.disp);
   mgraphics.ellipse(ex - 6, ey - 6, 12, 12);
   mgraphics.fill();
-  nullSymbol(ex, ey, 3.5, mixColor(p.disp, p.label, 0.7));
-  const reads = (k) => st.live ? [st.frx[k], st.arx[k]] : [freqRead(values[CH_FREQ][k], st.xyf[CH_FREQ], pv.alt), ampRead(values[CH_AMP][k], st.xyf[CH_AMP], pv.alt)];
-  const order = [0, 1, 2, 3, 4, 5, 6, 7].filter((k) => k !== f);
-  if (f >= 0) order.push(f);
+  nullSymbol(ex, ey, 3.5, c.nullCol);
+  const fr = (k) => st.live ? st.frx[k] : freqRead(values[CH_FREQ][k], st.xyf[CH_FREQ], pv.alt);
+  const ar = (k) => st.live ? st.arx[k] : ampRead(values[CH_AMP][k], st.xyf[CH_AMP], pv.alt);
   mgraphics.set_line_cap("butt");
-  for (const k of order) {
-    const on = f < 0 || f === k;
-    const level = f < 0 ? 0.6 : on ? 1 : 0.25;
-    const [fr, ar] = reads(k);
-    mgraphics.set_line_width(f === k ? 1.3 : 1);
-    rgba(mixColor(p.disp, p.freq, level));
-    polyline(arrowPath(fr, k));
+  const level = f < 0 ? 0.6 : 0.25;
+  mgraphics.set_line_width(1);
+  rgbaMix(p.disp, p.freq, level);
+  for (let k = 0; k < NV; k++) if (k !== f) polyline(arrowPath(fr(k), k));
+  mgraphics.stroke();
+  rgbaMix(p.disp, p.amp, level);
+  for (let k = 0; k < NV; k++) if (k !== f) for (const seg of dashes(arrowPath(ar(k), k))) polyline(seg);
+  mgraphics.stroke();
+  if (f >= 0) {
+    mgraphics.set_line_width(1.3);
+    rgba(p.freq);
+    polyline(arrowPath(fr(f), f));
     mgraphics.stroke();
-    rgba(mixColor(p.disp, p.amp, level));
-    for (const seg of dashes(arrowPath(ar, k))) polyline(seg);
+    rgba(p.amp);
+    for (const seg of dashes(arrowPath(ar(f), f))) polyline(seg);
     mgraphics.stroke();
   }
   for (let k = 0; k < NV; k++) {
     const [nx, ny] = ringPoint(k);
     const tv = Math.abs(st.slot[k]);
-    rgba(mixColor(p.disp, p.text, 0.15 + 0.6 * tv));
+    rgbaMix(p.disp, p.text, 0.15 + 0.6 * tv);
     mgraphics.ellipse(nx - NODE_R, ny - NODE_R, 2 * NODE_R, 2 * NODE_R);
     mgraphics.fill();
     if (k === f) {
@@ -874,7 +1072,7 @@ function drawFooter(p, f) {
     return;
   }
   const hint = viewValue === VIEW_SCOPE ? "x freq read \xB7 y amp read" : "click a node: select";
-  text(hint, FOOTER_X, FOOTER_BASE, mixColor(p.disp, p.label, 0.55), 8);
+  text(hint, FOOTER_X, FOOTER_BASE, shades(p).dl, 8);
 }
 function paint() {
   const p = currentPalette();

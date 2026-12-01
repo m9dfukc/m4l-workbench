@@ -81,7 +81,7 @@ var ST_BPM = 46;
 var ST_PLAY = 47;
 var XYF_FRAME = [2, 0, 1, 3];
 var RING_FRAMES = 2048;
-var PERSIST_FRAMES = 1200;
+var PERSIST_FRAMES = 640;
 function fin(x) {
   const n = Number(x);
   return Number.isFinite(n) ? n : 0;
@@ -102,28 +102,32 @@ function emptyState() {
   };
 }
 function decodeState(a) {
-  const s = emptyState();
+  return decodeStateInto(a, emptyState());
+}
+function at(a, i) {
+  return i < a.length ? fin(a[i]) : 0;
+}
+function decodeStateInto(a, s) {
   if (!a) return s;
-  const at = (i) => i < a.length ? fin(a[i]) : 0;
   for (let v = 0; v < NV; v++) {
-    s.osc[v] = Math.max(-1, Math.min(1, at(ST_OSC + v)));
-    s.slot[v] = Math.max(-1, Math.min(1, at(ST_SLOT + v)));
-    s.frx[v] = Math.max(0, Math.min(8, at(ST_FRX + v)));
-    s.arx[v] = Math.max(0, Math.min(8, at(ST_ARX + v)));
-    s.resets[v] = at(ST_RESET + v);
+    s.osc[v] = Math.max(-1, Math.min(1, at(a, ST_OSC + v)));
+    s.slot[v] = Math.max(-1, Math.min(1, at(a, ST_SLOT + v)));
+    s.frx[v] = Math.max(0, Math.min(8, at(a, ST_FRX + v)));
+    s.arx[v] = Math.max(0, Math.min(8, at(a, ST_ARX + v)));
+    s.resets[v] = at(a, ST_RESET + v);
   }
   let live = false;
   for (let c = 0; c < 4; c++) {
-    const f = at(ST_XYF + XYF_FRAME[c]);
+    const f = at(a, ST_XYF + XYF_FRAME[c]);
     if (f > 0) live = true;
     s.xyf[c] = f > 0 ? f : 1;
   }
   s.live = live;
-  const r = Math.floor(at(ST_RING));
+  const r = Math.floor(at(a, ST_RING));
   s.ring = (r % RING_FRAMES + RING_FRAMES) % RING_FRAMES;
-  s.d = Math.max(0, at(ST_D));
-  s.bpm = Math.max(0, at(ST_BPM));
-  s.playing = at(ST_PLAY) > 0.5;
+  s.d = Math.max(0, at(a, ST_D));
+  s.bpm = Math.max(0, at(a, ST_BPM));
+  s.playing = at(a, ST_PLAY) > 0.5;
   return s;
 }
 function changedResets(prev, cur) {
@@ -191,6 +195,50 @@ function hzShort(f) {
 function factorText(m) {
   return `\xD7${(Number.isFinite(m) ? m : 1).toFixed(2)}`;
 }
+
+// devices/tg/js/src/frame_model.ts
+var FRAME_MS = 50;
+var FrameKey = class {
+  constructor(size) {
+    this.n = 0;
+    this.lastN = -1;
+    this.cur = new Float64Array(size);
+    this.last = new Float64Array(size);
+  }
+  /** Start a new frame's key. */
+  reset() {
+    this.n = 0;
+  }
+  push(v) {
+    if (this.n < this.cur.length) this.cur[this.n++] = Number.isFinite(v) ? v : -1e9;
+  }
+  /** Quantise v to steps of `step` and push it. */
+  pushQ(v, step) {
+    this.push(Math.round(v / step));
+  }
+  /** Compare with the last committed key and keep this one; true = changed. */
+  commit() {
+    let changed2 = this.n !== this.lastN;
+    if (!changed2) {
+      for (let i = 0; i < this.n; i++) {
+        if (this.cur[i] !== this.last[i]) {
+          changed2 = true;
+          break;
+        }
+      }
+    }
+    const t = this.last;
+    this.last = this.cur;
+    this.cur = t;
+    this.lastN = this.n;
+    this.n = 0;
+    return changed2;
+  }
+  /** Forget the last key (the next commit reports a change). */
+  invalidate() {
+    this.lastN = -1;
+  }
+};
 
 // devices/tg/js/src/kit.ts
 function hex(h, a) {
@@ -427,11 +475,15 @@ var ROLES = ["disp", "text", "label", "freq", "amp", "accent", "track", "field"]
 function setOverride(role, c) {
   if (ROLES.indexOf(role) < 0 || c.length < 3 || c.some((x) => !Number.isFinite(x))) return false;
   overrides[role] = [c[0], c[1], c[2], c.length >= 4 ? c[3] : 1];
+  cacheSig = "";
   return true;
 }
 function setDark(v) {
   darkOverride = v === null ? null : v !== 0;
+  cacheSig = "";
 }
+var cache = null;
+var cacheSig = "";
 function getcolorFn() {
   try {
     if (typeof max !== "undefined" && max && typeof max.getcolor === "function") return (id) => max.getcolor(id);
@@ -440,17 +492,51 @@ function getcolorFn() {
   return null;
 }
 function currentPalette() {
-  let p = themePalette(getcolorFn());
+  const gc = getcolorFn();
+  let sig = "x";
+  if (gc) {
+    try {
+      const fg = colorOf(gc("live_control_fg"));
+      const acc = colorOf(gc("live_control_selection"));
+      sig = `${fg ? luminance(fg) > 0.45 ? 1 : 0 : "-"}|${acc ? acc.map((x) => Math.round(x * 255)).join(",") : "-"}`;
+    } catch (e) {
+      sig = "e";
+    }
+  }
+  if (cache && sig === cacheSig) return cache;
+  let p = themePalette(gc);
   if (darkOverride !== null && darkOverride !== p.dark) {
     const acc = p.accent;
     p = themePalette(() => darkOverride ? [0.8, 0.8, 0.8, 1] : [0.1, 0.1, 0.1, 1]);
     p.accent = acc;
   }
   for (const k of Object.keys(overrides)) p[k] = overrides[k];
+  cache = p;
+  cacheSig = sig;
   return p;
+}
+function memoByPalette(fn) {
+  let lastP = null;
+  let last;
+  return (p) => {
+    if (p !== lastP) {
+      last = fn(p);
+      lastP = p;
+    }
+    return last;
+  };
+}
+function rectsPath(r, n, offset = 0) {
+  for (let i = 0; i < n; i++) {
+    const j = offset + 4 * i;
+    mgraphics.rectangle(r[j], r[j + 1], r[j + 2], r[j + 3]);
+  }
 }
 function rgba(c, alpha = 1) {
   mgraphics.set_source_rgba(c[0], c[1], c[2], c[3] * alpha);
+}
+function rgbaMix(a, b, t) {
+  mgraphics.set_source_rgba(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t, a[3] + (b[3] - a[3]) * t);
 }
 function setFont(size, bold = false) {
   mgraphics.select_font_face(bold ? FONT_BOLD : FONT);
@@ -631,6 +717,16 @@ function oscY(r) {
   const mid = OSC_Y + OSC_H / 2;
   return mid - clamp2(r, -1, 1) * (OSC_H / 2 - 1);
 }
+function voicesStateKey(key2, st2, chan2) {
+  for (let k = 0; k < NV; k++) {
+    key2.pushQ(oscY(st2.osc[k]), 0.5);
+    key2.pushQ(st2.slot[k], 1 / 64);
+    key2.push(Math.round(headX(st2.frx[k])) + (headParked(st2.frx[k]) ? 1e3 : 0));
+    key2.push(Math.round(headX(st2.arx[k])) + (headParked(st2.arx[k]) ? 1e3 : 0));
+  }
+  key2.pushQ(st2.xyf[chan2] ?? 1, 0.01);
+}
+var VOICES_KEY_SIZE = 4 * NV + 16;
 
 // devices/tg/js/src/tg_voices.ts
 inlets = 1;
@@ -638,13 +734,13 @@ outlets = 4;
 mgraphics.init();
 mgraphics.relative_coords = 0;
 mgraphics.autofill = 0;
-var FPS_INTERVAL_MS = 33;
 var FLASH_MS = 80;
 var stateBuf = null;
 var st = emptyState();
-var prevResets = null;
+var prevResets = new Array(NV).fill(0);
+var resetsKnown = false;
 var flashUntil = new Array(NV).fill(0);
-var lastXy = "";
+var lastXyQ = Number.NaN;
 var values = [0, 1, 2, 3].map(() => new Array(NV).fill(0.5));
 var levels = new Array(NV).fill(1);
 var curves = { power: 0.504, alt: 0.504 };
@@ -654,38 +750,51 @@ var hoverV = -1;
 var selectV = -1;
 var gesture = null;
 var sent = [];
+var key = new FrameKey(VOICES_KEY_SIZE);
+var dirty = true;
 var timer = new Task(tick);
-timer.interval = FPS_INTERVAL_MS;
+timer.interval = FRAME_MS;
 function readState() {
   if (!stateBuf) return;
   try {
-    st = decodeState(stateBuf.peek(1, 0, STATE_FRAMES));
+    decodeStateInto(stateBuf.peek(1, 0, STATE_FRAMES), st);
   } catch (e) {
-    st = emptyState();
   }
+}
+function redrawNow() {
+  dirty = false;
+  mgraphics.redraw();
+}
+function invalidate() {
+  dirty = true;
+  if (!timer.running) mgraphics.redraw();
 }
 function tick() {
   readState();
   const now = Date.now();
-  for (const v of changedResets(prevResets, st.resets)) {
-    if (flashUntil[v] === 0) outlet(3, "flash", v + 1, 1);
-    flashUntil[v] = now + FLASH_MS;
-  }
-  prevResets = st.resets.slice();
   for (let v = 0; v < NV; v++) {
-    if (flashUntil[v] !== 0 && now >= flashUntil[v]) {
+    if (resetsKnown && st.resets[v] !== prevResets[v]) {
+      if (flashUntil[v] === 0) outlet(3, "flash", v + 1, 1);
+      flashUntil[v] = now + FLASH_MS;
+    } else if (flashUntil[v] !== 0 && now >= flashUntil[v]) {
       flashUntil[v] = 0;
       outlet(3, "flash", v + 1, 0);
     }
+    prevResets[v] = st.resets[v];
   }
+  resetsKnown = stateBuf !== null;
   sendFactor();
-  mgraphics.redraw();
+  voicesStateKey(key, st, chan);
+  if (key.commit() || dirty) {
+    dirty = false;
+    mgraphics.redraw();
+  }
 }
 function sendFactor() {
-  const s = factorText(st.xyf[chan]);
-  if (s !== lastXy) {
-    lastXy = s;
-    outlet(3, "xy", s);
+  const q = Math.round(st.xyf[chan] * 100);
+  if (q !== lastXyQ) {
+    lastXyQ = q;
+    outlet(3, "xy", factorText(st.xyf[chan]));
   }
 }
 function focus() {
@@ -693,10 +802,10 @@ function focus() {
 }
 function buffers(state) {
   stateBuf = state ? new Buffer(String(state)) : null;
-  prevResets = null;
+  resetsKnown = false;
   readState();
   if (!timer.running) timer.repeat();
-  mgraphics.redraw();
+  redrawNow();
 }
 function channel(v) {
   const c = Math.round(Number(v));
@@ -704,7 +813,7 @@ function channel(v) {
   chan = c;
   gesture = null;
   sendFactor();
-  mgraphics.redraw();
+  redrawNow();
 }
 function editmode(v) {
   const m = Math.round(Number(v));
@@ -712,41 +821,50 @@ function editmode(v) {
 }
 function hover(v) {
   const k = Math.round(Number(v)) - 1;
-  hoverV = k >= 0 && k < NV ? k : -1;
-  mgraphics.redraw();
+  const h = k >= 0 && k < NV ? k : -1;
+  if (h === hoverV) return;
+  hoverV = h;
+  invalidate();
 }
 function select(v) {
   const k = Math.round(Number(v)) - 1;
-  selectV = k >= 0 && k < NV ? k : -1;
-  mgraphics.redraw();
+  const s = k >= 0 && k < NV ? k : -1;
+  if (s === selectV) return;
+  selectV = s;
+  invalidate();
 }
 function rolecolor(role, ...c) {
-  if (setOverride(String(role), nums(c))) mgraphics.redraw();
+  if (setOverride(String(role), nums(c))) invalidate();
 }
 function dark(v) {
   setDark(Number(v));
-  mgraphics.redraw();
+  invalidate();
 }
 function anything(...args) {
   const name = String(messagename);
   const n = Number(args[0]);
   if (!Number.isFinite(n)) return;
   if (name === "power" || name === "alt") {
+    if (curves[name] === n) return;
     curves[name] = n;
   } else {
     const p = parseParamName(name);
     if (!p) return;
-    if ("lvl" in p) levels[p.lvl] = n;
-    else {
-      if (gesture && p.ch === chan) return;
-      values[p.ch][p.v] = Math.max(0, Math.min(1, n));
+    if ("lvl" in p) {
+      levels[p.lvl] = n;
+      return;
     }
+    if (gesture && p.ch === chan) return;
+    const v = Math.max(0, Math.min(1, n));
+    if (values[p.ch][p.v] === v) return;
+    values[p.ch][p.v] = v;
+    if (p.ch !== chan) return;
   }
-  mgraphics.redraw();
+  invalidate();
 }
 function bang() {
   readState();
-  mgraphics.redraw();
+  redrawNow();
 }
 function notifydeleted() {
   timer.cancel();
@@ -755,7 +873,7 @@ function setHover(k) {
   if (k === hoverV) return;
   hoverV = k;
   outlet(2, "hover", k + 1);
-  mgraphics.redraw();
+  redrawNow();
 }
 function emitDrag(next) {
   for (const k of changed(sent, next)) outlet(0, paramName(chan, k), round5(next[k]));
@@ -780,14 +898,14 @@ function onclick(x, y, _but, cmd, shift) {
   setHover(k);
   if (!inBars(y)) {
     gesture = null;
-    mgraphics.redraw();
+    redrawNow();
     return;
   }
   const r = startGesture(editMode, values[chan], x, y, Boolean(shift), Boolean(cmd));
   gesture = r.g;
   sent = values[chan].slice();
   emitDrag(r.vals);
-  mgraphics.redraw();
+  redrawNow();
 }
 function ondrag(x, y, but) {
   if (!gesture) return;
@@ -796,12 +914,12 @@ function ondrag(x, y, but) {
     gesture = null;
     for (const k of changed(g.snap, values[chan])) outlet(1, paramName(chan, k), round5(values[chan][k]));
     setHover(hoverAt(x, y));
-    mgraphics.redraw();
+    redrawNow();
     return;
   }
   if (gesture.kind === "free" || gesture.kind === "line") setHover(columnAt(x));
   emitDrag(dragGesture(gesture, values[chan], x, y));
-  mgraphics.redraw();
+  redrawNow();
 }
 function ondblclick(x, y) {
   gesture = null;
@@ -810,76 +928,111 @@ function ondblclick(x, y) {
   values[chan][k] = 0.5;
   outlet(0, paramName(chan, k), 0.5);
   outlet(1, paramName(chan, k), 0.5);
-  mgraphics.redraw();
+  redrawNow();
 }
+var shades = memoByPalette((p) => ({
+  grid: mixColor(p.disp, p.label, 0.1),
+  focusCol: mixColor(p.disp, p.accent, 0.12),
+  centre: mixColor(p.disp, p.label, 0.3),
+  step: mixColor(p.disp, p.text, 0.85),
+  riser: mixColor(p.disp, p.text, 0.35),
+  bar: mixColor(p.disp, p.text, 0.62),
+  barDim: mixColor(p.disp, p.text, 0.42),
+  freqDim: mixColor(p.disp, p.freq, 0.35),
+  ampDim: mixColor(p.disp, p.amp, 0.35),
+  freqPark: mixColor(p.disp, p.freq, 0.3),
+  ampPark: mixColor(p.disp, p.amp, 0.3),
+  zone: mixColor(p.disp, p.label, 0.55),
+  hatch: mixColor(p.disp, p.label, 0.35)
+}));
 function drawColumns(p, f) {
-  const grid = mixColor(p.disp, p.label, 0.1);
-  const mid = OSC_Y + OSC_H / 2;
-  for (let k = 0; k < NV; k++) {
-    const x0 = colX(k);
-    if (f === k) {
-      rgba(mixColor(p.disp, p.accent, 0.12));
-      roundRect(x0, 0, COL_W, H, 2);
-      mgraphics.fill();
-    }
-    fillRect(x0 + 1, Math.round(mid) - 0.5, 32, 1, mixColor(p.disp, p.label, 0.3));
-    const yy = oscY(st.osc[k]);
-    mgraphics.set_line_cap("butt");
-    mgraphics.set_line_width(1.5);
-    rgba(mixColor(p.disp, p.text, 0.85));
-    mgraphics.move_to(x0 + 2, yy);
-    mgraphics.line_to(x0 + 32, yy);
-    mgraphics.stroke();
-    if (k > 0) {
-      const ypv = oscY(st.osc[k - 1]);
-      mgraphics.set_line_width(1);
-      rgba(mixColor(p.disp, p.text, 0.35));
-      mgraphics.move_to(x0 - 2, ypv);
-      mgraphics.line_to(x0 + 2, ypv);
-      mgraphics.line_to(x0 + 2, yy);
-      mgraphics.stroke();
-    }
-    const tb = mixColor(p.disp, p.text, 0.06 + 0.7 * (st.slot[k] + 1) / 2);
-    for (const by of [FB_Y, AB_Y]) fillRect(x0, by, k < NV - 1 ? 36 : 34, BAND_H, tb);
-    rgba(grid);
-    roundRect(x0, BAR_Y, COL_W, BAR_H, 1);
+  const c = shades(p);
+  const mid = Math.round(OSC_Y + OSC_H / 2) - 0.5;
+  if (f >= 0) {
+    rgba(c.focusCol);
+    roundRect(colX(f), 0, COL_W, H, 2);
     mgraphics.fill();
-    const v = values[chan][k];
-    const top = barTop(v);
-    const bh = BAR_Y + BAR_H - top;
-    if (bh > 0.25) {
-      rgba(mixColor(p.disp, p.text, f < 0 || f === k ? 0.62 : 0.42));
-      roundRect(x0, top, COL_W, bh, 1);
+  }
+  rgba(c.centre);
+  for (let k = 0; k < NV; k++) mgraphics.rectangle(colX(k) + 1, mid, 32, 1);
+  mgraphics.fill();
+  mgraphics.set_line_cap("butt");
+  mgraphics.set_line_width(1.5);
+  rgba(c.step);
+  for (let k = 0; k < NV; k++) {
+    const yy = oscY(st.osc[k]);
+    mgraphics.move_to(colX(k) + 2, yy);
+    mgraphics.line_to(colX(k) + 32, yy);
+  }
+  mgraphics.stroke();
+  mgraphics.set_line_width(1);
+  rgba(c.riser);
+  for (let k = 1; k < NV; k++) {
+    const x0 = colX(k);
+    const ypv = oscY(st.osc[k - 1]);
+    mgraphics.move_to(x0 - 2, ypv);
+    mgraphics.line_to(x0 + 2, ypv);
+    mgraphics.line_to(x0 + 2, oscY(st.osc[k]));
+  }
+  mgraphics.stroke();
+  for (let k = 0; k < NV; k++) {
+    const bw = k < NV - 1 ? 36 : 34;
+    rgbaMix(p.disp, p.text, 0.06 + 0.7 * (st.slot[k] + 1) / 2);
+    mgraphics.rectangle(colX(k), FB_Y, bw, BAND_H);
+    mgraphics.rectangle(colX(k), AB_Y, bw, BAND_H);
+    mgraphics.fill();
+  }
+  rgba(c.grid);
+  for (let k = 0; k < NV; k++) roundRect(colX(k), BAR_Y, COL_W, BAR_H, 1);
+  mgraphics.fill();
+  for (let pass = 0; pass < 2; pass++) {
+    let any = false;
+    for (let k = 0; k < NV; k++) {
+      const bright = f < 0 || f === k;
+      if (bright !== (pass === 0)) continue;
+      const top = barTop(values[chan][k]);
+      const bh = BAR_Y + BAR_H - top;
+      if (bh <= 0.25) continue;
+      roundRect(colX(k), top, COL_W, bh, 1);
+      any = true;
+    }
+    if (any) {
+      rgba(pass === 0 ? c.bar : c.barDim);
       mgraphics.fill();
     }
   }
 }
 function drawHeads(p, f) {
-  for (let k = 0; k < NV; k++) {
-    for (const [by, pos, col] of [
-      [FB_Y, st.frx[k], p.freq],
-      [AB_Y, st.arx[k], p.amp]
-    ]) {
+  const c = shades(p);
+  for (let pass = 0; pass < 6; pass++) {
+    const amp = pass >= 3;
+    const kind = pass % 3;
+    const by = amp ? AB_Y : FB_Y;
+    let any = false;
+    for (let k = 0; k < NV; k++) {
+      const pos = amp ? st.arx[k] : st.frx[k];
       const x = Math.round(headX(pos));
-      if (headParked(pos)) {
-        fillRect(x, by, 1, BAND_H, mixColor(p.disp, col, 0.3));
-      } else if (f >= 0 && f === k) {
-        fillRect(x - 1, by, 2, BAND_H, col);
-      } else {
-        fillRect(x, by, 1, BAND_H, f >= 0 ? mixColor(p.disp, col, 0.35) : col);
-      }
+      const parked = headParked(pos);
+      const thisKind = parked ? 2 : f >= 0 && f !== k ? 1 : 0;
+      if (thisKind !== kind) continue;
+      if (!parked && f >= 0 && f === k) mgraphics.rectangle(x - 1, by, 2, BAND_H);
+      else mgraphics.rectangle(x, by, 1, BAND_H);
+      any = true;
     }
+    if (!any) continue;
+    rgba(kind === 0 ? amp ? p.amp : p.freq : kind === 1 ? amp ? c.ampDim : c.freqDim : amp ? c.ampPark : c.freqPark);
+    mgraphics.fill();
   }
 }
 function drawZones(p) {
+  const c = shades(p);
   const m = st.xyf[chan];
-  const zc = mixColor(p.disp, p.label, 0.55);
   const band = beyondAudio(chan, m);
+  mgraphics.set_line_width(1);
   if (band) {
     const y0 = barTop(band.hi);
     const y1 = barTop(band.lo);
-    rgba(mixColor(p.disp, p.label, 0.35));
-    mgraphics.set_line_width(1);
+    rgba(c.hatch);
     for (const s of hatchSegments(0, y0, W, y1 - y0, 5)) {
       mgraphics.move_to(s[0], s[1]);
       mgraphics.line_to(s[2], s[3]);
@@ -888,15 +1041,15 @@ function drawZones(p) {
   }
   for (const z of zoneLines(chan, m, curves.power, curves.alt)) {
     const y = zoneY(z.value);
-    rgba(zc);
+    rgba(c.zone);
     mgraphics.set_line_width(1);
     for (let x = 0; x < W; x += 6) {
       mgraphics.move_to(x, y);
       mgraphics.line_to(x + 3, y);
     }
     mgraphics.stroke();
-    if (z.mark === "null") nullSymbol(W - 6, y - 5, 2.5, zc);
-    else text("20 Hz", W - 2, y - 2, zc, 8, false, "right");
+    if (z.mark === "null") nullSymbol(W - 6, y - 5, 2.5, c.zone);
+    else text("20 Hz", W - 2, y - 2, c.zone, 8, false, "right");
   }
 }
 function paint() {

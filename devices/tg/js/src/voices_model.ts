@@ -2,7 +2,8 @@
 // v8ui 288 x 94 at 48 7, gui.md §4.1 and §5). Pure: no Max API; unit-tested in
 // js/test/voices_model.test.ts. Coordinates are local to the box (face x - 48, face y - 7).
 
-import { NV } from "./engine_model.ts";
+import { NV, type EngineState } from "./engine_model.ts";
+import type { FrameKey } from "./frame_model.ts";
 
 export const W = 288;
 export const H = 94;
@@ -209,3 +210,23 @@ export function oscY(r: number): number {
 	const mid = OSC_Y + OSC_H / 2;
 	return mid - clamp(r, -1, 1) * (OSC_H / 2 - 1);
 }
+
+/**
+ * The engine-state part of the voices display's frame key (frame_model.ts): what the strip, the table
+ * bands, the read heads and the page's zone lines show, quantised to what a pixel shows: oscillator
+ * y to 0.5 px, slot brightness to 1/64 of the range, head x to whole pixels (and parked or not), the
+ * selected channel's X/Y factor to 0.01 (its text and the zone lines). Message-driven state (values,
+ * channel, hover) is the entry's dirty flag.
+ */
+export function voicesStateKey(key: FrameKey, st: EngineState, chan: number): void {
+	for (let k = 0; k < NV; k++) {
+		key.pushQ(oscY(st.osc[k]), 0.5);
+		key.pushQ(st.slot[k], 1 / 64);
+		key.push(Math.round(headX(st.frx[k])) + (headParked(st.frx[k]) ? 1000 : 0));
+		key.push(Math.round(headX(st.arx[k])) + (headParked(st.arx[k]) ? 1000 : 0));
+	}
+	key.pushQ(st.xyf[chan] ?? 1, 0.01);
+}
+
+/** Size of a FrameKey that holds voicesStateKey plus a few entry values. */
+export const VOICES_KEY_SIZE = 4 * NV + 16;

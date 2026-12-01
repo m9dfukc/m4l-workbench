@@ -39,7 +39,10 @@ project (`patcher.project.contents.code`, `{"kind": "javascript", "local": 1}`),
 - **Buffer names by message**, never `---` inside JS: a message box `buffers ---tgstate` (voices)
   and `buffers ---tgstate ---tgscope` (scope); the patch substitutes `---`. Send them from
   `live.thisdevice` (left outlet, bang) after the `buffer~`s exist. `buffers` starts each display's
-  30 fps timer (`Task`, 33 ms).
+  timer (`Task`, 50 ms = 20 fps). A display redraws only when what it shows changed (engine state
+  compared per tick, quantised to the pixel) or a message / the mouse changed it; parameter messages
+  are coalesced into the next tick (Live test 2026-12-01 §2.6: constant 30-fps redraws cost about 23 %
+  of a core).
 - **Initial state.** The displays start with the engine defaults (every channel value 0.5, Level 1,
   curves 0.504, X/Y at the centre, channel 0, mode 0, view 0) and must then receive the recalled
   values. Each `live.*` object's output already feeds its `prepend`; on `live.thisdevice` (after the
@@ -58,8 +61,9 @@ project (`patcher.project.contents.code`, `{"kind": "javascript", "local": 1}`),
 
 ## 3. `tg_voices.js` — `v8ui`, 1 inlet, 4 outlets
 
-Presentation 48 7 288 94; `presentation 1`; no border/background attributes needed (the script paints
-its own rounded `disp` surface). `ignoreclick 0`.
+Presentation 48 7 288 94; `presentation 1`; **`border 0`** (the `v8ui` default is 1, a black 1-px
+frame drawn by the box, not the script: seen in Live 2026-12-01, `live-test-2026-12-01.md` §2.5);
+the script paints its own rounded `disp` surface. `ignoreclick 0`.
 
 ### Inlet 0, messages in
 
@@ -96,7 +100,7 @@ timer tick; a change sends `flash k 1`, and the first tick ≥ 80 ms later sends
 
 ## 4. `tg_scope.js` — `v8ui`, 1 inlet, 3 outlets
 
-Presentation 380 6 160 157; `presentation 1`; `ignoreclick 0`.
+Presentation 380 6 160 157; `presentation 1`; **`border 0`** (as the voices display); `ignoreclick 0`.
 
 ### Inlet 0, messages in
 
@@ -104,7 +108,7 @@ Presentation 380 6 160 157; `presentation 1`; `ignoreclick 0`.
 |---|---|---|
 | `buffers <state> <scope>` | message box `buffers ---tgstate ---tgscope` on `live.thisdevice` | binds both `buffer~`s, starts the timer |
 | `view <0\|1>` | Display View hidden `live.tab` → `prepend view` | 0 Scope, 1 Net (recall and echo; no output back) |
-| `persist <frames>` | optional | ring frames drawn per redraw, 8 … 2048, default 1200 (= 50 ms, `engine-interface.md` §5.2); lower if check 16 finds the cost too high |
+| `persist <frames>` | optional | ring frames drawn per redraw, 8 … 2048 (rounded to a multiple of 8), default 640 (80 points per voice ≈ 27 ms, `engine-interface.md` §5.2) |
 | `fm1..8 fr1..8 ar1..8 bd1..8 lvl1..8 <v>` | the twins' and Level dials' `prepend`s | footer units, network fallback when the DSP is off |
 | `power <v>`, `alt <v>` | FM Curve, Read Curve | footer units |
 | `macx <v>`, `macy <v>` | Macro X, Macro Y dials' `prepend` | the crosshair (ignored while the pad is being dragged) |
