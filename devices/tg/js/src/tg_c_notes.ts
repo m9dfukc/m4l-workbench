@@ -1,5 +1,6 @@
 // tg_c_notes: the Note row of tg C "Chord" (v8ui 288 x 15 at face 48 147, in place of A's Sync menus;
 // docs/variant-c.md). Bundled by tools/js-build.mjs into devices/tg/tg_c_notes.js (never edit that file).
+// Displays round 3 (docs/display-cost.md): redraws at most 10 fps on its 20-per-second tick (`fps` message).
 // One 34-px cell per node under its voice column (x = 36 k): the note the node plays ("C3", Live's
 // names), in the theme accent while its key is held, fading with the node's envelope in the release,
 // dim once it is silent, "–" before its first note. Stack: the held note on every node. Drone: "·".
@@ -17,7 +18,7 @@
 // Max calls handlers by message name: they stay top-level function declarations (js-build checks).
 
 import { NV } from "./engine_model.ts";
-import { FRAME_MS, FrameKey } from "./frame_model.ts";
+import { FRAME_MS, FrameGate, FrameKey, VOICES_FPS } from "./frame_model.ts";
 import { baselineOf, mixColor } from "./kit.ts";
 import { currentPalette, nums, rgba, roundRect, setDark, setOverride, text } from "./display_max.ts";
 import { MODE_POLY, STATE_FRAMES_C, decodeEnvs, modeOf, noteCells } from "./chord_model.ts";
@@ -44,7 +45,10 @@ const key = new FrameKey(3 * NV + 1);
 let dirty = true;
 
 const timer = new Task(tick);
-timer.interval = FRAME_MS; // 20 fps, redraw only on a change (as A's displays, round 2)
+timer.interval = FRAME_MS; // 20 ticks/s; redraws on a change at most VOICES_FPS = 10 per second (A's round 3)
+/** changes redraw at most VOICES_FPS times per second (`fps` message) */
+const gate = new FrameGate(VOICES_FPS);
+let pendingState = false;
 
 function readState(): void {
 	if (!stateBuf) return;
@@ -70,10 +74,19 @@ function tick(): void {
 		key.pushQ(envs ? envs[k] : 0, 1 / 16);
 	}
 	key.push(modeValue);
-	if (key.commit() || dirty) {
+	if (key.commit()) pendingState = true;
+	const now = Date.now();
+	if (dirty || (pendingState && gate.due(now))) {
 		dirty = false;
+		pendingState = false;
+		gate.mark(now);
 		mgraphics.redraw();
 	}
+}
+
+/** Frame rate of the redraws (default VOICES_FPS = 10; 1 .. 60). */
+function fps(v: number): void {
+	gate.setFps(Number(v));
 }
 
 function buffers(state: string): void {

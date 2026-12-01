@@ -63,3 +63,48 @@ export class FrameKey {
 		this.lastN = -1;
 	}
 }
+
+// ---- frame rates (displays round 3, profile in docs/display-cost.md) ------------------------------------
+
+/** Default redraw rates for engine-driven frames: the voices display (state layers) and the scope.
+ *  Edits, hover and page changes still repaint at once (the entries' redrawNow). */
+export const VOICES_FPS = 10;
+export const SCOPE_FPS = 15;
+
+/**
+ * Limits engine-driven redraws to `fps` per second on a timer that may tick faster (the voices display
+ * ticks every FRAME_MS for its sync flash). due(now) is true when at least one frame time minus half a
+ * tick has passed since the last mark(now).
+ */
+export class FrameGate {
+	private minMs: number;
+	private last = -1e12;
+
+	constructor(fps: number) {
+		this.minMs = FrameGate.interval(fps);
+	}
+
+	/** Frame time in ms for fps (clamped to 1 .. 60), minus half a FRAME_MS tick of tolerance. */
+	static interval(fps: number): number {
+		const f = Math.max(1, Math.min(60, Number.isFinite(fps) ? fps : 20));
+		return Math.max(0, 1000 / f - FRAME_MS / 2);
+	}
+
+	setFps(fps: number): void {
+		this.minMs = FrameGate.interval(fps);
+	}
+
+	due(now: number): boolean {
+		return now - this.last >= this.minMs;
+	}
+
+	mark(now: number): void {
+		this.last = now;
+	}
+}
+
+/** Timer interval in ms for a display that ticks at its own frame rate (the scope). */
+export function tickMs(fps: number): number {
+	const f = Math.max(1, Math.min(60, Number.isFinite(fps) ? fps : 20));
+	return Math.round(1000 / f);
+}

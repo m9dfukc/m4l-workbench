@@ -82,6 +82,7 @@ var ST_PLAY = 47;
 var XYF_FRAME = [2, 0, 1, 3];
 var RING_FRAMES = 2048;
 var PERSIST_FRAMES = 640;
+var SCOPE_STRIDE = 2;
 function fin(x) {
   const n = Number(x);
   return Number.isFinite(n) ? n : 0;
@@ -239,6 +240,99 @@ var FrameKey = class {
     this.lastN = -1;
   }
 };
+var VOICES_FPS = 10;
+var SCOPE_FPS = 15;
+var FrameGate = class _FrameGate {
+  constructor(fps2) {
+    this.last = -1e12;
+    this.minMs = _FrameGate.interval(fps2);
+  }
+  /** Frame time in ms for fps (clamped to 1 .. 60), minus half a FRAME_MS tick of tolerance. */
+  static interval(fps2) {
+    const f = Math.max(1, Math.min(60, Number.isFinite(fps2) ? fps2 : 20));
+    return Math.max(0, 1e3 / f - FRAME_MS / 2);
+  }
+  setFps(fps2) {
+    this.minMs = _FrameGate.interval(fps2);
+  }
+  due(now) {
+    return now - this.last >= this.minMs;
+  }
+  mark(now) {
+    this.last = now;
+  }
+};
+function tickMs(fps2) {
+  const f = Math.max(1, Math.min(60, Number.isFinite(fps2) ? fps2 : 20));
+  return Math.round(1e3 / f);
+}
+
+// devices/tg/js/src/prof_model.ts
+function profClock() {
+  const g = globalThis;
+  if (g.performance && typeof g.performance.now === "function") {
+    const p = g.performance;
+    return { now: () => p.now(), name: "performance.now" };
+  }
+  return { now: () => Date.now(), name: "Date.now" };
+}
+var CAP = 4096;
+var Prof = class {
+  constructor(clock = profClock()) {
+    this.on = false;
+    this.t0 = 0;
+    this.samples = {};
+    this.counts = {};
+    this.totals = {};
+    this.clock = clock;
+  }
+  start() {
+    this.on = true;
+    this.t0 = this.clock.now();
+    this.samples = {};
+    this.counts = {};
+    this.totals = {};
+  }
+  now() {
+    return this.clock.now();
+  }
+  add(name, ms) {
+    if (!this.on) return;
+    let s = this.samples[name];
+    if (!s) {
+      s = this.samples[name] = new Float64Array(CAP);
+      this.counts[name] = 0;
+      this.totals[name] = 0;
+    }
+    const n = this.counts[name];
+    if (n < CAP) s[n] = ms;
+    this.counts[name] = n + 1;
+    this.totals[name] += ms;
+  }
+  /** Stop and return the statistics per section, with the wall time and the clock's name. */
+  stop() {
+    const wall = Math.max(1e-9, this.clock.now() - this.t0);
+    this.on = false;
+    const out = {};
+    for (const name of Object.keys(this.samples)) {
+      const n = this.counts[name];
+      const kept = Array.from(this.samples[name].subarray(0, Math.min(n, CAP))).sort((a, b) => a - b);
+      const p95 = kept.length ? kept[Math.min(kept.length - 1, Math.floor(0.95 * kept.length))] : 0;
+      out[name] = {
+        n,
+        rate: round3(n * 1e3 / wall),
+        mean: round3(this.totals[name] / Math.max(1, n)),
+        p95: round3(p95),
+        max: round3(kept.length ? kept[kept.length - 1] : 0),
+        msPerSec: round3(this.totals[name] * 1e3 / wall)
+      };
+    }
+    return { wallMs: Math.round(wall), clock: this.clock.name, sections: out };
+  }
+};
+function round3(x) {
+  return Math.round(x * 1e3) / 1e3;
+}
 
 // devices/tg/js/src/voices_model.ts
 var W = 288;
@@ -872,6 +966,8 @@ var gesture = null;
 var sent = [];
 var key = new FrameKey(GUEST_VOICES_KEY_SIZE);
 var dirty = true;
+var gate = new FrameGate(VOICES_FPS);
+var pendingState = false;
 var timer = new Task(tick);
 timer.interval = FRAME_MS;
 function readState() {
@@ -883,6 +979,8 @@ function readState() {
 }
 function redrawNow() {
   dirty = false;
+  pendingState = false;
+  gate.mark(Date.now());
   mgraphics.redraw();
 }
 function invalidate() {
@@ -890,7 +988,9 @@ function invalidate() {
   if (!timer.running) mgraphics.redraw();
 }
 function tick() {
+  const t0 = prof.on ? prof.now() : 0;
   readState();
+  if (prof.on) prof.add("read", prof.now() - t0);
   const now = Date.now();
   for (let v = 0; v < NV; v++) {
     if (resetsKnown && st.resets[v] !== prevResets[v]) {
@@ -905,10 +1005,18 @@ function tick() {
   resetsKnown = stateBuf !== null;
   sendFactor();
   guestVoicesKey(key, gs, chan);
-  if (key.commit() || dirty) {
+  if (key.commit()) pendingState = true;
+  const redraw = dirty || pendingState && gate.due(now);
+  if (prof.on) prof.add("tick", prof.now() - t0);
+  if (redraw) {
     dirty = false;
+    pendingState = false;
+    gate.mark(now);
     mgraphics.redraw();
   }
+}
+function fps(v) {
+  gate.setFps(Number(v));
 }
 function sendFactor() {
   const q = Math.round(st.xyf[chan] * 100);
@@ -985,6 +1093,12 @@ function anything(...args) {
 function bang() {
   readState();
   redrawNow();
+}
+var prof = new Prof();
+function profile(v) {
+  if (Number(v)) prof.start();
+  else if (prof.on) post(`tg_prof d_voices ${JSON.stringify(prof.stop())}
+`);
 }
 function notifydeleted() {
   timer.cancel();
@@ -1109,7 +1223,7 @@ function drawColumns(p, f) {
     mgraphics.fill();
   }
   rgba(c.grid);
-  for (let k = 0; k < NV; k++) roundRect(colX(k), DBAR_Y, COL_W, DBAR_H, 1);
+  for (let k = 0; k < NV; k++) mgraphics.rectangle(colX(k), DBAR_Y, COL_W, DBAR_H);
   mgraphics.fill();
   for (let pass = 0; pass < 2; pass++) {
     let any = false;
@@ -1119,7 +1233,7 @@ function drawColumns(p, f) {
       const top = dBarTop(values[chan][k]);
       const bh = DBAR_Y + DBAR_H - top;
       if (bh <= 0.25) continue;
-      roundRect(colX(k), top, COL_W, bh, 1);
+      mgraphics.rectangle(colX(k), top, COL_W, bh);
       any = true;
     }
     if (any) {
@@ -1193,6 +1307,12 @@ function drawZones(p) {
   }
 }
 function paint() {
+  if (!prof.on) return paintFrame();
+  const t0 = prof.now();
+  paintFrame();
+  prof.add("paint", prof.now() - t0);
+}
+function paintFrame() {
   const p = currentPalette();
   const w = mgraphics.size[0];
   const h = mgraphics.size[1];

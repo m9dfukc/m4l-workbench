@@ -1,5 +1,7 @@
 // tg_d_voices: the voices display of the variant tg D "Guest" (v8ui 288 x 94 at face 110 7; docs/variant-d.md).
 // Bundled by tools/js-build.mjs into devices/tg/tg_d_voices.js (never edit that file). A copy of A's
+// Displays round 3 (docs/display-cost.md) ported from A: engine-driven redraws at most 10 fps (FrameGate,
+// `fps` message), `profile <0|1>` profiler, plain rectangles for the bars and their grid.
 // tg_voices.ts (round 2 of the displays, commit cd908cb; A stays the reference for everything not named here)
 // with:
 //   - the 64-frame state buffer of gen/tg_d.genexpr (guest_model.ts decodes it into one reused state);
@@ -46,7 +48,8 @@ import {
 	parseParamName,
 	zoneLines,
 } from "./engine_model.ts";
-import { FRAME_MS, FrameKey } from "./frame_model.ts";
+import { FRAME_MS, FrameGate, FrameKey, VOICES_FPS } from "./frame_model.ts";
+import { Prof } from "./prof_model.ts";
 import {
 	DBAR_H,
 	DBAR_Y,
@@ -117,6 +120,9 @@ let sent: number[] = [];
 
 const key = new FrameKey(GUEST_VOICES_KEY_SIZE);
 let dirty = true;
+/** engine-driven frames at most VOICES_FPS (`fps` message); edits and hover repaint at once (A's round 3) */
+const gate = new FrameGate(VOICES_FPS);
+let pendingState = false;
 
 const timer = new Task(tick);
 timer.interval = FRAME_MS;
@@ -135,6 +141,8 @@ function readState(): void {
 /** Redraw now (mouse, view and page changes): the next tick does not repeat it. */
 function redrawNow(): void {
 	dirty = false;
+	pendingState = false;
+	gate.mark(Date.now());
 	mgraphics.redraw();
 }
 
@@ -145,7 +153,9 @@ function invalidate(): void {
 }
 
 function tick(): void {
+	const t0 = prof.on ? prof.now() : 0;
 	readState();
+	if (prof.on) prof.add("read", prof.now() - t0);
 	const now = Date.now();
 	for (let v = 0; v < NV; v++) {
 		if (resetsKnown && st.resets[v] !== prevResets[v]) {
@@ -160,10 +170,20 @@ function tick(): void {
 	resetsKnown = stateBuf !== null;
 	sendFactor();
 	guestVoicesKey(key, gs, chan);
-	if (key.commit() || dirty) {
+	if (key.commit()) pendingState = true;
+	const redraw = dirty || (pendingState && gate.due(now));
+	if (prof.on) prof.add("tick", prof.now() - t0);
+	if (redraw) {
 		dirty = false;
+		pendingState = false;
+		gate.mark(now);
 		mgraphics.redraw();
 	}
+}
+
+/** Frame rate of the engine-driven redraws (default VOICES_FPS = 10; 1 .. 60). */
+function fps(v: number): void {
+	gate.setFps(Number(v));
 }
 
 function sendFactor(): void {
@@ -255,6 +275,13 @@ function anything(...args: unknown[]): void {
 function bang(): void {
 	readState();
 	redrawNow();
+}
+
+/** Profiling (devices/tg/test/paintprof/): profile 1 starts, profile 0 posts "tg_prof d_voices <json>". */
+const prof = new Prof();
+function profile(v: number): void {
+	if (Number(v)) prof.start();
+	else if (prof.on) post(`tg_prof d_voices ${JSON.stringify(prof.stop())}\n`);
 }
 
 function notifydeleted(): void {
@@ -399,7 +426,8 @@ function drawColumns(p: Palette, f: number): void {
 	}
 	// bars: the grid, then the bars in at most two shades
 	rgba(c.grid);
-	for (let k = 0; k < NV; k++) roundRect(colX(k), DBAR_Y, COL_W, DBAR_H, 1);
+	// plain rectangles: rounded ones cost about 70 % of the column layer (docs/display-cost.md)
+	for (let k = 0; k < NV; k++) mgraphics.rectangle(colX(k), DBAR_Y, COL_W, DBAR_H);
 	mgraphics.fill();
 	for (let pass = 0; pass < 2; pass++) {
 		let any = false;
@@ -409,7 +437,7 @@ function drawColumns(p: Palette, f: number): void {
 			const top = dBarTop(values[chan][k]);
 			const bh = DBAR_Y + DBAR_H - top;
 			if (bh <= 0.25) continue;
-			roundRect(colX(k), top, COL_W, bh, 1);
+			mgraphics.rectangle(colX(k), top, COL_W, bh);
 			any = true;
 		}
 		if (any) {
@@ -490,6 +518,13 @@ function drawZones(p: Palette): void {
 }
 
 function paint(): void {
+	if (!prof.on) return paintFrame();
+	const t0 = prof.now();
+	paintFrame();
+	prof.add("paint", prof.now() - t0);
+}
+
+function paintFrame(): void {
 	const p = currentPalette();
 	const w = mgraphics.size[0];
 	const h = mgraphics.size[1];

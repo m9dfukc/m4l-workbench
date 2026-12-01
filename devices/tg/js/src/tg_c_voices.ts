@@ -1,5 +1,7 @@
 // tg_c_voices: the voices display of tg C "Chord" (v8ui 288 x 94 at face 48 7; docs/variant-c.md).
 // Bundled by tools/js-build.mjs into devices/tg/tg_c_voices.js (never edit that file).
+// Displays round 3 (docs/display-cost.md) ported from A: engine-driven redraws at most 10 fps (FrameGate,
+// `fps` message), `profile <0|1>` profiler, plain rectangles for the bars and their grid.
 // A copy of tg_voices.ts (A's display, round 2 of 2026-12-01: 20 fps, redraw only on a change key or a
 // dirty flag, batched paths) with the Chord changes; the shared models are imported, the new laws are in
 // chord_model.ts:
@@ -29,7 +31,8 @@ import {
 	paramName,
 	parseParamName,
 } from "./engine_model.ts";
-import { FRAME_MS, FrameKey } from "./frame_model.ts";
+import { FRAME_MS, FrameGate, FrameKey, VOICES_FPS } from "./frame_model.ts";
+import { Prof } from "./prof_model.ts";
 import { mixColor, type Palette, type RGBA } from "./kit.ts";
 import { currentPalette, memoByPalette, nullSymbol, nums, rgba, rgbaMix, roundRect, setDark, setOverride, text } from "./display_max.ts";
 import {
@@ -95,6 +98,9 @@ let sent: number[] = [];
 // A's key plus the eight envelopes and the mode
 const key = new FrameKey(VOICES_KEY_SIZE + NV + 1);
 let dirty = true;
+/** engine-driven frames at most VOICES_FPS (`fps` message); edits and hover repaint at once (A's round 3) */
+const gate = new FrameGate(VOICES_FPS);
+let pendingState = false;
 
 const timer = new Task(tick);
 timer.interval = FRAME_MS;
@@ -125,6 +131,8 @@ function readState(): void {
 /** Redraw now (mouse, view and page changes): the next tick does not repeat it. */
 function redrawNow(): void {
 	dirty = false;
+	pendingState = false;
+	gate.mark(Date.now());
 	mgraphics.redraw();
 }
 
@@ -135,7 +143,9 @@ function invalidate(): void {
 }
 
 function tick(): void {
+	const t0 = prof.on ? prof.now() : 0;
 	readState();
+	if (prof.on) prof.add("read", prof.now() - t0);
 	const now = Date.now();
 	for (let v = 0; v < NV; v++) {
 		if (resetsKnown && st.resets[v] !== prevResets[v]) {
@@ -152,10 +162,20 @@ function tick(): void {
 	voicesStateKey(key, st, chan);
 	for (let k = 0; k < NV; k++) key.pushQ(envs ? envs[k] : 0, 1 / 32);
 	key.push(modeValue);
-	if (key.commit() || dirty) {
+	if (key.commit()) pendingState = true;
+	const redraw = dirty || (pendingState && gate.due(now));
+	if (prof.on) prof.add("tick", prof.now() - t0);
+	if (redraw) {
 		dirty = false;
+		pendingState = false;
+		gate.mark(now);
 		mgraphics.redraw();
 	}
+}
+
+/** Frame rate of the engine-driven redraws (default VOICES_FPS = 10; 1 .. 60). */
+function fps(v: number): void {
+	gate.setFps(Number(v));
 }
 
 function sendFactor(): void {
@@ -260,6 +280,13 @@ function anything(...args: unknown[]): void {
 function bang(): void {
 	readState();
 	redrawNow();
+}
+
+/** Profiling (devices/tg/test/paintprof/): profile 1 starts, profile 0 posts "tg_prof c_voices <json>". */
+const prof = new Prof();
+function profile(v: number): void {
+	if (Number(v)) prof.start();
+	else if (prof.on) post(`tg_prof c_voices ${JSON.stringify(prof.stop())}\n`);
 }
 
 function notifydeleted(): void {
@@ -411,7 +438,8 @@ function drawColumns(p: Palette, f: number): void {
 	}
 	// bars: the grid, then the bars in at most two shades
 	rgba(c.grid);
-	for (let k = 0; k < NV; k++) roundRect(colX(k), BAR_Y, COL_W, BAR_H, 1);
+	// plain rectangles: rounded ones cost about 70 % of the column layer (docs/display-cost.md)
+	for (let k = 0; k < NV; k++) mgraphics.rectangle(colX(k), BAR_Y, COL_W, BAR_H);
 	mgraphics.fill();
 	for (let pass = 0; pass < 2; pass++) {
 		let any = false;
@@ -421,7 +449,7 @@ function drawColumns(p: Palette, f: number): void {
 			const top = barTop(ratios ? snapRatio(values[chan][k]) : values[chan][k]);
 			const bh = BAR_Y + BAR_H - top;
 			if (bh <= 0.25) continue;
-			roundRect(colX(k), top, COL_W, bh, 1);
+			mgraphics.rectangle(colX(k), top, COL_W, bh);
 			any = true;
 		}
 		if (any) {
@@ -494,6 +522,13 @@ function drawZones(p: Palette): void {
 }
 
 function paint(): void {
+	if (!prof.on) return paintFrame();
+	const t0 = prof.now();
+	paintFrame();
+	prof.add("paint", prof.now() - t0);
+}
+
+function paintFrame(): void {
 	const p = currentPalette();
 	const w = mgraphics.size[0];
 	const h = mgraphics.size[1];

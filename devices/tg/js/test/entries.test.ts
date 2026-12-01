@@ -127,6 +127,9 @@ test("sync painter: the flash outline only with the tricolor signature", async (
 
 interface Display {
 	call(fn: string, ...args: unknown[]): unknown;
+	/** move the displays' clock (Date.now in the vm) forward */
+	advance(ms: number): void;
+	interval(): number;
 	msg(name: string, ...args: unknown[]): void;
 	out: unknown[][];
 	calls: string[];
@@ -138,7 +141,8 @@ async function loadDisplay(entry: string, w: number, h: number): Promise<Display
 	const calls: string[] = [];
 	const out: unknown[][] = [];
 	const buffers: Record<string, number[][]> = {};
-	let task: { fn: () => void } | null = null;
+	let task: { fn: () => void; interval: number } | null = null;
+	let clockMs = 1_000_000;
 	class Buffer {
 		name: string;
 		constructor(n: string) {
@@ -177,7 +181,7 @@ async function loadDisplay(entry: string, w: number, h: number): Promise<Display
 		messagename: "",
 		inlets: 0,
 		outlets: 0,
-		Date,
+		Date: { now: () => clockMs },
 	});
 	vm.runInContext(await bundle(entry), ctx);
 	const fn = (name: string): ((...a: unknown[]) => unknown) => {
@@ -194,6 +198,10 @@ async function loadDisplay(entry: string, w: number, h: number): Promise<Display
 		out,
 		calls,
 		tick: () => task?.fn(),
+		advance: (ms: number) => {
+			clockMs += ms;
+		},
+		interval: () => task?.interval ?? 0,
 		buffers,
 	};
 }
@@ -295,10 +303,7 @@ test("voices display: sync flash on a reset counter change, off after 80 ms; X/Y
 	s[36 + 4] += 1;
 	d.tick();
 	assert.ok(d.out.some((m) => m[0] === 3 && m[1] === "flash" && m[2] === 5 && m[3] === 1));
-	const t0 = Date.now();
-	while (Date.now() - t0 < 90) {
-		// wait past the flash time
-	}
+	d.advance(90); // past the flash time
 	d.tick();
 	assert.ok(d.out.some((m) => m[0] === 3 && m[1] === "flash" && m[2] === 5 && m[3] === 0));
 	d.out.length = 0;
@@ -323,7 +328,7 @@ test("scope display: views, pad, Center, node select, footer, ring", async () =>
 	const fills = d.calls.filter((c) => c === "fill").length;
 	const rects = d.calls.filter((c) => c === "rectangle").length;
 	assert.ok(fills >= 3 && fills <= 20, `dots drawn in buckets (${fills} fills)`);
-	assert.ok(rects >= 600, `640 ring frames drawn as squares (${rects})`);
+	assert.ok(rects >= 300 && rects <= 330, `640 ring frames, every other row drawn: 320 squares (${rects})`);
 	// pad: drag in the square writes macx / macy, double-click centres
 	d.out.length = 0;
 	d.call("onclick", 15, 145.9);
@@ -399,13 +404,29 @@ test("voices display: a static state redraws nothing after the first frame; a mo
 	d.msg("bd3", 0.9);
 	d.tick();
 	assert.equal(count(d.calls, mark, ["redraw"]), 0);
-	// moving: the oscillators change every tick
+	// moving: the oscillators change every tick (20 ticks per second); engine-driven redraws at 10 fps
 	mark = d.calls.length;
 	for (let i = 1; i <= 10; i++) {
 		for (let v = 0; v < 8; v++) s[v] = Math.sin(i + v);
+		d.advance(50);
 		d.tick();
 	}
-	assert.equal(count(d.calls, mark, ["redraw"]), 10, "moving: one redraw per tick");
+	assert.equal(count(d.calls, mark, ["redraw"]), 5, "moving: 10 fps on a 20-per-second tick");
+	d.call("fps", 20);
+	mark = d.calls.length;
+	for (let i = 11; i <= 20; i++) {
+		for (let v = 0; v < 8; v++) s[v] = Math.sin(i + v);
+		d.advance(50);
+		d.tick();
+	}
+	assert.equal(count(d.calls, mark, ["redraw"]), 10, "fps 20: one redraw per tick");
+	d.call("fps", 10);
+	// an edit repaints at once, whatever the gate
+	mark = d.calls.length;
+	d.call("onclick", 100, 50, 1, 0, 0);
+	d.call("ondrag", 100, 40, 1);
+	d.call("ondrag", 100, 40, 0);
+	assert.ok(count(d.calls, mark, ["redraw"]) >= 2, "edits redraw at once");
 	// one paint: batched (was about 90 fills and strokes)
 	mark = d.calls.length;
 	d.call("hover", 3);
@@ -451,7 +472,10 @@ test("scope display: a static network redraws nothing; a moving one once per tic
 	const fills = count(d.calls, mark, ["fill"]);
 	const rects = count(d.calls, mark, ["rectangle"]);
 	assert.ok(fills <= 12 + 4, `fills per paint: ${fills}`);
-	assert.ok(rects <= 640 + 4, `squares per paint: ${rects}`);
+	assert.ok(rects <= 320 + 4, `squares per paint: ${rects}`);
+	assert.equal(d.interval(), 67, "15 fps by default");
+	d.call("fps", 10);
+	assert.equal(d.interval(), 100);
 	// the network view does not read the ring and redraws only when reads or slots move
 	d.call("view", 1);
 	mark = d.calls.length;
@@ -469,5 +493,5 @@ test("scope display: a static network redraws nothing; a moving one once per tic
 	d.tick();
 	mark = d.calls.length;
 	d.call("paint");
-	assert.ok(count(d.calls, mark, ["rectangle"]) <= 104 + 4);
+	assert.ok(count(d.calls, mark, ["rectangle"]) <= 56 + 4); // 104 frames, every other row
 });

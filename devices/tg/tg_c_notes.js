@@ -82,6 +82,7 @@ var ST_PLAY = 47;
 var XYF_FRAME = [2, 0, 1, 3];
 var RING_FRAMES = 2048;
 var PERSIST_FRAMES = 640;
+var SCOPE_STRIDE = 2;
 function fin(x) {
   const n = Number(x);
   return Number.isFinite(n) ? n : 0;
@@ -239,6 +240,32 @@ var FrameKey = class {
     this.lastN = -1;
   }
 };
+var VOICES_FPS = 10;
+var SCOPE_FPS = 15;
+var FrameGate = class _FrameGate {
+  constructor(fps2) {
+    this.last = -1e12;
+    this.minMs = _FrameGate.interval(fps2);
+  }
+  /** Frame time in ms for fps (clamped to 1 .. 60), minus half a FRAME_MS tick of tolerance. */
+  static interval(fps2) {
+    const f = Math.max(1, Math.min(60, Number.isFinite(fps2) ? fps2 : 20));
+    return Math.max(0, 1e3 / f - FRAME_MS / 2);
+  }
+  setFps(fps2) {
+    this.minMs = _FrameGate.interval(fps2);
+  }
+  due(now) {
+    return now - this.last >= this.minMs;
+  }
+  mark(now) {
+    this.last = now;
+  }
+};
+function tickMs(fps2) {
+  const f = Math.max(1, Math.min(60, Number.isFinite(fps2) ? fps2 : 20));
+  return Math.round(1e3 / f);
+}
 
 // devices/tg/js/src/kit.ts
 function hex(h, a) {
@@ -670,13 +697,13 @@ function noteCells(mode2, notes2, gates2, envs2, stamps2) {
   for (let k = 0; k < NV; k++) {
     const env = envs2 ? Math.max(0, Math.min(1, envs2[k] || 0)) : 0;
     const src = mode2 === MODE_STACK ? best >= 0 ? best : last : k;
-    const gate = mode2 === MODE_STACK ? held : gates2[k] > 0;
+    const gate2 = mode2 === MODE_STACK ? held : gates2[k] > 0;
     if (src < 0 || !(stamps2[src] > 0)) {
       out.push({ text: "\u2013", state: "none", level: 0 });
       continue;
     }
     const text2 = noteName(notes2[src]);
-    if (gate) out.push({ text: text2, state: "held", level: envs2 ? env : 1 });
+    if (gate2) out.push({ text: text2, state: "held", level: envs2 ? env : 1 });
     else if (envs2 && env > ENV_SILENT) out.push({ text: text2, state: "release", level: env });
     else out.push({ text: text2, state: "off", level: 0 });
   }
@@ -728,6 +755,8 @@ var key = new FrameKey(3 * NV + 1);
 var dirty = true;
 var timer = new Task(tick);
 timer.interval = FRAME_MS;
+var gate = new FrameGate(VOICES_FPS);
+var pendingState = false;
 function readState() {
   if (!stateBuf) return;
   try {
@@ -749,10 +778,17 @@ function tick() {
     key.pushQ(envs ? envs[k] : 0, 1 / 16);
   }
   key.push(modeValue);
-  if (key.commit() || dirty) {
+  if (key.commit()) pendingState = true;
+  const now = Date.now();
+  if (dirty || pendingState && gate.due(now)) {
     dirty = false;
+    pendingState = false;
+    gate.mark(now);
     mgraphics.redraw();
   }
+}
+function fps(v) {
+  gate.setFps(Number(v));
 }
 function buffers(state) {
   stateBuf = state ? new Buffer(String(state)) : null;

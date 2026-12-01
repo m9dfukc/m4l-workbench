@@ -236,6 +236,9 @@ test("tg_d_voices / tg_d_scope: a tick repaints only on a change, also when only
 		const state = guestState(2.8);
 		const d = await loadEntry(entry, w, h, state);
 		d.ctx.buffers("st", "");
+		// no frame-rate gate here (displays round 3: engine-driven redraws are limited to 10 fps; the ticks
+		// below follow each other without time passing)
+		(d.ctx as unknown as { fps: (v: number) => void }).fps(60);
 		if (entry === "tg_d_scope.ts") d.ctx.view(1);
 		const ticks = () => {
 			d.calls.length = 0;

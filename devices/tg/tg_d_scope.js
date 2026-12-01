@@ -82,6 +82,7 @@ var ST_PLAY = 47;
 var XYF_FRAME = [2, 0, 1, 3];
 var RING_FRAMES = 2048;
 var PERSIST_FRAMES = 640;
+var SCOPE_STRIDE = 2;
 function fin(x) {
   const n = Number(x);
   return Number.isFinite(n) ? n : 0;
@@ -239,6 +240,99 @@ var FrameKey = class {
     this.lastN = -1;
   }
 };
+var VOICES_FPS = 10;
+var SCOPE_FPS = 15;
+var FrameGate = class _FrameGate {
+  constructor(fps2) {
+    this.last = -1e12;
+    this.minMs = _FrameGate.interval(fps2);
+  }
+  /** Frame time in ms for fps (clamped to 1 .. 60), minus half a FRAME_MS tick of tolerance. */
+  static interval(fps2) {
+    const f = Math.max(1, Math.min(60, Number.isFinite(fps2) ? fps2 : 20));
+    return Math.max(0, 1e3 / f - FRAME_MS / 2);
+  }
+  setFps(fps2) {
+    this.minMs = _FrameGate.interval(fps2);
+  }
+  due(now) {
+    return now - this.last >= this.minMs;
+  }
+  mark(now) {
+    this.last = now;
+  }
+};
+function tickMs(fps2) {
+  const f = Math.max(1, Math.min(60, Number.isFinite(fps2) ? fps2 : 20));
+  return Math.round(1e3 / f);
+}
+
+// devices/tg/js/src/prof_model.ts
+function profClock() {
+  const g = globalThis;
+  if (g.performance && typeof g.performance.now === "function") {
+    const p = g.performance;
+    return { now: () => p.now(), name: "performance.now" };
+  }
+  return { now: () => Date.now(), name: "Date.now" };
+}
+var CAP = 4096;
+var Prof = class {
+  constructor(clock = profClock()) {
+    this.on = false;
+    this.t0 = 0;
+    this.samples = {};
+    this.counts = {};
+    this.totals = {};
+    this.clock = clock;
+  }
+  start() {
+    this.on = true;
+    this.t0 = this.clock.now();
+    this.samples = {};
+    this.counts = {};
+    this.totals = {};
+  }
+  now() {
+    return this.clock.now();
+  }
+  add(name, ms) {
+    if (!this.on) return;
+    let s = this.samples[name];
+    if (!s) {
+      s = this.samples[name] = new Float64Array(CAP);
+      this.counts[name] = 0;
+      this.totals[name] = 0;
+    }
+    const n = this.counts[name];
+    if (n < CAP) s[n] = ms;
+    this.counts[name] = n + 1;
+    this.totals[name] += ms;
+  }
+  /** Stop and return the statistics per section, with the wall time and the clock's name. */
+  stop() {
+    const wall = Math.max(1e-9, this.clock.now() - this.t0);
+    this.on = false;
+    const out = {};
+    for (const name of Object.keys(this.samples)) {
+      const n = this.counts[name];
+      const kept = Array.from(this.samples[name].subarray(0, Math.min(n, CAP))).sort((a, b) => a - b);
+      const p95 = kept.length ? kept[Math.min(kept.length - 1, Math.floor(0.95 * kept.length))] : 0;
+      out[name] = {
+        n,
+        rate: round3(n * 1e3 / wall),
+        mean: round3(this.totals[name] / Math.max(1, n)),
+        p95: round3(p95),
+        max: round3(kept.length ? kept[kept.length - 1] : 0),
+        msPerSec: round3(this.totals[name] * 1e3 / wall)
+      };
+    }
+    return { wallMs: Math.round(wall), clock: this.clock.name, sections: out };
+  }
+};
+function round3(x) {
+  return Math.round(x * 1e3) / 1e3;
+}
 
 // devices/tg/js/src/voices_model.ts
 var W = 288;
@@ -952,9 +1046,10 @@ var ScopeDots = class {
   /**
    * Sort the ring frames read oldest first, given as up to two chunks (f0, a0) and (f1, a1) (the wrap),
    * frame `first` belonging to voice first mod 8. Returns true when the picture differs from the last
-   * fill. Non-finite points are left out.
+   * fill. Non-finite points are left out. stride > 1 keeps every stride-th row of 8 frames (counted
+   * from the oldest frame read; with `first` a multiple of 8 a row is one point per voice).
    */
-  fill(f0, a0, f1, a1, first, focus2) {
+  fill(f0, a0, f1, a1, first, focus2, stride = 1) {
     const n0 = Math.min(f0.length, a0.length);
     const n1 = f1 && a1 ? Math.min(f1.length, a1.length) : 0;
     const n = Math.min(this.cap, n0 + n1);
@@ -964,7 +1059,13 @@ var ScopeDots = class {
     const sy = SQUARE.y;
     const sw = SQUARE.w / 2;
     const sh = SQUARE.h / 2;
+    const rows = stride > 1 ? Math.floor(stride) : 1;
     for (let i = 0; i < n; i++) {
+      if (rows > 1 && Math.floor(i / NV) % rows !== 0) {
+        this.key[2 * i] = -2e5;
+        this.key[2 * i + 1] = -2e5;
+        continue;
+      }
       const fv = i < n0 ? Number(f0[i]) : Number(f1[i - n0]);
       const av = i < n0 ? Number(a0[i]) : Number(a1[i - n0]);
       let kx = -1e5;
@@ -1037,7 +1138,7 @@ var padDrag = false;
 var key = new FrameKey(SCOPE_KEY_SIZE + GUEST_SCOPE_KEY_EXTRA);
 var dirty = true;
 var timer = new Task(tick);
-timer.interval = FRAME_MS;
+timer.interval = tickMs(SCOPE_FPS);
 function readData() {
   if (stateBuf) {
     try {
@@ -1050,6 +1151,7 @@ function readData() {
     }
   }
   let moved = false;
+  const tr = prof.on ? prof.now() : 0;
   if (scopeBuf && viewValue === VIEW_SCOPE) {
     try {
       const spans = ringSpans(st.ring, persistFrames);
@@ -1058,11 +1160,12 @@ function readData() {
         const a0 = scopeBuf.peek(2, spans[0].start, spans[0].n);
         const f1 = spans.length > 1 ? scopeBuf.peek(1, spans[1].start, spans[1].n) : null;
         const a1 = spans.length > 1 ? scopeBuf.peek(2, spans[1].start, spans[1].n) : null;
-        moved = dots.fill(arr(f0), arr(a0), f1 && arr(f1), a1 && arr(a1), spans[0].start, focus());
+        moved = dots.fill(arr(f0), arr(a0), f1 && arr(f1), a1 && arr(a1), spans[0].start, focus(), SCOPE_STRIDE);
       }
     } catch (e) {
     }
   }
+  if (prof.on) prof.add("ring", prof.now() - tr);
   scopeStateKey(key, st, viewValue, focus());
   if (viewValue === VIEW_NET) guestScopeKey(key, gs);
   return key.commit() || moved;
@@ -1079,7 +1182,10 @@ function invalidate() {
   if (!timer.running) mgraphics.redraw();
 }
 function tick() {
-  if (readData() || dirty) {
+  const t0 = prof.on ? prof.now() : 0;
+  const changedNow = readData();
+  if (prof.on) prof.add("tick", prof.now() - t0);
+  if (changedNow || dirty) {
     dirty = false;
     mgraphics.redraw();
   }
@@ -1104,6 +1210,9 @@ function view(v) {
   dots.invalidate();
   readData();
   redrawNow();
+}
+function fps(v) {
+  timer.interval = tickMs(Number(v));
 }
 function persist(v) {
   const n = Math.round(Number(v) / NV) * NV;
@@ -1158,6 +1267,12 @@ function anything(...args) {
 function bang() {
   readData();
   redrawNow();
+}
+var prof = new Prof();
+function profile(v) {
+  if (Number(v)) prof.start();
+  else if (prof.on) post(`tg_prof d_scope ${JSON.stringify(prof.stop())}
+`);
 }
 function notifydeleted() {
   timer.cancel();
@@ -1354,6 +1469,12 @@ function drawFooter(p, f) {
   text(hint, FOOTER_X, FOOTER_BASE, shades(p).dl, 8);
 }
 function paint() {
+  if (!prof.on) return paintFrame();
+  const t0 = prof.now();
+  paintFrame();
+  prof.add("paint", prof.now() - t0);
+}
+function paintFrame() {
   const p = currentPalette();
   const w = mgraphics.size[0];
   const h = mgraphics.size[1];

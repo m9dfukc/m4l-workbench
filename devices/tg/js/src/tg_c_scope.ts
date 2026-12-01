@@ -1,5 +1,7 @@
 // tg_c_scope: the scope / network display of tg C "Chord" (v8ui 160 x 157 at face 380 6;
 // docs/variant-c.md). Bundled by tools/js-build.mjs into devices/tg/tg_c_scope.js (never edit that file).
+// Displays round 3 (docs/display-cost.md) ported from A: 15 fps (`fps` message), every other ring row drawn
+// (SCOPE_STRIDE), `profile <0|1>` profiler.
 // A copy of tg_scope.ts (A's display, round 2 of 2026-12-01: 20 fps, redraw only on a change key or a
 // dirty flag; docs/shell-interface.md §4) with one change: in Poly and Stack the footer names a node by its
 // ratio, its note and its band offset ("3 · ×1.5 · C3 · 2.0 / 8.0 · key · L 0.90", chord_model.ts
@@ -22,6 +24,7 @@ import {
 	NV,
 	PERSIST_FRAMES,
 	RING_FRAMES,
+	SCOPE_STRIDE,
 	STATE_FRAMES,
 	ampRead,
 	bandHz,
@@ -33,7 +36,8 @@ import {
 	parseParamName,
 	ringSpans,
 } from "./engine_model.ts";
-import { FRAME_MS, FrameKey } from "./frame_model.ts";
+import { FrameKey, SCOPE_FPS, tickMs } from "./frame_model.ts";
+import { Prof } from "./prof_model.ts";
 import { mixColor, type Palette } from "./kit.ts";
 import { currentPalette, fillRect, measure, memoByPalette, nullSymbol, nums, polyline, rgba, rgbaMix, roundRect, setDark, setFont, setOverride, text } from "./display_max.ts";
 import {
@@ -98,7 +102,7 @@ const key = new FrameKey(SCOPE_KEY_SIZE);
 let dirty = true;
 
 const timer = new Task(tick);
-timer.interval = FRAME_MS;
+timer.interval = tickMs(SCOPE_FPS);
 
 // ---- data ---------------------------------------------------------------------------------------
 
@@ -112,6 +116,7 @@ function readData(): boolean {
 		}
 	}
 	let moved = false;
+	const tr = prof.on ? prof.now() : 0;
 	if (scopeBuf && viewValue === VIEW_SCOPE) {
 		try {
 			const spans = ringSpans(st.ring, persistFrames);
@@ -120,12 +125,13 @@ function readData(): boolean {
 				const a0 = scopeBuf.peek(2, spans[0].start, spans[0].n);
 				const f1 = spans.length > 1 ? scopeBuf.peek(1, spans[1].start, spans[1].n) : null;
 				const a1 = spans.length > 1 ? scopeBuf.peek(2, spans[1].start, spans[1].n) : null;
-				moved = dots.fill(arr(f0), arr(a0), f1 && arr(f1), a1 && arr(a1), spans[0].start, focus());
+				moved = dots.fill(arr(f0), arr(a0), f1 && arr(f1), a1 && arr(a1), spans[0].start, focus(), SCOPE_STRIDE);
 			}
 		} catch (e) {
 			// keep the last dots
 		}
 	}
+	if (prof.on) prof.add("ring", prof.now() - tr);
 	scopeStateKey(key, st, viewValue, focus());
 	return key.commit() || moved;
 }
@@ -147,7 +153,10 @@ function invalidate(): void {
 }
 
 function tick(): void {
-	if (readData() || dirty) {
+	const t0 = prof.on ? prof.now() : 0;
+	const changedNow = readData();
+	if (prof.on) prof.add("tick", prof.now() - t0);
+	if (changedNow || dirty) {
 		dirty = false;
 		mgraphics.redraw();
 	}
@@ -177,6 +186,11 @@ function view(v: number): void {
 	dots.invalidate();
 	readData();
 	redrawNow();
+}
+
+/** Frame rate of the display (its timer; default SCOPE_FPS = 15; 1 .. 60). */
+function fps(v: number): void {
+	timer.interval = tickMs(Number(v));
 }
 
 function persist(v: number): void {
@@ -259,6 +273,13 @@ function mode(v: number): void {
 function bang(): void {
 	readData();
 	redrawNow();
+}
+
+/** Profiling (devices/tg/test/paintprof/): profile 1 starts, profile 0 posts "tg_prof c_scope <json>". */
+const prof = new Prof();
+function profile(v: number): void {
+	if (Number(v)) prof.start();
+	else if (prof.on) post(`tg_prof c_scope ${JSON.stringify(prof.stop())}\n`);
 }
 
 function notifydeleted(): void {
@@ -486,6 +507,13 @@ function drawFooter(p: Palette, f: number): void {
 }
 
 function paint(): void {
+	if (!prof.on) return paintFrame();
+	const t0 = prof.now();
+	paintFrame();
+	prof.add("paint", prof.now() - t0);
+}
+
+function paintFrame(): void {
 	const p = currentPalette();
 	const w = mgraphics.size[0];
 	const h = mgraphics.size[1];

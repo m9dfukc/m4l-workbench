@@ -39,10 +39,13 @@ project (`patcher.project.contents.code`, `{"kind": "javascript", "local": 1}`),
 - **Buffer names by message**, never `---` inside JS: a message box `buffers ---tgstate` (voices)
   and `buffers ---tgstate ---tgscope` (scope); the patch substitutes `---`. Send them from
   `live.thisdevice` (left outlet, bang) after the `buffer~`s exist. `buffers` starts each display's
-  timer (`Task`, 50 ms = 20 fps). A display redraws only when what it shows changed (engine state
-  compared per tick, quantised to the pixel) or a message / the mouse changed it; parameter messages
-  are coalesced into the next tick (Live test 2026-12-01 §2.6: constant 30-fps redraws cost about 23 %
-  of a core).
+  timer. A display redraws only when what it shows changed (engine state compared per tick, quantised
+  to the pixel) or a message / the mouse changed it; parameter messages are coalesced into the next
+  tick. Rates (displays round 3, `display-cost.md`): the voices display ticks 20 times per second (reads,
+  sync flash) and redraws engine-driven frames at most 10 per second; the scope runs at 15 fps. Both take
+  `fps <n>` (1 … 60) to change that; the shell need not send it. Both also take `profile <0|1>` (off by
+  default; `profile 0` posts "tg_prof <display> <json>" to the Max console), used only by
+  `test/paintprof/`.
 - **Initial state.** The displays start with the engine defaults (every channel value 0.5, Level 1,
   curves 0.504, X/Y at the centre, channel 0, mode 0, view 0) and must then receive the recalled
   values. Each `live.*` object's output already feeds its `prepend`; on `live.thisdevice` (after the
@@ -75,6 +78,7 @@ the script paints its own rounded `disp` surface. `ignoreclick 0`.
 | `fm1..8 fr1..8 ar1..8 bd1..8 <v>` | the 32 Value twins' `prepend <name>` | bar values |
 | `lvl1..8 <v>` | the Level dials' `prepend lvl<k>` | (kept for parity; not drawn) |
 | `power <v>`, `alt <v>` | FM Curve, Read Curve `prepend` | zone-line positions |
+| `fps <n>` | optional | engine-driven redraws per second, default 10 (edits and hover repaint at once) |
 | `hover <0..8>`, `select <0..8>` | `tg_scope.js` outlet 2 (directly) | the scope's hovered / selected voice |
 | `bang` | optional | read the buffer and redraw once |
 
@@ -108,7 +112,8 @@ Presentation 380 6 160 157; `presentation 1`; **`border 0`** (as the voices disp
 |---|---|---|
 | `buffers <state> <scope>` | message box `buffers ---tgstate ---tgscope` on `live.thisdevice` | binds both `buffer~`s, starts the timer |
 | `view <0\|1>` | Display View hidden `live.tab` → `prepend view` | 0 Scope, 1 Net (recall and echo; no output back) |
-| `persist <frames>` | optional | ring frames drawn per redraw, 8 … 2048 (rounded to a multiple of 8), default 640 (80 points per voice ≈ 27 ms, `engine-interface.md` §5.2) |
+| `persist <frames>` | optional | ring frames read per redraw, 8 … 2048 (rounded to a multiple of 8), default 640 (80 points per voice ≈ 27 ms, `engine-interface.md` §5.2); every other row of 8 is drawn (320 squares) |
+| `fps <n>` | optional | frame rate, default 15 |
 | `fm1..8 fr1..8 ar1..8 bd1..8 lvl1..8 <v>` | the twins' and Level dials' `prepend`s | footer units, network fallback when the DSP is off |
 | `power <v>`, `alt <v>` | FM Curve, Read Curve | footer units |
 | `macx <v>`, `macy <v>` | Macro X, Macro Y dials' `prepend` | the crosshair (ignored while the pad is being dragged) |

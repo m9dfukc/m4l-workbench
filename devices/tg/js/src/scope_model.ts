@@ -175,7 +175,8 @@ export class ScopeDots {
 	/**
 	 * Sort the ring frames read oldest first, given as up to two chunks (f0, a0) and (f1, a1) (the wrap),
 	 * frame `first` belonging to voice first mod 8. Returns true when the picture differs from the last
-	 * fill. Non-finite points are left out.
+	 * fill. Non-finite points are left out. stride > 1 keeps every stride-th row of 8 frames (counted
+	 * from the oldest frame read; with `first` a multiple of 8 a row is one point per voice).
 	 */
 	fill(
 		f0: ArrayLike<number>,
@@ -184,6 +185,7 @@ export class ScopeDots {
 		a1: ArrayLike<number> | null,
 		first: number,
 		focus: number,
+		stride = 1,
 	): boolean {
 		const n0 = Math.min(f0.length, a0.length);
 		const n1 = f1 && a1 ? Math.min(f1.length, a1.length) : 0;
@@ -194,7 +196,14 @@ export class ScopeDots {
 		const sy = SQUARE.y;
 		const sw = SQUARE.w / 2;
 		const sh = SQUARE.h / 2;
+		const rows = stride > 1 ? Math.floor(stride) : 1;
 		for (let i = 0; i < n; i++) {
+			if (rows > 1 && Math.floor(i / NV) % rows !== 0) {
+				// a skipped row: not drawn, and not part of the change key
+				this.key[2 * i] = -200000;
+				this.key[2 * i + 1] = -200000;
+				continue;
+			}
 			const fv = i < n0 ? Number(f0[i]) : Number(f1![i - n0]);
 			const av = i < n0 ? Number(a0[i]) : Number(a1![i - n0]);
 			let kx = -100000;

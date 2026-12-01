@@ -134,6 +134,13 @@ export const RING_FRAMES = 2048;
  */
 export const PERSIST_FRAMES = 640;
 
+/**
+ * Rows of 8 ring frames (one point per voice) drawn per row read: 2 draws every other row, so the
+ * scope's trail keeps its 27-ms extent with half the squares. Displays round 3 (docs/display-cost.md):
+ * the dots are the scope's paint cost; stride 2 took 33-36 % off the scope's time per second at 15 fps.
+ */
+export const SCOPE_STRIDE = 2;
+
 export interface EngineState {
 	osc: number[];
 	slot: number[];

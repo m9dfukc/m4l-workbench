@@ -1,0 +1,43 @@
+// pp_snap.genexpr - test-only gen~ of tg's display profiling run (devices/tg/test/paintprof/, never shipped).
+// Copies the engine's display buffers (tgstate 48 frames, tgscope 2 x 2048) into capture buffers every
+// `period` samples of AUDIO time (50 ms at 48 kHz = one display frame at 20 fps), slot k at k * 48 and
+// k * 2048. After `half` slots it pauses `gap` samples (the patch switches the device to its busy state
+// meanwhile), then captures the second half. out1 = slots captured so far (the patch's sequencer).
+// Bound by the patch: gen~ @gen pp_snap @st ---tgstate @sc ---tgscope @cst pp_cst @cring pp_cring
+Buffer st;
+Buffer sc;
+Buffer cst;
+Buffer cring;
+Param period(2400, min = 1);
+Param half(200, min = 1);
+Param gap(144000, min = 0);
+Param slots(400, min = 1);
+History n(0);
+History k(0);
+History w(0);
+go = 0;
+i = 0;
+j = 0;
+if (w > 0) {
+	w = w - 1;
+} else {
+	n = n + 1;
+	if (n >= period && k < slots) {
+		n = 0;
+		go = 1;
+	}
+}
+if (go > 0) {
+	for (i = 0; i < 48; i += 1) {
+		poke(cst, peek(st, i, 0), k * 48 + i, 0);
+	}
+	for (j = 0; j < 2048; j += 1) {
+		poke(cring, peek(sc, j, 0), k * 2048 + j, 0);
+		poke(cring, peek(sc, j, 1), k * 2048 + j, 1);
+	}
+	k = k + 1;
+	if (k == half) {
+		w = gap;
+	}
+}
+out1 = k;

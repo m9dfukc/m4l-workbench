@@ -13,11 +13,14 @@
 // node = select that voice; no X/Y dragging. Footer: the focus voice in units, else a hint.
 //
 // Messages in (inlet 0):
-//   buffers <state> <scope>    names of buffer~ ---tgstate and ---tgscope; starts the timer (20 fps)
+//   buffers <state> <scope>    names of buffer~ ---tgstate and ---tgscope; starts the timer (15 fps)
 //   view <0|1>                 Scope, Net (the hidden Display View live.tab: recall and echo)
-//   persist <frames>           ring frames drawn per redraw, all voices together (8 .. 2048, rounded
+//   persist <frames>           ring frames read per redraw, all voices together (8 .. 2048, rounded
 //                              to a multiple of 8; default 640 = 80 points per voice, about 27 ms:
-//                              gen~ writes 3000 points per voice and second, engine-interface.md §5.2)
+//                              gen~ writes 3000 points per voice and second, engine-interface.md §5.2);
+//                              every SCOPE_STRIDE-th row of 8 is drawn (320 squares by default)
+//   fps <n>                    frame rate (default 15)
+//   profile <0|1>              profiler (devices/tg/test/paintprof/): 0 posts "tg_prof scope <json>"
 //   fm1..bd8 <v>, lvl1..8 <v>, power <v>, alt <v>, macx <v>, macy <v>
 //                              parameter values (the same "prepend <name>" messages gen~ gets)
 //   hover <0..8>, select <0..8> the voices display's hovered / selected voice (1-based, 0 = none)
@@ -28,7 +31,8 @@
 //   1  view <0|1>              a click on SCOPE / NET -> the hidden Display View live.tab
 //   2  hover <0..8>, select <0..8>   to the voices display
 //
-// Redraw (Live test 2026-12-01, §2.6): the timer runs at 20 fps (frame_model FRAME_MS); a frame is
+// Redraw (Live test 2026-12-01, §2.6; displays round 3, docs/display-cost.md): the timer runs at 15 fps
+// (frame_model SCOPE_FPS, `fps` message); a frame is
 // drawn only when the dots moved (ScopeDots.fill compares their positions to 0.5 px), the network or
 // footer state changed (scopeStateKey) or a message / the mouse marked the display dirty. The dots
 // are drawn as one path and one fill per group (focus / others) and brightness step: at most 12 fills.
@@ -45,6 +49,7 @@ import {
 	NV,
 	PERSIST_FRAMES,
 	RING_FRAMES,
+	SCOPE_STRIDE,
 	STATE_FRAMES,
 	ampRead,
 	bandHz,
@@ -56,7 +61,8 @@ import {
 	parseParamName,
 	ringSpans,
 } from "./engine_model.ts";
-import { FRAME_MS, FrameKey } from "./frame_model.ts";
+import { FrameKey, SCOPE_FPS, tickMs } from "./frame_model.ts";
+import { Prof } from "./prof_model.ts";
 import { mixColor, type Palette } from "./kit.ts";
 import { currentPalette, fillRect, measure, memoByPalette, nullSymbol, nums, polyline, rgba, rgbaMix, roundRect, setDark, setFont, setOverride, text } from "./display_max.ts";
 import {
@@ -116,7 +122,7 @@ const key = new FrameKey(SCOPE_KEY_SIZE);
 let dirty = true;
 
 const timer = new Task(tick);
-timer.interval = FRAME_MS;
+timer.interval = tickMs(SCOPE_FPS);
 
 // ---- data ---------------------------------------------------------------------------------------
 
@@ -130,6 +136,7 @@ function readData(): boolean {
 		}
 	}
 	let moved = false;
+	const tr = prof.on ? prof.now() : 0;
 	if (scopeBuf && viewValue === VIEW_SCOPE) {
 		try {
 			const spans = ringSpans(st.ring, persistFrames);
@@ -138,12 +145,13 @@ function readData(): boolean {
 				const a0 = scopeBuf.peek(2, spans[0].start, spans[0].n);
 				const f1 = spans.length > 1 ? scopeBuf.peek(1, spans[1].start, spans[1].n) : null;
 				const a1 = spans.length > 1 ? scopeBuf.peek(2, spans[1].start, spans[1].n) : null;
-				moved = dots.fill(arr(f0), arr(a0), f1 && arr(f1), a1 && arr(a1), spans[0].start, focus());
+				moved = dots.fill(arr(f0), arr(a0), f1 && arr(f1), a1 && arr(a1), spans[0].start, focus(), SCOPE_STRIDE);
 			}
 		} catch (e) {
 			// keep the last dots
 		}
 	}
+	if (prof.on) prof.add("ring", prof.now() - tr);
 	scopeStateKey(key, st, viewValue, focus());
 	return key.commit() || moved;
 }
@@ -165,7 +173,10 @@ function invalidate(): void {
 }
 
 function tick(): void {
-	if (readData() || dirty) {
+	const t0 = prof.on ? prof.now() : 0;
+	const changedNow = readData();
+	if (prof.on) prof.add("tick", prof.now() - t0);
+	if (changedNow || dirty) {
 		dirty = false;
 		mgraphics.redraw();
 	}
@@ -195,6 +206,11 @@ function view(v: number): void {
 	dots.invalidate();
 	readData();
 	redrawNow();
+}
+
+/** Frame rate of the display (its timer; default SCOPE_FPS = 15; 1 .. 60). */
+function fps(v: number): void {
+	timer.interval = tickMs(Number(v));
 }
 
 function persist(v: number): void {
@@ -259,6 +275,13 @@ function anything(...args: unknown[]): void {
 function bang(): void {
 	readData();
 	redrawNow();
+}
+
+/** Profiling (devices/tg/test/paintprof/): profile 1 starts, profile 0 posts "tg_prof scope <json>". */
+const prof = new Prof();
+function profile(v: number): void {
+	if (Number(v)) prof.start();
+	else if (prof.on) post(`tg_prof scope ${JSON.stringify(prof.stop())}\n`);
 }
 
 function notifydeleted(): void {
@@ -469,6 +492,13 @@ function drawFooter(p: Palette, f: number): void {
 }
 
 function paint(): void {
+	if (!prof.on) return paintFrame();
+	const t0 = prof.now();
+	paintFrame();
+	prof.add("paint", prof.now() - t0);
+}
+
+function paintFrame(): void {
 	const p = currentPalette();
 	const w = mgraphics.size[0];
 	const h = mgraphics.size[1];
@@ -476,8 +506,17 @@ function paint(): void {
 	roundRect(0, 0, w, h, 3);
 	mgraphics.fill();
 	const f = focus();
+	const t0 = prof.on ? prof.now() : 0;
 	drawHeader(p);
+	const t1 = prof.on ? prof.now() : 0;
 	if (viewValue === VIEW_SCOPE) drawScope(p, f);
 	else drawNet(p, f);
+	const t2 = prof.on ? prof.now() : 0;
 	drawFooter(p, f);
+	if (prof.on) {
+		const t3 = prof.now();
+		prof.add("p_header", t1 - t0);
+		prof.add("p_view", t2 - t1);
+		prof.add("p_footer", t3 - t2);
+	}
 }

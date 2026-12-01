@@ -15,7 +15,7 @@
 // that parameter's live.numbox twin).
 //
 // Messages in (inlet 0):
-//   buffers <state>            name of buffer~ ---tgstate (the shell resolves ---); starts the timer (20 fps)
+//   buffers <state>            name of buffer~ ---tgstate (the shell resolves ---); starts the timer (20 ticks/s; engine-driven redraws at 10 fps)
 //   channel <0..3>             the selected channel: FM, Freq, Amp, Band (Edit Channel tab)
 //   editmode <0..2>            Draw, Morph, Rand (Edit Mode tab)
 //   fm1..fm8 fr1.. ar1.. bd1..8 <v>, lvl1..8 <v>, power <v>, alt <v>
@@ -23,6 +23,8 @@
 //   hover <0..8>, select <0..8> the scope's hovered / selected voice (1-based, 0 = none)
 //   rolecolor <role> r g b [a] colour override (roles: disp text label freq amp accent track field)
 //   dark <0|1>                 force the dark or light palette (default: from Live's theme)
+//   fps <n>                    rate of the engine-driven redraws (default 10; edits and hover repaint at once)
+//   profile <0|1>              profiler (devices/tg/test/paintprof/): 0 posts "tg_prof voices <json>"
 //   bang                       read the state buffer and redraw
 // Outlets:
 //   0  <name> <value>          during a drag: values for gen~ ("fm3 0.42")
@@ -31,10 +33,12 @@
 //   3  flash <1..8> <0|1>      sync flash of a voice's Sync menu (on at a reset, off after >= 80 ms);
 //      xy <text>               the selected channel's X/Y factor ("×1.12") for the page column comment
 //
-// Redraw (Live test 2026-12-01, §2.6: 23 % of a core at a constant 30 fps): the timer runs at 20 fps
-// (frame_model FRAME_MS) and redraws only when the frame key of the engine state (voicesStateKey)
-// changed or a message / the mouse marked the display dirty; parameter messages are coalesced into
-// the next tick. Drawing is batched: one path and one fill or stroke per colour.
+// Redraw (Live test 2026-12-01, §2.6: 23 % of a core at a constant 30 fps; displays round 3,
+// docs/display-cost.md): the timer ticks at 20 per second (frame_model FRAME_MS; reads, sync flash) and
+// redraws when the frame key of the engine state (voicesStateKey) changed, at most VOICES_FPS = 10 times
+// per second (`fps` message), or at once when the mouse or a page change needs it; parameter messages
+// are coalesced into the next tick. Drawing is batched: one path and one fill or stroke per colour; the
+// bars and their grid are plain rectangles (rounded ones cost about 70 % of the column layer's paint).
 //
 // Max calls handlers by message name: they stay top-level function declarations (js-build checks).
 
@@ -49,7 +53,8 @@ import {
 	STATE_FRAMES,
 	zoneLines,
 } from "./engine_model.ts";
-import { FRAME_MS, FrameKey } from "./frame_model.ts";
+import { FRAME_MS, FrameGate, FrameKey, VOICES_FPS } from "./frame_model.ts";
+import { Prof } from "./prof_model.ts";
 import { mixColor, type Palette } from "./kit.ts";
 import { currentPalette, memoByPalette, nullSymbol, nums, rgba, rgbaMix, roundRect, setDark, setOverride, text } from "./display_max.ts";
 import {
@@ -111,6 +116,9 @@ let sent: number[] = [];
 
 const key = new FrameKey(VOICES_KEY_SIZE);
 let dirty = true;
+/** engine-driven frames at most VOICES_FPS (`fps` message); edits and hover repaint at once */
+const gate = new FrameGate(VOICES_FPS);
+let pendingState = false;
 
 const timer = new Task(tick);
 timer.interval = FRAME_MS;
@@ -129,6 +137,8 @@ function readState(): void {
 /** Redraw now (mouse, view and page changes): the next tick does not repeat it. */
 function redrawNow(): void {
 	dirty = false;
+	pendingState = false;
+	gate.mark(Date.now());
 	mgraphics.redraw();
 }
 
@@ -139,7 +149,9 @@ function invalidate(): void {
 }
 
 function tick(): void {
+	const t0 = prof.on ? prof.now() : 0;
 	readState();
+	if (prof.on) prof.add("read", prof.now() - t0);
 	const now = Date.now();
 	for (let v = 0; v < NV; v++) {
 		if (resetsKnown && st.resets[v] !== prevResets[v]) {
@@ -154,10 +166,20 @@ function tick(): void {
 	resetsKnown = stateBuf !== null;
 	sendFactor();
 	voicesStateKey(key, st, chan);
-	if (key.commit() || dirty) {
+	if (key.commit()) pendingState = true;
+	const redraw = dirty || (pendingState && gate.due(now));
+	if (prof.on) prof.add("tick", prof.now() - t0);
+	if (redraw) {
 		dirty = false;
+		pendingState = false;
+		gate.mark(now);
 		mgraphics.redraw();
 	}
+}
+
+/** Frame rate of the engine-driven redraws (default VOICES_FPS = 10; 1 .. 60). */
+function fps(v: number): void {
+	gate.setFps(Number(v));
 }
 
 function sendFactor(): void {
@@ -249,6 +271,13 @@ function anything(...args: unknown[]): void {
 function bang(): void {
 	readState();
 	redrawNow();
+}
+
+/** Profiling (devices/tg/test/paintprof/): profile 1 starts, profile 0 posts "tg_prof voices <json>". */
+const prof = new Prof();
+function profile(v: number): void {
+	if (Number(v)) prof.start();
+	else if (prof.on) post(`tg_prof voices ${JSON.stringify(prof.stop())}\n`);
 }
 
 function notifydeleted(): void {
@@ -386,7 +415,7 @@ function drawColumns(p: Palette, f: number): void {
 	}
 	// bars: the grid, then the bars in at most two shades
 	rgba(c.grid);
-	for (let k = 0; k < NV; k++) roundRect(colX(k), BAR_Y, COL_W, BAR_H, 1);
+	for (let k = 0; k < NV; k++) mgraphics.rectangle(colX(k), BAR_Y, COL_W, BAR_H);
 	mgraphics.fill();
 	for (let pass = 0; pass < 2; pass++) {
 		let any = false;
@@ -396,7 +425,7 @@ function drawColumns(p: Palette, f: number): void {
 			const top = barTop(values[chan][k]);
 			const bh = BAR_Y + BAR_H - top;
 			if (bh <= 0.25) continue;
-			roundRect(colX(k), top, COL_W, bh, 1);
+			mgraphics.rectangle(colX(k), top, COL_W, bh);
 			any = true;
 		}
 		if (any) {
@@ -460,6 +489,13 @@ function drawZones(p: Palette): void {
 }
 
 function paint(): void {
+	if (!prof.on) return paintFrame();
+	const t0 = prof.now();
+	paintFrame();
+	prof.add("paint", prof.now() - t0);
+}
+
+function paintFrame(): void {
 	const p = currentPalette();
 	const w = mgraphics.size[0];
 	const h = mgraphics.size[1];
@@ -467,7 +503,16 @@ function paint(): void {
 	roundRect(0, 0, w, h, 3);
 	mgraphics.fill();
 	const f = focus();
+	const t0 = prof.on ? prof.now() : 0;
 	drawColumns(p, f);
+	const t1 = prof.on ? prof.now() : 0;
 	drawHeads(p, f);
+	const t2 = prof.on ? prof.now() : 0;
 	drawZones(p);
+	if (prof.on) {
+		const t3 = prof.now();
+		prof.add("p_columns", t1 - t0);
+		prof.add("p_heads", t2 - t1);
+		prof.add("p_zones", t3 - t2);
+	}
 }
