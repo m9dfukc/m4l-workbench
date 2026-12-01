@@ -1,9 +1,10 @@
 # tg C "Chord" — the network under the fingers
 
-**Status (2026-12-01, overnight builder): done.** Built in full (not the fallback): engine (Drone null test
-bit-identical against A), host test 45 / 45, displays with Node tests, shell `tg C.amxd` (`check_shell_c.py`
-OK, `tools/check.sh tg` OK), preview, smoke test in standalone Max 12 / 12. **Nobody has heard it yet.**
-Nothing committed.
+**Status (2026-12-01, round 2 after the Live test):** round 1 built in full and loaded in Live (lead,
+`live-test-2026-12-01.md` "Round 4"); round 2 fixes its findings: a lowest-free-node allocator replaces
+`poly` (`tg_c_alloc.js`, 9 Node tests), simultaneous note-ons proven in the smoke test (15 / 15), Drone's
+default stated plainly, Attack / Glide in whole ms, note names as Live's. Engine unchanged (host test
+45 / 45 stands). **Nobody has heard it yet.** Nothing committed by this builder.
 
 Idea and brief: `variants-ideas.md` §4 and §10.2. Evidence markers as in `AGENTS.md`.
 
@@ -21,7 +22,7 @@ order in which you press the keys decides who modulates whom.
 the mod wheel up drives the saturator (by design); FM at the extremes can be harsh.
 
 1. Load `tg C.amxd` on a MIDI track (Live's names: MIDI 60 = C3).
-2. Press **C2** and hold it: a plain, slightly hollow tone (the Note row shows "C2" in the accent, column 1
+2. Press **C2** (MIDI 48, 130.8 Hz; Live's names throughout, not scientific pitch) and hold it: a plain, slightly hollow tone (the Note row shows "C2" in the accent, column 1
    lights up).
 3. Add **E2**: it lands on node 2, which reads node 1 for its frequency: E2 grows sidebands, the sound
    gets a metallic edge. Add **G2**, then **B2**: each new key is modulated by the one before it (the
@@ -34,7 +35,11 @@ the mod wheel up drives the saturator (by design); FM at the extremes can be har
 6. On the **Ratio** page drag a bar up to ×2 or ×3: that node now sounds at that multiple of its
    key (bars snap to 16 steps ÷8 … ×16; double-click = ×1).
 7. **Mode → Stack**: one key plays all eight nodes, each at its ratio, chained through the table: an
-   eight-operator mono synth; **Glide** slides between legato keys. **Mode → Drone** is tg A.
+   eight-operator mono synth; **Glide** slides between legato keys. **Mode → Drone** is tg A's engine, but
+   **not A's default sound**: in Drone the Ratio bars act as A's FM values and load at 0.28 (×1), where A's
+   default is 0.5 on every bar (a slower network: 14 dB from A's default spectrum in the Live test). To hear
+   A's default in Drone, set the eight Ratio bars to 0.5 (Edit Mode Morph, or type 0.5 in the Value row);
+   switching the Mode never changes a parameter by itself.
 
 What to listen for: whether one key really is clean; whether the second key's sidebands sound "musical"
 for consonant intervals (fifth, octave) and clangorous for seconds; whether Attack / Release feel like a
@@ -50,7 +55,7 @@ keyboard instrument; whether a big chord is too hot into the saturator.
 | Ratio | all ×1 (bar 0.28125) | the keys' own pitches; the intervals are the timbre |
 | Band | all 0.5 (on the key) | the band-pass follows the key |
 | FM / AM | 50 % / 0 % | FM index about 0.75 for a fifth: sidebands audible, the key's pitch clear |
-| Attack / Release | 5 ms / 400 ms (to −60 dB) | a keyboard response |
+| Attack / Release | 5 ms / 400 ms (to −60 dB); Attack and Glide show whole milliseconds (custom unit "%0.0f ms") | a keyboard response |
 | Velocity | 100 % (velocity 1 = −24 dB and 60 % of the FM depth) | soft notes are quieter and purer |
 | Glide | 0 ms | |
 | X / Y, Damping, reverb, Output | as tg A | |
@@ -106,12 +111,13 @@ the reverb; the same keys rolled downwards differ by 9.2 dB rms across the spect
   at 894.
 - Scope (`tg_c_scope.js`): A's, with the footer of a node in Poly / Stack as "2 · ×2 · E2 · 0.0 / 8.0 ·
   key · L 1.00" (ratio, note, reads, band offset, level).
-- MIDI: `notein → poly 8 1 → pack i i i → route 1 … 8 → t l l` per node: the pitch first (`prepend nt<k>`),
-  then velocity / 127 (`prepend gt<k>`), into gen~, the Note row and the scope; `bendin → − 64 → × 0.03125`
-  (±2 semitones) → `bend`; `ctlin 1 → / 127.` → `modw`; a Mode change sends `stop` to poly (every node
+- MIDI: `notein → pack i i → v8 tg_c_alloc.js → route 1 … 8 → t l l` per node: the pitch first
+  (`prepend nt<k>`), then velocity / 127 (`prepend gt<k>`), into gen~, the Note row and the scope (the
+  allocator: round 2 below); `bendin → − 64 → × 0.03125` (±2 semitones) → `bend`; `ctlin 1 → / 127.` →
+  `modw`; a Mode change sends `flush` to the allocator (every node
   released).
 - Push banks: Main, Play, Reverb, Ratio, Freq Read, Amp Read, Band, Level.
-- Runtime files (all listed in the device project): `tg_c.gendsp`, `tg_c_voices.js`, `tg_c_scope.js`,
+- Runtime files (all listed in the device project): `tg_c.gendsp`, `tg_c_alloc.js`, `tg_c_voices.js`, `tg_c_scope.js`,
   `tg_c_notes.js`, `tg_paint_dial.js`, `tg_paint_tab.js`, `tg_paint_number.js`, `tg_paint_toggle.js`.
 
 ### Displays (`js/src/`)
@@ -138,9 +144,9 @@ as the host test's Python, note names, the note row in all modes, zone lines, fo
 | Stack: one key on all eight ratios; legato glide | every ratio within 2.2 cent; the second key within 0.2 cent | [measured: host] |
 | Determinism; display buffers do not change the audio; silence without notes | equal; equal; peak 0 | [measured: host] |
 | Cost | 60 s of the 8-note chord render in 1.91 s (A with the reverb: 1.42 s) | [measured: host, development machine] |
-| Node tests | 7 / 7 (`tg_c_model.test.ts`); the whole tg suite passes in `check.sh` | [measured] |
+| Node tests | 7 / 7 (`tg_c_model.test.ts`) and 9 / 9 (`tg_c_alloc.test.ts`, round 2); the whole tg suite passes in `check.sh` | [measured] |
 | Shell | `check_shell_c.py` OK: 249 boxes, 455 cords, 62 parameters (59 automatable), 8 banks, 8 runtime files | [code] |
-| Smoke test in standalone Max 9.2.1 (`test/smoke_c/run_smoke_c.sh`: `tg C.amxd`'s patcher, NonRealTime, no sound; MIDI fed after `notein` into `poly`) | 12 / 12: console clean from the load on (0 errors, 0 warnings); gen~ compiles and writes `tgstate` 56 × 1 (the envelopes) and `tgscope`; the three v8ui scripts load, `tg_c_voices.js` sends its X/Y text; C2, E2, G2 open the envelopes of nodes 1 – 3 (1.000) and only those, the release closes all; recording finite, peak −4.9 dBFS, rms −15.7 dBFS with three keys held, −132 dBFS after the release. First run: the recording started before the steps (NonRealTime runs about 15 s of audio per step) and missed the notes; fixed by recording from the first note on | [measured: smoke] `build/tg/smoke-c/summary.txt`, `run.log`, `Max.log` |
+| Smoke test in standalone Max 9.2.1, round 2 (`test/smoke_c/run_smoke_c.sh`: `tg C.amxd`'s patcher, NonRealTime, no sound; MIDI fed after `notein` into its `pack i i`) | **15 / 15** (round 1: 12 / 12): the allocator's note-ons (node, pitch) (1, 48) (2, 52) (3, 55), after the release (1, 60) (2, 64) (3, 67) (4, 71) from one scheduler tick (four envelopes open, four closed), E3 off and D3 on → node 2 again, 8 / 8 note-offs; recording peak −3.2 dBFS. Round 1: console clean from the load on (0 errors, 0 warnings); gen~ compiles and writes `tgstate` 56 × 1 (the envelopes) and `tgscope`; the three v8ui scripts load, `tg_c_voices.js` sends its X/Y text; C2, E2, G2 open the envelopes of nodes 1 – 3 (1.000) and only those, the release closes all; recording finite, peak −4.9 dBFS, rms −15.7 dBFS with three keys held, −132 dBFS after the release. First run: the recording started before the steps (NonRealTime runs about 15 s of audio per step) and missed the notes; fixed by recording from the first note on | [measured: smoke] `build/tg/smoke-c/summary.txt`, `run.log`, `Max.log` |
 
 Host test: `devices/tg/test/host/run_c.sh` (needs `build/tg/export-c/cpp` and `ref-a`); log
 `build/tg/log/host-c-run.log`.
@@ -152,9 +158,55 @@ band-pass on the key: fundamental and the third harmonic); whether FM 50 % is th
 velocity feel (−24 dB range); Attack / Release ranges; the level (fixed gain 0.5: one note at velocity 1
 peaks about −12.6 dBFS dry; four notes at 0.8 −4.6 dBFS with the reverb; a full chord at velocity 1
 saturates); the reverb with a keyboard; Stack as a mono synth; whether the 7-bit pitch bend (3-cent steps)
-is fine enough. Untested in Max/Live [open]: the Note row and the column tint drawing in Live, `poly`'s
-stealing in Live, `bendin` / mod wheel from Live's MIDI, Push banks, how the shell behaves when the user
+is fine enough. Untested in Max/Live [open]: the Note row and the column tint drawing in Live, the
+allocator's latency in Live (round 2), stealing in Live, `bendin` / mod wheel from Live's MIDI, Push banks, how the shell behaves when the user
 edits Ratio twins by typing (they show 0.28 rather than ×1).
+
+## Round 2 (after the Live test, 2026-12-01)
+
+The Live test (lead, `live-test-2026-12-01.md` "Round 4", `build/tg/live/14-c/`) found the load, the console,
+59 / 59 parameters, the face, silence without notes, tuning (+1 cent) and the C E G B chord fine, and:
+
+1. **Node allocation depended on history.** `poly 8 1` hands out its voices in rotation: after two single
+   notes the chord C2 E2 G2 B2 landed on nodes 3 – 6, so the same chord got a different FM chain each time,
+   and the first key was not node 1. **Fix:** `notein → pack i i → v8 tg_c_alloc.js → route 1 … 8`. The
+   allocator (`js/src/alloc_model.ts`, pure, 9 Node tests in `js/test/tg_c_alloc.test.ts`): a note-on takes
+   the **lowest node whose gate is closed** (a node in its release counts as free, it is retaken without a
+   phase reset); with all eight held it steals the node taken longest ago (the engine retriggers it); a
+   note-off closes the node holding that pitch (duplicates: the newest), a note-off nobody holds is
+   ignored; `flush` (sent on every Mode change) closes every held node. Stack needs nothing else (the engine
+   plays the most recent held note on all nodes).
+   - **Why JS and not a native object:** the refpages offer `poly` (rotation; its only methods are `int`,
+     `in1`, `stop`), `mc.noteallocator~` and `mc.voiceallocator~` (multichannel, signal-domain busy states;
+     their stealing takes the least recently allocated voice, and a lowest-free order is not documented).
+     None gives lowest-free allocation in the message domain, so a small `v8` helper does it.
+   - **Timing:** `v8` runs in Max's low-priority (main) thread. A note from `notein` (scheduler thread in
+     Live) is therefore queued to the main thread before it reaches gen~: against `poly` it arrives later by
+     up to one main-thread cycle, typically a few ms, more while the UI is busy (display redraws, editing)
+     [hypothesis: not measured in Live]. The queue is FIFO, so order is kept and nothing is dropped; gen~
+     takes the parameters at its next signal vector either way. A chord's notes may therefore land one or
+     two vectors apart in Live, which the engine treats as separate note-ons (no audible difference at
+     5 ms Attack expected) [open: Live].
+2. **A chase lit one node, not four.** The device path cannot drop simultaneous note-ons: `notein` outputs
+   velocity then pitch into `pack i i` (right to left), each pair passes the allocator in order, and every
+   node's pitch reaches gen~ before its gate (`t l l`). The smoke test now feeds C3 E3 G3 B3 (MIDI 60 64 67
+   71) as four note-ons in **one scheduler tick** (one message box) right after a released chord: nodes
+   1 – 4 open (envelopes 1.000), 5 – 8 stay closed, and the allocator's log reads (1, 60) (2, 64) (3, 67)
+   (4, 71) [measured: smoke]. Whether Live chases all held notes of a clip when playback starts inside
+   them stays [open] for the next Live test; if the engine shows four gates and the Note row only one, the
+   Note row is at fault (`tg_c_notes.ts`, owned by the display agent tonight).
+3. **Drone is not A's default.** Stated in "How to try it" step 7 and in the Mode info text: Drone is A's
+   engine with the Ratio bars as A's FM values (0.28 at C's default, 0.5 in A); set the bars to 0.5 for A's
+   default. No parameter changes on a Mode switch (decision C2 stands).
+4. **Units:** Attack and Glide use the custom unit style with "%0.0f ms" (refpage `m4l-ref/parameters.maxref.xml`
+   "Custom Units": a sprintf-style string; A's Size / Decay do the same since shell round 3): "5 ms",
+   "0 ms" instead of "5.00 ms", "0.00 ms". Release keeps the ms style ("400 ms", "10.00 s" at the top).
+   `check_shell_c.py` checks both.
+5. **Note names** are Live's throughout (MIDI 60 = C3, so the walkthrough's C2 is MIDI 48, 130.8 Hz); the
+   Note row's info text says so.
+
+Not touched in round 2 (the display agent owns them tonight): `tg_c_voices.ts`, `tg_c_scope.ts`,
+`tg_c_notes.ts` and the shared modules. Nothing in this round needs a display change.
 
 ## Decisions taken (unattended; each can be undone in one place)
 
@@ -169,7 +221,7 @@ edits Ratio twins by typing (they show 0.28 rather than ×1).
 | C7 | Velocity: amplitude −24 dB · Velocity at velocity → 0, FM depth × (1 − 0.4 · Velocity · (1 − vel)); a **Velocity** parameter (not in the brief) | the brief's "velocity curve" and "0.6 + 0.4·velocity"; one dial to turn it off | `VELDB`, `velsens` |
 | C8 | Mod wheel adds to FM depth, the sum clipped to 1 | keeps F in [0, 2·f0] | `fmdg` |
 | C9 | Stack = legato: the most recent held key, glide only between held keys, the first key after silence retriggers | the "eight-operator mono synth" of the brief | step P |
-| C10 | Notes to nodes by `poly 8 1` (lowest free node, oldest stolen), the pitch sent before the gate (`t l l`); the engine treats "pitch changed while gated" as a new note too | a stolen node in one message burst is seen as a new note whatever the order | shell, step P |
+| C10 | Notes to nodes by the allocator `tg_c_alloc.js` (round 2: the lowest free node, the oldest stolen; first built with `poly 8 1`, which rotates), the pitch sent before the gate (`t l l`); the engine treats "pitch changed while gated" as a new note too | a stolen node in one message burst is seen as a new note whatever the order | shell, step P |
 | C11 | The X/Y factor scales the Ratio channel like A's FM channel (moving towards the FM corner raises ratios in steps) | keeps X/Y meaningful; at the centre nothing changes | `c3` |
 | C12 | f0 clamped to sr/2 | ×16 on high keys would run far past Nyquist | `f0` |
 | C13 | The model file is `chord_model.ts`, not `tg_c_model.ts` | every `tg_*.ts` is a build entry | rename |
@@ -180,7 +232,7 @@ edits Ratio twins by typing (they show 0.28 rather than ×1).
 ## Files
 
 `gen/tg_c.genexpr`, `tg_c.gendsp`; `js/src/chord_model.ts`, `tg_c_voices.ts`, `tg_c_scope.ts`,
-`tg_c_notes.ts` → `tg_c_*.js`; `js/test/tg_c_model.test.ts`; `scripts/bootstrap_shell_c.py`,
+`tg_c_notes.ts`, `alloc_model.ts`, `tg_c_alloc.ts` → `tg_c_*.js`; `js/test/tg_c_model.test.ts`, `tg_c_alloc.test.ts`; `scripts/bootstrap_shell_c.py`,
 `check_shell_c.py`, `tg C.amxd`; `test/host/export_c.sh`, `run_c.sh`, `check_renders_c.py` (render.cpp
 reused unchanged: the export is named `tg`); `test/preview/make_preview_c.mjs`, `render_preview_c.py` →
 `build/tg/preview-c/`; `test/smoke_c/` (`run_smoke_c.sh`, `make_smoke_c.py`, `check_smoke_c.py`,

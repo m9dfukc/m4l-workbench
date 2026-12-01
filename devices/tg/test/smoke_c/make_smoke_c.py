@@ -6,10 +6,12 @@ driver blocks Max's main thread while audio renders, so the timeline runs in AUD
 DSP on -> >=~ threshold -> edge~ -> counter -> sel -> one message box per step -> route <targets>; `thr <wait>`
 sets the next threshold from the clock at that moment).
 
-Timeline: init bang (the device's t b b after live.thisdevice); MIDI fed after notein, into poly 8 1
-(notein itself cannot be reached in standalone Max), recording from the first note on: C2, E2, G2 (MIDI 48, 52, 55) one after the other and held;
-snapshots of the state buffer (the envelopes, frames 48 - 55); all three released; snapshot; stop, DSP off,
-the driver back; the probe writes probe.json and quits Max.
+Timeline: init bang (the device's t b b after live.thisdevice); MIDI fed after notein, into its `pack i i`
+(notein itself cannot be reached in standalone Max); recording from the first note on. C2, E2, G2 (MIDI 48,
+52, 55; Live's names) one after the other and held; snapshots of the state buffer (the envelopes, frames
+48 - 55); all three released; then C3 E3 G3 B3 (60 64 67 71) in ONE scheduler tick (a chased chord): four
+gates on nodes 1 - 4; E3 released and D3 pressed: node 2 again; all released; stop, DSP off, the driver
+back; the probe writes probe.json and quits Max.
 
 Usage: python3 devices/tg/test/smoke_c/make_smoke_c.py OUTDIR DRIVER
 """
@@ -32,6 +34,7 @@ SAFETY_MS = 90000
 REPORT_AFTER_MS = 1500
 TARGETS = ["probe", "thr", "rec", "init", "midi", "finish"]
 NOTES = [48, 52, 55]
+CHORD = [60, 64, 67, 71]
 
 
 def steps() -> list[tuple[float, list[str]]]:
@@ -42,7 +45,13 @@ def steps() -> list[tuple[float, list[str]]]:
         (700, ["probe snap one", "probe step note2", f"midi {NOTES[1]} 100"]),
         (700, ["probe step note3", f"midi {NOTES[2]} 100"]),
         (900, ["probe snap held", "probe step release", *[f"midi {p} 0" for p in NOTES]]),
-        (1500, ["probe snap released", "probe step end", "rec 0", "finish bang"]),
+        # four note-ons in ONE scheduler tick (one message box), as Live sends a chased chord: four nodes,
+        # the lowest free ones (1 - 4, although 1 - 3 still ring)
+        (600, ["probe snap released", "probe step chord4", *[f"midi {p} 100" for p in CHORD]]),
+        # release the second key and press another: it takes node 2 again
+        (700, ["probe snap chord4", "probe step reuse", f"midi {CHORD[1]} 0", "midi 62 100"]),
+        (500, ["probe snap reuse", "probe step alloff", *[f"midi {p} 0" for p in (CHORD[0], 62, CHORD[2], CHORD[3])]]),
+        (1500, ["probe snap end", "probe step end", "rec 0", "finish bang"]),
     ]
 
 
@@ -73,7 +82,9 @@ def main(argv: list[str]) -> int:
     gen_id = find(lambda x: str(x.get("text", "")).startswith("gen~ "))
     thisdev = find(lambda x: x.get("text") == "live.thisdevice")
     init_id = next(ln["patchline"]["destination"][0] for ln in lines if ln["patchline"]["source"] == [thisdev, 0])
-    poly = find(lambda x: x.get("text") == "poly 8 1")
+    alloc = find(lambda x: x.get("text") == "v8 tg_c_alloc.js")
+    notein = find(lambda x: x.get("text") == "notein")
+    pack = next(ln["patchline"]["destination"][0] for ln in lines if ln["patchline"]["source"] == [notein, 0])
     voices = find(lambda x: x.get("varname") == "voices")
     scope = find(lambda x: x.get("varname") == "scope")
 
@@ -119,6 +130,10 @@ def main(argv: list[str]) -> int:
             p = obj(f"prepend disp {name}{o}", x0 + 600 + 160 * o, y0 + 1100 + (40 if name == "scope" else 0), 1, [""])
             wire(disp, o, p, 0)
             wire(p, 0, probe, 0)
+    # the allocator's decisions: "alloc <node> <pitch> <velocity>"
+    pa = obj("prepend alloc", x0 + 900, y0 + 1200, 1, [""])
+    wire(alloc, 0, pa, 0)
+    wire(pa, 0, probe, 0)
     p = obj("prepend thisdevice", x0 + 600, y0 + 1200, 1, [""])
     wire(thisdev, 0, p, 0)
     wire(p, 0, probe, 0)
@@ -152,8 +167,8 @@ def main(argv: list[str]) -> int:
     wire(thr_t, 0, plus, 0)
     wire(plus, 0, gate, 1)
     midi = obj("unpack i i", x0 + 300, y0 + 700, 1, ["int", "int"])  # right to left, as notein: velocity, pitch
-    wire(midi, 1, poly, 1)
-    wire(midi, 0, poly, 0)
+    wire(midi, 1, pack, 1)
+    wire(midi, 0, pack, 0)
     finish = obj("t b b", x0 + 300, y0 + 180, 1, ["bang", "bang"])
     tgt = {"probe": probe, "thr": thr_t, "rec": rec, "init": init_id, "midi": midi, "finish": finish}
     for i, name in enumerate(TARGETS):

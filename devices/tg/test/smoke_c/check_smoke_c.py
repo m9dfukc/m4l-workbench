@@ -71,6 +71,19 @@ def main(argv: list[str]) -> int:
     ok_r = bool(env_r) and all(e < 0.05 for e in env_r)
     add("PASS" if ok_r else "FAIL", "release closes them", f"after the release {['%.4f' % e for e in env_r]}")
 
+    # the chased chord: four note-ons in one scheduler tick -> four gates, the lowest free nodes
+    c4 = (snaps.get("chord4", {}).get("state") or [])[48:56]
+    ok4 = len(c4) == 8 and all(e > 0.5 for e in c4[:4]) and all(e < 0.05 for e in c4[4:])
+    add("PASS" if ok4 else "FAIL", "four simultaneous note-ons open four nodes (1 - 4)",
+        f"envelopes {['%.3f' % e for e in c4]}")
+    al = [e["args"] for e in pr.get("events", []) if e["kind"] == "alloc"]
+    ons = [(int(a[0]), int(a[1])) for a in al if len(a) == 3 and int(a[2]) > 0]
+    want = [(1, 48), (2, 52), (3, 55), (1, 60), (2, 64), (3, 67), (4, 71), (2, 62)]
+    add("PASS" if ons == want else "FAIL", "allocation: lowest free node, also after releases",
+        f"note-ons (node, pitch) {ons}; want {want}")
+    offs = sum(1 for a in al if len(a) == 3 and int(a[2]) == 0)
+    add("PASS" if offs == 8 else "FAIL", "every note-off reaches its node", f"{offs} note-offs from the allocator (want 8)")
+
     wav = out / "smoke.wav"
     if not wav.is_file():
         add("FAIL", "recording", "no smoke.wav")
@@ -86,7 +99,7 @@ def main(argv: list[str]) -> int:
     steps = {s["name"]: s for s in pr.get("steps", [])}
     c = clock[:n]
     t0 = steps.get("note3", {}).get("audio") or 0
-    t1 = steps.get("release", {}).get("audio") or 0
+    t1 = steps.get("release", {}).get("audio") or 0  # three keys held between note3 and release
     sel = (c >= t0) & (c < t1) if t1 > t0 else np.ones(len(c), bool)
     seg = xo[sel]
     rms = float(np.sqrt(np.mean(seg ** 2))) if len(seg) else 0.0
@@ -97,7 +110,8 @@ def main(argv: list[str]) -> int:
         f"{n / sr:.2f} s recorded, peak {pk:.4f} ({20 * np.log10(max(pk, 1e-12)):.1f} dBFS)")
     add("PASS" if rms > 10 ** (-50 / 20) else "FAIL", "three held notes are heard",
         f"rms {20 * np.log10(max(rms, 1e-12)):.1f} dBFS over {len(seg) / sr:.2f} s with three keys held (audio {t0} .. {t1} ms); "
-        f"peak {20 * np.log10(max(tail_pk, 1e-12)):.1f} dBFS at the end, after the release")
+        + (f"peak {20 * np.log10(max(tail_pk, 1e-12)):.1f} dBFS at the end, after the release" if len(tail)
+           else "the end lies past the recording"))
     return finish(out, items)
 
 

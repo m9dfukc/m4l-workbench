@@ -9,10 +9,10 @@ table and the template handling, and builds C's own patch with them:
   X · Y / FM · AM (depth dials in place of the FM and Read curves) / Mode · Glide (in place of Sync Length
   and Phase); the Reverb panel as A; the Out panel two columns wide: Attack · Damping / Release · Output /
   Velocity · Run / DC, the meter at its right edge;
-- MIDI: notein -> poly 8 1 (lowest free node first, the oldest note stolen) -> pack i i i -> route 1 .. 8 ->
-  per node t l l -> the pitch first (prepend nt<k>), then the velocity / 127 (prepend gt<k>), into gen~, the
-  Note row and the scope; bendin -> +-2 semitones (prepend bend); the mod wheel (ctlin 1) -> prepend modw;
-  a change of Mode sends `stop` to poly (every held node gets its note-off);
+- MIDI: notein -> pack i i -> v8 tg_c_alloc.js (the lowest free node; all eight held: the oldest is stolen)
+  -> route 1 .. 8 -> per node t l l -> the pitch first (prepend nt<k>), then the velocity / 127 (prepend
+  gt<k>), into gen~, the Note row and the scope; bendin -> +-2 semitones (prepend bend); the mod wheel
+  (ctlin 1) -> prepend modw; a change of Mode sends `flush` to the allocator (every held node released);
 - the displays tg_c_voices.js, tg_c_scope.js, tg_c_notes.js wired as A's (docs/shell-interface.md), plus
   `mode`, `nt<k>`, `gt<k>` to the displays that use them; buffer~ ---tgstate with 56 frames (48 - 55: the
   envelopes, gen/tg_c.genexpr);
@@ -46,6 +46,7 @@ NV = A.NV
 r = A.r
 DIAL_H, LINE_H, LABEL_H = A.DIAL_H, A.LINE_H, A.LABEL_H
 STATE_FRAMES = 56   # gen/tg_c.genexpr writes the envelopes into frames 48 - 55
+ALLOC = "tg_c_alloc.js"  # the note-to-node allocator (js/src/tg_c_alloc.ts, alloc_model.ts)
 
 # ---- default state (docs/variant-c.md; test/host/check_renders_c.py --default-args renders the same) -------
 RATIOS = ["÷8", "÷4", "÷3", "÷2", "×1", "×1.5", "×2", "×3", "×4", "×5", "×6", "×7", "×8", "×9", "×12", "×16"]
@@ -89,7 +90,7 @@ DEFAULT = {"fm": [ratio_value(RATIO_ONE)] * NV, "fr": chain_freq_reads(), "ar": 
 CHANNELS = [
     ("fm", "Ratio", "Ratio",
      "The frequency ratio of node {k} against its key, in 16 steps from ÷8 to ×16 (×1: the key itself). "
-     "In Drone mode this is the node's free FM rate, as in tg A."),
+     "In Drone mode this is the node's free FM rate, as in tg A (whose default is 0.5)."),
     ("fr", "Freq Read", "FreqRd",
      "Which node's sound bends the pitch of node {k}: where it reads its frequency modulation in the shared "
      "table. A node without a note writes silence, so reading it changes nothing. Near the top it reads the "
@@ -117,8 +118,9 @@ VOICES_INFO = ("One column per node: its oscillator at the top, the shared table
 SCOPE_INFO = ("SCOPE: every node as a dot at its frequency read (x) and amplitude read (y); consonant chords "
               "draw closed figures. Drag in the square to move X and Y; a double-click or Center returns them "
               "to the centre. NET: who reads whom; click a node to select it.")
-NOTES_INFO = ("The note each node plays: bright while its key is held, fading in the release. Notes go to the "
-              "lowest free node, so the order of your keys decides which node plays which note.")
+NOTES_INFO = ("The note each node plays, in Live's names (C3 = middle C, MIDI 60): bright while its key is held, "
+              "fading in the release. A new key takes the lowest free node, so the order of your keys decides "
+              "which node plays which note and who modulates whom.")
 
 
 def controls() -> list[A.Ctl]:
@@ -169,13 +171,14 @@ def controls() -> list[A.Ctl]:
         "nothing.", unitstyle=A.U_PCT), gen="amd", scale=0.01))
     C.append(A.Ctl("live.numbox", "mode", r(550, 147, 52, LINE_H), A.enm(
         "Mode", "Mode", MODES, 0,
-        "Poly: every key switches on one node at its pitch. Stack: one key plays all eight nodes, each at its "
-        "ratio, the most recent key wins (legato with Glide). Drone: tg A, the nodes run free without notes. "
-        "Changing the mode releases every held note."), gen="mode", disp=("voices", "scope", "notes")))
+        "Poly: every key switches on the lowest free node at its pitch. Stack: one key plays all eight nodes, "
+        "each at its ratio, the most recent key wins (legato with Glide). Drone: tg A's engine, the nodes run "
+        "free without notes, and the Ratio bars act as tg A's FM values (tg A's default is 0.5 on every bar; "
+        "the ×1 default here, 0.28, gives a slower network). Changing the mode releases every held note."), gen="mode", disp=("voices", "scope", "notes")))
     C.append(A.Ctl("live.numbox", "glide", r(604, 147, 52, LINE_H), A.flt(
         "Glide", "Glide", 0.0, 1000.0, 0.0,
         "Stack mode: the time the nodes take to slide to a new key while another is still held.",
-        unitstyle=A.U_MS, exponent=3.0), gen="glide"))
+        unitstyle=A.U_CUSTOM, units="%0.0f ms", exponent=3.0), gen="glide"))
     # ---- reverb panel: A's table ----
     for var, long, short, lo, hi, init, us, units, gen, scale, info, rect in A.REVERB:
         cls = "live.dial" if rect[3] == DIAL_H else "live.numbox"
@@ -185,7 +188,7 @@ def controls() -> list[A.Ctl]:
     C.append(A.Ctl("live.dial", "attack", r(782, 6, 52, DIAL_H), A.flt(
         "Attack", "Attack", 1.0, 2000.0, 5.0,
         "How long a node takes to rise when its key goes down. Its modulation onto the others rises with it.",
-        unitstyle=A.U_MS, exponent=4.0), gen="att"))
+        unitstyle=A.U_CUSTOM, units="%0.0f ms", exponent=4.0), gen="att"))
     C.append(A.Ctl("live.dial", "release", r(782, 58, 52, DIAL_H), A.flt(
         "Release", "Release", 10.0, 10000.0, 400.0,
         "How long a node takes to fade (to -60 dB) after its key is released; while it fades it still "
@@ -359,16 +362,17 @@ def build(template: dict) -> dict:
         p.wire(psync, outlet, s, 0)
         p.wire(s, 0, gen, inlet)
 
-    # ---- MIDI: notes -> nodes (poly 8 1), bend, mod wheel ----
+    # ---- MIDI: notes -> nodes (the allocator), bend, mod wheel ----
+    # notein -> pack i i -> the allocator (v8 tg_c_alloc.js: the lowest free node, the oldest stolen; poly
+    # hands out its voices in rotation, Live test 2026-12-01 round 4) -> "node pitch velocity"
     notein = p.obj("notein", 40.0, 520.0, 1, ["int", "int", "int"])
-    poly = p.obj("poly 8 1", 40.0, 550.0, 2, ["int", "int", "int"], w=70.0)
-    p.wire(notein, 0, poly, 0)  # pitch (fires last: notein outputs right to left)
-    p.wire(notein, 1, poly, 1)  # velocity, 0 = note-off
-    pk = p.obj("pack i i i", 40.0, 580.0, 3, [""], w=80.0)
-    for o in range(3):          # poly fires right to left: velocity, pitch, then the node number
-        p.wire(poly, o, pk, o)
+    pk = p.obj("pack i i", 40.0, 550.0, 2, [""], w=60.0)
+    p.wire(notein, 1, pk, 1)    # velocity first (notein outputs right to left), 0 = note-off
+    p.wire(notein, 0, pk, 0)    # then the pitch, which sends the pair
+    alloc = p.obj(f"v8 {ALLOC}", 40.0, 580.0, 1, [""], w=110.0)
+    p.wire(pk, 0, alloc, 0)
     rt = p.obj("route 1 2 3 4 5 6 7 8", 40.0, 610.0, 9, [""] * 9, w=150.0)
-    p.wire(pk, 0, rt, 0)
+    p.wire(alloc, 0, rt, 0)
     note_pre: list[tuple[str, str]] = []
     for k in range(NV):
         x = 40.0 + 130.0 * k
@@ -403,12 +407,12 @@ def build(template: dict) -> dict:
     p.wire(mw, 0, mdiv, 0)
     p.wire(mdiv, 0, mpre, 0)
     p.wire(mpre, 0, gen, 0)
-    # a change of Mode releases every held node (poly's stop: note-offs for all held notes)
+    # a change of Mode releases every held node (the allocator's flush: note-offs for all held nodes)
     mtb = p.obj("t b", 1340.0, 520.0, 1, ["bang"])
-    stop = p.msg("stop", 1340.0, 550.0)
+    flush = p.msg("flush", 1340.0, 550.0)
     p.wire(ids["mode"], 0, mtb, 0)
-    p.wire(mtb, 0, stop, 0)
-    p.wire(stop, 0, poly, 0)
+    p.wire(mtb, 0, flush, 0)
+    p.wire(flush, 0, alloc, 0)
 
     # ---- parameters -> gen~ and the displays ----
     k_logic = 0

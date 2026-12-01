@@ -12,9 +12,10 @@ not imported from the generator (except A's reverb table, as check_shell.py does
 - engine: `gen~ @gen tg_c @tgstate ---tgstate @tgscope ---tgscope`, buffer~ ---tgstate with 56 frames; every
   Param of gen/tg_c.genexpr driven (A's internals that tg C keeps at their defaults excepted), every prepend
   into gen~ names a Param; tempo / transport as engine-interface.md §2; outs 1/2 to plugout~ and the meters
-- MIDI: notein -> poly 8 1 -> pack i i i -> route 1 .. 8 -> per node t l l -> pitch (prepend nt<k>) before
-  velocity / 127 (prepend gt<k>), into gen~, the Note row and the scope; bendin -> - 64 -> * 0.03125 ->
-  prepend bend; ctlin 1 -> / 127. -> prepend modw; Mode -> t b -> stop -> poly
+- MIDI: notein -> pack i i -> v8 tg_c_alloc.js (lowest free node) -> route 1 .. 8 -> per node t l l -> pitch
+  (prepend nt<k>) before velocity / 127 (prepend gt<k>), into gen~, the Note row and the scope; no poly;
+  bendin -> - 64 -> * 0.03125 -> prepend bend; ctlin 1 -> / 127. -> prepend modw; Mode -> t b -> flush ->
+  the allocator
 - displays, init chain (never a live.text), Push banks, the device project and the runtime files
 
 Usage: python3 devices/tg/scripts/check_shell_c.py [AMXD]   (default: devices/tg/tg C.amxd)
@@ -67,6 +68,8 @@ EXPECT["FM Depth"] = ("live.dial", "FM", F, (0, 100), 50, A_, [550, 58, 52, 48],
 EXPECT["AM Depth"] = ("live.dial", "AM", F, (0, 100), 0, A_, [604, 58, 52, 48], "amd")
 EXPECT["Mode"] = ("live.numbox", "Mode", E, ["Poly", "Stack", "Drone"], 0, A_, [550, 147, 52, 15], "mode")
 EXPECT["Glide"] = ("live.numbox", "Glide", F, (0, 1000), 0, A_, [604, 147, 52, 15], "glide")
+# whole milliseconds (Live test round 4: "0.00 ms", "5.00 ms" under the ms unit style)
+UNITS = {"Glide": (9, "%0.0f ms"), "Attack": (9, "%0.0f ms"), "Release": (2, None)}
 for _var, long, short, lo, hi, init, _us, _u, gen, _sc, _info, rect in REVERB:
     EXPECT[long] = ("live.dial" if rect[3] == 48 else "live.numbox", short, F, (lo, hi), init, A_, rect, gen)
 EXPECT["Attack"] = ("live.dial", "Attack", F, (1, 2000), 5, A_, [782, 6, 52, 48], "att")
@@ -95,7 +98,7 @@ TWINS = [f"{key}{k}" for key in ("fm", "fr", "ar", "bd") for k in range(1, NV + 
 TO_DISPLAY = {"voices": set(TWINS) | {f"lvl{k}" for k in range(1, NV + 1)} | {"mode"},
               "scope": set(TWINS) | {f"lvl{k}" for k in range(1, NV + 1)} | {"macx", "macy", "mode"},
               "notes": {"mode"}}
-RUNTIME = {"tg_c.gendsp", "tg_c_voices.js", "tg_c_scope.js", "tg_c_notes.js", "tg_paint_dial.js", "tg_paint_tab.js",
+RUNTIME = {"tg_c.gendsp", "tg_c_alloc.js", "tg_c_voices.js", "tg_c_scope.js", "tg_c_notes.js", "tg_paint_dial.js", "tg_paint_tab.js",
            "tg_paint_number.js", "tg_paint_toggle.js"}
 BANK_NAMES = ["Main", "Play", "Reverb", "Ratio", "Freq Read", "Amp Read", "Band", "Level"]
 
@@ -212,6 +215,10 @@ def check(amxd: Path) -> int:
             want = 8.0 if k == 1 else k - 2.0
             if abs(8 * corr(x, ALT) - want) > 1e-3:
                 err(f"{k} Freq Read: default {x} reads position {8 * corr(x, ALT):.4f}, the chain wants {want}")
+    for n, (us, u) in UNITS.items():
+        vo = (params.get(n) or {}).get("saved_attribute_attributes", {}).get("valueof", {})
+        if vo.get("parameter_unitstyle") != us or vo.get("parameter_units") != u:
+            err(f"{n}: unit style {vo.get('parameter_unitstyle')} {vo.get('parameter_units')!r}, want {us} {u!r}")
     dmp = params.get("Damping")
     if dmp is not None and dmp.get("varname") != "damping":
         err("Damping: scripting name must be 'damping' (the painter's accent arc)")
@@ -441,21 +448,21 @@ def check(amxd: Path) -> int:
                 err(f"gen~ out {o + 1} is a test tap and stays unconnected")
 
         # ---- MIDI ----
-        ni, poly = by_text("notein"), by_text("poly 8 1")
-        if len(ni) != 1 or len(poly) != 1:
-            err("no single notein / poly 8 1")
+        ni, al = by_text("notein"), by_text("v8 tg_c_alloc.js")
+        if by_text("poly 8 1"):
+            err("poly 8 1 is back: it hands out nodes in rotation (Live test round 4); the allocator replaces it")
+        if len(ni) != 1 or len(al) != 1:
+            err("no single notein / v8 tg_c_alloc.js")
         else:
-            pl = poly[0]
-            if boxes[pl]["numinlets"] != 2 or boxes[pl]["numoutlets"] != 3:
-                err("poly 8 1: want 2 inlets, 3 outlets (steal mode has no overflow outlet)")
-            if not (feeds(ni[0], 0, pl, 0) and feeds(ni[0], 1, pl, 1)):
-                err("notein pitch -> poly left, velocity -> poly right missing")
-            pk = next_by(pl, 0, "pack i i i")
-            if not pk or not all(feeds(pl, o, pk, o) for o in range(3)):
-                err("poly outlets 0 1 2 -> pack i i i inlets 0 1 2 missing")
-            rt = next_by(pk, 0, "route 1 2 3 4 5 6 7 8") if pk else None
+            av = al[0]
+            if boxes[av]["numinlets"] != 1 or boxes[av]["numoutlets"] != 1:
+                err("v8 tg_c_alloc.js: want 1 inlet, 1 outlet (js/src/tg_c_alloc.ts)")
+            pk = next_by(ni[0], 0, "pack i i")
+            if not pk or not feeds(ni[0], 0, pk, 0) or not feeds(ni[0], 1, pk, 1) or not feeds(pk, 0, av, 0):
+                err("notein pitch -> pack i i left, velocity -> right, pack -> v8 tg_c_alloc.js missing")
+            rt = next_by(av, 0, "route 1 2 3 4 5 6 7 8")
             if not rt:
-                err("pack -> route 1 2 3 4 5 6 7 8 missing")
+                err("v8 tg_c_alloc.js -> route 1 2 3 4 5 6 7 8 missing")
             else:
                 for k in range(NV):
                     tl = next_by(rt, k, "t l l")
@@ -473,9 +480,13 @@ def check(amxd: Path) -> int:
                             f"-> / 127. -> prepend gt{k + 1}, each into gen~, notes and scope - missing")
             mode = var_id.get("mode", "")
             tb = next_by(mode, 0, "t b")
-            if not tb or not any(boxes[m]["maxclass"] == "message" and text(m) == "stop" and feeds(m, 0, pl, 0)
+            if not tb or not any(boxes[m]["maxclass"] == "message" and text(m) == "flush" and feeds(m, 0, av, 0)
                                  for m, _ in dests(tb, 0)):
-                err("Mode -> t b -> stop -> poly missing (a mode change must release every node)")
+                err("Mode -> t b -> flush -> v8 tg_c_alloc.js missing (a mode change must release every node)")
+        src_ts = DEVICE / "js" / "src" / "tg_c_alloc.ts"
+        if not src_ts.is_file() or not re.search(r"^function flush\(", src_ts.read_text(), re.M) \
+                or not re.search(r"^function list\(", src_ts.read_text(), re.M):
+            err("js/src/tg_c_alloc.ts: no top-level list / flush handlers")
         bi = by_text("bendin")
         chain = bi and next_by(bi[0], 0, "- 64")
         chain = chain and next_by(chain, 0, "* 0.03125")
