@@ -77,8 +77,8 @@ EXPECT["Sync Phase"] = ("live.numbox", "Phase", F, (-1, 1), 0, A, [604, 147, 52,
 # (reverb.md §10 RV14); unit styles: Size / Decay / Mod plain (Float), Mix %, the cuts dB
 for _var, long, short, lo, hi, _init, _us, _u, gen, _sc, _info, rect in REVERB:
     EXPECT[long] = ("live.dial" if rect[3] == 48 else "live.numbox", short, F, (lo, hi), None, A, rect, gen)
-GUI_REVERB = {"Reverb Size": ("Size", (-48, 60), [666, 6, 52, 48], 12, 1),
-              "Reverb Decay": ("Decay", (0, 120), [720, 6, 52, 48], 36, 1),
+GUI_REVERB = {"Reverb Size": ("Size", (-48, 60), [666, 6, 52, 48], 12, 9),  # 9 = Custom "%0.0f": whole numbers
+              "Reverb Decay": ("Decay", (0, 120), [720, 6, 52, 48], 36, 9),
               "Reverb Mod": ("Mod", (0, 2), [666, 58, 52, 48], 0.5, 1),
               "Reverb Mix": ("Mix", (0, 100), [720, 58, 52, 48], 30, 5),
               "Reverb Lo Cut": ("Lo Cut", (0, 30), [666, 147, 52, 15], 0, 4),
@@ -229,6 +229,8 @@ def check(amxd: Path) -> int:
                 err(f"{who}: bootstrap_shell.REVERB differs from gui.md §3.4 (short, range or rect)")
             if not close((vo.get("parameter_initial") or [None])[0] or 0, gdef) or vo.get("parameter_unitstyle") != gus:
                 err(f"{who}: default or unit style differs from decision N13 ({gdef}, unit style {gus})")
+            if gus == 9 and vo.get("parameter_units") != "%0.0f":
+                err(f"{who}: custom units {vo.get('parameter_units')!r}, want '%0.0f' (whole numbers, Live test 2026-12-01)")
         if vo.get("parameter_initial_enable") != 1 or not vo.get("parameter_initial"):
             err(f"{who}: no initial value")
         elif init is not None and not close(vo["parameter_initial"][0], init):
@@ -325,6 +327,8 @@ def check(amxd: Path) -> int:
         disp_id[var] = b["id"]
         if not rect_eq(b.get("presentation_rect"), rect):
             err(f"display {var}: rect {b.get('presentation_rect')}, gui.md says {rect}")
+        if b.get("border", 1) != 0:
+            err(f"display {var}: border must be 0 (v8ui draws a 1-px frame by default; Live test 2026-12-01)")
         if b.get("numoutlets") != nout:
             err(f"display {var}: {b.get('numoutlets')} outlets, {fname} declares {nout}")
         if not (DEVICE / fname).is_file():

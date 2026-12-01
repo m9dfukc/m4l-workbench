@@ -104,12 +104,14 @@ def col_x(k: int) -> float:
 
 # Reverb (gui.md §3.4; DSP and defaults: docs/reverb.md §10 RV14, decision N13). ONE table, so a change is
 # one line: key, Long, Short, min, max, default, unit style, units, gen~ Param, scale to the Param, info
-# text, rect. Size, Decay and Mod are the original's own scales (plain numbers), Mix in %, the cuts in dB.
+# text, rect. Size, Decay and Mod are the original's own scales (plain numbers: Size and Decay as whole numbers
+# through the sprintf-style custom unit "%0.0f", the parameter stays float [sourced: m4l-ref/parameters.maxref.xml
+# "Custom Units"]), Mix in %, the cuts in dB.
 REVERB = [
-    ("rv_size", "Reverb Size", "Size", -48.0, 60.0, 12.0, U_FLOAT, None, "rvsize", None,
+    ("rv_size", "Reverb Size", "Size", -48.0, 60.0, 12.0, U_CUSTOM, "%0.0f", "rvsize", None,
      "Size of the reverb's space: +12 doubles every delay time, so turning it bends the pitch of the tail "
      "for a moment. Low values give a short, metallic resonator.", [666, 6, 52, 48]),
-    ("rv_decay", "Reverb Decay", "Decay", 0.0, 120.0, 36.0, U_FLOAT, None, "rvdecay", None,
+    ("rv_decay", "Reverb Decay", "Decay", 0.0, 120.0, 36.0, U_CUSTOM, "%0.0f", "rvdecay", None,
      "How long the tail rings: +12 doubles the decay time (about 2.5 s at 36, about 10 s at 60).",
      [720, 6, 52, 48]),
     ("rv_mod", "Reverb Mod", "Mod", 0.0, 2.0, 0.5, U_FLOAT, None, "rvmod", None,
@@ -459,7 +461,7 @@ def build(template: dict) -> dict:
     # ---- displays -----------------------------------------------------------------------------------------
     def v8ui(fname: str, rect: list[float], var: str, nout: int, title: str, text: str) -> str:
         return p.add(annotate({
-            "maxclass": "v8ui", "filename": fname, "embed": 0, "numinlets": 1, "numoutlets": nout,
+            "maxclass": "v8ui", "filename": fname, "embed": 0, "border": 0, "numinlets": 1, "numoutlets": nout,
             "outlettype": [""] * nout, "parameter_enable": 0, "patching_rect": prect(rect), "presentation": 1,
             "presentation_rect": list(rect), "varname": var,
             "textfile": {"filename": fname, "flags": 0, "embed": 0, "autowatch": 1}}, title, text))
