@@ -492,6 +492,41 @@ test("voices display: dice roll a row, each changed parameter once to gen~ and o
 	assert.equal(d.out.length, 0);
 });
 
+test("voices display: r5 Shift-click: `dice 0 1` rolls all four channels, `reset 0 1` sets all four back", async () => {
+	const d = await loadDisplay("tg_voices.ts", 288, 94);
+	d.call("channel", 2); // Amp page shown
+	d.out.length = 0;
+	d.call("dice", 0, 1);
+	const gen = d.out.filter((m) => m[0] === 0);
+	const obj = d.out.filter((m) => m[0] === 1);
+	const want = ["fm", "fr", "ar", "bd"].flatMap((c) => [1, 2, 3, 4, 5, 6, 7, 8].map((k) => `${c}${k}`));
+	assert.deepEqual(gen.map((m) => m[1]).sort(), want.slice().sort(), "32 values, each once to gen~");
+	assert.deepEqual(obj, gen.map((m) => [1, m[1], m[2]]), "the same values, once each, after gen~'s");
+	assert.ok(d.out.indexOf(gen[gen.length - 1]) < d.out.indexOf(obj[0]));
+	assert.ok(gen.every((m) => (m[2] as number) >= 0 && (m[2] as number) <= 1));
+	// the echo of the twins changes nothing
+	d.out.length = 0;
+	for (const m of obj) d.msg(String(m[1]), m[2]);
+	assert.equal(d.out.length, 0);
+	// a plain `dice 0` (and `dice 0 0`) still rolls only the shown channel
+	for (const extra of [[], [0]]) {
+		d.out.length = 0;
+		d.call("dice", 0, ...extra);
+		const g = d.out.filter((m) => m[0] === 0).map((m) => String(m[1]));
+		assert.ok(g.length > 0 && g.every((n) => n.startsWith("ar")), `dice 0 ${extra.join(" ")}: the Amp channel only`);
+		for (const m of d.out.filter((m) => m[0] === 1)) d.msg(String(m[1]), m[2]);
+	}
+	// `reset 0 1`: every channel back to 0.5, only the changed values
+	d.out.length = 0;
+	d.call("reset", 0, 1);
+	const r = d.out.filter((m) => m[0] === 0);
+	assert.ok(r.length > 8 && r.every((m) => m[2] === 0.5), "values of several channels to 0.5");
+	for (const m of d.out.filter((m) => m[0] === 1)) d.msg(String(m[1]), m[2]);
+	d.out.length = 0;
+	d.call("reset", 0, 1);
+	assert.equal(d.out.length, 0, "at the defaults nothing changes");
+});
+
 test("voices display: reset sets a row to its defaults, each changed parameter once to gen~ and once to its object", async () => {
 	const d = await loadDisplay("tg_voices.ts", 288, 94);
 	d.call("channel", 2); // Amp page

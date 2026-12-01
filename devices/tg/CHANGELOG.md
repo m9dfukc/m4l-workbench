@@ -19,6 +19,12 @@ standalone Max; not yet run in Live, nobody has heard it.
   note values and Sync Length stay. A voice whose menu leaves a note value glides the same way (it jumped).
 - **AA** in three steps: **AA Off · AA 2× · AA 4×**, **2× by default**; 4× runs the voices at four times
   the rate (up to 48 kHz) and costs about twice as much CPU as 2×. AA now sits on the bottom line, DC above it.
+- **No click at grid restarts by default:** a restart on the grid resets only the slow oscillator, as in the
+  original (it reset the fast one too and clicked); MIDI triggers on Man still restart the fast one. **Hard Sync** ("Hard", right above the Phase box, whose caption went; "Sync Length" reads "Sync Len")
+  brings the hard reset back.
+- **Shift-click** on the Value die rolls all four channels at once; Shift-click on the Value row's reset sets all
+  four back.
+- **Reverb On's glyph** moved down to the height of the Sync On glyph, above Lo Cut.
 - Push: Sync On joins the Main bank's buttons.
 
 ## Face revision 3 (in development)

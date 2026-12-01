@@ -359,12 +359,12 @@ def check_boxes(rep: Report, probe: dict, exp: dict) -> None:
             f"jspainterfile per class as loaded: {b['painters']} (saved: {dict(want_p)}); a painter that fails to "
             "load shows in the console", b["painters"])
     # the rects the face r2c / r3 painters draw in, as the loaded boxes have them (r3: the dice 1 px lower,
-    # Reverb On as the power glyph at the panel's top left, the row resets)
+    # Reverb On as the power glyph (r4: at the Sync glyph's height), the row resets)
     sizes = {"dice_value": [340, 105, 18, 15], "dice_level": [340, 126, 18, 15], "dice_sync": [340, 148, 18, 15],
-             "edit_mode": [340, 7, 18, 49], "reverb_on": [652, 4, 15, 15],
+             "edit_mode": [340, 7, 18, 49], "reverb_on": [652, 112, 15, 15],
              "reset_value": [36, 104, 11, 15], "reset_level": [36, 125, 11, 15], "reset_sync": [36, 147, 11, 15],
              # r4: Sync On's glyph; AA a number box on the bottom line, DC above it
-             "sync_on": [536, 112, 15, 15], "aa": [770, 147, 52, 15], "dc": [770, 128, 52, 15]}
+             "sync_on": [536, 112, 15, 15], "hard_sync": [592, 128, 52, 15], "aa": [770, 147, 52, 15], "dc": [770, 128, 52, 15]}
     got = {v: (b.get("painted") or {}).get(v) for v in sizes}
     bad = {v: g for v, g in got.items() if not g or [round(float(x)) for x in (g.get("rect") or [])] != sizes[v]}
     rep.add("painters.sizes", "PASS" if not bad else "FAIL",

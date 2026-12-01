@@ -27,8 +27,10 @@
 //   fm1..fm8 fr1.. ar1.. bd1..8 <v>, lvl1..8 <v>, sync1..8 <v>, power <v>, alt <v>
 //                              parameter values (the same "prepend <name>" messages gen~ gets; sync*
 //                              only for the Sync die: until heard, a voice counts as Off)
-//   dice <0..2>                r2: roll the Value row (selected channel), the Levels, the Syncs
-//   reset <0..2>               r3: the same row to its defaults (Value 0.5, Level 1, Sync Off)
+//   dice <0..2> [all]          r2: roll the Value row (selected channel), the Levels, the Syncs; r5: `dice 0 1` rolls
+//                              the Value rows of all four channels (Shift-click)
+//   reset <0..2> [all]         r3: the same row to its defaults (Value 0.5, Level 1, Sync Off); r5: `reset 0 1` all
+//                              four channels' values to 0.5 (Shift-click)
 //   xyinside <0|1>             r2c: 1 = draw the X/Y factor inside the display and stop sending `xy`
 //                              (tg A's shell sends 1 at load; default 0 = v0.1, as tg B and tg D need)
 //   hover <0..8>, select <0..8> the scope's hovered / selected voice (1-based, 0 = none)
@@ -269,17 +271,34 @@ function xyinside(v: number): void {
 }
 
 /** Roll a row (gui.md §5, R6): 0 Value (the selected channel), 1 Level, 2 Sync. */
-function dice(v: number): void {
+function dice(v: number, all?: number): void {
 	const row = Math.round(Number(v));
-	if (row === DIE_VALUE) setRow(row, rollUnit());
+	// r5 (user, 2026-12-01): `dice 0 1` (Shift-click on the Value die) rolls all four channels, not only the shown one
+	if (row === DIE_VALUE && Number(all) > 0.5) setChannels([0, 1, 2, 3].map(() => rollUnit()));
+	else if (row === DIE_VALUE) setRow(row, rollUnit());
 	else if (row === DIE_LEVEL) setRow(row, rollUnit());
 	else if (row === DIE_SYNC) setRow(row, rollSync(syncs));
 }
 
 /** Reset a row to its defaults (r3, gui.md §5): 0 Value (the selected channel) 0.5, 1 Level 1, 2 Sync Off. */
-function reset(v: number): void {
+function reset(v: number, all?: number): void {
 	const row = Math.round(Number(v));
-	if (row === DIE_VALUE || row === DIE_LEVEL || row === DIE_SYNC) setRow(row, resetRow(row));
+	// r5: `reset 0 1` (Shift-click on the Value reset) sets all four channels back to 0.5
+	if (row === DIE_VALUE && Number(all) > 0.5) setChannels([0, 1, 2, 3].map(() => resetRow(DIE_VALUE)));
+	else if (row === DIE_VALUE || row === DIE_LEVEL || row === DIE_SYNC) setRow(row, resetRow(row));
+}
+
+/** r5: new values for all four channels at once (Shift-click): each changed value once on outlet 0, then once on outlet 1. */
+function setChannels(next: number[][]): void {
+	gesture = null;
+	const out: [string, number][] = [];
+	for (let c = 0; c < 4; c++) {
+		for (const k of changed(values[c], next[c])) out.push([paramName(c, k), next[c][k]]);
+		values[c] = next[c].slice();
+	}
+	for (const [n, x] of out) outlet(0, n, x);
+	for (const [n, x] of out) outlet(1, n, x);
+	redrawNow();
 }
 
 /** A die's or a reset's new row: each changed parameter once on outlet 0 (gen~), then once on outlet 1 (its object). */

@@ -21,9 +21,11 @@ is the source of truth and this file is updated from it.
 
 > **Face revision 4 (r4), 2026-12-01.** The user's first findings in Live after r3 (F1–F7 in
 > `face-r4-2026-12-01.md`, drawn at 1×, mock-up `build/tg/design/r4/`, local), marked **r4:** in place and
-> as G34–G38 in §9.3: the power glyph and the row resets in front in the box order (they were behind and
+> as G34–G41 in §9.3: the power glyph and the row resets in front in the box order (they were behind and
 > could not be clicked), the Sync die rolls Off too, the scope's line quieter, **Sync On** (a power glyph
-> above Sync Length), **AA** in three steps (Off · 2× · 4×, default 2×) on the bottom line with DC above.
+> above Sync Length), **AA** in three steps (Off · 2× · 4×, default 2×) on the bottom line with DC above,
+> Reverb On's glyph at the Sync glyph's height, Shift-click on the Value die and reset = all four channels,
+> Hard Sync (default off: no click at a restart, as the original).
 
 > **Built 2026-12-01.** The shell was generated from this spec in the overnight run as `tg A.amxd`
 > (decision N1; `scripts/bootstrap_shell.py`, `shell.md`) and loaded in Live on its bundled Max 9.1.5
@@ -109,6 +111,7 @@ are [open] (§10, check 17) and may move by a pixel.
 | FM (the original's POWER, captioned "LET AURO") | `live.dial` 48 | FM Curve / FM | 0 … 1, default 0.504 | A | 538 58 52 48 |
 | Read (the original's ALT, captioned "GOOTCH") | `live.dial` 48 | Read Curve / Read | 0 … 1, default 0.504 | A | 592 58 52 48 |
 | "Sync Length", "Phase" | `live.comment`, centred. **r4:** "Sync Length" a painter caption as the reverb's ("~Sync Length"), inactive while Sync On is off | | | — | 538 128 52 13, 592 128 52 13 |
+| **Hard Sync** (**r5**, G41) | `live.text` toggle (mouse-up), a pill "Hard" as AA / DC, right above the Phase box (Phase's caption gone; its info text names it) | Hard Sync / Hard | Off · On, default Off; off = a grid restart resets only the slow oscillator (as the original, no click), a MIDI trigger on Man the fast one too; on = every restart resets the fast one too (gen~ `xsyncfm` 1 / 2 through `+ 1.`) | A | 592 128 52 15 |
 | **Sync On** (**r4**, G37) | `live.text` toggle (mouse-up), label "Power": the reverb's power glyph, 2 px from the panel's left edge as the reverb's | Sync On / Sync | Off · On, default On; off = every voice on a note value runs as on Off (no grid restarts, its FM glides to its own value over 500 ms), Man keeps its MIDI restarts (gen~ `syncon`); Sync Length drawn inactive while off | A | 536 112 15 15 |
 | Sync Length | `live.numbox` LCD, enum | Sync Length / Sync Len | ×8 ×4 ×2 ×1 ×½ ×¼ ×⅛, default ×1 | A | 538 147 52 15 |
 | Sync Phase | `live.numbox` LCD, Float | Sync Phase / Phase | −1 … 1, default 0 | A | 592 147 52 15 |
@@ -125,7 +128,7 @@ until then.
 | Decay | `live.dial` 48 | Reverb Decay / Decay | 0 … 120 | A | 708 6 52 48 |
 | Mod (the original's Daub) | `live.dial` 48 | Reverb Mod / Mod | 0 … 2 | A | 654 58 52 48 |
 | Mix | `live.dial` 48 | Reverb Mix / Mix | 0 … 100 % | A | 708 58 52 48 |
-| **Reverb On** (r2, item 8; **r3:** a power glyph, no label, G29) | `live.text` toggle (mouse-up), label "Power": `tg_paint_toggle.js` draws a 9-px power glyph (on: the text tone, off: 45 % of the way from the panel tone), in front of Size's box | Reverb On / Reverb | Off · On, default On; off = the reverb is bypassed with a 30-ms crossfade, its tail cut and its processing skipped; on again starts from an empty reverb (gen~ `rvon`, `engine-interface.md`). **r3:** when off the six reverb controls and the two captions are drawn inactive (G30); they stay editable | A | **r3:** 652 4 15 15 (r2c: 654 109 52 15) |
+| **Reverb On** (r2, item 8; **r3:** a power glyph, no label, G29) | `live.text` toggle (mouse-up), label "Power": `tg_paint_toggle.js` draws a 9-px power glyph (on: the text tone, off: 45 % of the way from the panel tone), in front of Size's box | Reverb On / Reverb | Off · On, default On; off = the reverb is bypassed with a 30-ms crossfade, its tail cut and its processing skipped; on again starts from an empty reverb (gen~ `rvon`, `engine-interface.md`). **r3:** when off the six reverb controls and the two captions are drawn inactive (G30); they stay editable | A | **r4:** 652 112 15 15, the Sync glyph's height (G39; r3: 652 4, r2c: 654 109 52 15) |
 | "Lo Cut", "Hi Cut" | **r3:** `live.text` captions without a parameter (label "~Lo Cut", ignoreclick, active 1; their hover zones behind them), centred; inactive while the reverb is off (r2c: `live.comment`) | | | — | 654 128 52 13, 708 128 52 13 |
 | Lo Cut, Hi Cut | `live.numbox` LCD | Reverb Lo Cut / Lo Cut, Reverb Hi Cut / Hi Cut | 0 … 30 each | A | 654 147 52 15, 708 147 52 15 |
 
@@ -145,7 +148,8 @@ Damping is a regular dial; only its accent arc sets it apart from the other dial
 Length, Sync Phase, Damping, 6 reverb, Reverb On, Output, Run, DC Block; **r3:** Anti-Aliasing in place of
 Run; **r4:** + Sync On) + 3 stored-only UI states
 (Edit Channel, Edit Mode, Display View). Trig went out and Reverb On came in, so the count stays 65;
-the three dice are not parameters. **r4:** Sync On came in: 66 automatable + 3 stored-only. **No Mult parameters** (Q3a, §6).
+the three dice are not parameters. **r4:** Sync On came in: 66 automatable + 3 stored-only. **r5:** Hard Sync:
+67 + 3. **No Mult parameters** (Q3a, §6).
 
 ## 4. Displays
 
@@ -320,7 +324,7 @@ shares the FreqTable's data, `inventory.md` §5); r2 keeps one band of 5 px and 
 
 | Bank | Encoders 1–8 | Buttons |
 |---|---|---|
-| Main | Damping, Output, Macro X, Macro Y, FM Curve, Read Curve, Sync Length, Sync Phase | Run, DC Block (**r2:** Trig gone; **r3:** Anti-Aliasing for Run; **r4:** Sync On, Anti-Aliasing, DC Block) |
+| Main | Damping, Output, Macro X, Macro Y, FM Curve, Read Curve, Sync Length, Sync Phase | Run, DC Block (**r2:** Trig gone; **r3:** Anti-Aliasing for Run; **r4:** Sync On, Anti-Aliasing, DC Block; **r5:** + Hard Sync) |
 | Reverb | Reverb Size, Decay, Mod, Mix, Lo Cut, Hi Cut, Damping, Output | **r2:** Reverb On |
 | FM | 1 FM … 8 FM | |
 | Freq Read | 1 Freq Read … 8 Freq Read | |
@@ -400,6 +404,9 @@ tests in `face-r4-2026-12-01.md` (F1–F7).
 | G36 | **The scope's line quieter:** the trail and the L/R trace at 0.35 → 0.85 of the text tone (r3: the dots' 0.5 → 1); the network's dots keep S7's contrast | user: variant a of four (F4) |
 | G37 | **Sync On:** a power glyph at 536 112 above Sync Length; off = the note-value voices run free (no grid restarts, FM glides over 500 ms to its own value), Man keeps MIDI; Sync Length dims; Main bank button | user: a switch rather than "Off" in Sync Length, glyph alone, as far left as the reverb's and lower (F5) |
 | G38 | **AA in three steps** (AA Off · AA 2× · AA 4×, default 2×) as an enum number box on the bottom line (770 147), **DC above it** (770 128) | user (F6) |
+| G39 | **Reverb On's glyph at the Sync glyph's height** (652 112, 2 px from its panel's edge, above Lo Cut): both power glyphs on one row; it overlaps no other box any more. Changes G29 | user, lead's recommendation (F8) |
+| G40 | **Shift-click on the Value die rolls all four channels** (FM, Freq Read, Amp Read, Band: 32 values); Shift-click on the Value row's reset sets all four back to 0.5; a plain click acts on the shown channel as before. The click bangs `modifiers` (Shift into a cold `i`), so a Shift press alone does nothing. No double-click (a `live.text` reports none; the first click already rolls) | user, research note `m4l-dice-randomise-gestures-2026-12-01.md` (F9) |
+| G41 | **Hard Sync** ("Hard", 592 128 52 15, right above the Phase box, whose caption is gone, as DC above AA; "Sync Length"'s caption shortened to "Sync Len"; Off · On, default Off = `xsyncfm` 1: the grid as the original, MIDI triggers on Man heard; on = 2): the click at every grid pulse became an option; Main bank button | user by ear: 0 clearly better than 2; Gemini: 1, so Man stays audible; three places drawn, the user's own (c) taken (F10) |
 
 Scope changes against `port-decisions.md`: §6's working names and the four Mult parameters are
 replaced by §3 here; D3 records sync, X/Y and the reverb as v0.1.

@@ -241,7 +241,8 @@ Recorded here, not compensated in the presets:
 
 - **The recall** (§2.8): the presets keep the stored Mults; a recall in Reaktor sets X / Y to the
   stored positions (the user's readout), so only the seven `xy-from-mults` snapshots may differ.
-- **`xsyncfm` default 2** (`port-decisions.md` §9.1): every sync pulse also resets the fast oscillator;
+- **`xsyncfm` default 2** (`port-decisions.md` §9.1; **r5: default 0, as the original**, Hard Sync on gives 2;
+  the paragraph below describes the r4 default): every sync pulse also resets the fast oscillator;
   in the original a pulse is heard only while the voice's FM value is at or below 1 Hz. At 120 BPM and
   ×1 that concerns the voices on 1/8T, 1/4T, 1/8 and 1/16: all six snapshots of `m9dfukc` have two to
   five such voices, which pulse audibly in tg A where the original ran free; the synced Mongrel

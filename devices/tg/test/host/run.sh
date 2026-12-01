@@ -35,8 +35,10 @@ clang++ -std=c++17 -O2 -w -I"$EXP" -I"$EXP/gen_dsp" "$HERE/render.cpp" "$EXP/gen
   "$OUT/json.o" "$OUT/json_builder.o" -o "$OUT/render"
 # R: the engine dry (the reverb still runs, its Mix is 0 and Boost is off); RV: the device's defaults.
 # r4: AA's default is 2x now; R and RV keep AA off (aa=0), so every earlier scenario renders as before
-R="$OUT/render --set aa=0 --set rvmix=0 --set boost=0"
-RV="$OUT/render --set aa=0"
+R="$OUT/render --set aa=0 --set xsyncfm=2 --set rvmix=0 --set boost=0"
+RV="$OUT/render --set aa=0 --set xsyncfm=2"
+# r5: xsyncfm's default is 0 now (the face's Hard Sync off); R and RV keep r4's 2, so every earlier scenario renders as
+# before (the scenarios that set xsyncfm themselves set it after)
 
 # Per-voice value sets (channel values 0..1)
 voices() { local ch=$1; shift; local v=1; for x in "$@"; do printf -- '--set %s%d=%s ' "$ch" "$v" "$x"; v=$((v + 1)); done; }

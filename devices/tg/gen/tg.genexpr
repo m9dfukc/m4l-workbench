@@ -204,8 +204,10 @@ Param xfclip(1, min = 0, max = 1);
 // xsyncfm: 0 = as the original, a sync pulse resets only Par Sync (heard while FMOut <= 1 Hz);
 // (port-decisions 9.1, overnight decision N8)
 // 1 = a pulse from Trig / MIDI (a voice on Man) also resets Par FM, a note-value pulse does not;
-// 2 = every pulse resets both oscillators (default: sync and triggers are heard at any FM value)
-Param xsyncfm(2, min = 0, max = 2);
+// 2 = every pulse resets both oscillators (sync and triggers are heard at any FM value, with a click).
+// r5 (user, 2026-12-01, face-r4 F10): default 1 (2 clicked audibly at every grid pulse; 0 would leave MIDI triggers
+// on Man unheard above 1 Hz); the face's Hard Sync sends 1 (off) or 2 (on); 0 stays a development value
+Param xsyncfm(1, min = 0, max = 2);
 
 // ---- Display buffers (written only; docs/engine-interface.md 5) ----
 Buffer tgstate("tg_tgstate_unbound");

@@ -142,6 +142,7 @@ Sent as `<name> <value>` to gen~'s left inlet. "Voice k" = k = 1 … 8.
 | `xorder` | 0 / 1 / 2 | 0 | development: the table step's order (not on the face) |
 | `xfclip` | 0 / 1 | 1 | development: crossfades clip X (not on the face) |
 | `xsyncfm` | 0 / 1 / 2 | 2 | development (not on the face; overnight decision N8): what a sync pulse resets besides the slow, syncable oscillator (which sounds while the voice's FM value is ≤ 1 Hz). 0 = nothing more, as the original; 1 = a pulse of a voice on Man (MIDI; in tg B also Trig) also resets the fast oscillator; 2 = every pulse resets both, so sync and triggers are heard at any FM value (`port-decisions.md` §9.1) |
+| `xsyncfm` (**r5**) | 0 / 1 / 2 | **1** | **r5** (face-r4 F10, user by ear): default 1: grid pulses reset only the slow oscillator, as the original (no click); MIDI triggers on Man reset the fast one too, so they are heard (Gemini: with 0 a Man trigger above 1 Hz is silent). The face's **Hard Sync** (Off / On) sends 1 or 2 through `+ 1.`; 0 stays a development value. With 2 the high-frequency energy in the 3 ms after a pulse rose +10 … +12.5 dB (clicks) [measured: renders `build/tg/listen/xsyncfm/`, local] |
 
 Gone: `mult1..4` (replaced by `macx`, `macy`).
 

@@ -6,7 +6,7 @@ imported from the generator (except the reverb's working ranges, which bootstrap
 on purpose). The v0.1 checker is frozen in _legacy/scripts/check_shell_v01.py for tg B (decision R2).
 
 - device: an instrument .amxd, 852 px wide, openinpresentation 1, a description
-- parameters: exactly the 66 automatable (r4: Sync On) + 3 stored-only of gui.md §3, each with its class, Long / Short
+- parameters: exactly the 67 automatable (r4: Sync On, r5: Hard Sync) + 3 stored-only of gui.md §3, each with its class, Long / Short
   name, type, range or items, default, visibility and rect; unique scripting and long names; info texts in
   all four places, user-facing (no decision IDs); live.text values named (automation / automationon);
   toggles on mouse-up; vertical tabs with multiline 1; 48-px dials with name and value, Tiny Level dials
@@ -23,7 +23,7 @@ on purpose). The v0.1 checker is frozen in _legacy/scripts/check_shell_v01.py fo
   voices display, the three dice (no parameter, painter, `dice <n>` into the voices display), the Sync menus'
   tricolor saved as 1 0 1 0, Damping's scripting name
 - face r3 (docs/face-r3-2026-12-01.md): the dice 1 px lower; three row resets (no parameter, painter "Reset",
-  `reset <n>` into the voices display) in front of (listed before) their labels' hover zones; Reverb On as the "Power" glyph at 652 4 15 15;
+  `reset <n>` into the voices display) in front of (listed before) their labels' hover zones; Reverb On as the "Power" glyph at 652 4 15 15 (r4: 652 112);
   the six reverb controls with tricolor saved as 0 1 1 0 and Reverb On -> !- 1. -> tricolor 0. 1. 1. $1 into
   each; the captions Lo Cut / Hi Cut as painter live.texts ("~Lo Cut", ignoreclick, active 1) fed by
   Reverb On -> active $1; AA (gen~ `aa`) in place of Run; `contrast 1`, `trail 1`, `lrswitch 1` into the scope
@@ -84,6 +84,7 @@ EXPECT["Sync Length"] = ("live.numbox", "Sync Len", E, ["×8", "×4", "×2", "×
                          [538, 147, 52, 15], "synclen")
 EXPECT["Sync Phase"] = ("live.numbox", "Phase", F, (-1, 1), 0, A, [592, 147, 52, 15], "syncphase")
 EXPECT["Sync On"] = ("live.text", "Sync", E, ["Off", "On"], 1, A, [536, 112, 15, 15], "syncon")  # r4 (F5): power glyph
+EXPECT["Hard Sync"] = ("live.text", "Hard", E, ["Off", "On"], 0, A, [592, 128, 52, 15], "xsyncfm")  # r5 (F10): + 1, above Phase
 # reverb: names and rects from gui.md §3.4, ranges = the original's (gui.md), defaults = decision N13
 # (reverb.md §10 RV14); unit styles: Size / Decay / Mod plain (Float), Mix %, the cuts dB
 for _var, long, short, lo, hi, _init, _us, _u, gen, _sc, _info, rect in REVERB:
@@ -95,9 +96,9 @@ GUI_REVERB = {"Reverb Size": ("Size", (-48, 60), [654, 6, 52, 48], 12, 9),  # 9 
               "Reverb Lo Cut": ("Lo Cut", (0, 30), [654, 147, 52, 15], 0, 4),
               "Reverb Hi Cut": ("Hi Cut", (0, 30), [708, 147, 52, 15], 6, 4)}
 # Reverb On (face r2c, R1 `rvon`): a toggle at the former "Reverb" label's place, default on
-EXPECT["Reverb On"] = ("live.text", "Reverb", E, ["Off", "On"], 1, A, [652, 4, 15, 15], "rvon")  # r3: power glyph
+EXPECT["Reverb On"] = ("live.text", "Reverb", E, ["Off", "On"], 1, A, [652, 112, 15, 15], "rvon")  # r3: power glyph; r4 F8: Sync's row
 # development switches in the patching view (lead, shell round 2): Param -> (default, clickable values)
-DEV_SWITCHES = {"boost": (1, [0, 1]), "xsyncfm": (2, [0, 1, 2])}
+DEV_SWITCHES = {"boost": (1, [0, 1])}  # r5: xsyncfm is driven by Hard Sync now
 EXPECT["Damping"] = ("live.dial", "Damping", F, (2.302585, 23025.85), 2302.585, A, [770, 6, 52, 48], "damping")
 EXPECT["Output"] = ("live.dial", "Output", F, (-48, 0), -6, A, [770, 58, 52, 48], "outdb")
 # r3: AA in Run's place; r4 (user 2026-12-01): three steps, default 2x, a number box on the number row, DC above it
@@ -113,11 +114,11 @@ METER_AREA = [826, 8, 14, 153]
 # the "XY" label, the factor comment (variant c: drawn inside the voices display) and the "Reverb" label (now the
 # Reverb On toggle) are gone
 LABELS = {"Osc": [8, 4, 38, 13], "Table": [8, 16, 38, 13], "Value": [8, 103, 38, 13], "Level": [8, 125, 38, 13],
-          "Sync": [8, 146, 38, 13], "Phase": [592, 128, 52, 13],
+          "Sync": [8, 146, 38, 13],  # r5: Phase's caption gone (Hard Sync sits there)
           }
 # r3: the reverb's captions, painter live.texts the shell can draw inactive (label "~<text>")
 CAPTIONS = {"lbl_locut": ("Lo Cut", [654, 128, 52, 13]), "lbl_hicut": ("Hi Cut", [708, 128, 52, 13]),
-            "lbl_synclen": ("Sync Length", [538, 128, 52, 13])}  # r4: Sync Length's caption dims with Sync On
+            "lbl_synclen": ("Sync Len", [538, 128, 52, 13])}  # r4: Sync Length's caption dims with Sync On; r5: "Sync Len"
 REVERB_DIM = ["rv_size", "rv_decay", "rv_mod", "rv_mix", "rv_locut", "rv_hicut"]
 # the power glyphs and what each draws inactive while off: (controls through tricolor, captions through active)
 DIM_GROUPS = {"reverb_on": (REVERB_DIM, ["lbl_locut", "lbl_hicut"]),
@@ -131,7 +132,7 @@ DICE = {"dice_value": ("Dice2", [340, 105, 18, 15], "dice 0"), "dice_level": ("D
         "dice_sync": ("Dice4", [340, 148, 18, 15], "dice 2")}  # r3: 1 px lower (on the rows' axis)
 BANKS = [
     ("Main", ["Damping", "Output", "Macro X", "Macro Y", "FM Curve", "Read Curve", "Sync Length", "Sync Phase"],
-     ["Sync On", "Anti-Aliasing", "DC Block"]),  # r4: Sync On
+     ["Sync On", "Hard Sync", "Anti-Aliasing", "DC Block"]),  # r4: Sync On; r5: Hard Sync
     ("Reverb", ["Reverb Size", "Reverb Decay", "Reverb Mod", "Reverb Mix", "Reverb Lo Cut", "Reverb Hi Cut", "Damping",
                 "Output"], ["Reverb On"]),
 ] + [(name, [f"{k} {long}" for k in range(1, NV + 1)], []) for name, long in
@@ -222,7 +223,7 @@ def check(amxd: Path) -> int:
             if not ln_ or not vo.get("parameter_shortname"):
                 err(f"parameter without long/short name: {b.get('varname')}")
 
-    # ---- parameter list (gui.md §3: 66 automatable (r4: Sync On) + 3 stored-only) ----
+    # ---- parameter list (gui.md §3: 67 automatable (r4: Sync On, r5: Hard Sync) + 3 stored-only) ----
     for n in sorted(set(params) - set(EXPECT)):
         err(f"parameter not in gui.md §3: {n}")
     for n in sorted(set(EXPECT) - set(params)):
@@ -231,8 +232,8 @@ def check(amxd: Path) -> int:
                  if not b["saved_attribute_attributes"]["valueof"].get("parameter_invisible"))
     n_stored = sum(1 for b in params.values()
                    if b["saved_attribute_attributes"]["valueof"].get("parameter_invisible") == 1)
-    if (n_auto, n_stored) != (66, 3) or len(params) != 69:
-        err(f"{n_auto} automatable + {n_stored} stored-only of {len(params)} parameters (want 66 + 3)")
+    if (n_auto, n_stored) != (67, 3) or len(params) != 70:
+        err(f"{n_auto} automatable + {n_stored} stored-only of {len(params)} parameters (want 67 + 3)")
     for n, (cls, short, ptype, rng, init, vis, rect, _gen) in EXPECT.items():
         b = params.get(n)
         if b is None:
@@ -608,10 +609,13 @@ def check(amxd: Path) -> int:
             elif g and name in params:
                 pid = params[name]["id"]
                 ok = any(feeds(pid, 0, s, 0) or any(feeds(pid, 0, m, 0) and feeds(m, 0, s, 0)
-                                                    for m, _ in dests(pid, 0) if text(m).startswith("* "))
+                                                    for m, _ in dests(pid, 0) if text(m).startswith(("* ", "+ ")))
                          for s in driven[g])
                 if not ok:
                     err(f"parameter {name}: not wired to 'prepend {g}'")
+                # r5: Hard Sync maps off / on to xsyncfm 1 / 2 through `+ 1.`
+                if name == "Hard Sync" and not any(text(m) in ("+ 1.", "+ 1.0", "+ 1") for m, _ in dests(pid, 0)):
+                    err("parameter Hard Sync: want `+ 1.` before 'prepend xsyncfm' (off = 1, on = 2)")
         for g, srcs in driven.items():
             for s in srcs:
                 for disp, names in (("voices", TO_VOICES), ("scope", TO_SCOPE)):
@@ -697,15 +701,38 @@ def check(amxd: Path) -> int:
                 tw = var_id.get(var)
                 if not tw or not feeds(tr[0], i, tw, 0):
                     err(f"route outlet {i} -> {var} ({name}) missing")
+        # r5 (user 2026-12-01): the Value die and the Value reset read Shift: [t b b] -> right: modifiers (Shift
+        # outlet -> the i's cold inlet), left: the i -> [dice 0 $1( / [reset 0 $1( -> voices
+        def shift_path(src: str, message: str) -> bool:
+            for t_, _ in dests(src, 0):
+                if text(t_) != "t b b":
+                    continue
+                mods = [m for m, _ in dests(t_, 1) if text(m) == "modifiers"]
+                ivs = [i_ for i_, _ in dests(t_, 0) if text(i_) == "i"]
+                for iv in ivs:
+                    if not any(feeds(m, 0, iv, 1) for m in mods):
+                        continue
+                    if any(boxes[m]["maxclass"] == "message" and text(m) == message + " $1" and feeds(m, 0, v, 0)
+                           for m, _ in dests(iv, 0)):
+                        return True
+            return False
+
+        def direct(src: str, message: str) -> bool:
+            return any(boxes[m]["maxclass"] == "message" and text(m) == message and feeds(m, 0, v, 0)
+                       for m, _ in dests(src, 0))
         for var, (_rect, message, _lbl) in RESETS.items():
             rs = var_id.get(var, "")
-            if not any(boxes[m]["maxclass"] == "message" and text(m) == message and feeds(m, 0, v, 0)
-                       for m, _ in dests(rs, 0)):
+            if var == "reset_value":
+                if not shift_path(rs, message):
+                    err(f"reset {var}: -> t b b -> modifiers (Shift) -> i -> [{message} $1( -> voices display missing")
+            elif not direct(rs, message):
                 err(f"reset {var}: outlet 0 -> [{message}( -> voices display missing")
         for var, (_label, _rect, message) in DICE.items():
             die = var_id.get(var, "")
-            if not any(boxes[m]["maxclass"] == "message" and text(m) == message and feeds(m, 0, v, 0)
-                       for m, _ in dests(die, 0)):
+            if var == "dice_value":
+                if not shift_path(die, message):
+                    err(f"die {var}: -> t b b -> modifiers (Shift) -> i -> [{message} $1( -> voices display missing")
+            elif not direct(die, message):
                 err(f"die {var}: outlet 0 -> [{message}( -> voices display missing")
         if not feeds(v, 2, sc, 0) or not feeds(sc, 2, v, 0):
             err("hover / select between the displays (outlet 2 -> the other's inlet) missing")

@@ -12,7 +12,7 @@ parameter) roll a row's eight values through the voices display, which writes th
 
 Face r3 against r2c (docs/face-r3-2026-12-01.md): a reset glyph right of each row label (live.text buttons without a
 parameter, `reset <n>` into the voices display: the row back to its defaults); the dice 1 px lower (on the rows'
-axis); Reverb On is a power glyph at the reverb panel's top left (no label), and while it is off the six reverb
+axis); Reverb On is a power glyph at the reverb panel's top left (no label; r4: at 652 112, the Sync glyph's height), and while it is off the six reverb
 controls and their two captions are drawn inactive (the dials through a tricolor signature, so they stay editable;
 the captions Lo Cut / Hi Cut are painter live.texts that take `active`); Run is gone, AA (Anti-Aliasing, gen~ `aa`:
 the voices at 2x) takes its place.
@@ -156,9 +156,7 @@ DEV_SWITCHES = [
     ("boost", 1, [0, 1],
      "boost: the original's fixed +9 dB shelves (500 Hz, 2 kHz) before the reverb. 1 = on (as the original), "
      "0 = off. Click to A/B (reverb.md RV13)."),
-    ("xsyncfm", 2, [0, 1, 2],
-     "xsyncfm: what a sync pulse resets besides the slow oscillator. 0 = as the original, 1 = Trig / MIDI "
-     "pulses also reset the fast one, 2 = every pulse does. Click to A/B (port-decisions.md 9.1)."),
+    # r5: xsyncfm left the development switches: the face's Hard Sync drives it (0 / 2)
 ]
 
 DEVICE_INFO = ("Eight voices in a ring of mutual modulation: each voice writes its output into one slot of a "
@@ -178,7 +176,8 @@ VOICES_INFO = ("One column per voice: its oscillator at the top, the shared tabl
 # (scripting name, label = the painter's glyph, rect, message, info title, info text)
 DICE = [
     ("dice_value", "Dice2", [340, 105, 18, 15], "dice 0", "Roll Values",
-     "Rolls the eight values of the shown channel (FM, Freq Read, Amp Read or Band) to random values."),
+     "Rolls the eight values of the shown channel (FM, Freq Read, Amp Read or Band) to random values. "
+     "Shift-click rolls all four channels at once."),
     ("dice_level", "Dice3", [340, 126, 18, 15], "dice 1", "Roll Levels",
      "Rolls the eight voice levels to random values."),
     ("dice_sync", "Dice4", [340, 148, 18, 15], "dice 2", "Roll Syncs",
@@ -190,7 +189,8 @@ DICE = [
 # row's defaults as a die does. (scripting name, rect, message, info title, info text)
 RESETS = [
     ("reset_value", [36, 104, 11, 15], "reset 0", "Reset Values",
-     "Sets the eight values of the shown channel (FM, Freq Read, Amp Read or Band) back to 0.5."),
+     "Sets the eight values of the shown channel (FM, Freq Read, Amp Read or Band) back to 0.5. Shift-click sets "
+     "all four channels back."),
     ("reset_level", [36, 125, 11, 15], "reset 1", "Reset Levels", "Sets the eight voice levels back to full."),
     ("reset_sync", [36, 147, 11, 15], "reset 2", "Reset Syncs", "Sets every voice's sync back to Off, Man included."),
 ]
@@ -214,6 +214,7 @@ class Ctl:
     vo: dict
     gen: str | None = None          # gen~ Param ("prepend <gen>")
     scale: float | None = None      # multiply before gen~
+    offset: float | None = None     # r5: add before gen~ (after the scale)
     disp: tuple[str, ...] = ()      # displays that also get "<gen> <value>": "voices", "scope"
     extra: dict = field(default_factory=dict)
     hidden: bool = False            # saved hidden state (Value rows of channels 1..3)
@@ -337,6 +338,15 @@ def controls() -> list[Ctl]:
         "Sync Phase", "Phase", -1.0, 1.0, 0.0,
         "Where in its cycle an oscillator starts again on a restart: 0 is the rising zero crossing, ±1 a "
         "whole cycle away."), gen="syncphase"))
+    # r5 (F10, user 2026-12-01): Hard Sync, a pill right above the Phase box (Phase's caption gone): off = xsyncfm 1 (a
+    # grid pulse resets only the slow oscillator, as the original, no click; a MIDI trigger on Man resets the fast one
+    # too, so it is heard: Gemini's point, the user took it), on = xsyncfm 2 (every pulse resets the fast one too)
+    C.append(Ctl("live.text", "hard_sync", r(592, 128, 52, LINE_H), enm(
+        "Hard Sync", "Hard", ["Off", "On"], 0,
+        "Off: a restart on the grid resets only the slow oscillator, as in the original, so voices above 1 Hz go "
+        "on without a click; a MIDI trigger on Man still restarts the fast one, so you hear it. On: every restart "
+        "also resets the fast oscillator, so each grid pulse is heard at any FM rate, tight and with a click."),
+        gen="xsyncfm", offset=1.0, extra={"mode": 1, "text": "Hard", "texton": "Hard"}))
     # r4 (F5, user 2026-12-01): Sync On, a power glyph above Sync Length (2 px from the panel's left edge, as the
     # reverb's); off: every voice on a note value runs as on Off, Sync Length drawn dimmed
     C.append(Ctl("live.text", "sync_on", r(536, 112, 15, 15), enm(
@@ -350,9 +360,10 @@ def controls() -> list[Ctl]:
         cls = "live.dial" if rect[3] == DIAL_H else "live.numbox"
         C.append(Ctl(cls, var, r(*rect), flt(long, short, lo, hi, init, info, unitstyle=us, units=units),
                      gen=gen, scale=scale, extra={"tricolor": list(BYPASS_OFF)}))
-    # Reverb On (r2c decision R1 `rvon`; r3: a power glyph at the panel's top left, in front of Size's box: build()
+    # Reverb On (r2c decision R1 `rvon`; r3: a power glyph at the panel's top left, in front of Size's box; r4 (F8,
+    # user): at the Sync glyph's height, 652 112, above Lo Cut, overlapping nothing. build() still
     # lists it before Size)
-    C.append(Ctl("live.text", "reverb_on", r(652, 4, 15, 15), enm(
+    C.append(Ctl("live.text", "reverb_on", r(652, 112, 15, 15), enm(
         "Reverb On", "Reverb", ["Off", "On"], 1,
         "Switches the reverb after the voices on or off. Off bypasses it with a short fade: the tail is cut, "
         "and the reverb starts empty when you switch it on again. While it is off its controls are drawn "
@@ -413,8 +424,9 @@ def labels(by_var: dict[str, Ctl]) -> list[Label]:
         Label("Value", r(8, 103, 38, LABEL_H), "lbl_value", 0, value),
         Label("Level", r(8, 125, 38, LABEL_H), "lbl_level", 0, level),
         Label("Sync", r(8, 146, 38, LABEL_H), "lbl_sync", 0, sync),
-        Label("Sync Length", r(538, 128, 52, LABEL_H), "lbl_synclen", 1, ctl_tip("synclen"), caption=True),  # r4: dims
-        Label("Phase", r(592, 128, 52, LABEL_H), "lbl_syncphase", 1, ctl_tip("syncphase")),
+        # r4: Sync Length's caption dims with Sync On; r5 (user): "Sync Len", and Phase's caption gone (Hard sits there;
+        # the Phase box's info text names it)
+        Label("Sync Len", r(538, 128, 52, LABEL_H), "lbl_synclen", 1, ctl_tip("synclen"), caption=True),
         Label("Lo Cut", r(654, 128, 52, LABEL_H), "lbl_locut", 1, ctl_tip("rv_locut"), caption=True),
         Label("Hi Cut", r(708, 128, 52, LABEL_H), "lbl_hicut", 1, ctl_tip("rv_hicut"), caption=True),
     ]
@@ -425,7 +437,7 @@ def banks() -> list[tuple[str, list[str], list[str]]]:
     per = lambda fmt: [fmt.format(k=k) for k in range(1, NV + 1)]  # noqa: E731
     return [
         ("Main", ["Damping", "Output", "Macro X", "Macro Y", "FM Curve", "Read Curve", "Sync Length", "Sync Phase"],
-         ["Sync On", "Anti-Aliasing", "DC Block"]),  # r4: Sync On; AA (3 steps) on a button [open: Push]
+         ["Sync On", "Hard Sync", "Anti-Aliasing", "DC Block"]),  # r4: Sync On; r5: Hard Sync; AA (3 steps) on a button [open: Push]
         ("Reverb", ["Reverb Size", "Reverb Decay", "Reverb Mod", "Reverb Mix", "Reverb Lo Cut", "Reverb Hi Cut",
                     "Damping", "Output"], ["Reverb On"]),
         ("FM", per("{k} FM"), []),
@@ -643,6 +655,10 @@ def build(template: dict) -> dict:
             sc = p.obj(f"* {c.scale}", x, y, 2, ["float"])
             p.wire(src, 0, sc, 0)
             src = sc
+        if c.offset is not None:
+            of = p.obj(f"+ {c.offset}", x, y + 25.0, 2, ["float"])
+            p.wire(src, 0, of, 0)
+            src = of
         pre = p.obj(f"prepend {c.gen}", x, y + 28.0, 1, [""], w=110.0)
         p.wire(src, 0, pre, 0)
         p.wire(pre, 0, gen, 0)
@@ -682,13 +698,33 @@ def build(template: dict) -> dict:
     p.wire(voices, 1, troute, 0)
     for i, (_name, var) in enumerate(write_targets):
         p.wire(troute, i, ids[var], 0)
-    # the dice: a click (a button-mode live.text outputs on a click) -> `dice <n>` -> the voices display
+    # the dice: a click (a button-mode live.text outputs on a click) -> `dice <n>` -> the voices display. r5 (user,
+    # 2026-12-01): the Value die and the Value reset read Shift at the click: the click bangs `modifiers` first (its
+    # Shift outlet into the cold inlet of an `i`, so a Shift press alone never rolls), then the `i` into
+    # `dice 0 $1` / `reset 0 $1` (1 = all four channels)
+    def shift_click(var: str, message: str, x: float, y: float) -> None:
+        t = p.obj("t b b", x, y, 1, ["bang", "bang"], w=40.0)
+        p.wire(ids[var], 0, t, 0)
+        mod = p.obj("modifiers", x + 50.0, y + 25.0, 1, ["int"] * 5, w=65.0)
+        p.wire(t, 1, mod, 0)
+        iv = p.obj("i", x, y + 50.0, 2, ["int"], w=30.0)
+        p.wire(mod, 0, iv, 1)
+        p.wire(t, 0, iv, 0)
+        m = p.msg(message + " $1", x, y + 75.0, w=70.0)
+        p.wire(iv, 0, m, 0)
+        p.wire(m, 0, voices, 0)
     for i, (var, _label, _rect, message, _t, _i) in enumerate(DICE):
+        if var == "dice_value":
+            shift_click(var, message, 1400.0 + 80.0 * i, 300.0)
+            continue
         m = p.msg(message, 1400.0 + 80.0 * i, 400.0, w=60.0)
         p.wire(ids[var], 0, m, 0)
         p.wire(m, 0, voices, 0)
-    # r3: the row resets: a click -> `reset <n>` -> the voices display
+    # r3: the row resets: a click -> `reset <n>` -> the voices display (r5: the Value reset reads Shift as the die)
     for i, (var, _rect, message, _t, _i) in enumerate(RESETS):
+        if var == "reset_value":
+            shift_click(var, message, 1650.0, 300.0)
+            continue
         m = p.msg(message, 1400.0 + 80.0 * i, 430.0, w=60.0)
         p.wire(ids[var], 0, m, 0)
         p.wire(m, 0, voices, 0)

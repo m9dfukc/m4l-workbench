@@ -43,7 +43,8 @@ Status).
   finely), *Morph* moves all eight bars by the same amount and folds them back at the edges, *Rand*
   moves the other bars by random amounts up or down. A double-click sets a bar to 0.5.
 - **The dice.** A die sits at the right end of the Value, Level and Sync rows. A click rolls that row
-  once: the Value die sets the eight values of the shown channel at random, the Level die the eight
+  once: the Value die sets the eight values of the shown channel at random (**Shift-click**: all four
+  channels at once; Shift-click on the Value row's reset glyph sets all four back to 0.5), the Level die the eight
   levels, the Sync die a random note value (1/32T … 1/1D) or Off for every voice not on Man (about one
   voice in four goes Off; voices on Man stay as they are, and with all eight on Man the die is drawn
   inactive). The rolled values are written into the parameters the way a bar drag
@@ -75,7 +76,11 @@ Status).
   nothing. **Sync
   Phase** sets where in its cycle the oscillator starts again. On every restart the outline of the
   voice's Sync menu flashes. With the transport
-  stopped there are no grid restarts; synced voices keep their tempo-derived rate. **Sync On** (the
+  stopped there are no grid restarts; synced voices keep their tempo-derived rate. A restart on the grid resets
+  only the slow oscillator, as in the original, so voices above 1 Hz go on without a click (a MIDI trigger on
+  Man restarts the fast one too, so you hear it); **Hard Sync** ("Hard", right
+  above the Phase box) makes every restart reset the fast oscillator too: each pulse is heard at any FM rate, tight and
+  with a click. **Sync On** (the
   power glyph above Sync Length) switches the clock sync off for a moment: every voice on a note value
   then runs as on Off (no grid restarts, its FM glides to its own value in half a second), voices on Man
   still restart from MIDI, and the note values and Sync Length stay for when it comes back on. Leaving the
@@ -86,7 +91,7 @@ Status).
   **Decay** sets how long the tail rings (about 2.5 s at the default 36), **Mod** makes the delay times
   wobble slowly, **Lo Cut** and **Hi Cut** take that much off the lows and highs on every pass of the
   loop, and **Mix** sets the balance between the dry voices and the reverb. **Reverb On** (the power
-  glyph at the panel's top left) turns it off and on: off fades the reverb out within 30 ms, cuts its
+  glyph above Lo Cut, at the height of the Sync On glyph) turns it off and on: off fades the reverb out within 30 ms, cuts its
   tail and stops it, and draws the panel dimmed; on again starts it from an empty space. The dials keep
   their settings and can be changed while it is off. Before the reverb, two fixed
   +9 dB shelves (at 500 Hz and 2 kHz) lift the lows and highs; they are always on, also with the reverb
@@ -140,14 +145,14 @@ One face, 852 px wide, in five panels from left to right:
   beside its label (back to the defaults: values 0.5, levels full, syncs Off).
 - **Scope:** the scope or network view (SCOPE · NET in its header, Center at the right); the scope draws
   each voice as a fading line over the last 20 ms.
-- **Perform:** X, Y, FM Curve ("FM"), Read Curve ("Read"); the Sync On power glyph; Sync Length and
-  Phase on the bottom line.
-- **Reverb:** the Reverb On power glyph at the top left; Size, Decay, Mod, Mix; Lo Cut and Hi Cut on the
+- **Perform:** X, Y, FM Curve ("FM"), Read Curve ("Read"); the Sync On power glyph; "Sync Len" and
+  Hard Sync ("Hard") above Sync Length and Phase on the bottom line (Phase has no caption).
+- **Reverb:** Size, Decay, Mod, Mix; the Reverb On power glyph; Lo Cut and Hi Cut on the
   bottom line.
 - **Out:** Damping (its arc in the theme's accent colour), Output, DC, AA on the bottom line, and the meter.
 
 Push gets eight parameter banks: Main (Damping, Output, X, Y, FM Curve, Read Curve, Sync Length, Sync
-Phase; buttons Sync On, Anti-Aliasing, DC Block), Reverb (the six reverb dials, Damping, Output; button Reverb On), FM,
+Phase; buttons Sync On, Hard Sync, Anti-Aliasing, DC Block), Reverb (the six reverb dials, Damping, Output; button Reverb On), FM,
 Freq Read, Amp Read, Band, Level and Sync. They are defined in the device but not yet seen on a Push.
 The dice, the row resets and the network view's rewiring are mouse gestures on the face, not parameters, so Push has no
 control for them.
@@ -258,7 +263,7 @@ note, e.g. "Man C"). The Level die and the Sync die at the right end of the rows
 At the X/Y centre (0.354, 0.354) every channel factor is exactly 1. Corners: X 0 / Y 0 → Freq Read
 × 1.5, X 0 / Y 0.7 → Amp Read, X 0.7 / Y 0.7 → FM, X 0.7 / Y 0 → Band (each about × 1.49 there).
 
-<!-- params: Macro X, Macro Y, FM Curve, Read Curve, Sync On, Sync Length, Sync Phase -->
+<!-- params: Macro X, Macro Y, FM Curve, Read Curve, Sync On, Hard Sync, Sync Length, Sync Phase -->
 | Parameter | Range | Default | What it does |
 |---|---|---|---|
 | Macro X | 0 … 0.7 | 0.354 | Moves the X/Y point that scales all four channels of every voice at once; at the centre nothing changes. Drag in the scope to move X and Y together. |
@@ -266,6 +271,7 @@ At the X/Y centre (0.354, 0.354) every channel factor is exactly 1. Corners: X 0
 | FM Curve | 0 … 1 | 0.504 | Bends the response of all FM values: how much of each FM bar lies in rhythm and how much in tone. |
 | Read Curve | 0 … 1 | 0.504 | Bends the response of all Freq Read and Amp Read values: how they spread across the table's slots. |
 | Sync On | Off · On | On | Switches the clock sync of the voices on note values on or off. Off, they run free as on Off: no restarts on the grid, and their FM glides to its own value in half a second. Voices on Man still restart from MIDI. The note values and the Sync Length stay; Sync Length is drawn dimmed while it is off. |
+| Hard Sync | Off · On | Off | Off: a restart on the grid resets only the slow oscillator, as in the original, so voices above 1 Hz go on without a click; a MIDI trigger on Man still restarts the fast one, so you hear it. On: every restart also resets the fast oscillator, so each grid pulse is heard at any FM rate, tight and with a click. |
 | Sync Length | ×8 · ×4 · ×2 · ×1 · ×½ · ×¼ · ×⅛ | ×1 | Scales the tempo-derived FM rate of every voice that syncs to a note value; the restarts keep their note value. |
 | Sync Phase | −1 … +1 | 0 | Where in its cycle an oscillator starts again on a restart: 0 is the rising zero crossing, ±1 a whole cycle away. |
 <!-- /params -->
@@ -382,9 +388,9 @@ They are not part of the parameter reference above.
   at the start), the reverb's damping shelves and modulation depth.
 - **Known behaviour:** the network is chaotic. The same settings start the same way when the device
   loads, but the smallest change can lead somewhere else.
-- **Development switches** (patching view only, not parameters): `boost` 0 / 1 (the shelves before the
-  reverb, default 1) and `xsyncfm` 0 / 1 / 2 (what a sync restart resets, default 2), for A/B in the Max
-  editor.
+- **Development switch** (patching view only, not a parameter): `boost` 0 / 1 (the shelves before the
+  reverb, default 1), for A/B in the Max editor. (`xsyncfm`, what a sync restart resets, is the face's Hard
+  Sync now.)
 - Changes: [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Origin and credits

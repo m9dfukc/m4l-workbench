@@ -1082,15 +1082,28 @@ function xyinside(v) {
   lastXyQ = Number.NaN;
   invalidate();
 }
-function dice(v) {
+function dice(v, all) {
   const row = Math.round(Number(v));
-  if (row === DIE_VALUE) setRow(row, rollUnit());
+  if (row === DIE_VALUE && Number(all) > 0.5) setChannels([0, 1, 2, 3].map(() => rollUnit()));
+  else if (row === DIE_VALUE) setRow(row, rollUnit());
   else if (row === DIE_LEVEL) setRow(row, rollUnit());
   else if (row === DIE_SYNC) setRow(row, rollSync(syncs));
 }
-function reset(v) {
+function reset(v, all) {
   const row = Math.round(Number(v));
-  if (row === DIE_VALUE || row === DIE_LEVEL || row === DIE_SYNC) setRow(row, resetRow(row));
+  if (row === DIE_VALUE && Number(all) > 0.5) setChannels([0, 1, 2, 3].map(() => resetRow(DIE_VALUE)));
+  else if (row === DIE_VALUE || row === DIE_LEVEL || row === DIE_SYNC) setRow(row, resetRow(row));
+}
+function setChannels(next) {
+  gesture = null;
+  const out = [];
+  for (let c = 0; c < 4; c++) {
+    for (const k of changed(values[c], next[c])) out.push([paramName(c, k), next[c][k]]);
+    values[c] = next[c].slice();
+  }
+  for (const [n, x] of out) outlet(0, n, x);
+  for (const [n, x] of out) outlet(1, n, x);
+  redrawNow();
 }
 function setRow(row, next) {
   let names;
