@@ -31,7 +31,7 @@ to it yet. Decisions and open questions: `docs/overnight-2026-12-01.md`, `docs/p
   engine changes at 10 fps, the scope at 15 fps with every other dot of its trail, and the bars are
   plain rectangles. In standalone Max the displays' own drawing time fell from about 11 % to about 5.5 %
   of one core (`docs/display-cost.md`). In Live they had added about 23 % of a core to Live's process,
-  about 18 % after the first round; a Live re-check after the last round is pending.
+  about 18 % after the first round and about 9 % after the last (`docs/live-test-2026-12-01.md`, round 5).
 - **Reverb:** a stereo reverb with **Size**, **Decay**, **Mod**, **Mix**, **Lo Cut** and **Hi Cut**,
   re-derived from the R60L Reverb macro that the original embeds (three allpasses and a delay per side,
   one loop through both channels), with the original's fixed +9 dB shelves before it. Defaults: Size 12,

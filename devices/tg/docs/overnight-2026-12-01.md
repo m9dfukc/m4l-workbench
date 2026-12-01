@@ -7,7 +7,69 @@ and how to undo it. Evidence markers as in `AGENTS.md`.
 
 ## Morning summary
 
-*(written last)*
+**State:** `tg A` is a complete instrument on the branch `tg-overnight` (not merged, not pushed, no
+tags): engine with per-voice sync, MIDI triggers, the X/Y macro and the reverb, the face of `gui.md`
+as a generated shell, README and CHANGELOG. It passes the offline chain, the host test (105 checks),
+a smoke test in standalone Max and five rounds in Live through the test harness. **Nobody has heard
+it.** Three experimental variants lie beside it. Everything below is [measured] only where the Tests
+table gives a log.
+
+**Before any sound: a limiter after the device and the monitor turned down.** The network is
+chaotic, the default state starts with a near-full-scale swing, and D is an effect with feedback.
+
+**What to load first** (folder `devices/tg/`, already a Place in Live's browser):
+
+1. **`tg A.amxd`** on a MIDI track. It runs at once (Run is on). Draw in the bars (tab FM / Freq /
+   Amp / Band), drag in the scope (the X/Y macro), turn Damping. Set a few voices to note values and
+   start Live's transport; set one to "Man" and play its note (C … G = voices 1 … 8, A = all).
+2. **`tg B.amxd`** ("Step"): press play. An eight-part pattern on the C overtone series; turn Step
+   down to melt it back into A.
+3. **`tg C.amxd`** ("Chord"): hold C2, add E2, G2, B2, release C2, roll the chord downwards.
+4. **`tg D.amxd`** ("Guest", an audio effect): on a drum loop, turn Listen from 35 % to 100 %.
+
+**What works** (logs in "Tests"):
+
+- A, B, C and D load in Live 12 on its **bundled Max 9.1.5** with a clean console; Live's parameter
+  lists match the devices; silent takes are healthy.
+- Synced voices sit on Live's grid (a 1/4 voice restarts one sample after each beat, also in 6/8 and
+  3/2); a MIDI note restarts a voice on Man about 3 ms after the note; the Sync menus flash.
+- The face draws as designed at 1× in the light theme; both displays follow the engine.
+- The reverb's tail is bounded at every setting; with Mix 0 and Boost off the engine equals the
+  earlier v0.1 renders sample for sample.
+- Each variant has a neutral setting that equals A bit for bit, so what you hear beyond that is the
+  idea.
+
+**What is untested or open:**
+
+- **The sound of everything**, and with it the decisions Q1–Q4 below (sync reset, Boost, default
+  Output, the reverb's shelf shape). No A/B against Reaktor was possible (its audio stayed off).
+- Mouse gestures in Live: drawing bars, the X/Y drag, undo after a bar edit (check 13). The harness
+  could not click (a dialog would have needed an answer).
+- The dark theme and the NET view in Live (check 17, half), Push (check 19), count-in and loop
+  jumps (check 18), frozen copies of A and the variants in one Set (check 21).
+- **CPU:** the displays add about 9 points of a core to Live's process (down from 23), and the
+  device adds about 30 points even out of view while Live's meter shows 5 %: whether that is the
+  Max host itself is not measured (an empty Max Instrument as the baseline).
+- C: Live lit only one of four nodes at first when playback started inside a held chord; the
+  device itself takes four simultaneous notes. C's notes arrive 1.3–6.7 ms after their position
+  (the allocator runs in the low-priority thread).
+- **Live used its bundled Max 9.1.5**, not the standalone Max that `AGENTS.md` names for
+  development (Q5). Nothing was changed.
+
+**Where the decisions are:** N1–N15 below (each with how to undo it), the builders' own in
+`variant-b.md` / `variant-c.md` / `variant-d.md`, the reverb's RV1–RV18 in `reverb.md` §10, sync in
+`port-decisions.md` §9. Two development switches for the A/B sit in the patching view of `tg A.amxd`:
+`boost 0 / 1` and `xsyncfm 0 / 1 / 2`.
+
+**What was driven on this machine:** Reaktor (read-only, audio off, nothing saved; 49 local
+screenshots), standalone Max (exports, smoke and profile runs with the NonRealTime driver, each quit
+by itself; one stuck instance of a smoke run was ended by its test agent), Live (five harness
+sittings on the harness's empty Set between 01:03 and 01:53, quit through the harness each time;
+`devices/tg` was added to Live's Places by the harness's installer; device captures without clicks,
+no audio played). Gemini: three consults (reverb cross-check and direction in one, sync direction);
+the final image check was not run (Claude judged the Live captures; one call saved).
+
+**Not done:** merge into `main`, push, a release, a freeze (none was asked for).
 
 ## Decisions
 
@@ -17,7 +79,7 @@ and how to undo it. Evidence markers as in `AGENTS.md`.
 | N2 | The engine's parameter contract (so DSP and shell can be built in parallel) | let each agent pick · fix names up front | **Fixed up front**, table below; the tempo/transport inlets are defined by the engine work in `docs/engine-interface.md` | the shell generator and the displays need the names before the engine is finished | rename in `gen/tg.genexpr` and `scripts/bootstrap_shell.py` together |
 | N3 | Order and parallel work | strictly serial · parallel where files differ | **Parallel:** Reaktor research (owns Reaktor), engine additions (own `gen/`, own standalone Max), displays and painters (own `js/src/`); then reverb DSP, shell generator, tests, variants. The lead commits; subagents never commit | the mandate asks for delegation and parallel work; the three first jobs touch different files | — |
 | N4 | Loop tick minute | `*/30` · off the half hours | `7,37 * * * *` (still every 30 min) | the scheduler asks to stay off :00/:30 | — |
-| N5 | Reverb port direction (`reverb.md`, "Port decisions") | copy the structure 1:1 incl. the 1e-4 constant · structure-matched with safety changes | **Structure-matched:** two mono loops (3 modulated allpasses → wet tap → loop delay → gain → cut shelves), the original's formulas for delay times, diffusion, decay and Daub; **not** taken over: the 1e-4 DC constant (it builds a DC offset in the loop); added: loop gain below 1, a soft clip in the feedback, diffusion ≤ 0.75 | no renders possible tonight (Reaktor's audio stays off); the additions only act where the original could run away | `gen/tg_reverb.genexpr` |
+| N5 | Reverb port direction (`reverb.md`, "Port decisions"; topology corrected by N12) | copy the structure 1:1 incl. the 1e-4 constant · structure-matched with safety changes | **Structure-matched:** two mono loops (3 modulated allpasses → wet tap → loop delay → gain → cut shelves), the original's formulas for delay times, diffusion, decay and Daub; **not** taken over: the 1e-4 DC constant (it builds a DC offset in the loop); added: loop gain below 1, a soft clip in the feedback, diffusion ≤ 0.75 | no renders possible tonight (Reaktor's audio stays off); the additions only act where the original could run away | `gen/tg_reverb.genexpr` |
 | N6 | Gemini's divergences on the reverb (session `b1f820aa`) | — | **Taken over:** shelves as cascaded first-order cut shelves that never exceed unity (Claude had proposed a band split, which can ripple above 0 dB inside the loop); the reverb's smoothers as 100 ms linear ramps; allpass form with the read before the write; Slow Random as held noise through a one-pole. **To verify from the dump** (the DSP agent does it): Gemini reads the Hi Shelf corners as L = 5274 Hz, R = 2093 Hz, the opposite of `reverb.md` §5. **Treated as [hypothesis]:** "GenExpr forbids `Delay`/`History` in functions, no nested `require` on 9.1.5" (settled by gen-pitfalls and gencheck). Gemini confirmed claims 1–3 and 5–7 of the cross-check (topology, delay formula and k order, decay, Daub, Mix, Boost, the X/Y corner-to-Mult wiring) | `counterparts.md`: weigh, verify | — |
 | N7 | Boost (the original's two fixed +9 dB shelves before the reverb; G9 left it to an A/B) | drop · always on · switchable | gen~ Param **`boost`, default 1 (as the original)**, not on the face and not a Live parameter | the reverb is taken over as "part of the sound" and Boost shapes what goes into it; a normaliser follows, so the level stays; the A/B needs ears | set the default to 0 in `gen/tg.genexpr` |
 | N8 | What a sync pulse resets. In the original a pulse resets only the slow oscillator, which is heard at or below 1 Hz FM; above that (a 1/4 note at 120 BPM is already about 2 Hz) pulses, Trig and MIDI triggers are inaudible | as the original · only Trig / MIDI pulses also reset the fast oscillator · every pulse resets both | **`xsyncfm` three-way (0 original, 1 Trig/MIDI only, 2 all), default 2:** every pulse resets the voice's oscillator in both ranges, so synced voices phase-lock to Live's grid and Trig / MIDI notes are heard at any FM setting. **Gemini diverges** (session `c41b9c16`): it would default to 1 and soften the reset with a ~2 ms crossfade, because fast grid pulses on an audio-rate voice turn into buzz and each click makes the peak normaliser duck the voice. Taken over: the three-way switch. Not taken over for now: the softened reset (cannot be judged without ears; the hard reset and the ducking may well be the interesting part) | the face gives Trig, MIDI notes and the sync flash a prominent place (G6, G7); with the original's behaviour they do nothing audible for most settings; 1/4, 1/8, 1/16 at usual tempi lie between 1 and 20 Hz, where a grid lock is what a Live user expects. To judge by ear | `xsyncfm` default in `gen/tg.genexpr` (Param, not on the face) |
@@ -77,6 +139,8 @@ Newest last. A wake-up reads this first. Times from the system clock and the com
 | 12-01 01:37 | 5 Live load of C done | **H round 4** (HEAD `10d2208`, bundled Max 9.1.5): C loads with a clean console, 59 / 59 visible parameters, face right, no notes = exact zero, tuning within about 1 cent, chord healthy. **Two behaviour problems routed to the C builder (round 2):** `poly 8 1` rotates the nodes, so the same chord gets a different FM chain depending on history (fix: lowest-free-node allocator); Drone loads with the Ratio bars at 0.28, not A's 0.5 (document). Also: decimals on Glide / Attack; starting playback inside a held chord lit one node of four (open). Live quit, lock released | C round 2, S1 round 3 running | (this commit) |
 | 12-01 01:42 | tick 5; C round 2, TODO files | **C round 2 done** (`26d6472`: `v8` lowest-free-node allocator instead of `poly 8 1`, units, Drone note; smoke 15 / 15; not re-loaded in Live yet). **TODO files updated** by a bookkeeping agent (root `TODO.md`, `devices/tg/TODO.md`; new checks 18–21). S1 round 3 still running (holds the Max lock for its paint profile). Remaining after S1: Live re-check of A and C, a sweep of stale statements (CHANGELOG, `shell.md`, `reverb.md`, `variant-c.md` C10), the morning summary | S1 round 3 running | (this commit) |
 | 12-01 01:49 | 4 display round 3 done | **S1 round 3** (`bc9b80e`): paint profile in standalone Max (`test/paintprof/`, `docs/display-cost.md`): both display scripts together about 55 ms per second in the busy state, was 112 (voices 10 fps for engine changes, scope 15 fps with every other ring frame, rectangles for the bars); ported into the forks of C and D; 58 Node tests; `tools/check.sh --no-write tg` OK (lead). **H round 5** started (final Live re-check of A, B, C, D); **Doc round 2** started (sweep of stale statements). Then: morning summary, final commit, stop the loop | H round 5, Doc round 2 running | `bc9b80e` |
+| 12-01 01:53 | 4 + 5 final Live re-check | **H round 5** (01:49–01:53, runtime files of `bc9b80e`, bundled Max 9.1.5): A, B, C, D load with clean consoles, parameters match, takes healthy; A's displays now add about 9 points of a core (23 → 18 → 9); C's chord lands on nodes 1–4 after earlier notes (allocation fixed), units right, note onsets 1.3–6.7 ms after their positions; D silence in = zero out. Open: about 30 points out of view against Live's 5 % meter; Live's note chase into C. Live quit, lock released | done [measured: Live] | |
+| 12-01 01:55 | 6 Morning report | Doc round 2 (`1680aee`), final numbers into README / CHANGELOG / TODO, morning summary written, `tools/check.sh tg` and `aliasing` OK (lead, 01:55), final commit, loop stopped | **finished** | (final commit) |
 
 ## Tests
 
@@ -84,7 +148,8 @@ Newest last. A wake-up reads this first. Times from the system clock and the com
 |---|---|---|---|
 | 12-01 00:19 / 00:24 | Host test of the engine export (standalone Max export → C++ → renders): regression against v0.1 (13 unchanged scenarios sample-identical), sync lock at 120 / 90 BPM and 48 / 44.1 kHz within ±1 sample, re-lock after a position jump, loops, tempo change, stop/restart, Man fires once per `trg` change, X/Y factors exact at the centre and within 1e-7 of the law at the corners, buffer writes do not change the audio | 84 / 84, after round 2 (three-way `xsyncfm`, stale-beat and count-in cases) 91 / 91, with the reverb 105 / 105 pass [measured] (reverb: defaults deterministic, tail falls every half second with silence in, decay 2.95 s at the defaults, holds without growing at Decay 120, extremes finite at 44.1 / 48 / 96 kHz; Mix 0 + `boost` 0 equals the v0.1 renders sample for sample; default state peaks at 0.979, nothing above 0.999; 60 s at 48 kHz render in 1.42 s with the reverb, 1.02 s without) | `build/tg/log/host-run.log` (local) |
 | 12-01 01:03–01:13 | **Live harness, `tg A.amxd` on the harness's empty Set, Live 12 with its bundled Max 9.1.5** (`docs/live-test-2026-12-01.md`): loads without errors (per load only the two info lines `skipping UDP receive` / `skipping OSCQuery`); 65 of 65 visible parameters match the `.amxd` in name, range, enum entries, default and order (the 3 stored-only ones are not listed by Live); ten silent takes finite, not silent, peak ≤ −4.8 dBFS, DC below 0.001 (default: peak −9.3 / −10.7 dBFS, rms −15.9 dBFS); **sync:** a voice on 1/4 at 120 BPM repeats exactly every 24000 samples (r = 0.999) and its reset sits one sample after the beat in 15 of 15 periods; 1/16: period right, phase not provable from the take; 6/8 and 3/2 as 4/4 (`plugphasor~` and `plugsync~` count quarters); a MIDI note from Live restarts a voice on Man about 3 ms after the note; **face at 1×, light theme:** Tiny dials, "1/32T" in the 34-px menus, ♯, bars, bands, oscillator strip and the X/Y factor follow the live state, the scope moves; **check 14 shown** (setting `tricolor` repaints the Sync menu: the outline appears on 1/4, 1/8, 1/16); **CPU:** DSP about 5 % on Live's meter, the displays about 23 % of one core in the Live process while visible. Not reached: clicks and drags (check 13), dark theme and the NET view (check 17 partly), Push, `plugsync~` while stopped, count-in, loop jumps | pass, findings routed [measured] | `build/tg/live/01` … `10` (`result.json`, takes), `08-face/` (captures, `cpu.txt`), `testlog/tg/2026-12-01.md` (all local) |
-| 12-01 01:45–01:58 | Paint profile of the displays in standalone Max 9.2.1 (`devices/tg/test/paintprof/run_paintprof.sh`; 400 captured engine states replayed at 20 per second, time inside `paint()`): voices display 46.0 → 15.4 ms per second in the busy state (35.5 → 14.3 default), scope 66.0 → 39.4 (56.0 → 37.2); ticks (buffer reads, change keys) below 0.05 ms | −51 % together [measured] | `build/tg/paintprof/` (local), `docs/display-cost.md` |
+| 12-01 01:49–01:53 | Final Live re-check (`docs/live-test-2026-12-01.md` "Round 5"): A, B, C, D consoles clean; A 65 / 65 parameters, default take as round 1 (peak −9.3 dBFS, spectrum within 0.38 dB); Live process CPU with tg A in view and running 79–81 → 72–75 → 65–68 % (rounds 1 / 2 / 5), out of view 55–58 / 45–56 / 54–60 %, no tg 12–41 %: the displays' share about 23 → 18 → 9 points; C: four simultaneous note-ons after earlier notes land on nodes 1–4, onset 1.3–6.7 ms after the note position (mean 4.4 ms; A's Man trigger about 3.3 ms), 59 / 59 parameters; B 68 / 68; D 65 / 65, silence in = exact zero | pass [measured] | `build/tg/live/15-final/`, `testlog/tg/2026-12-01.md` (local) |
+| 12-01 01:38–01:48 | Paint profile of the displays in standalone Max 9.2.1 (`devices/tg/test/paintprof/run_paintprof.sh`; 400 captured engine states replayed at 20 per second, time inside `paint()`): voices display 46.0 → 15.4 ms per second in the busy state (35.5 → 14.3 default), scope 66.0 → 39.4 (56.0 → 37.2); ticks (buffer reads, change keys) below 0.05 ms | −51 % together [measured] | `build/tg/paintprof/` (local), `docs/display-cost.md` |
 | 12-01 01:34–01:35 | Live load of **`tg C.amxd`** (`docs/live-test-2026-12-01.md` "Round 4"): console clean also after notes, 59 / 59 visible parameters, face right; no notes in Poly = exact zero; MIDI 48 → 130.89 Hz (+1 cent), MIDI 36 → 65.46 Hz (+1.3 cent); C E G B chord healthy, take peak −3.9 dBFS; after note-off the level falls about 22 dB in 0.8 s (the reverb tail at Mix 30 % dominates, the dry envelope is not isolated); Drone sounds without notes but 14.4 dB from A's default spectrum (Ratio bars load at 0.28); **node allocation rotates** (same chord on other nodes after earlier notes) | loads; two behaviour problems [measured] | `build/tg/live/14-c/` (local) |
 | 12-01 01:28–01:31 | Live loads of the variants (`docs/live-test-2026-12-01.md` "Round 3"): **`tg B.amxd`** instrument, console clean, 68 / 68 parameters, face right at 1×, take with the transport at 120 BPM peak −4.9 dBFS, rms −14.9 dBFS, spectral flux right after the voices' step times 2.71 × the flux between them (shifted-grid controls 0.78–1.35; tg A about 1.0), 5.23 × on the quarter notes; **`tg D.amxd`** loads as an Audio Effect alone and after tg A, console clean, 65 / 65 visible parameters, silence in = exactly zero out, with tg A in front Listen 0 → 100 % raises rms from −25.8 to −19.3 dBFS and changes the spectrum by 3.55 dB (1.34 dB between two Listen 0 takes); A + B on two tracks and A + D on one: no console line. Not tried: D on an audio track with a clip (Library content was out of bounds); frozen copies | pass [measured] | `build/tg/live/12-b/`, `13-d/`, `testlog/tg/2026-12-01.md` (local) |
 | 12-01 01:23–01:26 | Live re-check of `tg A` after the display and shell fixes: console clean, parameters 65 / 65, regression take peak −9.3 dBFS, rms −15.9 dBFS; CPU of the Live process (`ps`, round 1 → 2): tg in view with transport running 79–81 → 72–75 %, stopped 79–81 → 70–73 %, out of view 55–58 → 45–56 %, Run off 50–52 %, no tg 13–41 % (noisy baseline) | pass; display cost still high [measured] | `build/tg/live/11-recheck/` (local), `docs/live-test-2026-12-01.md` "Round 2" |
@@ -106,6 +171,10 @@ Newest last. A wake-up reads this first. Times from the system clock and the com
 - **Q4 Reverb by ear** (`reverb.md` §12): shelf shape first (damping and Boost), then the slow-random
   depth, the LFO phase step, the allpass sign; no A/B against Reaktor was possible (its audio was off).
 
+- **Q6 Display frame rates:** voices 10 fps for engine changes, scope 15 fps with a sparser trail
+  (`display-cost.md`): cheap enough, lively enough? Both take an `fps` message.
+- **Q7 Variant C's allocator** runs in JavaScript (lowest free node; notes arrive a few ms later
+  than with `poly`): tight enough to play? A native version would need standard Max objects.
 - **Q5 Live's Max:** Live used its **bundled Max 9.1.5** tonight, while `AGENTS.md` says development
   runs the standalone Max in Live (Settings → File & Folder → Max Application). Nothing was changed;
   good news is that tg loads and runs on 9.1.5.
@@ -168,6 +237,10 @@ decisions its builder took. Limiter after the device, monitor down.
 - **Tested:** Drone equals A bit for bit (11 scenarios); pitch within 0.001 cent at 48 and
   44.1 kHz; 1 / 2 / 3 / 4 keys give 2 / 15 / 31 / 57 partials; eight notes at full velocity stay
   below the clip; smoke run in standalone Max 12 / 12 [measured: host, smoke].
+- **In Live** (rounds 4 and 5): loads clean, no notes = exact silence, tuning within about 1 cent;
+  round 4 found that `poly 8 1` rotates the nodes, so a `v8` allocator (lowest free node) replaced
+  it and round 5 confirmed the chord on nodes 1–4 [measured: Live]. Drone uses the Ratio bars as A's
+  FM values (they load at 0.28; 0.5 gives A's default).
 - **Builder's decisions:** one parameter beyond the brief (Velocity); 16 decisions in the document.
 
 ### tg D "Guest" — the network as an audio effect (`docs/variant-d.md`)

@@ -310,8 +310,10 @@ parameter reference above. <!-- params-skip: tg B.amxd, tg C.amxd, tg D.amxd -->
   one sample after every beat, also in 6/8 and 3/2. A MIDI note restarts a voice on Man. At 1× in the
   light theme the face draws as designed, and the Sync menus flash. CPU: the DSP takes about 5 % on
   Live's meter. The displays added about 18 % of one core to Live's process while in view (about 23 %
-  before they were made to redraw only on change); a third round has since about halved their own drawing
-  time in standalone Max (`docs/display-cost.md`), and its Live re-check is pending.
+  before they were made to redraw only on change); a third round about halved their own drawing
+  time in standalone Max (`docs/display-cost.md`), and in Live they now add about 9 % (round 5 of the
+  Live test). Out of view the device still adds about 30 % of a core to Live's process while Live's
+  meter shows 5 %; whether that is the Max host itself is not measured yet.
 - **Open — needs hands or ears:** listening (nothing has been heard); the dark theme and the NET view
   in Live; undo and automation of a bar drag that writes eight values; the X/Y drag in the scope; Push;
   the transport while stopped, count-ins and loop wraps in Live; a frozen copy. By ear: what a sync

@@ -36,10 +36,12 @@ checks in Max/Live, then the done log. Evidence markers as in `AGENTS.md`.
 - [ ] **Display cost** (check 16): tg's two displays added about 23 points of one core to Live's process
       while in view, about 18 after display round 2 (redraw only on change, 20 fps); tg's DSP is about 5 %
       on Live's meter [measured: Live harness 2026-12-01, `docs/live-test-2026-12-01.md` §2.6, "Round 2"].
-      A third display round (profile each display's paint time in standalone Max, cut what the numbers
-      support, port into C's and D's forks) was started late in the night: its outcome, and whether a Live
-      re-check followed, are in the stage log of `docs/overnight-2026-12-01.md`; if it is not logged there,
-      it did not finish. Then fix the frame rate.
+      Display round 3 (paint profile in standalone Max, `docs/display-cost.md`: voices at 10 fps, scope at
+      15 fps with every other ring frame) brought it to about 9 points [measured: Live harness
+      2026-12-01, `docs/live-test-2026-12-01.md` "Round 5"]; about 5.5 of those are the scripts' own
+      drawing. Open: the device adds about 30 points of a core to Live's process even out of view (55
+      against 25 without it) while Live's meter shows 5 %: measure an empty Max Instrument as the
+      baseline; then decide the frame rates by eye (the `fps` message).
 - [ ] **Checks still open in Live:** 13 (undo of a bar edit; needs a real drag), 16 partly (CPU of the
       displays measured; points per frame and Push not), 17 partly (light theme shown; dark theme, NET view
       and the bars' height open), 18–21 below.
