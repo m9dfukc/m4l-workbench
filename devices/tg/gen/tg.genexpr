@@ -226,6 +226,9 @@ Data tbl(64, 1);
 Data pv(8, 7);
 // Smoothers per voice (lramp): ch 0-3 frx, 4-7 arx, 8-11 fm (the free FM value)
 Data sm(8, 12);
+// The Levels' ramps (lramp, row = voice; user 2026-12-01: 20 ms, so automation, the Level die, the row
+// reset and Live's reset to default do not jump; a reset (load, Run) sets them at once)
+Data lsm(8, 4);
 // Voice state: ch 0 Par FM phase, 1 Par Sync phase, 2 F of the previous sample (Fz), 3 Par Sync
 // output of the previous sample, 4-5 band-pass states, 6 peak; this sample: 7 a, 8 A, 9 output s,
 // 10 f, 11 frx, 12 FMOut, 14 sync pulse (0/1); 13 the trigger counter last seen, 15 the sync-reset
@@ -589,14 +592,23 @@ poke(pv, bd5, 4, 3, 0);
 poke(pv, bd6, 5, 3, 0);
 poke(pv, bd7, 6, 3, 0);
 poke(pv, bd8, 7, 3, 0);
-poke(pv, lvl1, 0, 4, 0);
-poke(pv, lvl2, 1, 4, 0);
-poke(pv, lvl3, 2, 4, 0);
-poke(pv, lvl4, 3, 4, 0);
-poke(pv, lvl5, 4, 4, 0);
-poke(pv, lvl6, 5, 4, 0);
-poke(pv, lvl7, 6, 4, 0);
-poke(pv, lvl8, 7, 4, 0);
+// the Levels through their 20-ms ramps (host rate; the sub-steps read the ramped value)
+lv1 = lramp(lsm, 0, 0, lvl1, n20, rst);
+lv2 = lramp(lsm, 1, 0, lvl2, n20, rst);
+lv3 = lramp(lsm, 2, 0, lvl3, n20, rst);
+lv4 = lramp(lsm, 3, 0, lvl4, n20, rst);
+lv5 = lramp(lsm, 4, 0, lvl5, n20, rst);
+lv6 = lramp(lsm, 5, 0, lvl6, n20, rst);
+lv7 = lramp(lsm, 6, 0, lvl7, n20, rst);
+lv8 = lramp(lsm, 7, 0, lvl8, n20, rst);
+poke(pv, lv1, 0, 4, 0);
+poke(pv, lv2, 1, 4, 0);
+poke(pv, lv3, 2, 4, 0);
+poke(pv, lv4, 3, 4, 0);
+poke(pv, lv5, 4, 4, 0);
+poke(pv, lv6, 5, 4, 0);
+poke(pv, lv7, 6, 4, 0);
+poke(pv, lv8, 7, 4, 0);
 poke(pv, sync1, 0, 5, 0);
 poke(pv, sync2, 1, 5, 0);
 poke(pv, sync3, 2, 5, 0);

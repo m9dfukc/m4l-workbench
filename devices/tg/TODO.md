@@ -56,11 +56,6 @@ checks in Max/Live, then the done log. Evidence markers as in `AGENTS.md`.
 - [ ] **Push, revisited (user, 2026-12-01, F7):** not every parameter belongs on Push; decide with the
       user which banks stay (today 8 banks, every automatable parameter); what a Push button does with
       the three-step AA.
-- [ ] **Levels are unsmoothed in the engine (user, 2026-12-01: a 20-ms ramp, for v0.1)** (found in Live round 6): all eight Levels jumped from 0 to 1
-      at once through the LOM take the output from exact zero to 0.98 in one sample, near the ceiling for
-      about 20 ms [measured: Live harness 2026-12-01, `docs/live-test-2026-12-01.md` "Round 6" finding 3];
-      `lvl1..8` reach the voices without a ramp [code]. A hand on a dial is gradual, automation, the Level
-      die and its reset are not. Smooth them in `gen/tg.genexpr` or decide not to.
 - [ ] **User, listening, the rest** (limiter after the device, monitor down): the scope's trail and L/R
       view with real signals; the dice and the NET rewiring by ear; Reverb On by ear (check 25); the
       dotted values; the open questions of `docs/face-r2-2026-12-01.md` (the Sync order by family vs. by
@@ -132,6 +127,15 @@ root `TODO.md`; tg's results for them are recorded there.
 
 ## Done
 
+- 2026-12-01: **The Levels ramp over 20 ms** (user; the open item from Live round 6, finding 3: all eight
+  Levels jumped 0 → 1 took the output to 0.98 in one sample): `lvl1..8` reach the voices through a 20-ms
+  linear ramp (`gen/tg.genexpr` `lsm`), so automation, the Level die, the row reset and Live's reset to
+  default no longer jump; a reset sets them at once. **Measured:** gencheck 9.1.5 / 9.2.0; gen~ export and
+  host test all passed (new `check_levels.py`: 0 → 1 rises over the ramp, 1 → 0 is exact zero from 21 ms;
+  137 renders with constant Levels equal to r5 sample for sample; the three with a Level change equal up
+  to it) [`build/tg/log/host-run-r6.log`]; smoke test console 0 errors / 0 warnings, Hard Sync toggles on a
+  bang as the other toggles (not in the init chain) [`build/tg/log/smoke-r6.log`]. Also fixed: `run.sh` had
+  lost its `R` / `RV` lines in the documents' cleanup (`9bcc6b7`, comment edit), restored.
 - 2026-12-01: **Presets converted again** from the ensemble's 14:20 save (two new snapshots in the user's
   bank `m9dfukc`: 007 syncopating, 008 live is fading; the other 307 unchanged) with the updated local
   converter (`tg.amxd`, no `fast-sync`, level match on the r5 engine): every earlier preset identical except

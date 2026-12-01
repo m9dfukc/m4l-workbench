@@ -14,7 +14,8 @@
 # port-decisions 9.7); 21 face r3: AA and the L/R ring (check_aa.py; with build/tg/host-r2-ref/, the
 # renders of the r2 engine, every one of them must be equal: AA off is that engine bit for bit); 22 face
 # r4 / r5: AA 4x, Sync On, the FM glide, the syncsoft declick (check_aa.py; with build/tg/host-r3-ref/
-# every r3 render must be equal but the five with AA on from the start, whose load dip is gone).
+# every r3 render must be equal but the five with AA on from the start, whose load dip is gone); 23 the Levels'
+# 20-ms ramps (check_levels.py; with build/tg/host-r5-ref every render with constant Levels must be equal).
 # If build/tg/host-r1-ref/ exists (renders of the engine before face-r2: 16 sync choices, no rvon, made
 # by this script's previous version), every render it holds must be equal sample for sample (the sync
 # indices Off / Man moved from 14 / 15 to 20 / 21, so the scenarios are the same).
@@ -41,6 +42,8 @@ clang++ -std=c++17 -O2 -w -I"$EXP" -I"$EXP/gen_dsp" "$HERE/render.cpp" "$EXP/gen
 # r5 made xsyncfm 1 the default (the face's Hard Sync off; on = 2) and syncsoft 1 ms. The scenarios that set
 # xsyncfm or aa themselves set it after the pin; the device's defaults as shipped are rendered by plain
 # $OUT/render (def_rv, aa_retrig, ss_*)
+R="$OUT/render --set aa=0 --set xsyncfm=2 --set syncsoft=0 --set rvmix=0 --set boost=0"
+RV="$OUT/render --set aa=0 --set xsyncfm=2 --set syncsoft=0"
 
 # Per-voice value sets (channel values 0..1)
 voices() { local ch=$1; shift; local v=1; for x in "$@"; do printf -- '--set %s%d=%s ' "$ch" "$v" "$x"; v=$((v + 1)); done; }
@@ -311,6 +314,11 @@ for A_ in 0 1 2; do
   echo "cpu: 60 s render, AA step $A_: $(awk '/^real/ {print $2}' "$OUT/cpu_aa$A_.time") s"
 done
 
+# 23 the Levels' 20-ms ramps (user 2026-12-01, check_levels.py): every Level 0 -> 1 and 1 -> 0 at 1.0 s, tone, the tap
+$R "$OUT/lv_up.wav" --seconds 2 $TONE $(voices lvl 0 0 0 0 0 0 0 0) \
+  $(for v in 1 2 3 4 5 6 7 8; do printf -- '--at 1.0 lvl%d=1 ' "$v"; done) --tap "$OUT/lv_up.tap.wav"
+$R "$OUT/lv_down.wav" --seconds 2 $TONE $(mute 1.0) --tap "$OUT/lv_down.tap.wav"
+
 echo "== m4l-analyze"
 cd "$ROOT/tools"
 export UV_CACHE_DIR="${UV_CACHE_DIR:-$ROOT/.uv-cache}"
@@ -330,3 +338,8 @@ PREV2=()
 [ -d "$ROOT/build/tg/host-r2-ref" ] && PREV2=(--prev2 "$ROOT/build/tg/host-r2-ref")
 [ -d "$ROOT/build/tg/host-r3-ref" ] && PREV2+=(--prev3 "$ROOT/build/tg/host-r3-ref")
 uv run python "$HERE/check_aa.py" "$OUT" ${PREV2[@]+"${PREV2[@]}"}
+# the Levels' ramps; with build/tg/host-r5-ref (the r5 engine's renders, kept before the ramps) every render with
+# constant Levels must be equal sample for sample
+PREV5=()
+[ -d "$ROOT/build/tg/host-r5-ref" ] && PREV5=(--prev5 "$ROOT/build/tg/host-r5-ref")
+uv run python "$HERE/check_levels.py" "$OUT" ${PREV5[@]+"${PREV5[@]}"}

@@ -51,8 +51,11 @@ def main(argv: list[str]) -> int:
             fails.append(msg)
 
     # 1 AA off = r2
+    # the renders with a Level change mid-render differ since the Levels ramp over 20 ms (2026-12-01, user;
+    # check_levels.py compares them with the r5 engine: equal up to the change)
+    level_ramp = {"jumps.wav", "rv_tail.wav", "rv_tail.tap.wav", "rv_tail_long.wav", "rv_tail_long.tap.wav"}
     if prev2 and prev2.is_dir():
-        names = sorted(p.name for p in prev2.glob("*.wav"))
+        names = sorted(p.name for p in prev2.glob("*.wav") if p.name not in level_ramp)
         diff = []
         for n in names:
             if not (d / n).exists():
@@ -129,7 +132,8 @@ def main(argv: list[str]) -> int:
         # the renders with AA on from the start differ by design (r4, Gemini's review: a load no longer dips the
         # voice sum for 10 ms; load = reset); every other r3 render must be equal
         load_dip = {"aa_init.wav", "aa_rhythm.wav", "aa_tone.wav", "aa_rv.wav", "aa_init96.wav"}
-        names = sorted(p.name for p in prev3.glob("*.wav") if not p.name.startswith("cpu_") and p.name not in load_dip)
+        names = sorted(p.name for p in prev3.glob("*.wav") if not p.name.startswith("cpu_") and p.name not in load_dip
+                       and p.name not in level_ramp)
         diff = []
         for n in names:
             if not (d / n).exists():

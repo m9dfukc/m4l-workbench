@@ -122,7 +122,7 @@ Sent as `<name> <value>` to gen~'s left inlet. "Voice k" = k = 1 … 8.
 | `ar1..8` | 0 … 1 | 0.5 | Amp Read: channel 2, where voice k reads a |
 | `fm1..8` | 0 … 1 | 0.5 | FM: channel 3, the voice's FM frequency (free; replaced by the tempo-derived value on a note value) |
 | `bd1..8` | 0 … 1 | 0.5 | Band: channel 4, the voice's band-pass pitch |
-| `lvl1..8` | 0 … 1 | 1 | Level |
+| `lvl1..8` | 0 … 1 | 1 | Level; since 2026-12-01 (user) through a 20-ms linear ramp per voice (`lramp` on `lsm`, host rate), set at once by a reset (load, Run), so constant Levels render as before bit for bit [measured: host test, `check_levels.py`, `build/tg/log/host-run-r6.log`] |
 | `sync1..8` | integer 0 … 21 | 20 | 0 … 13 = 1/32T 1/16T 1/8T 1/4T 1/2T 1/1T 1/32 1/16 1/8 1/4 1/2 1/1 2/1 4/1, **14 … 19 = 1/32D 1/16D 1/8D 1/4D 1/2D 1/1D** (dotted: pulses every 1.5 × the straight length, the tempo-derived FM value from 2/3 of the straight value's pulses per beat), **20 = Off, 21 = Man** (rounded to the nearest integer). Until face-r2 (R1) the range was 0 … 15 with 14 = Off, 15 = Man: stored values 14 / 15 must become 20 / 21 [measured: host: dotted periods = 1.5 × the straight value within ±1 sample at 120 and 90 BPM, 48 and 44.1 kHz, after a jump and in a 3-beat loop; the FM value of 1/1D (`dotosc`); Off and Man at 20 / 21] |
 | `synclen` | integer 0 … 6 | 3 | Sync Length ×8 ×4 ×2 ×1 ×½ ×¼ ×⅛: scales the tempo-derived FM value of every note-value voice (not the pulse rate) |
 | `syncphase` | −1 … 1 | 0 | Sync Phase: the phase a sync pulse resets the oscillator to (−1 … 1 = one full cycle, 0 = the rising zero crossing, 0.5 = the peak). It does not move the pulses in time |

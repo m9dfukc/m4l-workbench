@@ -651,8 +651,11 @@ def main(argv: list[str]) -> int:
     # ---- the engine before face-r2: every render of the same scenarios is equal ----
     if prev is not None:
         nwav, bad = 0, []
+        # the renders with a Level change mid-render differ since the Levels ramp over 20 ms (2026-12-01, user;
+        # check_levels.py compares them with the r5 engine: equal up to the change)
+        level_ramp = {"jumps.wav", "rv_tail.wav", "rv_tail.tap.wav", "rv_tail_long.wav", "rv_tail_long.tap.wav"}
         for f in sorted(prev.iterdir()):
-            if f.name.startswith("cpu_") or f.suffix not in (".wav", ".txt", ".f32"):
+            if f.name.startswith("cpu_") or f.suffix not in (".wav", ".txt", ".f32") or f.name in level_ramp:
                 continue
             g = d / f.name
             if not g.exists():

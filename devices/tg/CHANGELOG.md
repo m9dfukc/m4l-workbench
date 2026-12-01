@@ -28,6 +28,10 @@ ran in Live through the automatic test (four healthy takes), revision 5 not yet.
   four back.
 - **Reverb On's glyph** moved down to the height of the Sync On glyph, above Lo Cut.
 - Push: Sync On joins the Main bank's buttons.
+- **The Levels glide over 20 ms** instead of jumping: automation, the Level die, the row reset and Live's
+  reset to default no longer click or jump to full level in one sample.
+- **Presets:** two new ones in the bank m9dfukc (syncopating, live is fading); every preset's level
+  matched again with this version's defaults (AA 2×, the softer sync restarts).
 
 ## Face revision 3 (in development)
 
