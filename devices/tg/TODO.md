@@ -4,26 +4,54 @@ Start here for work on this device. The workbench's own items (toolchain, setup,
 device shares) are in the root [`TODO.md`](../../TODO.md). Status first, then open items, then open
 checks in Max/Live, then the done log. Evidence markers as in `AGENTS.md`.
 
-## Status (2026-11-30)
+## Status (2026-12-01)
 
-- **New device** (working name `tg`, the folder name): an **original design inspired by** the Reaktor
-  ensemble **TG-1S v1.1** (user, 2026-11-30); the original and the user's own study copies lie in
-  `reference/reaktor/` (local only, gitignored), sources in its README.
-- **Analysis (`reaktor-port` steps 0–2):** `docs/inventory.md`, `docs/signal-flow.md`,
-  `reference/reaktor/README.md`; parser dumps cross-checked by Gemini, the voice's module types
-  confirmed by the Reaktor remote-control probe and the capture session (table Properties, smoother
-  times, module sorting, remaining types). Scope of v0.1 decided (grilling round 2, see Done).
-- **Port decisions for v0.1** (`docs/port-decisions.md`, grilling rounds 3 and 4) and the render
-  plan (`docs/renders.md`) written. **The v0.1 engine is built** (`gen/tg.genexpr` → `tg.gendsp`) and
-  passes its host test (`test/host/run.sh`, C++ export); no shell (`.amxd`) yet.
-- **Face decided** (`docs/gui.md`, 2026-11-30): research, two Claude-vs-Gemini pitch rounds, the user's
-  feedback, grilling Q1–Q14 (see Done). It widens v0.1: per-voice sync, the X/Y macro and the reverb.
-- **Next:** the engine additions the face needs (item below), then the shell (`tg.amxd`) and the first
-  load in Live; the reverb in a round of its own. In parallel the user's probes and renders in Reaktor
-  (`docs/renders.md`, M1 first).
+- **Device:** working name `tg`, an **original design inspired by** the Reaktor ensemble **TG-1S v1.1**
+  (user, 2026-11-30); analysis, port decisions and face in `docs/` (see Done).
+- **v0.1 in development on the branch `tg-overnight`** (not merged, not pushed), built in the unattended
+  overnight run of 2026-12-01 (`docs/overnight-2026-12-01.md`): the engine with per-voice sync, Macro
+  X/Y, the display buffers and the reverb (`gen/tg.genexpr` + `gen/lib/tg_reverb.genexpr` → `tg.gendsp`);
+  the shell `tg A.amxd`, generated (`scripts/bootstrap_shell.py`, `docs/shell.md`). Tested by the host
+  test, a standalone smoke test and the Live harness on Live's bundled Max 9.1.5
+  (`docs/live-test-2026-12-01.md`). **Nobody has listened to it yet.**
+- **Three experimental variants** in the same folder, also unheard: `tg B.amxd` "Step", `tg C.amxd`
+  "Chord", `tg D.amxd` "Guest" (`docs/variant-b.md`, `variant-c.md`, `variant-d.md`).
+- **Next:** the user's listening session and decisions: start with "Morning summary" and "Open
+  questions for the user" in `docs/overnight-2026-12-01.md`. In parallel the user's probes and renders
+  in Reaktor (`docs/renders.md`, M1 first).
 
 ## Next
 
+- [ ] **User, listening test of tg A** (limiter after the device, monitor down): the questions Q1–Q5
+      and the display and shell choices S1–S9 in `docs/overnight-2026-12-01.md` "Open questions for the
+      user"; the reverb by ear (`docs/reverb.md` §12, "Open" 1–7); the Damping dial's spread
+      (`docs/shell.md` item 11). Everything decided unattended (N1–N15, `port-decisions.md` §9, `reverb.md`
+      RV1–RV18, the variants' decision tables) stands until the user changes it.
+- [ ] **Reverb A/B against Reaktor** (`docs/reverb.md` §12): one render each for the shelf shape, the
+      Diffuser Delay's sign and minimum, the Smoother's restart rule and the Crossfade law; then the
+      whole reverb against the original. The render plan `docs/renders.md` still describes the render copy
+      with the R60L Reverb removed: it needs the reverb back in R1–R3 and a module render of its own.
+      Also open (`reverb.md` §12): a sample-by-sample comparison of the compiled reverb with the reference
+      (needs test outlets).
+- [ ] **Display cost** (check 16): tg's two displays added about 23 points of one core to Live's process
+      while in view, about 18 after display round 2 (redraw only on change, 20 fps); tg's DSP is about 5 %
+      on Live's meter [measured: Live harness 2026-12-01, `docs/live-test-2026-12-01.md` §2.6, "Round 2"].
+      A third display round (profile each display's paint time in standalone Max, cut what the numbers
+      support, port into C's and D's forks) was started late in the night: its outcome, and whether a Live
+      re-check followed, are in the stage log of `docs/overnight-2026-12-01.md`; if it is not logged there,
+      it did not finish. Then fix the frame rate.
+- [ ] **Checks still open in Live:** 13 (undo of a bar edit; needs a real drag), 16 partly (CPU of the
+      displays measured; points per frame and Push not), 17 partly (light theme shown; dark theme, NET view
+      and the bars' height open), 18–21 below.
+- [ ] **Variants:** C: the node allocation (`poly 8 1` rotates the nodes, so a chord's FM chain depends on
+      what was played before) and Drone's default (Ratio bars load at 0.28, A's FM at 0.5; 14.4 dB from
+      A's default spectrum) were being fixed in a second round of C's builder late in the night: state in
+      `docs/variant-c.md` and the stage log; then a Live re-check of C (also open: playback started inside a
+      held chord lit one node of four; Glide / Attack show two decimals). D: on an audio track with a clip
+      (round 3 had no Library source). Frozen copies of A and the variants in one Set: check 21. Which
+      variants stay is the user's call after listening.
+- [ ] **Branch `tg-overnight`:** merge into `main` and push are the user's decisions (after the listening
+      session).
 - [ ] **User:** move the working copy `reference/reaktor/TG-1S_v1.1.ens` (with the bank `m9dfukc`) to
       `reference/reaktor/learning/` and put the untouched original from the User Library back as
       `TG-1S_v1.1.ens` (checksum of the first state in `reference/reaktor/README.md`); then update the
@@ -34,40 +62,68 @@ checks in Max/Live, then the done log. Evidence markers as in `AGENTS.md`.
       (table timing) first; then the render copy without Boost and reverb and the instrument renders
       R1–R3 at 48 kHz and with 2× oversampling. The test inputs `burst.wav` and `ramp.wav` lie in
       `reference/renders/inputs/` (generated 2026-11-30, local only).
-- [ ] **Shell** (`tg.amxd`): per `docs/gui.md` (864 × 169, 65 automatable parameters, 8 Push banks,
-      the painters and the two `v8ui` displays as tg's own `tg_*.js`), gen~ `out3` unconnected; then
-      `live-test` (first load, console, listening with a limiter; check 17).
 - [ ] **Snapshots:** decode the R6 snapshot values per parameter ID and per-voice array (local output
       only): needed for the A/B of R1–R3 in the same states and for preset conversion.
 - [ ] **After the probes:** fix `xorder` and `xfclip`, fit the band-pass, the saturator and the
       normaliser law to M2–M5, and start `docs/deviations.md`.
-- [ ] **Engine for v0.1, still to build** (user, 2026-11-30, face round 2; `docs/gui.md` §4, §6, §7):
-      per-voice tempo sync (16 choices: 14 note values, Off, Manual; Sync Length, Sync Phase, Trig) with
-      MIDI pitch classes C–G → voices 1–8 on Manual, A → all; the X/Y macro replacing the four `mult`
-      Params (corner-distance law [open], `signal-flow.md` §5: measure in Reaktor first); the state
-      buffers `---tgstate` (raw oscillator, table slots, read positions, X/Y factors, sync-reset
-      counters) and `---tgscope` (the (f, a) ring for the scope).
-- [ ] **Reverb back in** (user, 2026-11-30, face round): the original's **R60L Reverb** is part of the
-      sound (it acts as a resonance body), so tg takes it over; it is on the face draft now (Size, Decay,
-      Mod (the original's Daub), Lo Cut, Hi Cut, Mix). **Next round:** study the module in depth (structure:
-      diffuser chains and four delay-modulated taps, `docs/inventory.md` §3; Properties through the
-      Reaktor remote control; module renders) and port it; it is a library macro by another author
-      (`inventory.md` §10: re-derive its behaviour, credit it). The render plan (`docs/renders.md`) then
-      needs the reverb in R1–R3 again and a module render of its own. Open: Boost (+9 dB shelves before the
-      reverb) stays dropped?
-- [ ] **Later (v0.2):** randomisers. Dropped: Boost and the per-voice X/Y outputs (for now).
+- [ ] **X/Y law in Reaktor:** the corner-distance law is built from the original's structure; the IC
+      scaling onto the Mult faders is [hypothesis] and a quantisation to their step size 0.01 [open]
+      (`signal-flow.md` §5, `port-decisions.md` §9.3): a readout of the Mult faders at an X/Y corner in
+      Reaktor settles both.
+- [ ] **Later (v0.2):** randomisers. Dropped: the per-voice X/Y outputs (for now). Boost came back as the
+      development Param `boost` (N7, Q2).
 
 ## Open checks in Max/Live
 
 Numbers shared with the other TODO files. Face checks every device relies on (13–16) are in the root
-`TODO.md`; tg waits on them for the shell.
+`TODO.md`; tg's results for them are recorded there.
 
 | # | Check | Why |
 |---|---|---|
-| 17 | tg's face at 1× in Live, light and dark: Tiny Level dials, 34-px Sync menus with "1/32T", 4-px table bands, 68-px bars (enough?), label glyph rows | `docs/gui.md` §10, §11 |
+| 17 | tg's face at 1× in Live, light and dark: Tiny Level dials, 34-px Sync menus with "1/32T", 4-px table bands, 68-px bars (enough?), label glyph rows — **partly answered, light theme:** at true 1× the Tiny Level dials are readable, "1/32T", "1/16T", "1/1T" fit the 34-px menus with margin and the ♯ glyph renders, the 4-px table bands and read heads show, the bars follow values set through the LOM, the label glyph rows are legible with no overlap of "Osc" and "Table"; after shell round 3 Size / Decay read "12" / "36" and the voices display has no frame [measured: Live harness 2026-12-01 on bundled Max 9.1.5, `docs/live-test-2026-12-01.md` §2.5 and "Round 2", captures `build/tg/live/08-face/`, `11-recheck/`]. Open: the dark theme, the NET view (both need clicks), whether the 68-px bars are enough (by hand) | `docs/gui.md` §10, §11 |
+| 18 | Transport edges in Live: what `plugsync~` / `plugphasor~` deliver while stopped and before the first play, during a count-in (negative positions), at loop wraps and position jumps, and whether synced voices stay on the grid there — time signatures **answered:** in 6/8 and 3/2 both count quarter notes, a 1/4 voice resets +1 sample after every quarter as in 4/4 [measured: Live harness 2026-12-01, `docs/live-test-2026-12-01.md` §2.4] | `port-decisions.md` §9.1 "Jumps", §9.5; `check-instrument` does not cover them |
+| 19 | Push banks: tg A's 8 banks in Live's Parameter Banks window and on Push (names, the Main buttons Run, DC Block, Trig); the variants' banks the same way | `docs/gui.md` §8, `docs/shell.md` item 9; the LOM does not show banks |
+| 20 | Mouse paths in Live: a bar drag (sound follows during the drag, twins update at mouse-up; undo: check 13), a scope X/Y drag moves the X / Y dials, Display View (SCOPE · NET) survives a Set reload, Trig by a real click, the sync flash of a voice on Man (not caught in the captures) | `docs/shell.md` items 5, 6, 8; the harness's clicks need an Allow dialog first (`live-test-2026-12-01.md` §2.7) |
+| 21 | Frozen copies of tg A and its variants in one Set: do the runtime files they share by name (`tg_paint_*.js`, and `tg_voices.js` / `tg_scope.js` in A and B) collide? Unfrozen, A + B and A + D in one Set give no console line [measured: Live harness 2026-12-01, `docs/live-test-2026-12-01.md` "Round 3"] | the variants share one folder; release question |
 
 ## Done
 
+- 2026-12-01: **Overnight run, unattended** (branch `tg-overnight`; the user away, no questions asked;
+  log, decisions and open questions in `docs/overnight-2026-12-01.md`). **Built:** the engine additions
+  (per-voice sync on Live's grid from `plugphasor~` + `plugsync~`, Man trigger counters for Trig and the
+  MIDI pitch classes, Macro X/Y with the corner-distance law read from the original's structure, the
+  buffers `---tgstate` / `---tgscope`; `docs/engine-interface.md`, `port-decisions.md` §9); the reverb,
+  re-derived from the R60L macro the original embeds, with Boost (`gen/lib/tg_reverb.genexpr`, one
+  cross-coupled loop, RV1–RV18 in `reverb.md` §10; a numpy reference equals the GenExpr text in 5
+  scenarios); an output ceiling (`port-decisions.md` §3.9); displays and painters in TypeScript (47 Node
+  tests after display round 2, Pillow preview); the shell generator and `tg A.amxd` (864 px, 68
+  parameters, 65 automatable, 8 Push banks; `docs/shell.md`); the smoke test `test/smoke/`; README,
+  CHANGELOG, README images. **Measured:** host test of the C++ export 105 / 105 (sync within ±1 sample at
+  120 / 90 BPM and 48 / 44.1 kHz, X/Y factors within 1e-7 of the law, reverb tail falls, decay 2.95 s at
+  the defaults, Mix 0 + `boost` 0 equals v0.1 sample for sample, 60 s render in 1.42 s) [log
+  `build/tg/log/host-run.log`]; smoke run clean twice, default peak 0.949 with the ceiling (33 clipped
+  samples before it) [`build/tg/smoke/summary.txt`]; Live harness rounds 1–2 on Live's **bundled Max
+  9.1.5** (`docs/live-test-2026-12-01.md`): console clean, 65 / 65 visible parameters match, healthy
+  takes, a 1/4 voice resets +1 sample after the beat in 15 of 15 periods, 6/8 and 3/2 as 4/4, a MIDI note
+  restarts a Man voice about 3 ms later, check 14 shown, the custom unit "%0.0f" shows Size / Decay as
+  "12" / "36", DSP about 5 % on Live's meter, the displays about 23 → 18 points of a core. **Gemini
+  consults:** reverb (session `b1f820aa`, Mode 5 + Mode 1): six of seven claims confirmed, the disputed
+  L/R shelf corners settled by the crossed loop (both readings half right, N12), four DSP points taken,
+  its GenExpr claims checked against gen-pitfalls (nested `require` true, `History` in functions false;
+  `reverb.md` §10.1); sync (session `c41b9c16`, Mode 1): the reading of the original confirmed, the
+  three-way reset switch taken, its default 1 and a softened reset not taken (to be judged by ear),
+  Sync Phase as the reset phase confirmed (`port-decisions.md` §9.6). **Decisions (Claude's, open to the
+  user):** N1 `tg A.amxd` and the variant names; N2 the engine's Param contract fixed up front; N3
+  parallel subagents, the lead commits; N4 the run's tick schedule; N5 reverb structure-matched with
+  safety changes; N6 Gemini's reverb points weighed; N7 Boost as the Param `boost`, default on; N8
+  `xsyncfm` default 2 (every pulse resets both oscillators); N9 no pulses while stopped, 1/32T and 1/32
+  follow their labels, X/Y factor exactly 1 at the centre, scope ring D = 16 at 48 kHz; N10 variants B
+  Step, C Chord, D Guest; N11 variant files in the main tree; N12 one cross-coupled reverb loop and the
+  `gen/lib/` inlining; N13 reverb defaults (Size 12, Decay 36, Mod 0.5, Mix 30 %, Hi Cut 6); N14 the
+  output ceiling; N15 the reverb's feedback limiter at 2^20. **Variants** B, C, D built (engine copy,
+  shell, displays, host test and a null test against A, smoke run each) and loaded in Live (rounds 3–4:
+  consoles clean, parameters match; B changes on the grid, spectral flux 2.71 × after the steps; D loads
+  as an Audio Effect and follows Listen; C in tune within about 1 cent, two behaviour problems routed).
 - 2026-11-30: **Face decided** (`docs/gui.md`): research note
   `docs/research/notes/m4l-array-editors-and-displays-2026-11-30.md` (array editors over automatable
   twins after SQ Sequencer, undo, gen~ display buffers, Push banks, XY pads, the Lissajous scope, per-voice

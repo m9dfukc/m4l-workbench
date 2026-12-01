@@ -6,19 +6,37 @@ Each device tracks its own work in **`devices/<name>/TODO.md`**: status, next st
 device checks, done log. Which item goes where: `AGENTS.md` "TODO files". Evidence markers as in
 `AGENTS.md`.
 
-## Status (2026-11-30)
+## Status (2026-12-01)
 
 | Device | TODO |
 |---|---|
 | `aliasing` (Aliasing Anti, Aliasing Rungler) | [`devices/aliasing/TODO.md`](devices/aliasing/TODO.md) |
-| `tg` (new, based on the Reaktor ensemble TG-1S) | [`devices/tg/TODO.md`](devices/tg/TODO.md) |
+| `tg` (inspired by the Reaktor ensemble TG-1S): v0.1 `tg A.amxd` and the variants B / C / D on the branch `tg-overnight`, tested offline and in Live, not heard yet | [`devices/tg/TODO.md`](devices/tg/TODO.md) |
 
-- **Next:** `tg`: the engine is built and host-tested and the face is decided (`devices/tg/docs/gui.md`);
-  next the engine additions for the face (sync, X/Y, display buffers), then the shell; the reverb in a
-  round of its own; the user's probes in Reaktor in parallel (`devices/tg/TODO.md`).
+- **Next:** `tg`: the user's listening session of the overnight run and the decisions it asks for
+  (`devices/tg/TODO.md`, `devices/tg/docs/overnight-2026-12-01.md`), then the merge of `tg-overnight`
+  (user). Workbench: check which Max Live runs (item "Live's Max" below).
 
 ## Open
 
+- [ ] **Live's Max (user):** in every Live harness run of 2026-12-01 Live ran its **bundled Max 9.1.5**
+      [measured: `MaxPlugLib.log` "Max is starting: Version 9.1.5", Live's `Log.txt` "Max: Version 9.1.5";
+      `devices/tg/docs/live-test-2026-12-01.md` §2], while `AGENTS.md` "Environment" says development
+      runs the standalone Max in Live and "User setup" below records the switch as done. Check Live
+      Settings → File & Folder → Max Application; if Live should stay on 9.1.5, `AGENTS.md`
+      "Environment" needs a correction (the user's call).
+- [ ] **`gen/lib/` in the conventions (user):** since 2026-12-01 a device may keep `require` libraries in
+      `devices/<name>/gen/lib/`, and `tools/check.sh` inlines them into the `.gendsp` (Done below);
+      `AGENTS.md` "Architecture" and "Files" name only `gen/`. Whether they should name `gen/lib/` and the
+      inlining is the user's call.
+- [ ] **`tools/gen-export.sh`: output option.** It deletes `build/<device>/export/cpp` on every export and
+      cannot write elsewhere, so a second export of the same device overwrites the first; tg's variant
+      builders worked around it with their own scripts (e.g. `devices/tg/test/host/export_c.sh` →
+      `build/tg/export-c/`). An `--out` option would remove those copies.
+- [ ] **`tools/live/check-instrument.mjs`: source option for audio effects.** It loads every device as
+      an instrument on a MIDI track with no source, so an audio effect's take is always silent and FAILs
+      (tg D, `devices/tg/docs/live-test-2026-12-01.md` "Round 3"); proposal there: `--source "<amxd>"`
+      loads an instrument before the device on the same track.
 - [ ] **Reaktor parser, generalised (local `tools/local/`, for `tg`):** Reaktor 6 files are read since
       2026-11-30 (container, module IDs, child counts, macro terminal → port index, parameter and IC
       headers, voice count, snapshot bank names, Core documents) and checked against the aliasing
@@ -44,6 +62,7 @@ device checks, done log. Which item goes where: `AGENTS.md` "TODO files". Eviden
 
 - [x] Point Live at the standalone Max: done — Live 12.4.16 logs `Max: Version 9.2.1
       (b6a40ee953d)` since 2026-11-24 16:52 [measured: Live `Log.txt`]. Standalone Max is **9.2.1**.
+      On 2026-12-01 Live ran its bundled 9.1.5 again: item "Live's Max" under Open.
 - [x] max-gen-helper plugin installed (skill `max-gen-helper:gen-pitfalls` available, 2026-11-24).
 - [x] Limiter on the test track/master for listening tests (user, 2026-11-24).
 - [x] **Live test harness** set up 2026-11-25 (`tools/live/README.md` steps 1–6): clone at
@@ -58,8 +77,8 @@ device checks, done log. Which item goes where: `AGENTS.md` "TODO files". Eviden
 
 Max and Live behaviour every device relies on; device-specific checks are in the device's `TODO.md`.
 Answer these with the first `live-test` sessions; each needs a log reference when closed. The
-numbers are shared with the device files (aliasing: 6, 8, 12) and docs cite them; a new check takes
-the next free number (18).
+numbers are shared with the device files (aliasing: 6, 8, 12; tg: 17–21) and docs cite them; a new
+check takes the next free number (22).
 
 | # | Check | Why |
 |---|---|---|
@@ -72,13 +91,25 @@ the next free number (18).
 | 9 | v8: are handlers attached via `globalThis` called? (only when the TS layer comes) — not needed: js-build keeps top-level `function` handlers | TS build choice |
 | 10 | Does freezing include `require`d `.genexpr` files; does the frozen device run in a fresh set on stock Live 9.1.5? — partly: t7 (2026-11-25) Freeze reported `jsscriptnobox: can't find file aliasing_paint_dial.js` with an empty device project → the shells now list their runtime files in `project.contents.code`; second attempt: Freeze embeds all 10 / 9 files byte-identical, both frozen copies load and work in Live 12.4.16 / Max 9.2.1 from the Desktop [measured: testlog t7]; stock Live's Max 9.1.5: both faces work, clean console (which copy, frozen or not: not reported) [measured: testlog 2026-11-26, rel-0.3.0-beta.1 (d)]; open: a load with the repo out of reach | release gate |
 | 11 | Does a py2max-generated `.amxd` load in Live? (only if a generated shell is ever wanted) | generated shells |
-| 13 | Undo and automation when a display writes 8 automatable twin parameters at mouse-up (tg's bar editor): one undo step or eight, and does arrangement recording capture it? (research note `m4l-array-editors-and-displays-2026-11-30.md` P1–P4) | drawing editors over Live parameters (`tg`) |
-| 14 | A `jspainterfile` on `live.menu`: does setting an unused colour attribute from the patch repaint it, so the painter can draw a flash? Fallback: the native `bordercolor` | tg's sync flash |
+| 13 | Undo and automation when a display writes 8 automatable twin parameters at mouse-up (tg's bar editor): one undo step or eight, and does arrangement recording capture it? (research note `m4l-array-editors-and-displays-2026-11-30.md` P1–P4) — still open: the Live harness's clicks ask for Allow in a dialog first (`clickHost` unset), so a real drag needs the user (`devices/tg/docs/live-test-2026-12-01.md` §2.7) | drawing editors over Live parameters (`tg`) |
+| 14 | A `jspainterfile` on `live.menu`: does setting an unused colour attribute from the patch repaint it, so the painter can draw a flash? Fallback: the native `bordercolor` — **answered (yes):** setting `tricolor` repaints tg's Sync menus, the flash outline shows on 1/4, 1/8, 1/16 while playing [measured: Live harness 2026-12-01, bundled Max 9.1.5, `devices/tg/docs/live-test-2026-12-01.md` §2.5, `zoom-sync-rows.png`] | tg's sync flash |
 | 15 | ~~A painter on a vertical `live.slider` with `relative 1` as a large knob~~ — **dropped**: tg's Damping became a regular dial (`devices/tg/docs/gui.md` G15) | — |
-| 16 | A `v8ui` scope at 30 fps: points per frame in a 130-px square, gen~ ring writes every D samples, Live's CPU meter; does a `v8ui` load on Push 3 standalone (research P12, P13) | tg's scope |
+| 16 | A `v8ui` scope at 30 fps: points per frame in a 130-px square, gen~ ring writes every D samples, Live's CPU meter; does a `v8ui` load on Push 3 standalone (research P12, P13) — partly: tg's DSP is about 5 % on Live's meter; its two displays in view add about 23 points of one core to Live's process (UI thread, not on Live's meter), about 18 after redrawing only on change at 20 fps, and go idle with Run off [measured: Live harness 2026-12-01, `devices/tg/docs/live-test-2026-12-01.md` §2.6, "Round 2"]; tg's ring writes every 16 samples at 48 kHz [measured: host, `devices/tg/docs/port-decisions.md` §9.4]. Open: points per frame in Live, Push 3 standalone; tg's further display round: `devices/tg/TODO.md` | tg's scope |
 
 ## Done
 
+- 2026-12-01: **`require` libraries inlined into the `.gendsp`** (tg's overnight run): `tools/check.sh`
+  runs gencheck on `devices/<name>/gen/lib/*.genexpr` with `--gen-path` and checks each top-level file once
+  more with its libraries inlined; `tools/gen_inline.py` writes the library text into the `.gendsp` of
+  the file that `require`s it, so the device needs one self-contained `.gendsp`, no library file at run
+  time and no nested `require` (Max 9.2 only); `aliasing.gendsp` stays byte-identical, `tools/check.sh tg`
+  and `aliasing` pass [measured: run 2026-12-01 01:00, stage log of `devices/tg/docs/overnight-2026-12-01.md`].
+  First user: tg's reverb; Max 9.2.1 exports it and Live's bundled 9.1.5 loads it.
+- 2026-12-01: **Standalone smoke test for a second device:** `devices/tg/test/smoke/run_smoke.sh` (and
+  `test/smoke_c/` for tg's variant C) follow aliasing's pattern: the saved `.amxd`'s patcher as a test patch
+  in standalone Max, NonRealTime, Max quits itself, driver and workspace restored; about 20 s, passed twice
+  in a row [measured: `build/tg/smoke/summary.txt`]. The Live harness ran on a second device the same night
+  (`harness.mjs install` added `devices/tg` as a Place; `devices/tg/docs/live-test-2026-12-01.md`).
 - 2026-11-30: `tools/check.sh` skips the README-parameter step while a device has no `.amxd` yet (a
   port in its analysis), so `tools/check.sh tg` passes (user, grilling round 3 Q10 of `tg`).
 - 2026-11-30: **Reaktor remote control** (read-only, through `orca computer`): probe in the user's
