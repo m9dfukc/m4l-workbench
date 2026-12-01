@@ -17,6 +17,8 @@ Max/Live, then the done log. Evidence markers as in `AGENTS.md`.
 
 ## Next
 
+- [ ] **Later: the voices as modulators for other devices, in a fold-out section** (user, 2026-12-01; shared
+      with tg): root `TODO.md` "Feature for aliasing and tg".
 - [x] **aliasing presets + release 0.4.0-beta.1 (D97–D109, `devices/aliasing/docs/v0.4-design.md`):**
   1. [x] Decisions D97–D109 (grilling Q1–Q19, 2026-11-30); `m4l-release` skill: no version in the
      file name, one zip per device, presets step.

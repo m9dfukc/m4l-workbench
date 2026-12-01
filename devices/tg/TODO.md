@@ -143,6 +143,8 @@ checks in Max/Live, then the done log. Evidence markers as in `AGENTS.md`.
       source); frozen copies of the main device and the variants in one Set (check 21). **tg D "Guest",
       when it is taken up again** (user, 2026-12-01): band-specific envelope followers instead of the
       per-voice Syncs.
+- [ ] **Later: the voices as modulators for other devices, in a fold-out section** (user, 2026-12-01; shared
+      with aliasing): root `TODO.md` "Feature for aliasing and tg".
 - [ ] **Later (v0.2):** randomisers beyond the dice. Dropped for now: the per-voice X/Y outputs. Boost
       is the development Param `boost` (N7, Q2).
 

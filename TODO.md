@@ -19,6 +19,19 @@ device checks, done log. Which item goes where: `AGENTS.md` "TODO files". Eviden
 
 ## Open
 
+- [ ] **Feature for aliasing and tg (user, 2026-12-01, for later): the voices as modulators for other
+      devices.** Each device's oscillators / table buffers become modulation sources that can be mapped to
+      parameters of other devices in the Live Set (as Live's LFO, Shaper or Envelope Follower map them), in
+      a section that folds open and closed as some Live devices do. Shared by both devices, so one
+      mechanism and one research round here, the device TODOs point to this item. Open [research first]:
+      Live's mapping objects (`live.remote~` takes over a parameter at audio rate and locks it,
+      `live.modulate~` modulates it around its own value as Live's modulators do — which, how many targets,
+      CPU and undo), the Map-button pattern (`live.map` / the LOM, as Ableton's own modulator devices),
+      what a source is (per voice: the raw oscillator, the table slot, a follower of it; scaling,
+      smoothing, rate), and a fold-out section in Max for Live (whether and how a device can change its
+      width or show an extra panel, Live's device "expand" behaviour). Then a design per device (face
+      drawn at 1×, Gemini, the user). Relates to tg's per-voice X/Y outputs of the original (dropped for
+      v0.1, `devices/tg/docs/port-decisions.md`).
 - [ ] **Live's Max (user):** in the Live harness rounds 1–5 of 2026-12-01 Live ran its **bundled Max
       9.1.5** [measured: `MaxPlugLib.log` "Max is starting: Version 9.1.5", Live's `Log.txt` "Max: Version
       9.1.5"; `devices/tg/docs/live-test-2026-12-01.md` §2], while `AGENTS.md` "Environment" says
