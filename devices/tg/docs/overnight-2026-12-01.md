@@ -71,6 +71,7 @@ Newest last. A wake-up reads this first. Times from the system clock and the com
 | 12-01 01:16 | 4 Live test of A done | **H finished** (`docs/live-test-2026-12-01.md`): smoke re-run OK (default render peak 0.949, 0 clipped samples); Live harness 01:03–01:13, ten loads on the empty Set, **Live ran its bundled Max 9.1.5** (so this was also the first load on stock Live's Max): console clean for tg, 65 / 65 visible parameters match, ten silent takes healthy, synced voices on the grid, check 14 shown, 6/8 and 3/2 behave like 4/4. Findings routed: displays cost about 23 % of a core (S1 round 2), Size/Decay decimals and a black frame around the voices display (S2 round 3). Live quit through the harness, lock released. Harness uses: device captures without clicks (logged in the live-test file); no clicks | done [measured: Live] | (this commit) |
 | 12-01 01:23 | 4 fixes after the Live test | S2 round 3 (`a3e14ff`: Size/Decay without decimals, `border 0` on the `v8ui` boxes) and S1 round 2 (`cd908cb`: displays redraw only on change, 20 fps, batched fills, 47 Node tests) committed. **H resumed** for a short Live re-check of A (CPU before/after, captures). **D finished its first pass** (engine, displays, effect shell, host test 35 checks, null test against A bit-identical, smoke run in Max clean; not committed yet) and was resumed to port the display changes; B and C still building and told to port the same | H round 2, B, C, D running | |
 | 12-01 01:26 | 4 Live re-check done | **H round 2** (01:23–01:26, HEAD `cd908cb`, bundled Max 9.1.5): console clean, 65 / 65 parameters, regression take as round 1; Size / Decay read "12" / "36", the frame around the voices display is gone; **display cost about 18 points of a core instead of about 23** (Live process, tg in view; idle with Run off) — less than hoped: with Run on the network always moves, so both displays repaint at 20 fps. A third display round (profile each display's paint time in standalone Max, then cut) is queued after the variants. Dark theme stays [open] (no clicks). Live quit, lock released | done [measured: Live] | (this commit) |
+| 12-01 01:27 | 5 variants B and D built | **B "Step"** (`ff2b17e`): `gen/tg_b.genexpr`, `tg B.amxd`, host test 91 / 91, null test against A exact in 18 scenarios, smoke run in Max clean. **D "Guest"** (`c55d9fb`): `gen/tg_d.genexpr`, own displays, Audio Effect shell `tg D.amxd`, host test 35 checks, null test exact in 6 pairs, smoke run clean. Both carry the shell round 3 and display round 2 changes. `tools/check.sh --no-write tg` OK (lead, 01:27). Previews looked at (`build/tg/preview-b/`, `preview-d/`). Neither loaded in Live yet. **C "Chord" still building** | C running | `ff2b17e`, `c55d9fb` |
 
 ## Tests
 
@@ -123,4 +124,36 @@ Shell gaps filled by the generator (applied):
 
 ## Variants B / C / D
 
-*(idea, what changed, how to try it)*
+Experiments on copies of A's engine; none has been listened to. Each has its own document with the
+decisions its builder took. Limiter after the device, monitor down.
+
+### tg B "Step" — the network on Live's grid (`docs/variant-b.md`)
+
+- **Idea:** every voice samples its two modulators on its own Sync note value and holds them until
+  the next step, with the held frequency quantised to a scale: the drone becomes an eight-part
+  pattern locked to Live.
+- **Changed:** engine copy `gen/tg_b.genexpr` (held reads, `Step` amount, seven scales and Root,
+  Glide, Pluck = a decay on the audible output); face 918 px with a third Perform column (Step,
+  Pluck; Scale, Root, Glide on the bottom line); A's displays unchanged.
+- **Try:** press play in Live: an eight-part pattern on the C overtone series. Turn Step down to melt
+  it into A's drone, Pluck to about 300 ms for plucks, play G on the keyboard for the bass voice.
+- **Tested:** Step 0 equals A sample for sample (18 scenarios); held pitch on the scale within
+  0.0001 cent; host test 91 / 91; smoke run in standalone Max clean [measured: host, smoke].
+- **Builder's decisions:** `xsyncfm` loads as 1 here (with 2 the patterns collapse into short loops);
+  Pluck is Off by default (otherwise silence with the transport stopped); the decay is called
+  "Pluck" because the reverb has a "Decay".
+
+### tg D "Guest" — the network as an audio effect (`docs/variant-d.md`)
+
+- **Idea:** an audio effect: eight band-passed slices of the track's audio take the other half of
+  the table, and one dial, Listen, moves every voice's read heads from the other voices to the input.
+- **Changed:** engine copy `gen/tg_d.genexpr` with two audio inlets (Listen, Sens, Gain, Follow,
+  Blend, Mix); no reverb and no Boost (an effect chain has its own; saves 12.8 MB); fixed gains
+  instead of the output normaliser; own displays with an "In" band; Audio Effect shell; no MIDI.
+- **Try:** on a drum loop, press play and turn Listen slowly from 35 % to 100 %: the read heads drop
+  into the "In" band and the loop starts bending and gating the network. Then Blend and Mix to 100 %
+  for the eight-band chop.
+- **Tested:** the neutral setting equals A's voice sum bit for bit (6 pairs); silence in with Follow
+  gives exact silence; +24 dB input stays below the safety clip; host test 35 checks; smoke run in
+  standalone Max clean [measured: host, smoke]. **Not verified:** that Live loads it as an audio
+  effect and `plugin~` delivers the track's audio.
