@@ -2,8 +2,12 @@
 
 Usage: uv run python check_renders.py BUILD_HOST_DIR [--ref V01_RENDER_DIR]
 
---ref: a folder with renders of the v0.1 engine (before sync, X/Y and the display buffers); the
-scenarios whose settings did not change must equal them sample for sample.
+--ref: a folder with renders of the v0.1 engine (before sync, X/Y, the display buffers and the
+reverb); the scenarios whose settings did not change must equal them sample for sample. Scenarios
+1 - 17 of run.sh render with rvmix 0 and boost 0, so they are the engine before Boost and reverb.
+The output ceiling (port-decisions 3.9) came after those references: it is the identity below its
+knee at 0.96, so the comparison is exact there; a sample the reference has above the knee (up to
+its hard clip at 1) must now lie between the knee and 1, with the same sign.
 """
 
 from __future__ import annotations
@@ -20,6 +24,7 @@ PPB = [12, 6, 3, 1.5, 0.75, 0.375, 8, 4, 2, 1, 0.5, 0.25, 0.125, 0.0625]
 # run.sh SYNCV: voice 1 1/4, 2 1/16, 3 1/4T, 4 4/1, 5 1/32T, 6 1/1, 7 Off, 8 Man
 SYNCV = [9, 7, 3, 13, 0, 11, 14, 15]
 XYC = 0.35355
+KNEE = 0.96      # the output ceiling's knee (tg.genexpr, oceil)
 
 
 def db(v: float) -> float:
@@ -143,6 +148,11 @@ def main(argv: list[str]) -> int:
              "syncstop", "syncstop_lag1", "syncfreeze", "synchold", "syncneg", "man", "syncosc", "sfm_a", "sfm_b", "sfm_c", "sfm_d", "sfm_e", "sfm_f",
              "mfm_0n", "mfm_0", "mfm_1", "mfm_2", "mfm_2p",
              "xy_c32", "xy_00", "xy_07", "xy_77", "xy_70", "xy_move"]
+    # the reverb's scenarios (run.sh 18); their taps are the reverb's output before the normaliser
+    rv_ext = [f"rv_ext_{k}_{r}" for r in (44100, 48000, 96000) for k in "abc"]
+    rv_names = ["rv_init", "rv_init2", "rv_retrig", "rv_shell0", "rv_dryext", "rv_boost", "rv_tail",
+                "rv_tail_long", "rv_jumps"] + rv_ext
+    names += rv_names
     data = {n: wav(n) for n in names}
 
     print("file            rms dB   peak     crest dB  L/R corr")
@@ -157,6 +167,21 @@ def main(argv: list[str]) -> int:
     # every render: finite and inside the safety clip
     bad = [n for n in names if not (bool(np.all(np.isfinite(data[n][0]))) and float(np.max(np.abs(data[n][0]))) <= 1.0)]
     check(not bad, f"all {len(names)} renders finite, |x| <= 1" + (f" (not: {', '.join(bad)})" if bad else ""))
+
+    # the output ceiling (port-decisions 3.9): nothing reaches the safety clip, whatever the settings
+    top = max(names, key=lambda n: float(np.max(np.abs(data[n][0]))) if data[n][0].size else 0.0)
+    ptop = float(np.max(np.abs(data[top][0])))
+    check(ptop < 0.9999, f"no render touches the safety clip: largest peak {ptop:.5f} ({top})")
+    # the default state (the shell's defaults: every value 0.5, Level 1, Sync Off, Macro centre, the
+    # reverb's defaults, Boost on, Output -6 dB) and the reverb values of the smoke test that clipped
+    for n, what in [("rv_init", "default state"), ("rv_shell0", "default state with Size 0, Decay 48, Mix 0.25")]:
+        x, sr = data[n]
+        a = np.max(np.abs(x), axis=1)
+        k = int(np.argmax(a))
+        check(float(a[k]) < 0.9999 and float(np.max(a[sr:])) < KNEE,
+              f"{n}: {what}: peak {float(a[k]):.4f} below the clip (the start transient at {k / sr:.3f} s, "
+              f"{int(np.count_nonzero(a > KNEE))} samples in the ceiling's knee); after 1 s the peak is "
+              f"{float(np.max(a[sr:])):.3f}")
 
     # determinism: On's reset at load gives the same trajectory
     check(np.array_equal(data["init"][0], data["init2"][0]), "init = init2 sample for sample")
@@ -207,7 +232,15 @@ def main(argv: list[str]) -> int:
                 continue
             r, _ = wav(n, ref)
             x, _ = data[n]
-            check(r.shape == x.shape and np.array_equal(r, x), f"{n}: equals the v0.1 render sample for sample")
+            if r.shape != x.shape:
+                check(False, f"{n}: shape differs from the v0.1 render")
+                continue
+            hi = np.abs(r) >= KNEE - 1e-6
+            ok = np.array_equal(r[~hi], x[~hi]) and bool(np.all(np.abs(x[hi]) >= KNEE - 1e-6)) \
+                and bool(np.all(np.abs(x[hi]) < 1.0)) and bool(np.all(np.sign(x[hi]) == np.sign(r[hi])))
+            nhi = int(np.count_nonzero(hi))
+            check(ok, f"{n}: equals the v0.1 render sample for sample"
+                      + (f" below the ceiling's knee; the {nhi} samples above it lie between {KNEE} and 1" if nhi else ""))
     else:
         print("info no --ref folder: the comparison with the v0.1 renders is skipped")
 
@@ -380,6 +413,66 @@ def main(argv: list[str]) -> int:
     check(bool(np.all(log[749, 32:36] == 1.0)) and float(np.max(np.abs(mid - half))) < 2e-3
           and float(np.max(np.abs(end - tgt))) < 1e-6,
           f"xy_move: the factors ramp linearly over 100 ms (factor 1 at 50 ms: {mid[0]:.4f}, expected {half[0]:.4f})")
+
+    # ---- Boost and reverb (docs/reverb.md 10 - 12) ----
+    def tapf(name: str) -> tuple[np.ndarray, int]:
+        return sf.read(d / f"{name}.tap.wav", dtype="float64")
+
+    def wdb(t: np.ndarray, sr: int, t0: float, t1: float) -> float:
+        return db(rms(t[int(round(t0 * sr)):int(round(t1 * sr))]))
+
+    check(np.array_equal(data["rv_init"][0], data["rv_init2"][0]),
+          "reverb: the default state twice, sample for sample (its random is seeded at the reset)")
+    dif = float(np.max(np.abs(data["rv_init"][0] - data["init"][0])))
+    check(dif > 1e-2, f"reverb: the defaults (Mix 0.3, Boost on) differ from the dry engine (max diff {dif:.3g})")
+    x, sr = data["rv_retrig"]
+    a, b = seg(x, sr, 0.0, 1.0), seg(x, sr, 2.0, 3.0)
+    check(np.array_equal(a, b) and float(np.max(np.abs(seg(x, sr, 1.05, 2.0)))) == 0.0,
+          "reverb: Off cuts the tail (silent after the 20 ms fade), the restart repeats the first second exactly")
+    check(np.array_equal(data["rv_dryext"][0], data["init"][0]),
+          "reverb: Mix 0 and Boost off with Size 60, Decay 120, Mod 2, both cuts 30 = the dry engine, sample for sample")
+    dif = float(np.max(np.abs(data["rv_boost"][0] - seg(data["init"][0], 48000, 0.0, 4.0))))
+    check(dif > 1e-3, f"reverb: Mix 0 with Boost on differs from the dry engine (the Boost alone, max diff {dif:.3g})")
+
+    # the tail after every voice level went to 0 at 2 s: half-second windows of the tap fall steadily
+    t, sr = tapf("rv_tail")
+    win = [wdb(t, sr, 2.0 + 0.5 * k, 2.5 + 0.5 * k) for k in range(12)]
+    used = [w for w in win if w > -200.0]
+    steps = np.diff(used)
+    # decay time from the windows between 2.25 s and 4.75 s (centres), a straight-line fit in dB
+    kk = np.arange(5)
+    slope = float(np.polyfit(2.25 + 0.5 * kk, win[:5], 1)[0])
+    t60 = -60.0 / slope if slope < 0 else float("inf")
+    check(bool(np.all(steps < -3.0)) and 1.5 < t60 < 4.0,
+          f"rv_tail: silence in, the tail falls in every half second (first windows {win[0]:.1f}, {win[1]:.1f}, "
+          f"{win[2]:.1f}, {win[3]:.1f} dB); decay time {t60:.2f} s (reference model at the defaults: 2.5 s)")
+    check(wdb(t, sr, 7.0, 8.0) < win[0] - 80.0, f"rv_tail: 5 s later the tail is {win[0] - wdb(t, sr, 7.0, 8.0):.0f} dB down")
+    t, sr = tapf("rv_tail_long")
+    win = [wdb(t, sr, 2.0 + 0.5 * k, 2.5 + 0.5 * k) for k in range(12)]
+    check(max(win) < win[0] + 0.5 and win[-1] < win[0] and float(np.max(np.abs(t))) < 65536.0,
+          f"rv_tail_long: Decay 120 (minutes), Mod 2: the tail holds without growing ({win[0]:.1f} dB at 2 s, "
+          f"{win[-1]:.1f} dB at 7.5 s, peak {float(np.max(np.abs(t))):.2f})")
+
+    # extremes and jumps: the tap (before the normaliser and the safety clip) stays finite and bounded
+    peaks = {}
+    for n in rv_ext + ["rv_jumps", "rv_init"]:
+        t, _ = tapf(n)
+        peaks[n] = float(np.max(np.abs(t))) if np.all(np.isfinite(t)) else float("inf")
+    worst = max(peaks, key=lambda n: peaks[n])
+    check(peaks[worst] < 65536.0,
+          f"reverb: every extreme at 44.1 / 48 / 96 kHz and the dial jumps finite before the normaliser; largest "
+          f"|tap| {peaks[worst]:.2f} ({worst}); the feedback limiter starts at 1048576")
+    for k, what in [("a", "smallest room, Decay 120, Mod 2"), ("b", "largest room, Decay 120, cuts 30"),
+                    ("c", "DC into Decay 120")]:
+        print(f"info rv_ext_{k} ({what}): |tap| " + ", ".join(f"{peaks[f'rv_ext_{k}_{r}']:.2f} at {r}" for r in (44100, 48000, 96000)))
+    for r in (44100, 96000):
+        x, sr = data[f"rv_ext_b_{r}"]
+        check(rms(seg(x, sr, 0.5, 4.0)) > 0.03, f"rv_ext_b_{r}: audible at {r} Hz (rms {db(rms(seg(x, sr, 0.5, 4.0))):.1f} dB)")
+    ct = d / "cpu_rv.time"
+    if ct.exists():
+        real = [ln.split()[1] for ln in ct.read_text().splitlines() if ln.startswith("real")]
+        print(f"info cost: 60 s of tone at 48 kHz render in {real[0] if real else '?'} s with the reverb "
+              f"(the engine before it: 1.02 s, 2026-12-01)")
 
     # informational: repetition rate of the envelope
     for n in ["rhythm", "tone", "init", "sync120", "sync90"]:

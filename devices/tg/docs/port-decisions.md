@@ -158,6 +158,7 @@ The original's chain after the voice combiners, without Boost and reverb:
 | DC blocker | **On/off switch, default on** (round 4 Q1): a one-pole high-pass at 5 Hz per channel after the saturator, `y = x − x[n−1] + R·y[n−1]`. It always runs; the switch crossfades over 20 ms, so switching does not click. Reason: the original's design produces DC (the voices are panned by their own signal, and the normaliser turns very slow signals into a plateau): up to 0.875 at the output with every value at 0 [measured: host test `ext_lo_dc0`], ±0.09 in the default state. The original has no blocker (its Boost even lifts the lows); off keeps that behaviour [measured: `ext_lo_dc0` 0.875, `ext_lo` with the blocker 0.0000] |
 | Output level | **−48 … 0 dB** (the original: −48 … +6), default −6 dB (proposal), 20 ms ramp |
 | On | §4 |
+| Output ceiling | **After the Output gain, before the safety stage** (2026-12-01): the identity up to ±0.96, then a knee `0.96 + 0.04·e/(e + 0.04)` (e = the excess) that approaches ±1 and never reaches it. Below 0.96 a sample passes bit for bit. **Cause:** the smoke test of the shell's default state found 33 samples on the ±1 safety clip at Output −6 dB. The host test reproduces it [measured: host, the same values: peak 1.0000, 45 samples on the clip, at 0.348 s]: in the default state the eight identical voices hold one polarity for 0.34 s and then swing to the other; the DC blocker, which sits after the saturator, turns a swing between the two polarities into up to twice the saturator's level, so the point after the gain can reach `4·g` (2.0 at −6 dB), not the saturator's `2·g` (which is 1.002 at −6 dB, itself just above full scale). The engine before Boost and reverb reaches 0.9036 at that moment; Boost alone 0.876; the reverb's wet signal (the allpasses' step response) adds about 10 %, enough for the clip. Nothing bypasses the normaliser, and its slow divisor (a one-pole at 8 Hz) is only part of it: with the DC blocker off the same start peaks at 0.79. The dry engine sat on the clip in other states too (`rhythm` 19 samples, the `sfm` renders 148). **Fix:** the ceiling, for every state and every Output value; the default state now peaks at 0.979 and 0.46 after its first second [measured: host: no render above 0.99896]. The start swing itself stays (it is the default state's own onset); a lower default Output would give it headroom (−12 dB puts `4·g` at 1) [open: the user's ears] |
 | Safety | `fixnan` → `fixdenorm` → `clip(−1, 1)` (`.claude/rules/gen.md`); kept or removed deliberately before a release. The engine itself is bounded: table values and `y` lie in ±1, `F` in `[0, 2·FMOut]`, the TPT filter is stable for every `g > 0` |
 
 ## 4. On/Off (round 3 Q5)
@@ -210,10 +211,12 @@ For `deviations.md` once listening tests start:
   400 Hz control ticks (D1).
 - Table starts at 0; entries 8–63 stay 0 instead of the original's stored values (§3.3).
 - Own TPT band-pass, own saturator curve, both fitted by measurement (§3.6, §3.9).
-- Output level up to 0 dB instead of +6 dB, followed by the safety clip (§3.9).
+- Output level up to 0 dB instead of +6 dB, followed by an output ceiling (a knee from ±0.96 towards
+  ±1) and the safety clip (§3.9).
 - A DC blocker after the saturator, on by default; off = the original's behaviour (§3.9).
 - On resets the engine; the original keeps running from its stored state (§4).
-- Boost, X/Y outputs and randomisers not in v0.1 (D3); tempo sync, the X/Y macro and the reverb are back since the face round (D3).
+- X/Y outputs and randomisers not in v0.1 (D3); tempo sync, the X/Y macro, Boost and the reverb are
+  back (D3; the reverb's own deviations: `reverb.md` §12).
 - Sync, the manual trigger, X/Y and the display buffers: their deviations are listed in §9.
 - Still open, decided by the probes: the table step's mode (§2), the crossfade clip (§3.4), the pan
   clip (§3.8).

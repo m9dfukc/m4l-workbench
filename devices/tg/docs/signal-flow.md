@@ -179,8 +179,10 @@ blends the two. (That ">" outputs 1 for A > B is read from the port name [hypoth
 
 ```
 Boost:   per channel LoShelfEQ(P = Log(500), +9 dB) → HiShelfEQ(P = Log(2000), +9 dB)    [au]
-Reverb:  R60L: per channel 3 Diffuser Delays (allpass) + Single Delay loop with RT gain and
-         Hi/Lo shelf damping; Daub-modulated delay times; Sine crossfade by Mix — reverb.md  [au]
+Reverb:  R60L: two halves (L, R), each 3 Diffuser Delays (allpass) → wet tap → Single Delay → RT
+         gain → Hi/Lo shelf damping, joined into ONE loop: each half's feedback enters the other
+         half's input (a figure of eight, not two mono loops); Daub-modulated delay times; Sine
+         crossfade by Mix — reverb.md §2                                                   [au]
 Norm:    x / OnePole_LP(P = 0, PeakDetect(Rel = 60, x))   per channel (P unconnected)       [au]
 Out:     Saturator(x) · S20(Exp_dB(Level) · Mute) → Out 1, Out 2                        [au]
 XYOut:   for k = 1..8: X_k = Sat(f)·0.5 from voice k, Y_k = Sat(a)·0.5 → outs 3..16

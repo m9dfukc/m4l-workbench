@@ -11,17 +11,21 @@
 //      switch); band-pass; peak normaliser ("inf norm", release = Damping); x Level
 //   B  the table: every voice writes its output at slot v, f = table(frx); order by xorder
 //   C  per voice: F = FMOut (1 - f); Par Sync fed this F; pan by f + a; sum
-// Then the output stage: stereo normaliser, saturator, DC blocker (switchable), Output and On ramp
-// (20 ms), safety stage.
+// Then Boost and the reverb (gen/lib/tg_reverb.genexpr, docs/reverb.md) and the output stage: stereo
+// normaliser, saturator, DC blocker (switchable), Output and On ramp (20 ms), output ceiling, safety
+// stage.
+// tools/check.sh writes the library's text into tg.gendsp in place of the require line
+// (tools/gen_inline.py), so the .gendsp needs no library file at run time.
 //
 // Inlets (tempo and transport, docs/engine-interface.md 2; port-decisions 9.1)
 //          in1  beat ramp 0..1 per quarter note (plugphasor~; 0 while the transport is stopped)
 //          in2  song position in beats (plugsync~ outlet 6 -> sig~; message rate, may lag)
 //          in3  transport playing 0/1 (plugsync~ outlet 0 -> sig~)
 //          in4  tempo as samples per beat (plugsync~ outlet 5 -> sig~; <= 1 = unknown -> 120 BPM)
-// Outlets  out1, out2  stereo, after the safety stage
-//          out3        test tap for the host test: the voice sum (L + R) / 2 before the output
-//                      normaliser, x the Output/On gain (the shell leaves it unconnected)
+// Outlets  out1, out2  stereo, after the output ceiling and the safety stage
+//          out3        test tap for the host test: the output normaliser's input (L + R) / 2, x the
+//                      Output/On gain: the voice sum after Boost and reverb (with rvmix 0 and boost 0
+//                      the voice sum itself; the shell leaves it unconnected)
 //          out4        test tap: this sample's sync pulses as a bit mask, sum of 2^voice (unconnected)
 // Buffers (display data, written here, read by the v8ui scripts; docs/engine-interface.md 5)
 //          tgstate  bound by the shell: gen~ @tgstate ---tgstate (1 ch x 48 frames), every STATE_N samples
@@ -30,10 +34,21 @@
 // The default buffer names are placeholders: without the shell's attributes the displays stay empty.
 // The buffer writes never feed back into the audio (host test: renders with and without are equal).
 
+require("tg_reverb");
+
 // Parabolic oscillator shape over the phase x in [-1, 1): 0 at x = 0, +1 at 0.5, -1 at -0.5
 // (sine-like, port-decisions 3.5 [hypothesis] until module render M2).
 par(x) {
 	return 4 * x * (1 - abs(x));
+}
+
+// Output ceiling (port-decisions 3.9): the identity up to +-0.96, then a knee that approaches +-1
+// and never reaches it, so the safety clip after it stays a last resort. Below 0.96 the value
+// passes bit for bit (sign(x) (|x| + 0) = x). Branch-free.
+oceil(x) {
+	oa = abs(x);
+	oe = max(oa - 0.96, 0);
+	return sign(x) * (min(oa, 0.96) + 0.04 * oe / (oe + 0.04));
 }
 
 // Read table t at position x (index units): linear interpolation between neighbouring entries,
@@ -154,6 +169,15 @@ Param damping(2302.585, min = 2.302585, max = 23025.85);
 Param outdb(-6, min = -48, max = 0);      // Output, dB (port-decisions 3.9)
 Param on(1, min = 0, max = 1);            // rising edge resets the engine (port-decisions 4)
 Param dcblock(1, min = 0, max = 1);       // DC blocker after the saturator, on/off (port-decisions 3.9)
+// Reverb (docs/reverb.md 10, RV14): between the voice sum and the output normaliser
+Param rvsize(12, min = -48, max = 60);    // Size: +12 doubles every delay time
+Param rvdecay(36, min = 0, max = 120);    // Decay: +12 doubles the reverb time (about 2.5 s at 36)
+Param rvmod(0.5, min = 0, max = 2);       // Mod (the original's Daub): delay-time modulation
+Param rvmix(0.3, min = 0, max = 1);       // Mix: 0 dry .. 1 wet, sine law
+Param rvlocut(0, min = 0, max = 30);      // Lo Cut: dB per pass below 262 Hz
+Param rvhicut(6, min = 0, max = 30);      // Hi Cut: dB per pass above 2.1 / 5.3 kHz
+// Boost: the original's two +9 dB shelves (500 Hz, 2 kHz) before the reverb, on/off; not on the face
+Param boost(1, min = 0, max = 1);
 // Development switches, removed once the probes decide (docs/renders.md M1, N1):
 // xorder: the table step (port-decisions 2): 0 read all then write all (default, round 2 Q6),
 // 1 write all then read all, 2 per voice write then read in voice order
@@ -189,6 +213,10 @@ Data ppbt(14, 1);
 Data xsm(4, 4);
 // Output ramps (lramp, row 0): ch 0-3 Output/On gain, ch 4-7 the DC blocker's on/off crossfade
 Data gsm(1, 8);
+// The reverb's memory (gen/lib/tg_reverb.genexpr): 8 delay rings of 200000 samples (1.04 s at
+// 192 kHz; 12.8 MB) and its state (layout in the library's header)
+Data rvbuf(200000, 8);
+Data rvst(64, 1);
 History prevon(0);
 History prevsr(0);
 History pkl(0);       // output normaliser: peak and its one-pole low-pass, per channel
@@ -554,14 +582,20 @@ if (run) {
 		sumr += sv * (1 + p);
 	}
 
+	// ---- Boost and reverb (docs/reverb.md): voice sum -> Boost -> reverb -> the output stage ----
+	// The engine's reset restarts the reverb empty. With rvmix 0 and boost 0 bxl, bxr are suml, sumr
+	// bit for bit (host test: the renders of the engine before the reverb).
+	bxl = rv_process(rvbuf, rvst, 200000, suml, sumr, rvsize, rvdecay, rvmod, rvmix, rvlocut, rvhicut, boost, rst);
+	bxr = rv_right(rvst);
+
 	// ---- Output stage (port-decisions 3.9) ----
 	// Stereo inf norm per channel: x / OnePoleLP(PeakDetect(Rel 60, x))
-	pkl = fixdenorm(max(abs(suml), pkl * dk60));
-	pkr = fixdenorm(max(abs(sumr), pkr * dk60));
+	pkl = fixdenorm(max(abs(bxl), pkl * dk60));
+	pkr = fixdenorm(max(abs(bxr), pkr * dk60));
 	lpl = fixdenorm(lpl + (pkl - lpl) * c8);
 	lpr = fixdenorm(lpr + (pkr - lpr) * c8);
-	nl = suml / max(lpl, 1e-30);
-	nr = sumr / max(lpr, 1e-30);
+	nl = bxl / max(lpl, 1e-30);
+	nr = bxr / max(lpr, 1e-30);
 	// Saturator: x - x|x|/8 up to |x| = 4, +-2 beyond [hypothesis] until module render M5
 	ql = clamp(nl, -4, 4);
 	qr = clamp(nr, -4, 4);
@@ -575,9 +609,11 @@ if (run) {
 	dcxr = zr;
 	dcyl = hl;
 	dcyr = hr;
-	yl = (zl + wdc * (hl - zl)) * g;
-	yr = (zr + wdc * (hr - zr)) * g;
-	tap = 0.5 * (suml + sumr) * g;
+	// Output ceiling: the saturator ends at +-2 and the DC blocker can double a swing between the two
+	// polarities, so this point can reach 4 g (2 at -6 dB); the ceiling keeps it below full scale
+	yl = oceil((zl + wdc * (hl - zl)) * g);
+	yr = oceil((zr + wdc * (hr - zr)) * g);
+	tap = 0.5 * (bxl + bxr) * g;
 
 	// ---- Scope ring (docs/engine-interface.md 5.2): (f, a) of the 8 voices every sd samples ----
 	dc2 = dctr + 1;

@@ -2,9 +2,12 @@
 # Offline check chain for one device. Never opens Max or Live, never plays audio.
 #
 #   1. gencheck every devices/<name>/gen/*.genexpr for Max 9.1.5 (bundled in Live) and
-#      9.2.0 (standalone), --strict, with gen/lib/ as the require() path
+#      9.2.0 (standalone), --strict, with gen/lib/ as the require() path; a top-level file that
+#      require()s a library is checked once more with the library's text inlined
 #   2. regenerate devices/<name>/<stem>.gendsp from each top-level gen/*.genexpr
-#      (files under gen/lib/ are require() libraries and get no .gendsp)
+#      (files under gen/lib/ are require() libraries and get no .gendsp: tools/gen_inline.py
+#      writes their text into the .gendsp of the file that requires them, so the .gendsp is
+#      self-contained and Max needs no library file at run time)
 #   3. TypeScript layer, if the device has one (js/src/ + a "build:<name>" script)
 #   4. every .amxd/.maxpat of the device must parse with maxdiff; prints a short summary
 #   5. device checks: every devices/<name>/scripts/check_*.py (python3, exit 0 = pass)
@@ -62,14 +65,32 @@ else
       fi
     done
   done
+  # A top-level file that require()s a library is delivered self-contained: the library's text
+  # replaces the require line (tools/gen_inline.py). That text is checked too and becomes the
+  # .gendsp. A file without require() is used as it is.
+  INL="$(mktemp -d "${TMPDIR:-/tmp}/geninl.XXXXXX")"
+  for f in "$DIR"/gen/*.genexpr; do
+    grep -Eq '^[[:space:]]*require[[:space:](]*"' "$f" || continue
+    t="$INL/$(basename "$f")"
+    if python3 "$ROOT/tools/gen_inline.py" "$f" "$DIR/gen/lib" "$t"; then
+      echo "$(basename "$f"): with its libraries inlined (the text of the .gendsp):"
+      for v in $VERSIONS; do
+        python3 "$GENCHECK" --max-version "$v" --strict "$t" || FAIL=1
+      done
+    else
+      rm -f "$t"; FAIL=1
+    fi
+  done
   if [ "$WRITE" -eq 1 ] && [ "$FAIL" -eq 0 ]; then
     step "regenerate .gendsp"
     for f in "$DIR"/gen/*.genexpr; do
       stem="$(basename "$f" .genexpr)"
       out="$DIR/$stem.gendsp"
+      src="$f"
+      [ -f "$INL/$stem.genexpr" ] && src="$INL/$stem.genexpr"
       tmp="$(mktemp "${TMPDIR:-/tmp}/gendsp.XXXXXX").gendsp"
       # gencheck keeps an existing .gendsp it did not write: write to a fresh path, then move.
-      if python3 "$GENCHECK" --max-version 9.2.0 ${GEN_PATH_ARGS[@]+"${GEN_PATH_ARGS[@]}"} --write-gendsp "$tmp" "$f" > /dev/null; then
+      if python3 "$GENCHECK" --max-version 9.2.0 ${GEN_PATH_ARGS[@]+"${GEN_PATH_ARGS[@]}"} --write-gendsp "$tmp" "$src" > /dev/null; then
         if [ -f "$out" ] && cmp -s "$tmp" "$out"; then
           echo "$stem.gendsp unchanged"; rm -f "$tmp"
         else
@@ -82,6 +103,7 @@ else
   elif [ "$WRITE" -eq 1 ]; then
     echo "(.gendsp not regenerated: gencheck failed)"
   fi
+  rm -rf "$INL"
 fi
 
 # --- 3: TypeScript -------------------------------------------------------------

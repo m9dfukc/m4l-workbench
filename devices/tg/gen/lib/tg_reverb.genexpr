@@ -1,0 +1,445 @@
+// tg_reverb.genexpr - require() library of the device tg (devices/tg): the reverb and the Boost
+// before it. Own code, written from the structure and formulas in docs/reverb.md (the behaviour of the
+// original ensemble's reverb macro, re-derived; no source is copied). Decisions and deviations:
+// docs/reverb.md 10 (RV1 .. RV18). Numerical reference of the same algorithm, statement for
+// statement: test/reverb/reverb_ref.py; test/reverb/genexpr_xcheck.py runs this text against it
+// (keep the two in step).
+//
+// Use (the caller declares the memory; functions cannot see a Data by name):
+//   Data rvbuf(200000, 8);      // 8 rings of 200000 samples: 1040 ms at 192 kHz
+//   Data rvst(64, 1);           // state, layout below
+//   yl = rv_process(rvbuf, rvst, 200000, xl, xr, rvsize, rvdecay, rvmod, rvmix, rvlocut, rvhicut, boost, rst);
+//   yr = rv_right(rvst);        // the right output of the rv_process call before it
+// rst = 1 on the caller's reset sample (load, sample-rate change, On): ramps jump to their targets,
+// filters, LFO and random restart, and the rings count as empty (they are not cleared: a read older
+// than the reset returns 0), so a reset repeats a fresh start exactly.
+//
+// Signal flow (docs/reverb.md 2): Boost (lo shelf 500 Hz, hi shelf 2 kHz, +9 dB each) -> b. One loop
+// through both channels, a figure of eight:
+//   L sum = bl + lim(Damp112(gR x D4R)) -> AP1 AP2 AP3 (L) -> wet L -> [Z] D4L -> x gL -> Damp96 ->
+//   R sum = br + lim(...)               -> AP1 AP2 AP3 (R) -> wet R ->     D4R -> x gR -> Damp112 -> L sum
+// out = b cos(pi/2 X) + wet sin(pi/2 X), X = Mix through a 100 ms ramp.
+// Delay times D = 1000/440 x 2^((39 + Size - k)/12) ms, k = 8, 4, 0, -7 (L) and 10, 6, 2, -5 (R), plus
+// the modulation (L +, R -), each through a 100 ms linear ramp; allpass coefficient Size/240 + 0.5;
+// loop gains g = 10^(-3 D4 / RT), RT = 1000/440 x 2^((69 + Decay)/12) ms, through 100 ms ramps.
+//
+// State rvst (one channel):
+//   0-43   eleven ramps x (value, increment, samples left, target): 0-3 the L delays AP1 AP2 AP3 D4
+//          (ms), 4-7 the R delays, 8 gL, 9 gR, 10 Mix
+//   44 write index   45 samples written since the reset (up to the ring length)
+//   46 samples to the next control tick   47 LFO phase   48 random seed   49-52 the four slow randoms (ms)
+//   53, 54 Damp after Diff L (hi shelf P 96, lo shelf P 60): one-pole states   55, 56 Damp after Diff R (P 112)
+//   57-60 Boost: L lo, L hi, R lo, R hi   61 the right output
+//
+// Every function is branch-free and touches a Data only as its own argument (Max 9.1.x: a function
+// with a branch fails inside the value of a poke; gen-pitfalls). No function requires another library.
+
+// Feedback limiter: identity up to 2^20, then a knee that stays below 2^21. It bounds the loop
+// under any delay modulation (docs/reverb.md RV11). 2^20 lies above anything the loop can reach as
+// a linear system fed by the engine: the largest input (45) times the largest resonance (4800 at
+// Size -48, Decay 120) is 2.2e5. So it never acts unless the loop is unstable.
+rv_lim(x) {
+	la = abs(x);
+	le = max(la - 1048576, 0);
+	return sign(x) * (min(la, 1048576) + le / (1 + le / 1048576));
+}
+
+// Park-Miller step on an integer seed held in a double (exact: 16807 x 2^31 < 2^53).
+rv_lcg(s) {
+	return (s * 16807) % 2147483647;
+}
+
+// The right output of the last rv_process call on this state.
+rv_right(st) {
+	return peek(st, 61, 0);
+}
+
+// Boost and reverb, one sample. Returns the left output; the right one is in the state (rv_right).
+// buf, st: the caller's Data (see the header); blen: the rings' length in samples.
+// size -48..60, decay 0..120, daub 0..2 (the face's Mod), mixp 0..1, locut and hicut 0..30 dB,
+// boost 0/1, rst 0/1. Values outside are clamped.
+rv_process(buf, st, blen, xinl, xinr, size, decay, daub, mixp, locut, hicut, boost, rst) {
+	sr = samplerate;
+	rs = rst > 0.5;
+	nr = 1 - rs;
+
+	// ---- parameters ----
+	sz = clamp(size, -48, 60);
+	dc = clamp(decay, 0, 120);
+	db = clamp(daub, 0, 2);
+	mxt = clamp(mixp, 0, 1);
+	// shelf gains as (G - 1): y = x + (G - 1) band
+	ghi = dbtoa(-clamp(hicut, 0, 30)) - 1;
+	glo = dbtoa(-clamp(locut, 0, 30)) - 1;
+	bon = boost > 0.5;
+	dffs = sz / 240 + 0.5;                                   // 0.30 .. 0.75
+	base = (1000. / 440.) * exp2((39 + sz) / 12);            // ms: the delay with k = 0
+	kexp = -3 * ln10 / ((1000. / 440.) * exp2((69 + dc) / 12));   // g = exp(kexp D4): -60 dB after RT
+	n100 = max(floor(0.1 * sr + 0.5), 1);                    // the 100 ms ramps
+	cn = max(floor(sr / 400 + 0.5), 1);                      // control tick: 400 Hz
+	msr = sr * 0.001;
+	dmax = blen - 3;
+	// one-pole coefficients: damping corners P 96, P 112, P 60; Boost corners 500 Hz, 2 kHz
+	chia = 1 - exp(-twopi * 440 * exp2(27. / 12.) / sr);
+	chib = 1 - exp(-twopi * 440 * exp2(43. / 12.) / sr);
+	clo = 1 - exp(-twopi * 440 * exp2(-9. / 12.) / sr);
+	cbl = 1 - exp(-twopi * 500 / sr);
+	cbh = 1 - exp(-twopi * 2000 / sr);
+	gbo = dbtoa(9) - 1;
+
+	// ---- modulation (the original's "phases"): one LFO phase read at four taps 1/8 cycle apart,
+	// plus four slow random values that step at the control rate ----
+	frq = 0.5 * db;                                          // Hz: LFO rate and random cutoff
+	tk = peek(st, 46, 0);
+	tick = max(tk < 0.5, rs);
+	tkn = tick * (cn - 1) + (1 - tick) * (tk - 1);
+	poke(st, tkn, 46, 0, 0);
+	ph = nr * wrap(peek(st, 47, 0) + frq / sr, 0, 1);
+	poke(st, ph, 47, 0, 0);
+	sn = sin(twopi * ph);
+	cs = cos(twopi * ph);
+	sd0 = rs * 20261201 + nr * max(peek(st, 48, 0), 1);
+	sd1 = rv_lcg(sd0);
+	sd2 = rv_lcg(sd1);
+	sd3 = rv_lcg(sd2);
+	sd4 = rv_lcg(sd3);
+	sdn = tick * sd4 + (1 - tick) * sd0;
+	poke(st, sdn, 48, 0, 0);
+	wan = frq * frq;                                         // ms: the random term's input amplitude
+	tc = tick * (1 - exp(-twopi * frq * cn / sr));           // its one-pole, run at the control rate
+	ro1 = nr * peek(st, 49, 0);
+	ro2 = nr * peek(st, 50, 0);
+	ro3 = nr * peek(st, 51, 0);
+	ro4 = nr * peek(st, 52, 0);
+	rn1 = fixdenorm(ro1 + tc * (wan * (sd1 / 1073741823.5 - 1) - ro1));
+	rn2 = fixdenorm(ro2 + tc * (wan * (sd2 / 1073741823.5 - 1) - ro2));
+	rn3 = fixdenorm(ro3 + tc * (wan * (sd3 / 1073741823.5 - 1) - ro3));
+	rn4 = fixdenorm(ro4 + tc * (wan * (sd4 / 1073741823.5 - 1) - ro4));
+	poke(st, rn1, 49, 0, 0);
+	poke(st, rn2, 50, 0, 0);
+	poke(st, rn3, 51, 0, 0);
+	poke(st, rn4, 52, 0, 0);
+	// m_k = Daub sin(2 pi (ph - (k - 1) / 8)) + random_k, in ms
+	m1 = db * sn + rn1;
+	m2 = db * (sn - cs) * sqrt1_2 + rn2;
+	m3 = rn3 - db * cs;
+	m4 = rn4 - db * (sn + cs) * sqrt1_2;
+
+	// ---- targets: delay times in ms (L + m, R - m) and the loop gains from the unsmoothed D4 ----
+	ta1 = base * exp2(-8. / 12.) + m1;
+	ta2 = base * exp2(-4. / 12.) + m2;
+	ta3 = base + m3;
+	ta4 = base * exp2(7. / 12.) + m4;
+	tb1 = base * exp2(-10. / 12.) - m1;
+	tb2 = base * exp2(-6. / 12.) - m2;
+	tb3 = base * exp2(-2. / 12.) - m3;
+	tb4 = base * exp2(5. / 12.) - m4;
+	tga = min(exp(kexp * max(ta4, 0)), 0.99995);
+	tgb = min(exp(kexp * max(tb4, 0)), 0.99995);
+
+	// ---- the eleven 100 ms ramps: a new target starts a new ramp from the current value; a reset
+	// jumps. Slots b .. b + 3 = value, increment, samples left, target ----
+	// L AP1
+	c0 = peek(st, 0, 0);
+	x0 = ta1 != peek(st, 3, 0);
+	i0 = x0 * (ta1 - c0) / n100 + (1 - x0) * peek(st, 1, 0);
+	e0 = x0 * n100 + (1 - x0) * peek(st, 2, 0);
+	g0 = e0 > 0.5;
+	f0 = max(e0 - 1, 0);
+	l0 = g0 * (f0 < 0.5);
+	v0 = rs * ta1 + nr * (l0 * ta1 + (1 - l0) * (c0 + g0 * i0));
+	poke(st, v0, 0, 0, 0);
+	poke(st, nr * i0, 1, 0, 0);
+	poke(st, nr * f0, 2, 0, 0);
+	poke(st, ta1, 3, 0, 0);
+	// L AP2
+	c1 = peek(st, 4, 0);
+	x1 = ta2 != peek(st, 7, 0);
+	i1 = x1 * (ta2 - c1) / n100 + (1 - x1) * peek(st, 5, 0);
+	e1 = x1 * n100 + (1 - x1) * peek(st, 6, 0);
+	g1 = e1 > 0.5;
+	f1 = max(e1 - 1, 0);
+	l1 = g1 * (f1 < 0.5);
+	v1 = rs * ta2 + nr * (l1 * ta2 + (1 - l1) * (c1 + g1 * i1));
+	poke(st, v1, 4, 0, 0);
+	poke(st, nr * i1, 5, 0, 0);
+	poke(st, nr * f1, 6, 0, 0);
+	poke(st, ta2, 7, 0, 0);
+	// L AP3
+	c2 = peek(st, 8, 0);
+	x2 = ta3 != peek(st, 11, 0);
+	i2 = x2 * (ta3 - c2) / n100 + (1 - x2) * peek(st, 9, 0);
+	e2 = x2 * n100 + (1 - x2) * peek(st, 10, 0);
+	g2 = e2 > 0.5;
+	f2 = max(e2 - 1, 0);
+	l2 = g2 * (f2 < 0.5);
+	v2 = rs * ta3 + nr * (l2 * ta3 + (1 - l2) * (c2 + g2 * i2));
+	poke(st, v2, 8, 0, 0);
+	poke(st, nr * i2, 9, 0, 0);
+	poke(st, nr * f2, 10, 0, 0);
+	poke(st, ta3, 11, 0, 0);
+	// L D4
+	c3 = peek(st, 12, 0);
+	x3 = ta4 != peek(st, 15, 0);
+	i3 = x3 * (ta4 - c3) / n100 + (1 - x3) * peek(st, 13, 0);
+	e3 = x3 * n100 + (1 - x3) * peek(st, 14, 0);
+	g3 = e3 > 0.5;
+	f3 = max(e3 - 1, 0);
+	l3 = g3 * (f3 < 0.5);
+	v3 = rs * ta4 + nr * (l3 * ta4 + (1 - l3) * (c3 + g3 * i3));
+	poke(st, v3, 12, 0, 0);
+	poke(st, nr * i3, 13, 0, 0);
+	poke(st, nr * f3, 14, 0, 0);
+	poke(st, ta4, 15, 0, 0);
+	// R AP1
+	c4 = peek(st, 16, 0);
+	x4 = tb1 != peek(st, 19, 0);
+	i4 = x4 * (tb1 - c4) / n100 + (1 - x4) * peek(st, 17, 0);
+	e4 = x4 * n100 + (1 - x4) * peek(st, 18, 0);
+	g4 = e4 > 0.5;
+	f4 = max(e4 - 1, 0);
+	l4 = g4 * (f4 < 0.5);
+	v4 = rs * tb1 + nr * (l4 * tb1 + (1 - l4) * (c4 + g4 * i4));
+	poke(st, v4, 16, 0, 0);
+	poke(st, nr * i4, 17, 0, 0);
+	poke(st, nr * f4, 18, 0, 0);
+	poke(st, tb1, 19, 0, 0);
+	// R AP2
+	c5 = peek(st, 20, 0);
+	x5 = tb2 != peek(st, 23, 0);
+	i5 = x5 * (tb2 - c5) / n100 + (1 - x5) * peek(st, 21, 0);
+	e5 = x5 * n100 + (1 - x5) * peek(st, 22, 0);
+	g5 = e5 > 0.5;
+	f5 = max(e5 - 1, 0);
+	l5 = g5 * (f5 < 0.5);
+	v5 = rs * tb2 + nr * (l5 * tb2 + (1 - l5) * (c5 + g5 * i5));
+	poke(st, v5, 20, 0, 0);
+	poke(st, nr * i5, 21, 0, 0);
+	poke(st, nr * f5, 22, 0, 0);
+	poke(st, tb2, 23, 0, 0);
+	// R AP3
+	c6 = peek(st, 24, 0);
+	x6 = tb3 != peek(st, 27, 0);
+	i6 = x6 * (tb3 - c6) / n100 + (1 - x6) * peek(st, 25, 0);
+	e6 = x6 * n100 + (1 - x6) * peek(st, 26, 0);
+	g6 = e6 > 0.5;
+	f6 = max(e6 - 1, 0);
+	l6 = g6 * (f6 < 0.5);
+	v6 = rs * tb3 + nr * (l6 * tb3 + (1 - l6) * (c6 + g6 * i6));
+	poke(st, v6, 24, 0, 0);
+	poke(st, nr * i6, 25, 0, 0);
+	poke(st, nr * f6, 26, 0, 0);
+	poke(st, tb3, 27, 0, 0);
+	// R D4
+	c7 = peek(st, 28, 0);
+	x7 = tb4 != peek(st, 31, 0);
+	i7 = x7 * (tb4 - c7) / n100 + (1 - x7) * peek(st, 29, 0);
+	e7 = x7 * n100 + (1 - x7) * peek(st, 30, 0);
+	g7 = e7 > 0.5;
+	f7 = max(e7 - 1, 0);
+	l7 = g7 * (f7 < 0.5);
+	v7 = rs * tb4 + nr * (l7 * tb4 + (1 - l7) * (c7 + g7 * i7));
+	poke(st, v7, 28, 0, 0);
+	poke(st, nr * i7, 29, 0, 0);
+	poke(st, nr * f7, 30, 0, 0);
+	poke(st, tb4, 31, 0, 0);
+	// gL
+	c8 = peek(st, 32, 0);
+	x8 = tga != peek(st, 35, 0);
+	i8 = x8 * (tga - c8) / n100 + (1 - x8) * peek(st, 33, 0);
+	e8 = x8 * n100 + (1 - x8) * peek(st, 34, 0);
+	g8 = e8 > 0.5;
+	f8 = max(e8 - 1, 0);
+	l8 = g8 * (f8 < 0.5);
+	v8 = rs * tga + nr * (l8 * tga + (1 - l8) * (c8 + g8 * i8));
+	poke(st, v8, 32, 0, 0);
+	poke(st, nr * i8, 33, 0, 0);
+	poke(st, nr * f8, 34, 0, 0);
+	poke(st, tga, 35, 0, 0);
+	// gR
+	c9 = peek(st, 36, 0);
+	x9 = tgb != peek(st, 39, 0);
+	i9 = x9 * (tgb - c9) / n100 + (1 - x9) * peek(st, 37, 0);
+	e9 = x9 * n100 + (1 - x9) * peek(st, 38, 0);
+	g9 = e9 > 0.5;
+	f9 = max(e9 - 1, 0);
+	l9 = g9 * (f9 < 0.5);
+	v9 = rs * tgb + nr * (l9 * tgb + (1 - l9) * (c9 + g9 * i9));
+	poke(st, v9, 36, 0, 0);
+	poke(st, nr * i9, 37, 0, 0);
+	poke(st, nr * f9, 38, 0, 0);
+	poke(st, tgb, 39, 0, 0);
+	// Mix
+	c10 = peek(st, 40, 0);
+	x10 = mxt != peek(st, 43, 0);
+	i10 = x10 * (mxt - c10) / n100 + (1 - x10) * peek(st, 41, 0);
+	e10 = x10 * n100 + (1 - x10) * peek(st, 42, 0);
+	g10 = e10 > 0.5;
+	f10 = max(e10 - 1, 0);
+	l10 = g10 * (f10 < 0.5);
+	v10 = rs * mxt + nr * (l10 * mxt + (1 - l10) * (c10 + g10 * i10));
+	poke(st, v10, 40, 0, 0);
+	poke(st, nr * i10, 41, 0, 0);
+	poke(st, nr * f10, 42, 0, 0);
+	poke(st, mxt, 43, 0, 0);
+
+	// delay times in samples, at least 1 and inside the ring
+	da1 = clamp(v0 * msr, 1, dmax);
+	da2 = clamp(v1 * msr, 1, dmax);
+	da3 = clamp(v2 * msr, 1, dmax);
+	da4 = clamp(v3 * msr, 1, dmax) + 1;                      // + the loop's one-sample "Z"
+	db1 = clamp(v4 * msr, 1, dmax);
+	db2 = clamp(v5 * msr, 1, dmax);
+	db3 = clamp(v6 * msr, 1, dmax);
+	db4 = clamp(v7 * msr, 1, dmax);
+
+	// ---- Boost: lo shelf then hi shelf, y = x + (G - 1) band, per channel; boost 0 passes x unchanged ----
+	xl = fixnan(xinl);
+	xr = fixnan(xinr);
+	pbll = nr * peek(st, 57, 0);
+	pbhl = nr * peek(st, 58, 0);
+	pblr = nr * peek(st, 59, 0);
+	pbhr = nr * peek(st, 60, 0);
+	bll = fixdenorm(pbll + cbl * (xl - pbll));
+	yl1 = xl + gbo * bll;
+	bhl = fixdenorm(pbhl + cbh * (yl1 - pbhl));
+	yl2 = yl1 + gbo * (yl1 - bhl);
+	bl = xl + bon * (yl2 - xl);
+	blr = fixdenorm(pblr + cbl * (xr - pblr));
+	yr1 = xr + gbo * blr;
+	bhr = fixdenorm(pbhr + cbh * (yr1 - pbhr));
+	yr2 = yr1 + gbo * (yr1 - bhr);
+	br = xr + bon * (yr2 - xr);
+	poke(st, bll, 57, 0, 0);
+	poke(st, bhl, 58, 0, 0);
+	poke(st, blr, 59, 0, 0);
+	poke(st, bhr, 60, 0, 0);
+
+	// ---- the loop ----
+	// Every ring is written at index w in this sample; a read d samples back interpolates between
+	// w - floor(d) and the sample before it. A sample older than the reset reads as 0 (age).
+	w = peek(st, 44, 0);
+	age = nr * peek(st, 45, 0);
+
+	// R half first: it is fed by the L loop delay (ring 3), read before this sample's write (the Z)
+	qi3 = floor(da4);
+	qf3 = da4 - qi3;
+	qa3 = w - qi3;
+	qb3 = qa3 + (qa3 < 0) * blen;
+	qc3 = qb3 - 1;
+	qd3 = qc3 + (qc3 < 0) * blen;
+	rd3 = peek(buf, qb3, 3) * (1 - qf3) * (qi3 <= age) + peek(buf, qd3, 3) * qf3 * (qi3 + 1 <= age);
+	fa = rd3 * v8;
+	// Damp after Diff L: hi shelf P 96, lo shelf P 60 (cuts: never above unity)
+	phia = nr * peek(st, 53, 0);
+	ploa = nr * peek(st, 54, 0);
+	hia = fixdenorm(phia + chia * (fa - phia));
+	ha = fa + ghi * (fa - hia);
+	loa = fixdenorm(ploa + clo * (ha - ploa));
+	dpa = ha + glo * loa;
+	poke(st, hia, 53, 0, 0);
+	poke(st, loa, 54, 0, 0);
+	sumr = fixnan(br + rv_lim(dpa));
+	// R AP1 (ring 4): v = x + g rd, y = rd - g v
+	qi4 = floor(db1);
+	qf4 = db1 - qi4;
+	qa4 = w - qi4;
+	qb4 = qa4 + (qa4 < 0) * blen;
+	qc4 = qb4 - 1;
+	qd4 = qc4 + (qc4 < 0) * blen;
+	rd4 = peek(buf, qb4, 4) * (1 - qf4) * (qi4 <= age) + peek(buf, qd4, 4) * qf4 * (qi4 + 1 <= age);
+	av4 = fixdenorm(sumr + dffs * rd4);
+	ay4 = rd4 - dffs * av4;
+	poke(buf, av4, w, 4, 0);
+	// R AP2 (ring 5)
+	qi5 = floor(db2);
+	qf5 = db2 - qi5;
+	qa5 = w - qi5;
+	qb5 = qa5 + (qa5 < 0) * blen;
+	qc5 = qb5 - 1;
+	qd5 = qc5 + (qc5 < 0) * blen;
+	rd5 = peek(buf, qb5, 5) * (1 - qf5) * (qi5 <= age) + peek(buf, qd5, 5) * qf5 * (qi5 + 1 <= age);
+	av5 = fixdenorm(ay4 + dffs * rd5);
+	ay5 = rd5 - dffs * av5;
+	poke(buf, av5, w, 5, 0);
+	// R AP3 (ring 6): its output is the wet signal R
+	qi6 = floor(db3);
+	qf6 = db3 - qi6;
+	qa6 = w - qi6;
+	qb6 = qa6 + (qa6 < 0) * blen;
+	qc6 = qb6 - 1;
+	qd6 = qc6 + (qc6 < 0) * blen;
+	rd6 = peek(buf, qb6, 6) * (1 - qf6) * (qi6 <= age) + peek(buf, qd6, 6) * qf6 * (qi6 + 1 <= age);
+	av6 = fixdenorm(ay5 + dffs * rd6);
+	wetr = fixdenorm(rd6 - dffs * av6);
+	poke(buf, av6, w, 6, 0);
+	// R loop delay (ring 7): written, then read (no Z on this side)
+	poke(buf, wetr, w, 7, 0);
+	qi7 = floor(db4);
+	qf7 = db4 - qi7;
+	qa7 = w - qi7;
+	qb7 = qa7 + (qa7 < 0) * blen;
+	qc7 = qb7 - 1;
+	qd7 = qc7 + (qc7 < 0) * blen;
+	rd7 = peek(buf, qb7, 7) * (1 - qf7) * (qi7 <= age) + peek(buf, qd7, 7) * qf7 * (qi7 + 1 <= age);
+	fb = rd7 * v9;
+	// Damp after Diff R: hi shelf P 112, lo shelf P 60
+	phib = nr * peek(st, 55, 0);
+	plob = nr * peek(st, 56, 0);
+	hib = fixdenorm(phib + chib * (fb - phib));
+	hb = fb + ghi * (fb - hib);
+	lob = fixdenorm(plob + clo * (hb - plob));
+	dpb = hb + glo * lob;
+	poke(st, hib, 55, 0, 0);
+	poke(st, lob, 56, 0, 0);
+	suml = fixnan(bl + rv_lim(dpb));
+	// L AP1 (ring 0)
+	qi0 = floor(da1);
+	qf0 = da1 - qi0;
+	qa0 = w - qi0;
+	qb0 = qa0 + (qa0 < 0) * blen;
+	qc0 = qb0 - 1;
+	qd0 = qc0 + (qc0 < 0) * blen;
+	rd0 = peek(buf, qb0, 0) * (1 - qf0) * (qi0 <= age) + peek(buf, qd0, 0) * qf0 * (qi0 + 1 <= age);
+	av0 = fixdenorm(suml + dffs * rd0);
+	ay0 = rd0 - dffs * av0;
+	poke(buf, av0, w, 0, 0);
+	// L AP2 (ring 1)
+	qi1 = floor(da2);
+	qf1 = da2 - qi1;
+	qa1 = w - qi1;
+	qb1 = qa1 + (qa1 < 0) * blen;
+	qc1 = qb1 - 1;
+	qd1 = qc1 + (qc1 < 0) * blen;
+	rd1 = peek(buf, qb1, 1) * (1 - qf1) * (qi1 <= age) + peek(buf, qd1, 1) * qf1 * (qi1 + 1 <= age);
+	av1 = fixdenorm(ay0 + dffs * rd1);
+	ay1 = rd1 - dffs * av1;
+	poke(buf, av1, w, 1, 0);
+	// L AP3 (ring 2): its output is the wet signal L
+	qi2 = floor(da3);
+	qf2 = da3 - qi2;
+	qa2 = w - qi2;
+	qb2 = qa2 + (qa2 < 0) * blen;
+	qc2 = qb2 - 1;
+	qd2 = qc2 + (qc2 < 0) * blen;
+	rd2 = peek(buf, qb2, 2) * (1 - qf2) * (qi2 <= age) + peek(buf, qd2, 2) * qf2 * (qi2 + 1 <= age);
+	av2 = fixdenorm(ay1 + dffs * rd2);
+	wetl = fixdenorm(rd2 - dffs * av2);
+	poke(buf, av2, w, 2, 0);
+	// L loop delay (ring 3): written last; its read at the top of the loop came first (the Z)
+	poke(buf, wetl, w, 3, 0);
+	wn = w + 1;
+	wn2 = wn * (wn < blen);
+	poke(st, wn2, 44, 0, 0);
+	agn = min(age + 1, blen);
+	poke(st, agn, 45, 0, 0);
+
+	// ---- output: sine-law crossfade, dry = the boosted input, wet = the third allpass.
+	// At Mix 0 the weights are exactly 1 and 0: the output is the dry signal bit for bit ----
+	wdry = cos(halfpi * v10);
+	wwet = sin(halfpi * v10);
+	outl = bl * wdry + wetl * wwet;
+	outr = br * wdry + wetr * wwet;
+	poke(st, outr, 61, 0, 0);
+	return outl;
+}

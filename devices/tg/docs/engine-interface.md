@@ -1,7 +1,7 @@
 # tg — engine interface (gen~ `tg`)
 
 What the shell (`tg A.amxd`) and the displays need to know about `gen/tg.genexpr` → `tg.gendsp`:
-Params, inlets, outlets, display buffers. The parameter names are the contract N2 of
+Params, inlets, outlets, display buffers, the reverb's memory and how the `.gendsp` is built (§6). The parameter names are the contract N2 of
 `overnight-2026-12-01.md`; the decisions behind the behaviour are in `port-decisions.md` §9.
 
 Evidence: **[measured: host]** = `gen/tg.genexpr` exported to C++ by standalone Max 9.2.1 and run
@@ -27,6 +27,7 @@ buffer~ ---tgscope @samps 2048 2
   placeholders, `tg_tgstate_unbound` / `tg_tgscope_unbound`).
 - The `buffer~`s must exist with these sizes; gen~ writes only inside the buffer's own frame and
   channel count (a smaller buffer shows less, nothing breaks).
+- `tg.gendsp` is the only DSP file the shell needs: the reverb library is written into it (§6).
 
 ## 2. Inlets (tempo and transport)
 
@@ -86,8 +87,8 @@ engine tolerates two vectors); that `sig~` passes the position with its full fra
 
 | Outlet | Signal | Shell |
 |---|---|---|
-| **out1, out2** | stereo, after the safety stage (`fixnan` → `fixdenorm` → `clip ±1`) | → `plugout~` (and the meter) |
-| **out3** | test tap: the voice sum (L + R)/2 before the output normaliser × the Output/On gain | unconnected |
+| **out1, out2** | stereo, after the output ceiling (identity below ±0.96, then a knee that stays below ±1; `port-decisions.md` §3.9) and the safety stage (`fixnan` → `fixdenorm` → `clip ±1`) | → `plugout~` (and the meter) |
+| **out3** | test tap: the output normaliser's input (L + R)/2 × the Output/On gain, i.e. the voice sum after Boost and reverb (with `rvmix` 0 and `boost` 0 the voice sum itself) | unconnected |
 | **out4** | test tap: the sync pulses of this sample as a bit mask, Σ 2^(voice−1) (0 … 255) | unconnected |
 
 ## 4. Params
@@ -112,13 +113,25 @@ Sent as `<name> <value>` to gen~'s left inlet. "Voice k" = k = 1 … 8.
 | `outdb` | −48 … 0 | −6 | Output, dB |
 | `on` | 0 / 1 | 1 | Run; its rising edge resets the engine |
 | `dcblock` | 0 / 1 | 1 | DC Block |
+| `rvsize` | −48 … 60 | 12 | Reverb Size: +12 doubles every delay time (12: 27 … 65 ms); a change glides over 100 ms and bends the pitch of the tail |
+| `rvdecay` | 0 … 120 | 36 | Reverb Decay: +12 doubles the decay time; about 2.5 s at 36, about 2.6 × `122 ms · 2^(Decay/12)` (`reverb.md` §11) |
+| `rvmod` | 0 … 2 | 0.5 | Reverb Mod (the original's Daub): delay-time modulation, depth in ms and rate `0.5 · Mod` Hz |
+| `rvmix` | 0 … 1 | 0.3 | Reverb Mix: 0 dry … 1 wet, sine law, 100 ms ramp (the shell's dial shows %, × 0.01) |
+| `rvlocut` | 0 … 30 | 0 | Reverb Lo Cut: dB per pass of the loop below 262 Hz |
+| `rvhicut` | 0 … 30 | 6 | Reverb Hi Cut: dB per pass above 2.1 kHz / 5.3 kHz (the two halves of the loop) |
+| `boost` | 0 / 1 | 1 | development (not on the face): the original's Boost before the reverb, two +9 dB shelves (500 Hz, 2 kHz); 0 = off. A/B item (`reverb.md` §12) |
 | `xorder` | 0 / 1 / 2 | 0 | development: the table step's order (not on the face) |
 | `xfclip` | 0 / 1 | 1 | development: crossfades clip X (not on the face) |
 | `xsyncfm` | 0 / 1 / 2 | 2 | development (not on the face; overnight decision N8): what a sync pulse resets besides the slow, syncable oscillator (which sounds while the voice's FM value is ≤ 1 Hz). 0 = nothing more, as the original; 1 = a pulse of a voice on Man (Trig, MIDI) also resets the fast oscillator; 2 = every pulse resets both, so sync and triggers are heard at any FM value (`port-decisions.md` §9.1) |
 
-Gone: `mult1..4` (replaced by `macx`, `macy`). Not in the engine yet: the reverb Params
-(`rvsize`, `rvdecay`, `rvmod`, `rvmix`, `rvlocut`, `rvhicut`); gen~ ignores messages for them until
-the reverb port adds them ("gen~: no such attribute" may show in the Max console [hypothesis]).
+Gone: `mult1..4` (replaced by `macx`, `macy`).
+
+The reverb sits between the voice sum and the output normaliser: voice sum → Boost → reverb → stereo
+normaliser → saturator → DC blocker → Output (`reverb.md` §10). It runs whenever the engine runs,
+also at `rvmix` 0 (as the original); Run off fades the output in 20 ms and with it the tail, and
+Run's rising edge restarts the reverb empty, so a restart repeats exactly. With `rvmix` 0 and
+`boost` 0 the engine's output equals the engine before the reverb sample for sample [measured:
+host, 13 renders against the v0.1 references, and the same with every reverb dial at an extreme].
 
 ## 5. Display buffers
 
@@ -158,3 +171,32 @@ found through frame 44 of `tgstate`). Check 16 (`gui.md` §10) decides whether 1
 written only while Run is on (and during its fade-out); the write index survives an engine reset.
 [measured: host: D = 16 at 48 kHz, 32 at 96 kHz; renders with the buffers bound and unbound are
 equal sample for sample]
+
+## 6. The reverb's memory and how `tg.gendsp` is built
+
+**Memory.** The reverb library (`gen/lib/tg_reverb.genexpr`) keeps nothing itself; the engine
+declares two `Data` and hands them to it:
+
+| `Data` | Size | Content |
+|---|---|---|
+| `rvbuf` | 200 000 frames × 8 channels of 64-bit floats = **12.8 MB** per device instance | the eight delay rings (three allpasses and the loop delay per half): 1.04 s each at 192 kHz, 2.08 s at 96 kHz; the longest delay is 1.04 s (Size 60 with full Mod) |
+| `rvst` | 64 frames × 1 channel | the reverb's state: 11 ramps, write index, modulation, filter states, the right output (layout in the library's header) |
+
+They are inside the gen~ (no `buffer~` in the shell, nothing to bind). The rings are not cleared at a
+reset; a counter makes every sample older than the reset read as 0, so Run costs nothing extra.
+Cost [measured: host, 2026-12-01, development machine]: 60 s of sound at 48 kHz render in 1.42 s
+with the reverb and in 1.02 s without it (the engine before the reverb): the reverb adds about 0.7 %
+of one core, the whole engine takes 2.4 %; at 96 kHz 2.88 s against 2.10 s.
+
+**Build.** `gen/tg.genexpr` starts with `require("tg_reverb");`. Max would look for
+`tg_reverb.genexpr` on its search path whenever the gen~ compiles, so the device folder, a frozen
+device and the C++ export would each need the library file. Instead `tools/check.sh` (step 2) calls
+`tools/gen_inline.py`, which replaces the `require` line by the text of `gen/lib/tg_reverb.genexpr`
+between two marker comments and puts a header comment naming both sources on top; that text becomes
+`tg.gendsp`. So `tg.gendsp` is self-contained: a plain clone loads, the shell's project lists one
+DSP file, `tools/gen-export.sh` copies one file. gencheck runs three times for both Max versions: on
+`gen/tg.genexpr` (with the library found through `require`), on the library alone and on the inlined
+text. The `.genexpr` files stay the sources of truth; a `.genexpr` without `require` goes into its
+`.gendsp` unchanged (aliasing's output is byte-identical). A library must not `require` another one
+(nested `require` fails on Max 9.1.x; `gen_inline.py` refuses it). [measured: host: Max 9.2.1
+compiled and exported the inlined `tg.gendsp`; on Live's 9.1.5 it is [open] until the first load]

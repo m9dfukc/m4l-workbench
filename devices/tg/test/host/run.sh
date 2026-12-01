@@ -6,8 +6,11 @@
 #   devices/tg/test/host/run.sh
 #
 # Needs a current export: tools/gen-export.sh tg (standalone Max, see AGENTS.md).
-# If build/tg/host-v01-ref/ exists (renders of the v0.1 engine before sync, X/Y and the display
-# buffers), the checks also compare the unchanged scenarios with it sample for sample.
+# If build/tg/host-v01-ref/ exists (renders of the v0.1 engine before sync, X/Y, the display
+# buffers and the reverb), the checks also compare the unchanged scenarios with it sample for sample.
+# Scenarios 1 - 17 run without Boost and reverb (rvmix 0, boost 0: the engine as it was before
+# them, bit for bit below the output ceiling's knee at 0.96); scenario 18 is the reverb
+# (docs/reverb.md 10 - 12).
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../../.." && pwd)"
@@ -25,7 +28,9 @@ clang -O2 -w -c "$EXP/gen_dsp/json.c" -o "$OUT/json.o"
 clang -O2 -w -c "$EXP/gen_dsp/json_builder.c" -o "$OUT/json_builder.o"
 clang++ -std=c++17 -O2 -w -I"$EXP" -I"$EXP/gen_dsp" "$HERE/render.cpp" "$EXP/gen_dsp/genlib.cpp" \
   "$OUT/json.o" "$OUT/json_builder.o" -o "$OUT/render"
-R="$OUT/render"
+# R: the engine dry (the reverb still runs, its Mix is 0 and Boost is off); RV: the device's defaults
+R="$OUT/render --set rvmix=0 --set boost=0"
+RV="$OUT/render"
 
 # Per-voice value sets (channel values 0..1)
 voices() { local ch=$1; shift; local v=1; for x in "$@"; do printf -- '--set %s%d=%s ' "$ch" "$v" "$x"; v=$((v + 1)); done; }
@@ -39,6 +44,8 @@ ALL1="$(voices fr 1 1 1 1 1 1 1 1) $(voices ar 1 1 1 1 1 1 1 1) $(voices fm 1 1 
 ALL0="$(voices fr 0 0 0 0 0 0 0 0) $(voices ar 0 0 0 0 0 0 0 0) $(voices fm 0 0 0 0 0 0 0 0) $(voices bd 0 0 0 0 0 0 0 0)"
 # sync choices: voice 1 1/4, 2 1/16, 3 1/4T, 4 4/1, 5 1/32T, 6 1/1, 7 Off, 8 Man
 SYNCV="$(voices sync 9 7 3 13 0 11 14 15)"
+# every voice level to 0 at time $1: silence into the reverb while the engine keeps running
+mute() { local v; for v in 1 2 3 4 5 6 7 8; do printf -- '--at %s lvl%d=0 ' "$1" "$v"; done; }
 
 echo "== render"
 # 1 init: the default state, twice (determinism: On's reset at load); the same with the display
@@ -151,10 +158,52 @@ $R "$OUT/xy_77.wav" --seconds 1 --set macx=0.7 --set macy=0.7 --state "$OUT/xy_7
 $R "$OUT/xy_70.wav" --seconds 1 --set macx=0.7 --set macy=0 --state "$OUT/xy_70.state.f32"
 $R "$OUT/xy_move.wav" --seconds 2 --at 1.0 macx=0 --at 1.0 macy=0 --statelog "$OUT/xy_move.statelog.f32"
 
+# 18 Boost and reverb (docs/reverb.md). The tap is the reverb's output before the output normaliser.
+#    a the defaults, twice (the modulation's random is seeded: the same after every reset); retrig
+$RV "$OUT/rv_init.wav" --seconds 10 --tap "$OUT/rv_init.tap.wav"
+$RV "$OUT/rv_init2.wav" --seconds 10
+$RV "$OUT/rv_retrig.wav" --seconds 3 --at 1.0 on=0 --at 2.0 on=1
+#      the reverb values of the smoke test of 2026-12-01 (Size 0, Decay 48, Mix 0.25), whose start
+#      transient sat on the safety clip before the output ceiling (port-decisions 3.9)
+$RV "$OUT/rv_shell0.wav" --seconds 5 --set rvsize=0 --set rvdecay=48 --set rvmix=0.25
+#    b Mix 0 and Boost off with every reverb dial at an extreme: nothing leaks (equals init);
+#      Mix 0 with Boost on: the Boost alone is heard
+$R "$OUT/rv_dryext.wav" --seconds 10 --set rvsize=60 --set rvdecay=120 --set rvmod=2 --set rvlocut=30 --set rvhicut=30
+$RV "$OUT/rv_boost.wav" --seconds 4 --set rvmix=0
+#    c the tail: wet only, every voice level to 0 at 2 s; at the default decay and at the longest
+$RV "$OUT/rv_tail.wav" --seconds 8 $TONE --set rvmix=1 $(mute 2.0) --tap "$OUT/rv_tail.tap.wav"
+$RV "$OUT/rv_tail_long.wav" --seconds 8 $TONE --set rvmix=1 --set rvsize=24 --set rvdecay=120 --set rvmod=2 \
+  $(mute 2.0) --tap "$OUT/rv_tail_long.tap.wav"
+#    d extremes at 44.1, 48 and 96 kHz, wet only: (a) the engine's ext_hi into the smallest room with
+#      the longest decay and full modulation, (b) tone into the largest room, longest decay, both cuts
+#      at 30 dB, (c) the engine's DC plateau (ext_lo, DC blocker off) into the longest decay
+for SR in 44100 48000 96000; do
+  $RV "$OUT/rv_ext_a_$SR.wav" --sr $SR --seconds 4 $ALL1 --set macx=0.7 --set macy=0.7 --set power=0 --set alt=0 \
+    --set damping=2.302585 --set xfclip=0 --set outdb=0 \
+    --set rvmix=1 --set rvsize=-48 --set rvdecay=120 --set rvmod=2 --set rvlocut=0 --set rvhicut=0 \
+    --tap "$OUT/rv_ext_a_$SR.tap.wav"
+  $RV "$OUT/rv_ext_b_$SR.wav" --sr $SR --seconds 4 $TONE --set outdb=0 \
+    --set rvmix=1 --set rvsize=60 --set rvdecay=120 --set rvmod=2 --set rvlocut=30 --set rvhicut=30 \
+    --tap "$OUT/rv_ext_b_$SR.tap.wav"
+  $RV "$OUT/rv_ext_c_$SR.wav" --sr $SR --seconds 4 $ALL0 --set power=1 --set alt=1 --set damping=23025.85 \
+    --set outdb=0 --set dcblock=0 --set rvmix=1 --set rvsize=0 --set rvdecay=120 --set rvmod=0 --set rvhicut=0 \
+    --tap "$OUT/rv_ext_c_$SR.tap.wav"
+done
+#    e the dials jump mid-render: Size across its range (the delay times glide over 100 ms), Decay,
+#      Mod, Mix, the cuts, Boost
+$RV "$OUT/rv_jumps.wav" --seconds 7 $TONE --set rvmix=1 --at 1.0 rvsize=-48 --at 1.5 rvsize=60 --at 2.0 rvdecay=120 \
+  --at 2.5 rvsize=-48 --at 3.0 rvmod=2 --at 3.5 rvsize=24 --at 4.0 rvdecay=0 --at 4.5 rvmix=0 --at 5.0 rvmix=1 \
+  --at 5.5 rvhicut=30 --at 5.5 rvlocut=30 --at 6.0 boost=0 --at 6.5 rvsize=60 --tap "$OUT/rv_jumps.tap.wav"
+#    f cost: 60 s of tone at 48 kHz, wall-clock seconds (the engine before the reverb: 1.02 s on
+#      the development machine, 2026-12-01; docs/reverb.md 11)
+/usr/bin/time -p $RV "$OUT/cpu_rv.wav" --seconds 60 $TONE 2> "$OUT/cpu_rv.time"
+echo "cpu: 60 s render with the reverb: $(awk '/^real/ {print $2}' "$OUT/cpu_rv.time") s"
+
 echo "== m4l-analyze"
 cd "$ROOT/tools"
 export UV_CACHE_DIR="${UV_CACHE_DIR:-$ROOT/.uv-cache}"
 uv run m4l-analyze "$OUT"/{init,off,rhythm,tone,ext_hi,ext_hi2,ext_lo,ext_lo_dc0,dcswitch,jumps,init44,init96,sync120,syncjump,man}.wav
+uv run m4l-analyze "$OUT"/{rv_init,rv_tail,rv_jumps,rv_ext_a_48000,rv_ext_b_48000,rv_ext_c_48000}.wav
 uv run m4l-analyze --null "$OUT/init.wav" "$OUT/init2.wav"
 
 echo "== checks"
