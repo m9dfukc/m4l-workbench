@@ -2,16 +2,20 @@
 
 What the shell (`tg A.amxd`) and the displays need to know about `gen/tg.genexpr` → `tg.gendsp`:
 Params, inlets, outlets, display buffers, the reverb's memory and how the `.gendsp` is built (§6). The parameter names are the contract N2 of
-`overnight-2026-12-01.md`; the decisions behind the behaviour are in `port-decisions.md` §9.
+`overnight-2026-12-01.md`, extended by R1 of `face-r2-2026-12-01.md` (22 Sync choices, `rvon`); the
+decisions behind the behaviour are in `port-decisions.md` §9 (§9.7 for R1).
 
 Evidence: **[measured: host]** = `gen/tg.genexpr` exported to C++ by standalone Max 9.2.1 and run
 in the host test (`test/host/run.sh`, 2026-12-01, all checks passed; log
-`build/tg/log/host-run.log`, local); **[code]** = as written, not exercised by that test;
+`build/tg/log/host-run.log`, local; since face-r2: 129 checks, among them every earlier render equal
+sample for sample to the engine before R1, `build/tg/host-r1-ref/`); **[code]** = as written, not exercised by that test;
 **[hypothesis]** = how Max/Live objects behave around it, not yet checked in Live; **[sourced]** = local
 refpage; **[measured: Live]** = the Live harness of 2026-12-01 (`live-test-2026-12-01.md`): `tg A.amxd`
 in Live 12.4.16 on its bundled Max 9.1.5, ten loads, silent takes, no clicks. There the gen~ with the
 inlined reverb compiled and ran with a clean console, the buffer attributes bound (the displays drew live
-state), and synced voices sat on Live's grid (§2). Nothing has been listened to.
+state), and synced voices sat on Live's grid (§2). That was the engine before face-r2; the R1 engine
+(22 Sync choices, `rvon`) has run in the host test and in standalone Max 9.2.1 (smoke test) only. Only
+the v0.1 engine has had a first listening.
 
 ## 1. The gen~ box
 
@@ -96,7 +100,7 @@ engine tolerates two vectors); that `sig~` passes the position with its full fra
 | Outlet | Signal | Shell |
 |---|---|---|
 | **out1, out2** | stereo, after the output ceiling (identity below ±0.96, then a knee that stays below ±1; `port-decisions.md` §3.9) and the safety stage (`fixnan` → `fixdenorm` → `clip ±1`) | → `plugout~` (and the meter) |
-| **out3** | test tap: the output normaliser's input (L + R)/2 × the Output/On gain, i.e. the voice sum after Boost and reverb (with `rvmix` 0 and `boost` 0 the voice sum itself) | unconnected |
+| **out3** | test tap: the output normaliser's input (L + R)/2 × the Output/On gain, i.e. the voice sum after Boost and reverb (with `rvmix` 0 and `boost` 0 the voice sum itself; with `rvon` 0 the voice sum after Boost alone) | unconnected |
 | **out4** | test tap: the sync pulses of this sample as a bit mask, Σ 2^(voice−1) (0 … 255) | unconnected |
 
 ## 4. Params
@@ -110,10 +114,10 @@ Sent as `<name> <value>` to gen~'s left inlet. "Voice k" = k = 1 … 8.
 | `fm1..8` | 0 … 1 | 0.5 | FM: channel 3, the voice's FM frequency (free; replaced by the tempo-derived value on a note value) |
 | `bd1..8` | 0 … 1 | 0.5 | Band: channel 4, the voice's band-pass pitch |
 | `lvl1..8` | 0 … 1 | 1 | Level |
-| `sync1..8` | integer 0 … 15 | 14 | 0 … 13 = 1/32T 1/16T 1/8T 1/4T 1/2T 1/1T 1/32 1/16 1/8 1/4 1/2 1/1 2/1 4/1, 14 = Off, 15 = Man (rounded to the nearest integer) |
+| `sync1..8` | integer 0 … 21 | 20 | 0 … 13 = 1/32T 1/16T 1/8T 1/4T 1/2T 1/1T 1/32 1/16 1/8 1/4 1/2 1/1 2/1 4/1, **14 … 19 = 1/32D 1/16D 1/8D 1/4D 1/2D 1/1D** (dotted: pulses every 1.5 × the straight length, the tempo-derived FM value from 2/3 of the straight value's pulses per beat), **20 = Off, 21 = Man** (rounded to the nearest integer). Until face-r2 (R1) the range was 0 … 15 with 14 = Off, 15 = Man: stored values 14 / 15 must become 20 / 21 [measured: host: dotted periods = 1.5 × the straight value within ±1 sample at 120 and 90 BPM, 48 and 44.1 kHz, after a jump and in a 3-beat loop; the FM value of 1/1D (`dotosc`); Off and Man at 20 / 21] |
 | `synclen` | integer 0 … 6 | 3 | Sync Length ×8 ×4 ×2 ×1 ×½ ×¼ ×⅛: scales the tempo-derived FM value of every note-value voice (not the pulse rate) |
 | `syncphase` | −1 … 1 | 0 | Sync Phase: the phase a sync pulse resets the oscillator to (−1 … 1 = one full cycle, 0 = the rising zero crossing, 0.5 = the peak). It does not move the pulses in time |
-| `trg1..8` | 0 … 65535 | 0 | trigger counter of voice k: **any change of the value** fires that voice's sync pulse if the voice is on Man (`synck` = 15). The shell counts up (wrapping to 0 is a change too); the value itself means nothing. One pulse per change, on the first sample after the message |
+| `trg1..8` | 0 … 65535 | 0 | trigger counter of voice k: **any change of the value** fires that voice's sync pulse if the voice is on Man (`synck` = 21; a voice on Off, 20, ignores it). The shell counts up (wrapping to 0 is a change too); the value itself means nothing. One pulse per change, on the first sample after the message |
 | `macx`, `macy` | 0 … 0.7 | 0.35355 | Macro X / Y: scale the four channels by the corner law (`port-decisions.md` §9.3), each change as a 100 ms ramp; at the centre (within 10⁻⁶, so Live's 32-bit 0.35355 counts) every factor is exactly 1. Corners: (0, 0) Freq Read × 1.5, (0, 0.7) Amp Read × 1.49, (0.7, 0.7) FM × 1.49, (0.7, 0) Band × 1.49; the opposite channel falls to about 0.5 |
 | `power` | 0 … 1 | 0.504 | FM Curve |
 | `alt` | 0 … 1 | 0.504 | Read Curve |
@@ -127,16 +131,18 @@ Sent as `<name> <value>` to gen~'s left inlet. "Voice k" = k = 1 … 8.
 | `rvmix` | 0 … 1 | 0.3 | Reverb Mix: 0 dry … 1 wet, sine law, 100 ms ramp (the shell's dial shows %, × 0.01) |
 | `rvlocut` | 0 … 30 | 0 | Reverb Lo Cut: dB per pass of the loop below 262 Hz |
 | `rvhicut` | 0 … 30 | 6 | Reverb Hi Cut: dB per pass above 2.1 kHz / 5.3 kHz (the two halves of the loop) |
-| `boost` | 0 / 1 | 1 | development (not on the face): the original's Boost before the reverb, two +9 dB shelves (500 Hz, 2 kHz); 0 = off. A/B item (`reverb.md` §12) |
+| `rvon` | 0 / 1 | 1 | Reverb on/off (face-r2 R1). 0: a **30 ms** linear crossfade from the reverb's output to the dry path (the `rvmix` 0 path: the voice sum after Boost), then the reverb stops: its tail is cut and it costs nothing. 1 again: the reverb restarts **empty** (as after Run) and fades in over 30 ms; switched back on within the 30 ms fade-out it simply continues. Run's reset sets the crossfade to the target without a fade [measured: host: rvon 0 = the rvmix 0 path sample for sample; the fade is 30.0 ms and adds no step (largest step and second difference 0.93 × those of the signal around it; a hard switch: 134 ×); a switch-on equals a reverb that never ran; 60 s of tone render in 1.15 s with rvon 0 against 1.50 s with 1] |
+| `boost` | 0 / 1 | 1 | development (not on the face): the original's Boost before the reverb, two +9 dB shelves (500 Hz, 2 kHz); 0 = off. A/B item (`reverb.md` §12). Independent of `rvon`: with `rvon` 0 the Boost still acts (a copy of it runs in the dry path) [measured: host: rvon 0 with boost 0 = the dry engine] |
 | `xorder` | 0 / 1 / 2 | 0 | development: the table step's order (not on the face) |
 | `xfclip` | 0 / 1 | 1 | development: crossfades clip X (not on the face) |
-| `xsyncfm` | 0 / 1 / 2 | 2 | development (not on the face; overnight decision N8): what a sync pulse resets besides the slow, syncable oscillator (which sounds while the voice's FM value is ≤ 1 Hz). 0 = nothing more, as the original; 1 = a pulse of a voice on Man (Trig, MIDI) also resets the fast oscillator; 2 = every pulse resets both, so sync and triggers are heard at any FM value (`port-decisions.md` §9.1) |
+| `xsyncfm` | 0 / 1 / 2 | 2 | development (not on the face; overnight decision N8): what a sync pulse resets besides the slow, syncable oscillator (which sounds while the voice's FM value is ≤ 1 Hz). 0 = nothing more, as the original; 1 = a pulse of a voice on Man (MIDI; in tg B also Trig) also resets the fast oscillator; 2 = every pulse resets both, so sync and triggers are heard at any FM value (`port-decisions.md` §9.1) |
 
 Gone: `mult1..4` (replaced by `macx`, `macy`).
 
 The reverb sits between the voice sum and the output normaliser: voice sum → Boost → reverb → stereo
-normaliser → saturator → DC blocker → Output (`reverb.md` §10). It runs whenever the engine runs,
-also at `rvmix` 0 (as the original); Run off fades the output in 20 ms and with it the tail, and
+normaliser → saturator → DC blocker → Output (`reverb.md` §10). It runs whenever the engine runs and
+`rvon` is 1, also at `rvmix` 0 (as the original); `rvon` 0 crossfades to the Boost alone and stops it
+(above). Run off fades the output in 20 ms and with it the tail, and
 Run's rising edge restarts the reverb empty, so a restart repeats exactly. With `rvmix` 0 and
 `boost` 0 the engine's output equals the engine before the reverb sample for sample [measured:
 host, 13 renders against the v0.1 references, and the same with every reverb dial at an extreme].
@@ -146,6 +152,8 @@ host, 13 renders against the v0.1 references, and the same with every reverb dia
 gen~ writes both; scripts only read. A `buffer~` stores 32-bit floats.
 
 ### 5.1 `tgstate` — `buffer~ ---tgstate @samps 48 1` (1 channel, 48 frames)
+
+Unchanged by face-r2 (R1): the sync choice and `rvon` are not in it.
 
 Written **every 64 samples** (750 Hz at 48 kHz; all frames in the same sample), also while Run is
 off (the voice frames then keep their last values; the factors, the tempo and the transport stay
@@ -194,7 +202,9 @@ They are inside the gen~ (no `buffer~` in the shell, nothing to bind). The rings
 reset; a counter makes every sample older than the reset read as 0, so Run costs nothing extra.
 Cost [measured: host, 2026-12-01, development machine]: 60 s of sound at 48 kHz render in 1.42 s
 with the reverb and in 1.02 s without it (the engine before the reverb): the reverb adds about 0.7 %
-of one core, the whole engine takes 2.4 %; at 96 kHz 2.88 s against 2.10 s.
+of one core, the whole engine takes 2.4 %; at 96 kHz 2.88 s against 2.10 s. With `rvon` 0 the reverb is
+skipped (the C++ export keeps it inside `if (rvrun)`): 1.15 s against 1.50 s with it on, in the face-r2
+host run [measured: host, `build/tg/log/host-run.log`].
 
 **Build.** `gen/tg.genexpr` starts with `require("tg_reverb");`. Max would look for
 `tg_reverb.genexpr` on its search path whenever the gen~ compiles, so the device folder, a frozen

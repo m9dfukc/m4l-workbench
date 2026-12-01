@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """Bootstrap of the variant shell `tg B.amxd` ("Step", docs/variant-b.md, docs/variants-ideas.md §2): tg A's
-generator (bootstrap_shell.py, imported and never edited) with B's engine and face.
+v0.1 generator (bootstrap_shell_v01.py: bootstrap_shell.py of commit dfebe5d, frozen for the variants by decision
+R2 of docs/face-r2-2026-12-01.md; imported and never edited) with B's engine and face.
 
-What differs from tg A (bootstrap_shell.py builds everything else exactly as for A):
+What differs from tg A v0.1 (bootstrap_shell_v01.py builds everything else exactly as for A):
 - the engine `gen~ @gen tg_b` (gen/tg_b.genexpr -> tg_b.gendsp);
 - the face, 918 x 169: the Perform panel three dial columns wide (X · Y · Step / FM · Read · Pluck; on the
   bottom line Scale · Root · Glide), Sync Length and Sync Phase off the face and out of the parameters (the
@@ -29,7 +30,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
-import bootstrap_shell as A  # noqa: E402
+import bootstrap_shell_v01 as A  # noqa: E402  (the frozen v0.1 generator, decision R2)
 
 DX = 54.0             # Reverb and Out move right by one dial column
 X_SHIFT_FROM = 662.0  # everything of A's face from the Reverb panel on

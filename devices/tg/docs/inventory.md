@@ -47,7 +47,7 @@ library paths embedded in the file (they name third parties' folders). They stay
 
 | Input | Notes |
 |---|---|
-| `reference/reaktor/TG-1S_v1.1.ens` | Reaktor 6 ensemble: NI `hsin` container; the record stream (`KEnsemble`, 1749 `KSModul`, 1915 `KInPort`, 1607 `KOutPort`) lies in one data frame of type 104; snapshot banks are separate container items [observed: parser]. **Re-saved by the user on 2026-11-30** (adds the bank `m9dfukc`); its structure equals the 2023 study copy `learning/TG-1S_v1.1-studying.ens` byte for byte in the netlist dump [measured: 2026-11-30]. Analysed copy: SHA-256 `a6898c77…` (16:44 save; `reference/reaktor/README.md`) |
+| `reference/reaktor/TG-1S_v1.1.ens` | Reaktor 6 ensemble: NI `hsin` container; the record stream (`KEnsemble`, 1749 `KSModul`, 1915 `KInPort`, 1607 `KOutPort`) lies in one data frame of type 104; snapshot banks are separate container items [observed: parser]. **Re-saved by the user on 2026-11-30** (adds the bank `m9dfukc`); its structure equals the 2023 study copy `learning/TG-1S_v1.1-studying.ens` byte for byte in the netlist dump [measured: 2026-11-30]. Analysed copy: SHA-256 `a6898c77…` (16:44 save; `reference/reaktor/README.md`). A later save (22:31) adds two snapshots and drops the unconnected Sine Sync with its two constants (1746 modules; `presets.md` §1.1). |
 | `reference/reaktor/learning/` | The user's study copies (2023–2024) and two older third-party ensembles; §9 |
 | Info texts in the file | Authorship chain and short manuals of the embedded macros [observed: info text] |
 
@@ -78,7 +78,7 @@ What the R6 decoding adds [observed: parser, each verified as stated]:
 | Parameter header | min, max, mouse resolution, Automation ID of panel elements and constants | aliasing R6 = R5 values; field names fixed by the probe (Amp1) |
 | **Internal connections** | two ID lists in the parameter header (sends, receives) | reproduces the aliasing ICs the screenshots showed (aliasing §7 had them [open]) |
 | Instrument voices | u32 in the instrument record | TG-1S 8, study copy "four-voices" 4 |
-| Snapshot banks | container items, UTF-16 names | bank `m9dfukc` = the user's own 4 snapshots |
+| Snapshot banks | container items, UTF-16 names; values decoded (61 entries per snapshot, normalised) | bank `m9dfukc` = the user's own 6 snapshots; decoding checked against capture 17:54 (`presets.md` §1.4) |
 | Core cells | zlib-compressed documents in the ensemble header | decompress to the cell's structure text |
 
 Not decoded (raw only): module Properties beyond the parameter header (filter/oscillator modes,
@@ -282,8 +282,10 @@ Displays (no parameters): 55 numeric readouts (per-voice FM, BandPass, read posi
 BPM), 8 sync lamps, 9 sync-time displays, 2 meters.
 
 Panel View A [observed: capture 17:54, `panel-viewA`]: the knob row under the XY shows four knobs
-captioned X, Y, "LET AURO" and "GOOTCH" (panel texts). Since POWER and ALT hide their labels, the last
-two are most likely POWER and ALT, in an order not yet known [hypothesis]. The four Mult knobs do not
+captioned X, Y, "LET AURO" and "GOOTCH" (panel texts). Since POWER and ALT hide their labels, these
+captions are theirs: **LET AURO = POWER, GOOTCH = ALT** [observed: parser + capture 17:54: the decoded
+POWER / ALT of the recalled snapshot "005 tension .." are 0.574803 / 0.19685, the panel shows 0.5748 /
+0.1969; `presets.md` §1.4]. The four Mult knobs do not
 appear in View A.
 
 ## 5. Audio Tables
@@ -362,10 +364,10 @@ Six banks [observed: parser]; names and counts only (values stay local):
 | lAZyfISh | 100 | carried over from TG-8H |
 | Light Speed Drivers | 101 | "S 1" … "S 100" |
 | LSD / LF | 50 | "W 1" … "W 50" |
-| m9dfukc | 4 | **the user's own**, saved 2026-11-30 |
+| m9dfukc | 6 | **the user's own**, saved 2026-11-30 (4 at 16:44, 6 in the 22:31 save) |
 
-Snapshot values are per parameter ID (§4) plus the per-voice arrays of `poly ch`; decoding them is a
-later step (only needed for preset conversion).
+Snapshot values are per "ID for Files" of each panel element plus the per-voice arrays of `poly ch`;
+decoded and converted into presets of tg A: `presets.md`.
 
 ## 9. The user's study copies
 

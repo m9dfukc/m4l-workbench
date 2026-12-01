@@ -1,0 +1,99 @@
+{
+  "faces": {
+    "A": {
+      "shell": "tg A.amxd",
+      "release": "tg A"
+    }
+  },
+  "ui_state": [
+    "Edit Channel",
+    "Edit Mode",
+    "Display View"
+  ],
+  "converted": "Folders 1a-1e: the snapshots of the Reaktor ensemble TG-1S, converted for tg A (user, 2026-12-01). Conversions, not the original's sound: mapping and known deviations in docs/presets.md.",
+  "banks": {
+    "1a-mongrel": {
+      "bank": "Mongrel",
+      "presets": 50,
+      "note": "Stored over the life of TG-1S: of these 50, 37 store no sync knobs, 38 no Sync Length, 29 no Sync Phase and 21 no voice levels (left at the defaults); \"Silence\" (muted) is left out"
+    },
+    "1b-lazyfish": {
+      "bank": "lAZyfISh",
+      "presets": 100,
+      "note": "Older snapshots: they store the channels, the two curves and the reverb only; voice levels, sync and X/Y stay at the defaults"
+    },
+    "1c-light-speed-drivers": {
+      "bank": "Light Speed Drivers",
+      "presets": 101,
+      "note": "Older snapshots: they store the channels, the two curves and the reverb only; voice levels, sync and X/Y stay at the defaults"
+    },
+    "1d-lsd-lf": {
+      "bank": "LSD / LF",
+      "presets": 50,
+      "note": "Older snapshots: they store the channels, the two curves and the reverb only; voice levels, sync and X/Y stay at the defaults"
+    },
+    "1e-m9dfukc": {
+      "bank": "m9dfukc",
+      "presets": 6,
+      "note": "The user's own snapshots"
+    }
+  },
+  "mults": "stored",
+  "level_target_dbfs": -20.0,
+  "uncertain": {
+    "_flags": {
+      "xy-from-mults": "the stored X/Y faders disagree with the stored Mult knobs; Macro X/Y solved from the Mults (presets.md 2.8)",
+      "mult-fold": "no X/Y gives the stored Mults: folded into the channel values (presets.md 2.8)",
+      "clipped": "folded channel values capped at 1",
+      "fast-sync": "voices that restart audibly on every pulse with xsyncfm 2 (presets.md 3)",
+      "relabelled-sync": "a sync choice whose label tg reads differently (presets.md 2.3)",
+      "level": "renders silent, not finite or failed offline (presets.md 4)",
+      "quiet": "more than 6 dB below the level target even at the top of Output's match range (presets.md 4)"
+    },
+    "1a-mongrel/005-quietloud3.json": [
+      "xy-from-mults"
+    ],
+    "1a-mongrel/006-quietloud4.json": [
+      "xy-from-mults"
+    ],
+    "1a-mongrel/015-cominatya.json": [
+      "xy-from-mults"
+    ],
+    "1a-mongrel/017-violentvolcano.json": [
+      "xy-from-mults"
+    ],
+    "1a-mongrel/018-violentvolcano-2-band6.json": [
+      "xy-from-mults"
+    ],
+    "1a-mongrel/026-dancingrings.json": [
+      "xy-from-mults"
+    ],
+    "1a-mongrel/050-holycannoli.json": [
+      "xy-from-mults"
+    ],
+    "1b-lazyfish/041-akkolomulator.json": [
+      "quiet"
+    ],
+    "1d-lsd-lf/049-w-49.json": [
+      "quiet"
+    ],
+    "1e-m9dfukc/001-gr0ve-01.json": [
+      "fast-sync"
+    ],
+    "1e-m9dfukc/002-gr0ve-02.json": [
+      "fast-sync"
+    ],
+    "1e-m9dfukc/003-tension.json": [
+      "fast-sync"
+    ],
+    "1e-m9dfukc/004-tension.json": [
+      "fast-sync"
+    ],
+    "1e-m9dfukc/005-tension.json": [
+      "fast-sync"
+    ],
+    "1e-m9dfukc/006-gootch.json": [
+      "fast-sync"
+    ]
+  }
+}

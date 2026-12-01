@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Structural checks of the variant tg D "Guest" (`tg D.amxd`) without Max, against docs/variant-d.md and
 docs/variants-ideas.md §3 / §10.3 (and, for everything D keeps of A, docs/gui.md, docs/engine-interface.md,
-docs/shell-interface.md). A copy of A's check_shell.py (unchanged, the reference) with D's expectations; the
+docs/shell-interface.md). A copy of A's v0.1 check_shell.py (unchanged, the reference; its helpers now come from
+the frozen bootstrap_shell_v01.py, decision R2 of docs/face-r2-2026-12-01.md) with D's expectations; the
 expectations are written from those documents, not imported from the generator.
 
 - device: an AUDIO EFFECT .amxd (header `ampf ... aaaa`, project amxdtype 'aaaa'), 864 px wide,
@@ -31,7 +32,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 DEVICE = HERE.parent
 sys.path.insert(0, str(HERE))
-from bootstrap_shell import read_amxd, runtime_files  # noqa: E402
+from bootstrap_shell_v01 import read_amxd, runtime_files  # noqa: E402  (frozen v0.1 helpers, R2)
 
 WIDTH, HEIGHT = 864.0, 169.0
 NV = 8

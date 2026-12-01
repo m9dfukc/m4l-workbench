@@ -4,10 +4,10 @@
 |---|---|---|
 | **tg A** (`tg A.amxd`) | ![tg A, light theme](docs/img/tg-a-light.png) | ![tg A, dark theme](docs/img/tg-a-dark.png) |
 
-<sub>Preview renders of the face, not screenshots: drawn outside Max and Live by
+<sub>Preview renders of the face (face revision 2), not screenshots: drawn outside Max and Live by
 `test/preview/render_preview.py` from the device's own display and painter scripts, with demo values in
-the bars, the table and the scope. Panels, labels and the meter are approximations; screenshots from Live replace them with
-version 1.0.</sub>
+the bars, the table, the Sync menus and the scope. Panels, labels and the meter are approximations;
+screenshots from Live replace them with version 1.0.</sub>
 
 **tg** (a working name) is an eight-voice instrument for Ableton Live (a Max for Live instrument) in
 which the voices play each other. Every voice is an oscillator whose pitch comes almost entirely from
@@ -18,9 +18,11 @@ notes. You set where each voice listens, how fast it runs and how it is filtered
 whole network with one X/Y point. Per voice it can lock to Live's tempo or be restarted by MIDI notes.
 A reverb is part of the sound; at small sizes it acts more like a resonator.
 
-The device described here is **tg A** (`tg A.amxd`). It is in development: it was built and tested
-offline and in standalone Max, then loaded by an automatic test in Live with Live's bundled Max, which
-recorded silent takes. **Nobody has listened to it yet** (see Status).
+The device described here is **tg A** (`tg A.amxd`), with its second face revision (dotted sync values,
+dice, a reverb switch, an editable network view) and presets converted from the original's snapshot
+banks. It is in development: the first version was loaded by an automatic test in Live and had one short
+first listening; the revised face has been tested offline and in standalone Max only, and **nobody has heard
+it yet** (see Status).
 
 ## What it does
 
@@ -39,24 +41,36 @@ recorded silent takes. **Nobody has listened to it yet** (see Status).
   *Draw* sets the bars under the mouse (Shift-drag draws a straight line, Cmd-drag moves one bar
   finely), *Morph* moves all eight bars by the same amount and folds them back at the edges, *Rand*
   moves the other bars by random amounts up or down. A double-click sets a bar to 0.5.
-- **What the display shows.** Above the bars: each voice's raw oscillator as a stepped line, and two
-  thin bands with the table's eight slots, where each voice's read positions are marked (freq reads
-  blue, amp reads pink). Hovering over a column highlights that voice in both displays and shows its
-  values in the scope's footer.
+- **The dice.** A die sits at the right end of the Value, Level and Sync rows. A click rolls that row
+  once: the Value die sets the eight values of the shown channel at random, the Level die the eight
+  levels, the Sync die a random note value (1/32T … 1/1D) for every voice that is on a note value (voices
+  on Off or Man stay as they are). The rolled values are written into the parameters the way a bar drag
+  writes them; the dice themselves are not parameters (nothing to automate or map).
+- **What the display shows.** Above the bars: each voice's raw oscillator as a stepped line, and a thin
+  band with the table's eight slots, in which each voice's read positions are marked (freq reads blue,
+  amp reads pink; where both fall on one pixel the band splits, blue above pink). At the top right of
+  the bars the X/Y factor of the shown channel (e.g. "×1.12", see X/Y macro). Hovering over a column
+  highlights that voice in both displays and shows its values in the scope's footer.
 - **Scope and network.** The right-hand display shows every voice as a moving dot, with its freq read
-  on x and its amp read on y (**SCOPE**). **NET** switches to the network: eight nodes in a ring, with an
-  arrow from where each voice reads its frequency and its amplitude. Click a node to select a voice.
+  on x and its amp read on y (**SCOPE**). **NET** switches to the network: eight nodes in a ring and the
+  empty slot ∅ at the top. A small dot inside the ring marks where each voice reads (freq on the outer
+  track, amp on the inner one), with an arrow to the voice that reads there; a voice reading its own slot
+  shows a small loop. Click a node to select a voice (its arrows light up). **Rewiring:** drag a dot onto
+  another voice or onto ∅ to change that voice's Freq Read or Amp Read so it reads from there; Cmd-drag
+  (Ctrl on Windows) places it between two voices. Like a bar drag, the sound follows during the drag and
+  the parameter is written at mouse-up.
 - **X/Y macro.** **Macro X** and **Macro Y** (the X and Y dials, or plain drag in the scope; **Center** or
   a double-click resets) scale all four channels of every voice at once. Each channel owns one corner:
   bottom left Freq Read, top left Amp Read, top right FM, bottom right Band. Near a corner its channel is
   scaled by up to × 1.5 and the opposite one falls to about × 0.5; at the centre nothing changes. Changes
-  glide over 100 ms. The factor for the shown channel appears under "XY" next to the bars. **FM Curve**
+  glide over 100 ms. The factor for the shown channel appears at the top right of the bars. **FM Curve**
   and **Read Curve** bend how the FM bars and the read bars map onto their ranges.
 - **Sync per voice.** Each voice's **Sync** menu sets what restarts its oscillator. A **note value**
-  (1/32T … 4/1) restarts it on Live's grid while the transport runs, and sets the voice's FM rate from
-  the tempo (**Sync Length** scales that rate, not the restarts). **Off** never restarts it. **Man**
-  restarts it on a MIDI note or the **Trig** button: the pitch classes C, C♯, D, D♯, E, F, F♯, G (any
-  octave) restart voices 1 … 8, A restarts every voice on Man, and other notes do nothing. **Sync
+  (triplets 1/32T … 1/1T, straight 1/32 … 4/1, dotted 1/32D … 1/1D) restarts it on Live's grid while the
+  transport runs, and sets the voice's FM rate from the tempo (**Sync Length** scales that rate, not the
+  restarts). **Off** never restarts it. **Man** restarts it on a MIDI note: the pitch classes C, C♯, D,
+  D♯, E, F, F♯, G (any octave) restart voices 1 … 8, A restarts every voice on Man, and other notes do
+  nothing. **Sync
   Phase** sets where in its cycle the oscillator starts again. On every restart the outline of the
   voice's Sync menu flashes. With the transport
   stopped there are no grid restarts; synced voices keep their tempo-derived rate.
@@ -65,9 +79,11 @@ recorded silent takes. **Nobody has listened to it yet** (see Status).
   turning it bends the tail's pitch for a moment, and low values give a short, metallic resonator).
   **Decay** sets how long the tail rings (about 2.5 s at the default 36), **Mod** makes the delay times
   wobble slowly, **Lo Cut** and **Hi Cut** take that much off the lows and highs on every pass of the
-  loop, and **Mix** sets the balance between the dry voices and the reverb. Before the reverb, two fixed
-  +9 dB shelves (at 500 Hz and 2 kHz) lift the lows and highs; they are always on (no control on the
-  face).
+  loop, and **Mix** sets the balance between the dry voices and the reverb. **Reverb** (the switch above
+  Lo Cut) turns it off and on: off fades the reverb out within 30 ms, cuts its tail and stops it; on
+  again starts it from an empty space. The dials keep their settings. Before the reverb, two fixed
+  +9 dB shelves (at 500 Hz and 2 kHz) lift the lows and highs; they are always on, also with the reverb
+  off (no control on the face).
 - **Output.** After the reverb a stereo normaliser keeps the output level up, then come a soft
   saturator, the **DC Block** (on by default) and **Output**. A ceiling then rounds the last few percent
   below full scale, so peaks never quite reach it. **Damping** sets the release of each voice's
@@ -96,25 +112,32 @@ add the folder `devices/tg/` to Live's Places, and drag `tg A.amxd` onto a MIDI 
 its runtime files (`tg.gendsp`, `tg_*.js`) from the same folder.
 
 **Requirements:** Ableton Live 12 with Max for Live and **Max 9** (the displays use Max's `v8`
-JavaScript engine), which Live bundles since 12.2. Loaded and run by an automatic test on macOS in Live
-12.4.16 with its bundled Max 9.1.5; also run in standalone Max 9.2.1. Not tested: Max 9.0.x (Live 12.2,
-12.3), Windows, Push, a frozen copy.
+JavaScript engine), which Live bundles since 12.2. The first version was loaded and run by an automatic
+test on macOS in Live 12.4.16 with its bundled Max 9.1.5; the current face revision has run in standalone
+Max 9.2.1 only. Not tested: Max 9.0.x (Live 12.2, 12.3), Windows, Push, a frozen copy.
+
+**Presets:** tg A comes with 308 presets as JSON (`presets/`): Init and 307 conversions of the original's
+snapshots in one folder per bank (see Origin and credits), level-matched offline, not yet heard. 13 are
+flagged as uncertain conversions and 2 as quiet in their info texts ([`docs/presets.md`](docs/presets.md)).
+Live presets (`.adv`) follow; until then the presets cannot be loaded in Live.
 
 ## The face
 
-One face, 864 px wide, in five panels from left to right:
+One face, 852 px wide, in five panels from left to right:
 
-- **Voices:** the channel tab, the display with the oscillator strip, the two table bands and the bars,
-  the edit modes and the X/Y factor on the right; under the bars the Value row, the eight Level dials,
-  the eight Sync menus and Trig.
+- **Voices:** the channel tab, the display with the oscillator strip, the table band, the bars and the
+  X/Y factor; right of it a narrow column with the edit modes on top and a die at each row below; under
+  the bars the Value row, the eight Level dials and the eight Sync menus.
 - **Scope:** the scope or network view (SCOPE · NET in its header, Center at the right).
 - **Perform:** X, Y, FM Curve ("FM"), Read Curve ("Read"); Sync Length and Phase on the bottom line.
-- **Reverb:** Size, Decay, Mod, Mix; Lo Cut and Hi Cut on the bottom line.
+- **Reverb:** Size, Decay, Mod, Mix; the Reverb switch; Lo Cut and Hi Cut on the bottom line.
 - **Out:** Damping (its arc in the theme's accent colour), Output, Run, DC and the meter.
 
 Push gets eight parameter banks: Main (Damping, Output, X, Y, FM Curve, Read Curve, Sync Length, Sync
-Phase; buttons Run, DC Block, Trig), Reverb, FM, Freq Read, Amp Read, Band, Level and Sync. They are
-defined in the device but not yet seen on a Push.
+Phase; buttons Run, DC Block), Reverb (the six reverb dials, Damping, Output; button Reverb On), FM,
+Freq Read, Amp Read, Band, Level and Sync. They are defined in the device but not yet seen on a Push.
+The dice and the network view's rewiring are mouse gestures on the face, not parameters, so Push has no
+control for them.
 
 ## Parameters
 
@@ -126,7 +149,9 @@ Info View. The tables between the `params` markers are generated from the device
 
 The bars and the Value row show one channel at a time (the tab on the left). All 32 values run from 0 to
 1 and are scaled by the X/Y macro on their way to the sound. On the FM page the dashed line marks 20 Hz;
-on the Freq and Amp pages the ∅ line marks where a voice starts to read the empty slot.
+on the Freq and Amp pages the ∅ line marks where a voice starts to read the empty slot. Three gestures
+write these parameters besides the Value row: a bar drag, the Value die (the shown channel's eight values
+at random) and, for Freq Read and Amp Read, dragging a voice's read dot in the network view.
 
 <!-- params: 1 FM, 2 FM, 3 FM, 4 FM, 5 FM, 6 FM, 7 FM, 8 FM -->
 | Parameter | Range | Default | What it does |
@@ -180,11 +205,14 @@ on the Freq and Amp pages the ∅ line marks where a voice starts to read the em
 | 8 Band | 0 … 1 | 0.5 | The pitch of voice 8's band-pass filter: it colours the voice and decides which part of its spectrum feeds the others. |
 <!-- /params -->
 
-### Level, Sync and Trig (Voices panel, under the bars)
+### Level and Sync (Voices panel, under the bars)
 
 The Level dials show no value on the face; it appears in the scope's footer and in Live's status bar.
-The 16 Sync choices are the note values 1/32T, 1/16T, 1/8T, 1/4T, 1/2T, 1/1T, 1/32, 1/16, 1/8, 1/4, 1/2,
-1/1, 2/1, 4/1 (bars are 4/4), then Off and Man (shown with the voice's note, e.g. "Man C").
+The 22 Sync choices are the note values in three families, triplets 1/32T, 1/16T, 1/8T, 1/4T, 1/2T,
+1/1T, straight 1/32, 1/16, 1/8, 1/4, 1/2, 1/1, 2/1, 4/1 (bars are 4/4) and dotted 1/32D, 1/16D, 1/8D,
+1/4D, 1/2D, 1/1D (one and a half times the straight value), then Off and Man (shown with the voice's
+note, e.g. "Man C"). The Level die and the Sync die at the right end of the rows roll these parameters
+(see The dice); there is no Trig button any more: the MIDI note A restarts every voice on Man.
 
 <!-- params: 1 Level, 2 Level, 3 Level, 4 Level, 5 Level, 6 Level, 7 Level, 8 Level -->
 | Parameter | Range | Default | What it does |
@@ -199,18 +227,17 @@ The 16 Sync choices are the note values 1/32T, 1/16T, 1/8T, 1/4T, 1/2T, 1/1T, 1/
 | 8 Level | 0 … 1 | 1 | Level of voice 8. The voice writes its output into the table at this level too, so turning it down also weakens what it does to the others. |
 <!-- /params -->
 
-<!-- params: 1 Sync, 2 Sync, 3 Sync, 4 Sync, 5 Sync, 6 Sync, 7 Sync, 8 Sync, Trig -->
+<!-- params: 1 Sync, 2 Sync, 3 Sync, 4 Sync, 5 Sync, 6 Sync, 7 Sync, 8 Sync -->
 | Parameter | Range | Default | What it does |
 |---|---|---|---|
-| 1 Sync | 1/32T, 1/16T, … Man C (16 values) | Off | What restarts voice 1's oscillator: a note value at Live's tempo (it then also sets the voice's FM rate from the tempo), Off, or Man: the MIDI note C in any octave, the note A or the Trig button. The outline flashes on every restart. |
-| 2 Sync | 1/32T, 1/16T, … Man C♯ (16 values) | Off | What restarts voice 2's oscillator: a note value at Live's tempo (it then also sets the voice's FM rate from the tempo), Off, or Man: the MIDI note C♯ in any octave, the note A or the Trig button. The outline flashes on every restart. |
-| 3 Sync | 1/32T, 1/16T, … Man D (16 values) | Off | What restarts voice 3's oscillator: a note value at Live's tempo (it then also sets the voice's FM rate from the tempo), Off, or Man: the MIDI note D in any octave, the note A or the Trig button. The outline flashes on every restart. |
-| 4 Sync | 1/32T, 1/16T, … Man D♯ (16 values) | Off | What restarts voice 4's oscillator: a note value at Live's tempo (it then also sets the voice's FM rate from the tempo), Off, or Man: the MIDI note D♯ in any octave, the note A or the Trig button. The outline flashes on every restart. |
-| 5 Sync | 1/32T, 1/16T, … Man E (16 values) | Off | What restarts voice 5's oscillator: a note value at Live's tempo (it then also sets the voice's FM rate from the tempo), Off, or Man: the MIDI note E in any octave, the note A or the Trig button. The outline flashes on every restart. |
-| 6 Sync | 1/32T, 1/16T, … Man F (16 values) | Off | What restarts voice 6's oscillator: a note value at Live's tempo (it then also sets the voice's FM rate from the tempo), Off, or Man: the MIDI note F in any octave, the note A or the Trig button. The outline flashes on every restart. |
-| 7 Sync | 1/32T, 1/16T, … Man F♯ (16 values) | Off | What restarts voice 7's oscillator: a note value at Live's tempo (it then also sets the voice's FM rate from the tempo), Off, or Man: the MIDI note F♯ in any octave, the note A or the Trig button. The outline flashes on every restart. |
-| 8 Sync | 1/32T, 1/16T, … Man G (16 values) | Off | What restarts voice 8's oscillator: a note value at Live's tempo (it then also sets the voice's FM rate from the tempo), Off, or Man: the MIDI note G in any octave, the note A or the Trig button. The outline flashes on every restart. |
-| Trig | Off · On | Off | Restarts every voice whose Sync is on Man, like the MIDI note A. |
+| 1 Sync | 1/32T, 1/16T, … Man C (22 values) | Off | What restarts voice 1's oscillator: a note value at Live's tempo (triplet, straight or dotted; it then also sets the voice's FM rate from the tempo), Off, or Man: the MIDI note C in any octave or the note A. The outline flashes on every restart. |
+| 2 Sync | 1/32T, 1/16T, … Man C♯ (22 values) | Off | What restarts voice 2's oscillator: a note value at Live's tempo (triplet, straight or dotted; it then also sets the voice's FM rate from the tempo), Off, or Man: the MIDI note C♯ in any octave or the note A. The outline flashes on every restart. |
+| 3 Sync | 1/32T, 1/16T, … Man D (22 values) | Off | What restarts voice 3's oscillator: a note value at Live's tempo (triplet, straight or dotted; it then also sets the voice's FM rate from the tempo), Off, or Man: the MIDI note D in any octave or the note A. The outline flashes on every restart. |
+| 4 Sync | 1/32T, 1/16T, … Man D♯ (22 values) | Off | What restarts voice 4's oscillator: a note value at Live's tempo (triplet, straight or dotted; it then also sets the voice's FM rate from the tempo), Off, or Man: the MIDI note D♯ in any octave or the note A. The outline flashes on every restart. |
+| 5 Sync | 1/32T, 1/16T, … Man E (22 values) | Off | What restarts voice 5's oscillator: a note value at Live's tempo (triplet, straight or dotted; it then also sets the voice's FM rate from the tempo), Off, or Man: the MIDI note E in any octave or the note A. The outline flashes on every restart. |
+| 6 Sync | 1/32T, 1/16T, … Man F (22 values) | Off | What restarts voice 6's oscillator: a note value at Live's tempo (triplet, straight or dotted; it then also sets the voice's FM rate from the tempo), Off, or Man: the MIDI note F in any octave or the note A. The outline flashes on every restart. |
+| 7 Sync | 1/32T, 1/16T, … Man F♯ (22 values) | Off | What restarts voice 7's oscillator: a note value at Live's tempo (triplet, straight or dotted; it then also sets the voice's FM rate from the tempo), Off, or Man: the MIDI note F♯ in any octave or the note A. The outline flashes on every restart. |
+| 8 Sync | 1/32T, 1/16T, … Man G (22 values) | Off | What restarts voice 8's oscillator: a note value at Live's tempo (triplet, straight or dotted; it then also sets the voice's FM rate from the tempo), Off, or Man: the MIDI note G in any octave or the note A. The outline flashes on every restart. |
 <!-- /params -->
 
 ### Perform (Perform panel)
@@ -233,11 +260,13 @@ At the X/Y centre (0.354, 0.354) every channel factor is exactly 1. Corners: X 0
 
 Size and Decay are pitch-like scales: +12 doubles the delay times or the decay time. A Size change glides
 over 100 ms. The reverb keeps running at Mix 0 %, so turning Mix up brings in a tail that is already
-there.
+there; Reverb On off stops it instead (and saves its processing), so switching it on again starts from
+silence.
 
-<!-- params: Reverb Size, Reverb Decay, Reverb Mod, Reverb Mix, Reverb Lo Cut, Reverb Hi Cut -->
+<!-- params: Reverb On, Reverb Size, Reverb Decay, Reverb Mod, Reverb Mix, Reverb Lo Cut, Reverb Hi Cut -->
 | Parameter | Range | Default | What it does |
 |---|---|---|---|
+| Reverb On | Off · On | On | Switches the reverb after the voices on or off. Off bypasses it with a short fade: the tail is cut, and the reverb starts empty when you switch it on again. The dials keep their settings. |
 | Reverb Size | −48 … +60 | +12 | Size of the reverb's space: +12 doubles every delay time, so turning it bends the pitch of the tail for a moment. Low values give a short, metallic resonator. |
 | Reverb Decay | 0 … 120 | 36 | How long the tail rings: +12 doubles the decay time (about 2.5 s at 36, about 10 s at 60). |
 | Reverb Mod | 0 … 2 | 0.5 | A slow wobble of the reverb's delay times: higher values move them further and faster, a chorus that keeps a long tail from ringing on one pitch. |
@@ -291,34 +320,42 @@ are not part of the parameter reference above. <!-- params-skip: tg B.amxd, tg D
 
 ## Status
 
-- **v0.1, in development, no release.** Everything below was checked without ears: nobody has
-  listened to the device yet, and there are no reference renders of the original to compare with.
+- **v0.1, in development, no release; face revision 2 (2026-12-01) on top of it.** The first version
+  had one short first listening; face revision 2 and the converted presets have not been
+  heard, and there are no reference renders of the original to compare with.
 - **Checked offline** (`tools/check.sh tg`): the GenExpr passes gencheck for Max 9.1.5 and 9.2.0. The
-  engine, exported to C++ by standalone Max 9.2.1, passes its host test (105 checks: determinism,
-  tempo sync within ±1 sample at 90 and 120 BPM and 44.1 and 48 kHz, jumps, loops and a stopped
-  transport, Man triggers, the X/Y law, the reverb's tail and extremes, every render finite). The
-  display models pass their Node tests (58 in the folder, the variants' included), and the shell passes
-  its structure check.
-- **Checked in standalone Max 9.2.1** (smoke test, no sound): the shell loads with a clean
-  console and all its cords, gen~ compiles and fills both display buffers, both displays and the five
-  painters load, the init reaches every control, Edit Channel switches the Value row, Trig and the MIDI
-  pitch classes restart the right voices. The default state renders finite, with a peak of −0.5 dBFS
-  after the output ceiling.
-- **Checked in Live 12.4.16 with its bundled Max 9.1.5** (automatic test on an empty Set, track muted,
-  no clicks; `docs/live-test-2026-12-01.md`): the device loads with a clean console, all 65 parameters
-  arrive as defined, and ten silent takes are healthy (default: peak −9.3 dBFS). A voice on 1/4 restarts
-  one sample after every beat, also in 6/8 and 3/2. A MIDI note restarts a voice on Man. At 1× in the
-  light theme the face draws as designed, and the Sync menus flash. CPU: the DSP takes about 5 % on
-  Live's meter. The displays added about 18 % of one core to Live's process while in view (about 23 %
-  before they were made to redraw only on change); a third round about halved their own drawing
-  time in standalone Max (`docs/display-cost.md`), and in Live they now add about 9 % (round 5 of the
-  Live test). Out of view the device still adds about 30 % of a core to Live's process while Live's
-  meter shows 5 %; whether that is the Max host itself is not measured yet.
-- **Open — needs hands or ears:** listening (nothing has been heard); the dark theme and the NET view
-  in Live; undo and automation of a bar drag that writes eight values; the X/Y drag in the scope; Push;
-  the transport while stopped, count-ins and loop wraps in Live; a frozen copy. By ear: what a sync
-  restart should reset (see below), the fixed Boost before the reverb, the default Output (−6 dB, or
-  −12 dB for more headroom at the start), the reverb's damping shelves and modulation depth.
+  engine, exported to C++ by standalone Max 9.2.1, passes its host test (129 checks: determinism,
+  tempo sync within ±1 sample at 90 and 120 BPM and 44.1 and 48 kHz, also for the dotted values, jumps,
+  loops and a stopped transport, Man triggers, the X/Y law, the reverb's tail and extremes, the Reverb
+  switch's 30 ms fade without a click and its empty restart, every render finite; with the reverb on,
+  every earlier render is unchanged sample for sample). The display models pass their Node tests (61,
+  the network editor's and variant D's included), the shell passes its structure check, and every
+  preset passes its check against the shell. The converted presets were level-matched through the
+  engine's C++ export to −20 dBFS rms: 301 of 307 lie within ±1 dB, six stay below it at full Output.
+- **Checked in standalone Max 9.2.1** (smoke test of face revision 2, no sound): the shell loads with
+  a clean console and all its cords, gen~ compiles and fills both display buffers, both displays and
+  the five painters load at their sizes, the init reaches every control, Edit Channel switches the Value
+  row, the MIDI pitch classes restart the right voices on Man, a Sync menu takes a dotted value, the
+  Reverb switch reaches the engine, and each die (fed a message, not a mouse click) rolls its row once.
+  The default state renders finite, with a peak of −0.5 dBFS after the output ceiling. The network
+  view's switch and its rewiring ran there too, with the mouse handlers called by message.
+- **Checked in Live 12.4.16 with its bundled Max 9.1.5, first version only** (automatic test on an empty
+  Set, track muted, no clicks; `docs/live-test-2026-12-01.md`): the device loads with a clean console,
+  all 65 parameters arrive as defined, and ten silent takes are healthy (default: peak −9.3 dBFS). A
+  voice on 1/4 restarts one sample after every beat, also in 6/8 and 3/2. A MIDI note restarts a voice
+  on Man. At 1× in the light theme the face draws as designed, and the Sync menus flash. CPU: the DSP
+  takes about 5 % on Live's meter. The displays added about 18 % of one core to Live's process while in
+  view (about 23 % before they were made to redraw only on change); a third round about halved their
+  own drawing time in standalone Max (`docs/display-cost.md`), and in Live they now add about 9 %
+  (round 5 of the Live test). Out of view the device still adds about 30 % of a core to Live's process
+  while Live's meter shows 5 %; whether that is the Max host itself is not measured yet.
+- **Open — needs Live, hands or ears:** face revision 2 in Live (load, console, parameters, the face at
+  1× in both themes); a real die click and how many undo steps it makes; the network view's clicks and
+  its rewiring drag; undo and automation of a bar drag that writes eight values; the X/Y drag in the
+  scope; Push; the transport while stopped, count-ins and loop wraps in Live; a frozen copy; Live
+  presets. By ear: face revision 2 and the presets, the Reverb switch, what a sync restart should reset
+  (see below), the fixed Boost before the reverb, the default Output (−6 dB, or −12 dB for more headroom
+  at the start), the reverb's damping shelves and modulation depth.
 - **Known behaviour:** the network is chaotic. The same settings start the same way after Run, but the
   smallest change can lead somewhere else.
 - **Development switches** (patching view only, not parameters): `boost` 0 / 1 (the shelves before the
@@ -336,7 +373,10 @@ authors are named in the ensemble and on its User Library pages. tg takes up TG-
 oscillators driven by linear FM that modulate each other through a shared table, with band-passes,
 normalisers and an X/Y control over four per-voice channels. It builds its own instrument around that:
 DSP, controls, displays and face are new, written from our own analysis of how the ensemble works. No
-file, code, table or snapshot of the original is copied or shipped.
+file, code or table of the original is copied or shipped. The presets in the folders 1a – 1e carry over
+the parameter settings of the ensemble's snapshot banks (Mongrel, lAZyfISh, Light Speed Drivers, LSD /
+LF and the user's own), converted onto tg's controls as a tribute: they are conversions, not the
+original's sound ([`docs/presets.md`](docs/presets.md)). Each preset's info text names its bank and slot.
 
 The **reverb** follows the **R60L Reverb**, a Reaktor library macro by another author that TG-1S
 embeds; the **X/Y corner law** follows the **4-corNer xY** macro from the TG-8H Live author's library.
@@ -351,7 +391,8 @@ and, in detail, in [`docs/reverb.md`](docs/reverb.md) §12 and [`docs/port-decis
 
 **Licence:** the device's code and docs are MIT ([`LICENSE`](../../LICENSE)). The User Library terms of
 the originals have not been read yet (the pages refuse automated reads); the copyright of the originals
-stays with their authors, and nothing of them is redistributed here.
+stays with their authors, and no file of them is redistributed here; the presets hold only parameter
+values carried over from the snapshots, as a tribute.
 
 ## For developers
 
@@ -362,25 +403,35 @@ clone and a frozen device need no library file (nested `require` fails on Max 9.
 not require another). The two displays (`tg_voices.js`, `tg_scope.js`) and the five painters
 (`tg_paint_*.js`) are TypeScript in `js/src/`, bundled by `pnpm run build:tg`. The shell `tg A.amxd` is
 generated by `scripts/bootstrap_shell.py` and checked by `scripts/check_shell.py`; once it is edited in
-Max, the `.amxd` is the source of truth. Offline checks: `tools/check.sh tg` from the repository root.
+Max, the `.amxd` is the source of truth. The variants' shells stay as built in v0.1: their generators and
+checks use the frozen `scripts/bootstrap_shell_v01.py` / `check_shell_v01.py`. Offline checks:
+`tools/check.sh tg` from the repository root.
 
 - **Host test** (`test/host/run.sh`): renders scenarios from the C++ export of the engine
   (`tools/gen-export.sh tg`, standalone Max, which quits by itself) and checks them; never plays audio.
 - **Smoke test** (`test/smoke/run_smoke.sh`): runs the shell's patcher in standalone Max with the
-  NonRealTime driver (no sound, about 20 s) and checks the console, cords, init, Value rows, Trig, MIDI
-  and a default render. Both Max runs need a Max without unsaved work (`AGENTS.md`).
+  NonRealTime driver (no sound, about 20 s) and checks the console, cords, init, Value rows, MIDI, a
+  dotted Sync value, the Reverb switch, the dice, the painted sizes and a default render. Both Max runs
+  need a Max without unsaved work (`AGENTS.md`).
+- **Network view** (`test/net/run_net.sh`): the view switch and the rewiring's message paths in
+  standalone Max, with the mouse handlers called by message; renders of the view:
+  `test/preview/make_preview_net.mjs`.
+- **Presets** (`presets/`, [`docs/presets.md`](docs/presets.md)): converted by a local tool that is not
+  part of this repository; `scripts/check_presets.py` (run by `tools/check.sh`) checks every preset
+  against the shell; `test/presets/render_presets.py` renders them for level matching.
 - **Reverb** (`test/reverb/`): a numerical reference of the reverb in Python, its design check and a
   line-by-line cross-check of the GenExpr text against it.
 - **Display cost** (`test/paintprof/run_paintprof.sh <tag>`): replays real engine states into the two
   displays in standalone Max and profiles their paint times ([`docs/display-cost.md`](docs/display-cost.md)).
-- **Variants:** host tests `test/host/run_b.sh`, `run_c.sh`, `run_d.sh` (with null tests against A) and
-  smoke tests `test/smoke_b/`, `smoke_c/`, `smoke_d/`; their results are in each variant's document.
-- **Live:** [`docs/live-test-2026-12-01.md`](docs/live-test-2026-12-01.md) (the automatic loads of A, B,
-  C and D on Live's bundled Max 9.1.5).
+- **Variants:** host tests `test/host/run_b.sh`, `run_d.sh` (with null tests against A) and smoke tests
+  `test/smoke_b/`, `smoke_d/`; their results are in each variant's document.
+- **Live:** [`docs/live-test-2026-12-01.md`](docs/live-test-2026-12-01.md) (the automatic loads of the first
+  version of A and of the variants B, C and D on Live's bundled Max 9.1.5).
 - **README images:** `test/preview/render_preview.py --readme docs/img` (Node 24 on the PATH; the
   parameter tables: `tools/readme_params.py`).
 - Status, open items and open checks: [`TODO.md`](TODO.md); changes: [`CHANGELOG.md`](CHANGELOG.md).
-- Design and decisions: [`docs/gui.md`](docs/gui.md) (the face, G1–G19),
+- Design and decisions: [`docs/gui.md`](docs/gui.md) (the face, G1–G27),
+  [`docs/face-r2-2026-12-01.md`](docs/face-r2-2026-12-01.md) (face revision 2 and the presets, R1–R8),
   [`docs/port-decisions.md`](docs/port-decisions.md) (engine, sync, X/Y),
   [`docs/reverb.md`](docs/reverb.md) (the reverb, RV1–RV18), [`docs/engine-interface.md`](docs/engine-interface.md)
   (gen~ Params, inlets, display buffers), [`docs/shell.md`](docs/shell.md) and
@@ -399,9 +450,11 @@ devices/tg/
 ├── tg_*.js                # bundled from js/src/*.ts (two v8ui displays, five painters)
 ├── gen/                   # GenExpr sources; lib/ = the reverb library
 ├── js/                    # TypeScript sources (src/) and Node tests (test/)
-├── scripts/               # bootstrap_shell.py (shell generator), check_shell.py
-├── test/                  # host/ (gen~ export tests), smoke/, smoke_b|c|d/ (standalone Max), reverb/
-│                          # (reference model), paintprof/ (display cost), preview/ (README images)
-├── docs/                  # face, port decisions, reverb, interfaces, analysis; img/ = README images
+├── presets/               # presets.json (manifest) and A/: Init + one folder per converted bank
+├── scripts/               # bootstrap_shell*.py (shell generators; _v01 frozen for B and D), check_*.py
+├── test/                  # host/ (gen~ export tests), smoke/, smoke_b|d/, net/ (standalone Max),
+│                          # reverb/ (reference model), paintprof/ (display cost), presets/ (level
+│                          # renders), preview/ (README images)
+├── docs/                  # face, port decisions, reverb, presets, interfaces, analysis; img/ = README images
 └── reference/             # local only: the original's ensembles and screenshots, renders
 ```

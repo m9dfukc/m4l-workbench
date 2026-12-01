@@ -1,6 +1,6 @@
 """Pass/fail checks on the host renders of the tg gen~ export (see run.sh).
 
-Usage: uv run python check_renders.py BUILD_HOST_DIR [--ref V01_RENDER_DIR]
+Usage: uv run python check_renders.py BUILD_HOST_DIR [--ref V01_RENDER_DIR] [--prev R1_RENDER_DIR]
 
 --ref: a folder with renders of the v0.1 engine (before sync, X/Y, the display buffers and the
 reverb); the scenarios whose settings did not change must equal them sample for sample. Scenarios
@@ -8,6 +8,10 @@ reverb); the scenarios whose settings did not change must equal them sample for 
 The output ceiling (port-decisions 3.9) came after those references: it is the identity below its
 knee at 0.96, so the comparison is exact there; a sample the reference has above the knee (up to
 its hard clip at 1) must now lie between the knee and 1, with the same sign.
+
+--prev: a folder with the renders of the engine before face-r2 (16 sync choices, no rvon; the
+previous version of run.sh); every render, tap, pulse list and buffer dump it holds must be equal
+sample for sample (the scenarios are the same, with Off / Man at their new indices 20 / 21).
 """
 
 from __future__ import annotations
@@ -19,10 +23,16 @@ from pathlib import Path
 import numpy as np
 import soundfile as sf
 
-# pulses per quarter note of the sync choices 0 .. 13 (tg.genexpr, ppbt)
-PPB = [12, 6, 3, 1.5, 0.75, 0.375, 8, 4, 2, 1, 0.5, 0.25, 0.125, 0.0625]
+# pulses per quarter note of the sync choices 0 .. 19 as numerator / denominator (tg.genexpr, ppbt):
+# 0 .. 13 straight and triplets, 14 .. 19 dotted (1/32D .. 1/1D: 1.5 x the straight length); 20 Off, 21 Man
+PPB_NUM = [12, 6, 3, 1.5, 0.75, 0.375, 8, 4, 2, 1, 0.5, 0.25, 0.125, 0.0625, 16, 8, 4, 2, 1, 0.5]
+PPB_DEN = [1] * 14 + [3] * 6
+PPB = [n / d for n, d in zip(PPB_NUM, PPB_DEN)]
+NOTE_MAX, OFF, MAN = 19, 20, 21
 # run.sh SYNCV: voice 1 1/4, 2 1/16, 3 1/4T, 4 4/1, 5 1/32T, 6 1/1, 7 Off, 8 Man
-SYNCV = [9, 7, 3, 13, 0, 11, 14, 15]
+SYNCV = [9, 7, 3, 13, 0, 11, OFF, MAN]
+# run.sh SYNCD: voice 1 1/4D, 2 1/8D, 3 1/16D, 4 1/32D, 5 1/2D, 6 1/1D, 7 Off, 8 Man
+SYNCD = [17, 16, 15, 14, 18, 19, OFF, MAN]
 XYC = 0.35355
 KNEE = 0.96      # the output ceiling's knee (tg.genexpr, oceil)
 
@@ -57,13 +67,13 @@ def ideal_pulses(sr: int, seconds: float, bpm: float, events: list[tuple[float, 
         if playing:
             dbeat = bpm / (60.0 * sr)
             for v, s in enumerate(sync):
-                if s > 13:
+                if s > NOTE_MAX:
                     continue
-                q = pos * PPB[s]
+                q = pos * PPB_NUM[s] / PPB_DEN[s]
                 if disc:
                     if q - math.floor(q) < 1.5 * dbeat * PPB[s]:
                         out[v].append((k, True))
-                elif math.floor(q) != math.floor(prev * PPB[s]):
+                elif math.floor(q) != math.floor(prev * PPB_NUM[s] / PPB_DEN[s]):
                     out[v].append((k, False))
             prev, disc = pos, False
             pos += dbeat
@@ -104,6 +114,11 @@ def main(argv: list[str]) -> int:
     if "--ref" in argv:
         i = argv.index("--ref")
         ref = Path(argv[i + 1])
+        argv = argv[:i] + argv[i + 2:]
+    prev = None
+    if "--prev" in argv:
+        i = argv.index("--prev")
+        prev = Path(argv[i + 1])
         argv = argv[:i] + argv[i + 2:]
     if len(argv) != 1:
         print(__doc__)
@@ -152,7 +167,10 @@ def main(argv: list[str]) -> int:
     rv_ext = [f"rv_ext_{k}_{r}" for r in (44100, 48000, 96000) for k in "abc"]
     rv_names = ["rv_init", "rv_init2", "rv_retrig", "rv_shell0", "rv_dryext", "rv_boost", "rv_tail",
                 "rv_tail_long", "rv_jumps"] + rv_ext
-    names += rv_names
+    # face-r2 (run.sh 19, 20): dotted sync values, the reverb switch
+    r2_names = ["dot120", "dot90", "dot120_44", "dotjump", "dotloop3", "dotosc", "rv_off", "rv_off_b0", "rv_sw",
+                "rv_sw_on", "rv_sw_dry", "rv_on4", "rv_sw03", "rv_retrig_off"]
+    names += rv_names + r2_names
     data = {n: wav(n) for n in names}
 
     print("file            rms dB   peak     crest dB  L/R corr")
@@ -275,9 +293,10 @@ def main(argv: list[str]) -> int:
     check(float(np.count_nonzero(sc[:, 0])) > 2000, "tone: the scope ring is filled")
 
     # ---- sync (port-decisions 9.1) ----
-    def pulse_check(name: str, sr: int, seconds: float, bpm: float, events, loop, vs: int, lag: int) -> list[list[int]]:
+    def pulse_check(name: str, sr: int, seconds: float, bpm: float, events, loop, vs: int, lag: int,
+                    sync: list[int] = SYNCV) -> list[list[int]]:
         got = read_pulses(d / f"{name}.pulses.txt")
-        ideal = ideal_pulses(sr, seconds, bpm, events, loop, SYNCV)
+        ideal = ideal_pulses(sr, seconds, bpm, events, loop, sync)
         late = (lag + 1) * vs + 1
         msgs, ok = [], True
         for v in range(8):
@@ -473,6 +492,157 @@ def main(argv: list[str]) -> int:
         real = [ln.split()[1] for ln in ct.read_text().splitlines() if ln.startswith("real")]
         print(f"info cost: 60 s of tone at 48 kHz render in {real[0] if real else '?'} s with the reverb "
               f"(the engine before it: 1.02 s, 2026-12-01)")
+
+    # ---- face-r2 (R1, port-decisions 9.7): the Param list ----
+    plist = {}
+    for ln in (d / "params.txt").read_text().splitlines():
+        f = ln.replace("[", " ").replace("]", " ").replace(",", " ").split()
+        if len(f) == 4:
+            plist[f[0]] = tuple(float(x) for x in f[1:])
+    syncp = [plist.get(f"sync{k}") for k in range(1, 9)]
+    check(all(p == (20.0, 0.0, 21.0) for p in syncp) and plist.get("rvon") == (1.0, 0.0, 1.0),
+          f"params: sync1..8 default 20, range 0 .. 21 ({syncp[0]}); rvon default 1, range 0 .. 1 ({plist.get('rvon')})")
+
+    # ---- dotted sync values: pulses on the grid of 1.5 x the straight length ----
+    gd120 = pulse_check("dot120", 48000, 14, 120, start, None, 64, 0, SYNCD)
+    gd90 = pulse_check("dot90", 48000, 14, 90, start, None, 64, 0, SYNCD)
+    gd44 = pulse_check("dot120_44", 44100, 14, 120, start, None, 256, 0, SYNCD)
+    pulse_check("dotjump", 48000, 8, 120, jump, None, 64, 0, SYNCD)
+    pulse_check("dotloop3", 48000, 8, 120, start, (0.0, 3.0), 64, 0, SYNCD)
+    for label, got, sr, bpm in [("dot120", gd120, 48000, 120), ("dot90", gd90, 48000, 90), ("dot120_44", gd44, 44100, 120)]:
+        parts, ok = [], True
+        for v in range(6):
+            per = np.diff(got[v][1:])
+            straight = 60.0 / bpm * sr / PPB[SYNCD[v] - 8]       # 14 .. 19 dotted <- 6 .. 11 straight
+            want = 1.5 * straight
+            ok = ok and per.size >= 2 and float(np.max(np.abs(per - want))) <= 1.0
+            parts.append(f"v{v + 1} {float(np.mean(per)):.1f}/{want:.1f}")
+        check(ok, f"{label}: dotted pulse periods = 1.5 x the straight value at {bpm} BPM, +-1 sample "
+                  f"(1/4D 1/8D 1/16D 1/32D 1/2D 1/1D measured/expected: {', '.join(parts)})")
+        check(len(got[6]) == 0 and len(got[7]) == 0, f"{label}: Off (20) and Man (21) without a trigger never pulse")
+    # the tempo-derived FM value of 1/1D: BPMToFMFreq(120 x 1/2 x 8 x 1/6) = 0.0805 + (80 - 40.3855) SCK
+    # = 0.16117 Hz;
+    # between two pulses the logged syncable oscillator (tgstate 0, the last sample of each 64-block)
+    # follows the phase 0.5 + 2 (FB + fm) n / sr exactly; the straight 1/1 value would not
+    gp = read_pulses(d / "dotosc.pulses.txt")[0]
+    log = f32("dotosc.statelog.f32").reshape(-1, 48)
+    sck = (1.1092 - 0.0805) / (545.567 - 40.3855)
+    fb = 440 * 2 ** -30.75
+
+    def predict(fm: float) -> tuple[float, int]:
+        err, n_used = 0.0, 0
+        for kp, kn in zip(gp, gp[1:] + [log.shape[0] * 64]):
+            for b in range(kp // 64 + 1, (kn - 1) // 64):
+                n = 64 * b + 63
+                ph = (0.5 + (n - kp) * 2 * (fb + fm) / 48000 + 1) % 2 - 1
+                err = max(err, abs(float(log[b, 0]) - 4 * ph * (1 - abs(ph))))
+                n_used += 1
+        return err, n_used
+
+    fm_d = 0.0805 + (120 * 0.5 * 8 * (0.25 / 1.5) - 40.3855) * sck
+    fm_s = 0.0805 + (120 * 0.5 * 8 * 0.25 - 40.3855) * sck
+    e_d, nb = predict(fm_d)
+    e_s, _ = predict(fm_s)
+    check(len(gp) == 3 and all(abs(g - w) <= 1 for g, w in zip(gp, [24000, 168000, 312000])),
+          f"dotosc: voice 1 on 1/1D pulses every 6 beats {gp}")
+    check(e_d < 1e-4 and e_s > 0.1,
+          f"dotosc: the oscillator runs at the dotted tempo-derived FM value {fm_d:.5f} Hz (BPMToFMFreq of 2/3 of 1/1's "
+          f"input; 1/1: {fm_s:.5f} Hz): "
+          f"{nb} logged values within {e_d:.1g} (with 1/1's value off by {e_s:.2f})")
+
+    # ---- Off and Man at their new indices: man (voice 3 on Off gets trg3) and mfm above; sync120 ----
+    print("info Off = 20, Man = 21: checked by man (a trg change fires the voices on 21, not voice 3 on 20) and "
+          "by sync120 / dot120 (Off and Man without a trigger never pulse)")
+
+    # ---- the reverb switch rvon ----
+    check(np.array_equal(data["rv_off"][0], data["rv_boost"][0]),
+          "rvon 0 from the start = the rvmix 0 path (Boost alone), sample for sample")
+    check(np.array_equal(data["rv_off_b0"][0], seg(data["init"][0], 48000, 0.0, 4.0)),
+          "rvon 0 with Boost off = the dry engine (init), sample for sample: Boost follows its own switch")
+    ts, sr = tapf("rv_sw")
+    ton, _ = tapf("rv_sw_on")
+    tdry, _ = tapf("rv_sw_dry")
+    ton4, _ = tapf("rv_on4")
+    k1, k2, n6 = 2 * sr, 4 * sr, 6 * sr
+    nf = int(round(0.03 * sr))
+    # the first sample from which the switched render equals the rvmix 0 path up to the switch-on
+    same = ts[k1:k2] == tdry[k1:k2]
+    first = k1 + int(np.max(np.nonzero(~same)[0])) + 1 if np.any(~same) else k1
+    check(np.array_equal(ts[:k1], ton[:k1]) and first - k1 <= nf + 1 and np.array_equal(ts[k1 + nf:k2], tdry[k1 + nf:k2]),
+          f"rv_sw: equal to rvon 1 up to the switch, then a fade of {first - k1} samples "
+          f"({1000 * (first - k1) / sr:.1f} ms), then the rvmix 0 path sample for sample until the switch-on")
+    check(np.array_equal(ts[k1 + nf:n6], ton4[k1 + nf:n6]) and float(np.max(np.abs(ts[k2:n6] - ton[k2:n6]))) > 1e-3,
+          f"rv_sw: switched on again at 4 s it equals a reverb that never ran before (rv_on4) sample for sample: "
+          f"it starts empty (and differs from one that ran through, max diff {float(np.max(np.abs(ts[k2:n6] - ton[k2:n6]))):.3g})")
+    # click-free: during each fade the largest first and second differences of the output stay within
+    # 1.25 x the largest of the second before and the second after; a hard switch at the same sample
+    # (rvon-1 tap up to it, the rvmix 0 tap after) fails the same bound
+
+    def d1(x: np.ndarray) -> np.ndarray:
+        return np.abs(np.diff(x, axis=0))
+
+    def d2(x: np.ndarray) -> np.ndarray:
+        return np.abs(np.diff(x, n=2, axis=0))
+
+    def stepratio(x: np.ndarray, k: int, f) -> float:
+        a = f(x[k - sr:k - 1])
+        b = f(x[k + nf + 64:k + nf + 64 + sr])
+        c = f(x[k - 2:k + nf + 64])
+        return float(np.max(c) / max(float(np.max(a)), float(np.max(b)), 1e-30))
+
+    for n, (sig, _) in [("rv_sw", data["rv_sw"]), ("rv_sw03", data["rv_sw03"])]:
+        tp, _ = tapf(n)
+        rs = []
+        for k in (k1, k2):
+            for x in (sig[:, 0], sig[:, 1], tp):
+                rs += [stepratio(x, k, d1), stepratio(x, k, d2)]
+        check(max(rs) <= 1.25, f"{n}: click-free: in the 30 ms fades (off at 2 s, on at 4 s) the largest step and "
+                               f"second difference of L, R and the tap are {max(rs):.2f} x the largest of the "
+                               f"second before and after (bound 1.25)")
+    hard = np.concatenate([ton[:k1], tdry[k1:]])
+    hr = max(stepratio(hard, k1, d1), stepratio(hard, k1, d2))
+    check(hr > 1.25, f"rv_sw: the bound catches a click: a hard switch at 2 s gives {hr:.2f} x")
+    x, sr = data["rv_retrig_off"]
+    a, b = seg(x, sr, 0.0, 1.0), seg(x, sr, 2.0, 3.0)
+    check(np.array_equal(a, b) and float(np.max(np.abs(seg(x, sr, 1.05, 2.0)))) == 0.0,
+          "rvon 0: Run's Off fades and silences, the restart repeats the first second exactly")
+    times = {}
+    for nm in ("cpu_rv", "cpu_rvoff"):
+        ct = d / f"{nm}.time"
+        if ct.exists():
+            real = [float(ln.split()[1]) for ln in ct.read_text().splitlines() if ln.startswith("real")]
+            if real:
+                times[nm] = real[0]
+    if len(times) == 2:
+        check(times["cpu_rvoff"] < 0.9 * times["cpu_rv"],
+              f"rvon 0 skips the reverb: 60 s of tone render in {times['cpu_rvoff']:.2f} s (on: {times['cpu_rv']:.2f} s; "
+              f"the engine before the reverb: 1.02 s)")
+
+    # ---- the engine before face-r2: every render of the same scenarios is equal ----
+    if prev is not None:
+        nwav, bad = 0, []
+        for f in sorted(prev.iterdir()):
+            if f.name.startswith("cpu_") or f.suffix not in (".wav", ".txt", ".f32"):
+                continue
+            g = d / f.name
+            if not g.exists():
+                bad.append(f"{f.name} missing")
+                continue
+            if f.suffix == ".wav":
+                a, _ = sf.read(f, dtype="float64", always_2d=True)
+                b, _ = sf.read(g, dtype="float64", always_2d=True)
+                same = a.shape == b.shape and np.array_equal(a, b)
+            elif f.suffix == ".f32":
+                same = np.array_equal(np.fromfile(f, dtype="<f4"), np.fromfile(g, dtype="<f4"))
+            else:
+                same = f.read_bytes() == g.read_bytes()
+            nwav += 1
+            if not same:
+                bad.append(f.name)
+        check(not bad and nwav > 100, f"prev: {nwav} renders, taps, pulse lists and buffer dumps of the engine before "
+                                     f"face-r2 are equal sample for sample" + (f" (not: {', '.join(bad)})" if bad else ""))
+    else:
+        print("info no --prev folder: the comparison with the engine before face-r2 is skipped")
 
     # informational: repetition rate of the envelope
     for n in ["rhythm", "tone", "init", "sync120", "sync90"]:

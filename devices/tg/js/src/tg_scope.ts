@@ -8,13 +8,22 @@
 // ---tgscope with persistence by age (the newest `persist` ring frames, older ones fainter); the
 // focus voice in the theme accent, the others dimmed to 40 %. X/Y pad: the crosshair at
 // (Macro X, Macro Y); plain drag in the square writes both (outlet 0), double-click or Center resets.
-// Network: the ring of 8 voice nodes and the empty slot at the top, freq (solid blue) and amp (dashed
-// pink) arrows from the read positions to each voice, node fill = the slot's table value; click a
-// node = select that voice; no X/Y dragging. Footer: the focus voice in units, else a hint.
+// Network (net_model.ts): the ring of 8 voice nodes and the empty slot ∅ at the top; per voice a freq
+// (solid blue) and an amp (dashed pink) arrow from its tail, a dot at the read position on a track inside
+// the ring (freq outer, amp inner), to its node; a read of the voice's own slot is a small loop. Node fill
+// = the slot's table value. Click a node = select that voice; no X/Y dragging. The focus voice's arrows
+// are bright with heads, its tails bigger; its node has the accent ring.
+// Rewiring (only after `rewire 1`, which only tg A's shell sends; gui.md §4.2, G14): drag a tail to
+// another node or to ∅ = set that voice's Freq Read / Amp Read so its read position lands there (snapped
+// to whole positions; Cmd = continuous). Values go to gen~ during the drag (outlet 0) and to the voices
+// display (outlet 2), the parameter twin once at mouse-up (outlet 1), as the bar editor does. A press on a
+// tail selects its voice; a press on empty space deselects. Footer: the focus voice in units (during a
+// rewiring drag: who reads what and the value), else a hint.
 //
 // Messages in (inlet 0):
 //   buffers <state> <scope>    names of buffer~ ---tgstate and ---tgscope; starts the timer (15 fps)
 //   view <0|1>                 Scope, Net (the hidden Display View live.tab: recall and echo)
+//   rewire <0|1>               the network view as an editor (default 0: tg B's shell never sends it)
 //   persist <frames>           ring frames read per redraw, all voices together (8 .. 2048, rounded
 //                              to a multiple of 8; default 640 = 80 points per voice, about 27 ms:
 //                              gen~ writes 3000 points per voice and second, engine-interface.md §5.2);
@@ -28,8 +37,13 @@
 //   bang                       read the buffers and redraw
 // Outlets:
 //   0  macx <v>, macy <v>      the X/Y pad (drag, double-click, Center) -> the Macro X / Y dials
+//      fr<k> <v>, ar<k> <v>    rewiring only: during the drag, each new value -> gen~ (the shell's
+//                              `route macx macy` passes them on its reject outlet)
 //   1  view <0|1>              a click on SCOPE / NET -> the hidden Display View live.tab
+//      fr<k> <v>, ar<k> <v>    rewiring only: at mouse-up, once if the value changed -> the Value twin
+//                              (the shell's `route view` reject outlet -> the twins' `route fm1 … bd8`)
 //   2  hover <0..8>, select <0..8>   to the voices display
+//      fr<k> <v>, ar<k> <v>    rewiring only: during the drag, so the voices display's bars follow
 //
 // Redraw (Live test 2026-12-01, §2.6; displays round 3, docs/display-cost.md): the timer runs at 15 fps
 // (frame_model SCOPE_FPS, `fps` message); a frame is
@@ -48,6 +62,7 @@ import {
 	MACRO_CENTER,
 	NV,
 	PERSIST_FRAMES,
+	paramName,
 	RING_FRAMES,
 	SCOPE_STRIDE,
 	STATE_FRAMES,
@@ -84,7 +99,6 @@ import {
 	ScopeDots,
 	VIEW_NET,
 	VIEW_SCOPE,
-	arrowPath,
 	crossPoint,
 	dashes,
 	dotLevel,
@@ -93,9 +107,25 @@ import {
 	macroAt,
 	nodeAt,
 	nullPoint,
+	ringAngle,
 	ringPoint,
 	scopeStateKey,
 } from "./scope_model.ts";
+import {
+	POS_MAX,
+	TAIL_R,
+	TAIL_R_FOCUS,
+	arrowHead,
+	netArrow,
+	posAt,
+	posReach,
+	rewireText,
+	tailAt,
+	tailPoint,
+	trackR,
+	valueForPos,
+	type ReadTarget,
+} from "./net_model.ts";
 
 inlets = 1;
 outlets = 3;
@@ -117,6 +147,29 @@ let viewValue = VIEW_SCOPE;
 let hoverV = -1;
 let selectV = -1;
 let padDrag = false;
+
+// ---- rewiring (net view as an editor; off until `rewire 1`) ----
+let rewireOn = false;
+/** A press closer than this to its start point (px) does not move a tail yet (a click only selects). */
+const DRAG_DEAD = 3;
+/** After mouse-up the tail stays at its target until the engine's 500-ms smoother has (nearly) got there. */
+const PENDING_MS = 700;
+interface Rewire {
+	voice: number;
+	ch: number;
+	x0: number;
+	y0: number;
+	moved: boolean;
+	/** the parameter value at mouse-down and the last value sent */
+	v0: number;
+	sent: number;
+	target: ReadTarget | null;
+	snapped: boolean;
+}
+let rw: Rewire | null = null;
+/** per channel (CH_FREQ, CH_AMP) and voice: a target position shown until `until` (ms), or NaN */
+const pendPos: number[][] = [new Array<number>(NV).fill(NaN), new Array<number>(NV).fill(NaN)];
+const pendUntil: number[][] = [new Array<number>(NV).fill(0), new Array<number>(NV).fill(0)];
 
 const key = new FrameKey(SCOPE_KEY_SIZE);
 let dirty = true;
@@ -153,7 +206,45 @@ function readData(): boolean {
 	}
 	if (prof.on) prof.add("ring", prof.now() - tr);
 	scopeStateKey(key, st, viewValue, focus());
+	if (viewValue === VIEW_NET) netKey();
 	return key.commit() || moved;
+}
+
+/** The network's part of the frame key beyond scopeStateKey: the read factors and the pending tails. */
+function netKey(): void {
+	key.pushQ(st.xyf[CH_FREQ], 0.001);
+	key.pushQ(st.xyf[CH_AMP], 0.001);
+	let pend = 0;
+	const now = Date.now();
+	for (let c = 0; c < 2; c++) {
+		const ch = c === 0 ? CH_FREQ : CH_AMP;
+		for (let k = 0; k < NV; k++) {
+			if (Number.isNaN(pendPos[c][k])) continue;
+			const live = ch === CH_FREQ ? st.frx[k] : st.arx[k];
+			if (!st.live || now >= pendUntil[c][k] || Math.abs(live - pendPos[c][k]) < 0.05) pendPos[c][k] = NaN;
+			else pend++;
+		}
+	}
+	key.push(pend);
+}
+
+/** The read position drawn for voice k and channel ch: the dragged or pending target, else the engine's. */
+function drawnPos(ch: number, k: number): number {
+	if (rw && rw.voice === k && rw.ch === ch && rw.target) return rw.target.pos;
+	const c = ch === CH_FREQ ? 0 : 1;
+	if (!Number.isNaN(pendPos[c][k])) return pendPos[c][k];
+	if (ch === CH_FREQ) return st.live ? st.frx[k] : freqRead(values[CH_FREQ][k], st.xyf[CH_FREQ], pv.alt);
+	return st.live ? st.arx[k] : ampRead(values[CH_AMP][k], st.xyf[CH_AMP], pv.alt);
+}
+
+/** drawnPos for both channels, indexed by channel (for tailAt). */
+const posTable: number[][] = [[], [], [], []];
+function drawnTable(): number[][] {
+	for (let k = 0; k < NV; k++) {
+		posTable[CH_FREQ][k] = drawnPos(CH_FREQ, k);
+		posTable[CH_AMP][k] = drawnPos(CH_AMP, k);
+	}
+	return posTable;
 }
 
 function arr(x: unknown): ArrayLike<number> {
@@ -202,10 +293,20 @@ function view(v: number): void {
 	const nv = Number(v) ? VIEW_NET : VIEW_SCOPE;
 	padDrag = false;
 	if (nv === viewValue) return;
+	rw = null;
 	viewValue = nv;
 	dots.invalidate();
 	readData();
 	redrawNow();
+}
+
+/** The network view as an editor (rewiring by dragging tails): 1 on, 0 off (default; tg B never sends it). */
+function rewire(v: number): void {
+	const on = Boolean(Number(v));
+	if (on === rewireOn) return;
+	rewireOn = on;
+	rw = null;
+	invalidate();
 }
 
 /** Frame rate of the display (its timer; default SCOPE_FPS = 15; 1 .. 60). */
@@ -259,6 +360,8 @@ function anything(...args: unknown[]): void {
 		const p = parseParamName(name);
 		if (!p) return;
 		const voice = "lvl" in p ? p.lvl : p.v;
+		// a rewiring drag owns its parameter until mouse-up (the twin echoes the final value afterwards)
+		if (rw && !("lvl" in p) && p.ch === rw.ch && p.v === rw.voice) return;
 		if ("lvl" in p) {
 			if (levels[p.lvl] === n) return;
 			levels[p.lvl] = n;
@@ -334,9 +437,58 @@ function onclick(x: number, y: number): void {
 		outlet(2, "select", k + 1);
 		redrawNow();
 	}
+	if (k >= 0 || !rewireOn) return;
+	// rewiring: a press on a tail grabs it (and selects its voice); a press on empty space deselects
+	const t = tailAt(x, y, drawnTable(), focus());
+	if (t) {
+		const v0 = values[t.ch][t.voice];
+		rw = { voice: t.voice, ch: t.ch, x0: x, y0: y, moved: false, v0, sent: v0, target: null, snapped: true };
+		if (t.voice !== selectV) {
+			selectV = t.voice;
+			outlet(2, "select", t.voice + 1);
+		}
+		redrawNow();
+		return;
+	}
+	if (selectV >= 0) {
+		selectV = -1;
+		outlet(2, "select", 0);
+		redrawNow();
+	}
 }
 
-function ondrag(x: number, y: number, but: number): void {
+/** One drag event of a rewiring gesture (but = 0: mouse-up). */
+function rewireDrag(g: Rewire, x: number, y: number, but: number, cmd: number): void {
+	const name = paramName(g.ch, g.voice);
+	if (!but) {
+		// mouse-up: the twin once, if the value changed (gui.md §5 write policy)
+		rw = null;
+		if (g.sent !== g.v0) {
+			outlet(1, name, g.sent);
+			if (st.live && g.target) {
+				const c = g.ch === CH_FREQ ? 0 : 1;
+				pendPos[c][g.voice] = g.target.pos;
+				pendUntil[c][g.voice] = Date.now() + PENDING_MS;
+			}
+		}
+		redrawNow();
+		return;
+	}
+	if (!g.moved && Math.hypot(x - g.x0, y - g.y0) < DRAG_DEAD) return;
+	g.moved = true;
+	g.snapped = !cmd;
+	g.target = valueForPos(g.ch, posAt(x, y, g.snapped), st.xyf[g.ch], pv.alt);
+	if (g.target.value !== g.sent) {
+		g.sent = g.target.value;
+		values[g.ch][g.voice] = g.sent;
+		outlet(0, name, g.sent);
+		outlet(2, name, g.sent);
+	}
+	redrawNow();
+}
+
+function ondrag(x: number, y: number, but: number, cmd: number): void {
+	if (rw) return rewireDrag(rw, x, y, but, cmd);
 	if (!padDrag) return;
 	if (!but) {
 		padDrag = false;
@@ -352,7 +504,14 @@ function ondblclick(x: number, y: number): void {
 }
 
 function onidle(x: number, y: number): void {
-	if (viewValue === VIEW_NET) setHover(nodeAt(x, y));
+	if (viewValue !== VIEW_NET) return;
+	let k = nodeAt(x, y);
+	if (k < 0 && rewireOn) {
+		// over a tail: hover the voice it would grab
+		const t = tailAt(x, y, drawnTable(), selectV);
+		if (t) k = t.voice;
+	}
+	setHover(k);
 }
 
 function onidleout(): void {
@@ -435,44 +594,97 @@ function drawNet(p: Palette, f: number): void {
 	mgraphics.ellipse(ex - 6, ey - 6, 12, 12);
 	mgraphics.fill();
 	nullSymbol(ex, ey, 3.5, c.nullCol);
-	const fr = (k: number): number => (st.live ? st.frx[k] : freqRead(values[CH_FREQ][k], st.xyf[CH_FREQ], pv.alt));
-	const ar = (k: number): number => (st.live ? st.arx[k] : ampRead(values[CH_AMP][k], st.xyf[CH_AMP], pv.alt));
-	// arrows: the dimmed ones first (one stroke per colour), then the focus voice's on top
+	const fr = (k: number): number => drawnPos(CH_FREQ, k);
+	const ar = (k: number): number => drawnPos(CH_AMP, k);
+	// rewiring drag at an X/Y factor below 1: the reachable stretch of the dragged tail's track (the tail
+	// stops at its end; beyond it no value reaches)
+	const reach = rw && rw.target ? posReach(rw.ch, st.xyf[rw.ch], pv.alt) : POS_MAX;
+	if (rw && rw.target && reach < POS_MAX) {
+		rgbaMix(p.disp, rw.ch === CH_FREQ ? p.freq : p.amp, 0.35);
+		mgraphics.set_line_width(2);
+		mgraphics.set_line_cap("round");
+		const a0 = ringAngle(0);
+		const a1 = ringAngle(reach);
+		const r = trackR(rw.ch);
+		mgraphics.move_to(NET_CX + Math.cos(a0) * r, NET_CY + Math.sin(a0) * r);
+		mgraphics.arc(NET_CX, NET_CY, r, a0, Math.max(a0 + 0.001, a1));
+		mgraphics.stroke();
+	}
+	// arrows and tails: the dimmed ones first (one stroke / fill per colour), then the focus voice's on top
 	mgraphics.set_line_cap("butt");
 	const level = f < 0 ? 0.6 : 0.25;
 	mgraphics.set_line_width(1);
 	rgbaMix(p.disp, p.freq, level);
-	for (let k = 0; k < NV; k++) if (k !== f) polyline(arrowPath(fr(k), k));
+	for (let k = 0; k < NV; k++) if (k !== f) polyline(netArrow(fr(k), k, CH_FREQ));
 	mgraphics.stroke();
+	for (let k = 0; k < NV; k++) if (k !== f) tailPath(fr(k), CH_FREQ, TAIL_R);
+	mgraphics.fill();
 	rgbaMix(p.disp, p.amp, level);
-	for (let k = 0; k < NV; k++) if (k !== f) for (const seg of dashes(arrowPath(ar(k), k))) polyline(seg);
+	for (let k = 0; k < NV; k++) if (k !== f) for (const seg of dashes(netArrow(ar(k), k, CH_AMP))) polyline(seg);
 	mgraphics.stroke();
+	for (let k = 0; k < NV; k++) if (k !== f) tailPath(ar(k), CH_AMP, TAIL_R);
+	mgraphics.fill();
 	if (f >= 0) {
 		mgraphics.set_line_width(1.3);
+		const pf = netArrow(fr(f), f, CH_FREQ);
 		rgba(p.freq);
-		polyline(arrowPath(fr(f), f));
+		polyline(pf);
 		mgraphics.stroke();
+		polyline(arrowHead(pf));
+		mgraphics.close_path();
+		tailPath(fr(f), CH_FREQ, TAIL_R_FOCUS);
+		mgraphics.fill();
+		const pa = netArrow(ar(f), f, CH_AMP);
 		rgba(p.amp);
-		for (const seg of dashes(arrowPath(ar(f), f))) polyline(seg);
+		for (const seg of dashes(pa)) polyline(seg);
+		mgraphics.stroke();
+		polyline(arrowHead(pa));
+		mgraphics.close_path();
+		tailPath(ar(f), CH_AMP, TAIL_R_FOCUS);
+		mgraphics.fill();
+	}
+	// rewiring drag: the grabbed tail ringed in the accent, the node (or ∅) it lands on ringed in its colour
+	if (rw && rw.target) {
+		const [tx, ty] = tailPoint(rw.target.pos, rw.ch);
+		rgba(p.accent);
+		mgraphics.set_line_width(1.2);
+		mgraphics.ellipse(tx - TAIL_R_FOCUS - 2, ty - TAIL_R_FOCUS - 2, 2 * TAIL_R_FOCUS + 4, 2 * TAIL_R_FOCUS + 4);
 		mgraphics.stroke();
 	}
+	const landing = rw && rw.target && Math.abs(rw.target.pos - Math.round(rw.target.pos)) < 0.005 ? Math.round(rw.target.pos) : -1;
 	for (let k = 0; k < NV; k++) {
 		const [nx, ny] = ringPoint(k);
 		const tv = Math.abs(st.slot[k]);
 		rgbaMix(p.disp, p.text, 0.15 + 0.6 * tv);
 		mgraphics.ellipse(nx - NODE_R, ny - NODE_R, 2 * NODE_R, 2 * NODE_R);
 		mgraphics.fill();
-		if (k === f) {
-			rgba(p.accent);
+		if (k === f || k === landing) {
+			rgba(k === landing && rw ? (rw.ch === CH_FREQ ? p.freq : p.amp) : p.accent);
 			mgraphics.set_line_width(1.5);
 			mgraphics.ellipse(nx - NODE_R, ny - NODE_R, 2 * NODE_R, 2 * NODE_R);
 			mgraphics.stroke();
 		}
 		text(String(k + 1), nx + 0.5, ny + 3.5, tv > 0.55 ? p.disp : p.text, 9.5, false, "center");
 	}
+	if (landing === POS_MAX && rw) {
+		rgba(rw.ch === CH_FREQ ? p.freq : p.amp);
+		mgraphics.set_line_width(1.5);
+		mgraphics.ellipse(ex - 6, ey - 6, 12, 12);
+		mgraphics.stroke();
+	}
+}
+
+/** Add a tail marker to the path: a dot at read position pos on the channel's track. */
+function tailPath(pos: number, ch: number, r: number): void {
+	const [x, y] = tailPoint(pos, ch);
+	mgraphics.ellipse(x - r, y - r, 2 * r, 2 * r);
 }
 
 function drawFooter(p: Palette, f: number): void {
+	if (rw && rw.target) {
+		text(rewireText(rw.voice, rw.ch, rw.target, rw.snapped), FOOTER_X, FOOTER_BASE, p.text, 8.5);
+		return;
+	}
 	if (f >= 0) {
 		const live = st.live;
 		const u = {
@@ -487,7 +699,7 @@ function drawFooter(p: Palette, f: number): void {
 		text(footerText(u, FOOTER_W, measure), FOOTER_X, FOOTER_BASE, p.text, 8.5);
 		return;
 	}
-	const hint = viewValue === VIEW_SCOPE ? "x freq read · y amp read" : "click a node: select";
+	const hint = viewValue === VIEW_SCOPE ? "x freq read · y amp read" : rewireOn ? "drag a dot: rewire · click: select" : "click a node: select";
 	text(hint, FOOTER_X, FOOTER_BASE, shades(p).dl, 8);
 }
 

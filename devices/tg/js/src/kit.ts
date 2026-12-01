@@ -290,22 +290,71 @@ export function flashOf(c: any): number {
 	return 0;
 }
 
-/** Edit-mode icons of the Edit Mode tab (gui.md §3.1), as polylines in a 12 x 12 box around 0,0. */
+/**
+ * Icons as polylines around 0,0: the Edit Mode tab (gui.md §3.1; r2: Rand = up/down arrows, 10 x 11 px)
+ * and the row dice (r2, gui.md §5: "Dice2" / "Dice3" / "Dice4", 12 x 12 px, their pips from iconDots).
+ */
 export function editIcon(label: string): number[][][] | null {
 	switch (label) {
+		// r2c: the three Edit Mode icons in a 10 x 11 px box (x -5 .. 5, y -5.5 .. 5.5) around an origin
+		// on a whole x and a pixel-centre y (tg_paint_tab places it so): vertical 1-px strokes at
+		// x = k + 0.5 and horizontal ones at whole y fill whole pixels (crisp at 1x)
 		case "Draw":
 			// pencil: a stroke and its tip
 			return [
-				[[-5, 4], [4, -5]],
-				[[-5, 4], [-6, 5.5]],
+				[[-3.5, 3.5], [4.5, -4.5]],
+				[[-3.5, 3.5], [-4.5, 5]],
 			];
 		case "Morph":
 			// fold: a zigzag that reflects at the edges
-			return [[[-6, 3], [-2, -4], [2, 3], [6, -4]]];
+			return [[[-4.5, 3], [-1.5, -3], [1.5, 3], [4.5, -3]]];
 		case "Rand":
-			// dice: a rounded square drawn as a polyline (dots are drawn by the painter)
-			return [[[-5, -5], [5, -5], [5, 5], [-5, 5], [-5, -5]]];
+			// scatter around the drawn value: a centre line (10 px), one arrow up, one arrow down
+			return [
+				[[-5, 0], [5, 0]],
+				[[-2.5, -1.5], [-2.5, -5.5]],
+				[[-4.5, -3.5], [-2.5, -5.5], [-0.5, -3.5]],
+				[[2.5, 1.5], [2.5, 5.5]],
+				[[0.5, 3.5], [2.5, 5.5], [4.5, 3.5]],
+			];
+		case "Dice2":
+		case "Dice3":
+		case "Dice4":
+			// r2c row dice, glyph only: a DIE_LO .. DIE_HI square, its corners cut by one pixel (pips from
+			// iconDots). Offsets are whole pixels from the painter's pixel-centre origin, so the 1-px outline
+			// is crisp.
+			return [[[DIE_LO + 1, DIE_LO], [DIE_HI - 1, DIE_LO], [DIE_HI, DIE_LO + 1], [DIE_HI, DIE_HI - 1], [DIE_HI - 1, DIE_HI], [DIE_LO + 1, DIE_HI], [DIE_LO, DIE_HI - 1], [DIE_LO, DIE_LO + 1], [DIE_LO + 1, DIE_LO]]];
 		default:
 			return null;
 	}
+}
+
+/**
+ * r2c die geometry (offsets from the toggle painter's origin, the pixel centre floor(w/2) + 0.5, floor(h/2)
+ * + 0.5): the 1-px outline from DIE_LO to DIE_HI, a 12 x 12 glyph (-6 .. 5: even, so in the 18-px column
+ * its centre is x 9.0, the Edit Mode icons' axis); square pips of side 2 * PIP_R = 2 px centred at PIP_LO
+ * (low), PIP_C (centre) and PIP_A (high): pixel columns 2-3, 5-6, 8-9 of the glyph, so 1 px of air
+ * between outline and pips and between pips; the 3-pip diagonal stays three separate dots.
+ */
+export var DIE_LO = -6;
+export var DIE_HI = 5;
+export var PIP_LO = -3.5;
+export var PIP_A = 2.5;
+export var PIP_C = -0.5;
+export var PIP_R = 1;
+/** r2c: a die at rest, mixed from the panel tone to the text tone (pressed = the text tone). */
+export var DICE_REST = 0.8;
+/** r2c: the pips at rest (the same tone as the outline unless a variant lifts them). */
+export var PIP_REST = 0.8;
+
+/** Filled dots of an icon (centre x, y, radius), drawn by the painter after the polylines. */
+export function iconDots(label: string): number[][] {
+	var r = PIP_R; // dice: square pips on whole pixels, crisp at 1x (drawn as rects by the toggle painter)
+	var a = PIP_LO;
+	var b = PIP_A;
+	var c = PIP_C;
+	if (label === "Dice2") return [[a, a, r], [b, b, r]];
+	if (label === "Dice3") return [[a, a, r], [c, c, r], [b, b, r]];
+	if (label === "Dice4") return [[a, a, r], [b, a, r], [a, b, r], [b, b, r]];
+	return [];
 }

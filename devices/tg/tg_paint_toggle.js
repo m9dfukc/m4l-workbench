@@ -213,18 +213,49 @@ function flashOf(c) {
 }
 function editIcon(label) {
   switch (label) {
+    // r2c: the three Edit Mode icons in a 10 x 11 px box (x -5 .. 5, y -5.5 .. 5.5) around an origin
+    // on a whole x and a pixel-centre y (tg_paint_tab places it so): vertical 1-px strokes at
+    // x = k + 0.5 and horizontal ones at whole y fill whole pixels (crisp at 1x)
     case "Draw":
       return [
-        [[-5, 4], [4, -5]],
-        [[-5, 4], [-6, 5.5]]
+        [[-3.5, 3.5], [4.5, -4.5]],
+        [[-3.5, 3.5], [-4.5, 5]]
       ];
     case "Morph":
-      return [[[-6, 3], [-2, -4], [2, 3], [6, -4]]];
+      return [[[-4.5, 3], [-1.5, -3], [1.5, 3], [4.5, -3]]];
     case "Rand":
-      return [[[-5, -5], [5, -5], [5, 5], [-5, 5], [-5, -5]]];
+      return [
+        [[-5, 0], [5, 0]],
+        [[-2.5, -1.5], [-2.5, -5.5]],
+        [[-4.5, -3.5], [-2.5, -5.5], [-0.5, -3.5]],
+        [[2.5, 1.5], [2.5, 5.5]],
+        [[0.5, 3.5], [2.5, 5.5], [4.5, 3.5]]
+      ];
+    case "Dice2":
+    case "Dice3":
+    case "Dice4":
+      return [[[DIE_LO + 1, DIE_LO], [DIE_HI - 1, DIE_LO], [DIE_HI, DIE_LO + 1], [DIE_HI, DIE_HI - 1], [DIE_HI - 1, DIE_HI], [DIE_LO + 1, DIE_HI], [DIE_LO, DIE_HI - 1], [DIE_LO, DIE_LO + 1], [DIE_LO + 1, DIE_LO]]];
     default:
       return null;
   }
+}
+var DIE_LO = -6;
+var DIE_HI = 5;
+var PIP_LO = -3.5;
+var PIP_A = 2.5;
+var PIP_C = -0.5;
+var PIP_R = 1;
+var DICE_REST = 0.8;
+var PIP_REST = 0.8;
+function iconDots(label) {
+  var r = PIP_R;
+  var a = PIP_LO;
+  var b = PIP_A;
+  var c = PIP_C;
+  if (label === "Dice2") return [[a, a, r], [b, b, r]];
+  if (label === "Dice3") return [[a, a, r], [c, c, r], [b, b, r]];
+  if (label === "Dice4") return [[a, a, r], [b, a, r], [a, b, r], [b, b, r]];
+  return [];
 }
 
 // devices/tg/js/src/paint_max.ts
@@ -358,6 +389,13 @@ function paint() {
   var on = value() > 0.5;
   var label = attrStr(on ? "texton" : "text") || attrStr("text");
   var rad = Math.min(h - 1, 16) / 2;
+  var die = label.indexOf("Dice") === 0 ? editIcon(label) : null;
+  if (die) {
+    var fg = dim(on ? p.text : mixColor(p.panel, p.text, DICE_REST), active, p);
+    var pipFg = dim(on ? p.text : mixColor(p.panel, p.text, PIP_REST), active, p);
+    drawDie(label, die, w, h, fg, pipFg);
+    return;
+  }
   if (on) {
     setColor(dim(p.sel, active, p));
     roundRect(0.5, 0.5, w - 1, h - 1, rad);
@@ -369,4 +407,22 @@ function paint() {
   mgraphics.stroke();
   font(h >= 15 ? FONT_SIZE : h >= 14 ? 9 : 8, false);
   text(fitText(label, w - 6, measure), w / 2, baselineOf(h), dim(on ? p.selFg : p.text, active, p), "center");
+}
+function drawDie(label, icon, w, h, fg, pipFg) {
+  var cx = Math.floor(w / 2) + 0.5;
+  var cy = Math.floor(h / 2) + 0.5;
+  mgraphics.set_line_cap("round");
+  mgraphics.set_line_join("round");
+  mgraphics.set_line_width(1);
+  setColor(fg);
+  for (var k = 0; k < icon.length; k++) {
+    polyline(icon[k], cx, cy);
+    mgraphics.stroke();
+  }
+  var pips = iconDots(label);
+  setColor(pipFg);
+  for (var d = 0; d < pips.length; d++) {
+    mgraphics.rectangle(cx + pips[d][0] - pips[d][2], cy + pips[d][1] - pips[d][2], 2 * pips[d][2], 2 * pips[d][2]);
+  }
+  if (pips.length) mgraphics.fill();
 }

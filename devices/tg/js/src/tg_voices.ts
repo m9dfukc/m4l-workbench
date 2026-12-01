@@ -3,23 +3,31 @@
 // Pure logic: voices_model.ts (geometry, gestures, fold), engine_model.ts (laws, state buffer).
 // The message interface is documented for the shell generator in docs/shell-interface.md.
 //
-// Per voice column (34 px at x = 36 k): the raw oscillator as a stepped line (y 0-10), the freq and
-// amp table bands (y 13-16, 18-21) with the read heads (blue freq, pink amp), the bars of the selected
-// channel (y 24-91) with the zone lines. Hover or drag on a column highlights that voice here and,
-// through outlet 2, in the scope.
+// Per voice column (34 px at x = 36 k): the raw oscillator as a stepped line (y 0-10), one table band
+// (r2c: y 13-17) with both reads' heads (blue freq, pink amp; split 3 + 2 px where they share a pixel
+// column), the bars of the selected channel (y 20-91, 72 px) with the zone lines. Hover or drag on a
+// column highlights that voice here and, through outlet 2, in the scope. With `xyinside 1` (tg A, r2c
+// variant c) the page's X/Y factor is drawn at the top right of the bars instead of being sent out.
 // Editing (Edit Mode): Draw = freehand, Shift = line from the press point, Cmd = one bar fine (x 0.1),
 // double-click = 0.5; Morph = all bars by the same delta, folded at 0 and 1; Rand = every bar by
 // w_k x delta (w_k in [-1, 1] drawn at the press), folded.
 // Write policy (gui.md §5, check 13): during a drag each changed value goes out on outlet 0 (the shell
 // routes it to gen~); at mouse-up each changed value goes out once on outlet 1 (the shell routes it to
 // that parameter's live.numbox twin).
+// Dice (r2, R6): `dice 0|1|2` rolls the Value row (the selected channel), the eight levels or the Sync
+// choices of the voices on a note value (Off and Man untouched); each changed parameter goes out once on
+// outlet 0 and once on outlet 1, as at a mouse-up. tg B's shell never sends `dice`.
 //
 // Messages in (inlet 0):
 //   buffers <state>            name of buffer~ ---tgstate (the shell resolves ---); starts the timer (20 ticks/s; engine-driven redraws at 10 fps)
 //   channel <0..3>             the selected channel: FM, Freq, Amp, Band (Edit Channel tab)
 //   editmode <0..2>            Draw, Morph, Rand (Edit Mode tab)
-//   fm1..fm8 fr1.. ar1.. bd1..8 <v>, lvl1..8 <v>, power <v>, alt <v>
-//                              parameter values (the same "prepend <name>" messages gen~ gets)
+//   fm1..fm8 fr1.. ar1.. bd1..8 <v>, lvl1..8 <v>, sync1..8 <v>, power <v>, alt <v>
+//                              parameter values (the same "prepend <name>" messages gen~ gets; sync*
+//                              only for the Sync die: until heard, a voice counts as Off)
+//   dice <0..2>                r2: roll the Value row (selected channel), the Levels, the Syncs
+//   xyinside <0|1>             r2c: 1 = draw the X/Y factor inside the display and stop sending `xy`
+//                              (tg A's shell sends 1 at load; default 0 = v0.1, as tg B and tg D need)
 //   hover <0..8>, select <0..8> the scope's hovered / selected voice (1-based, 0 = none)
 //   rolecolor <role> r g b [a] colour override (roles: disp text label freq amp accent track field)
 //   dark <0|1>                 force the dark or light palette (default: from Live's theme)
@@ -28,10 +36,12 @@
 //   bang                       read the state buffer and redraw
 // Outlets:
 //   0  <name> <value>          during a drag: values for gen~ ("fm3 0.42")
-//   1  <name> <value>          at mouse-up / double-click: values for the live.numbox twins
+//   1  <name> <value>          at mouse-up / double-click: values for the live.numbox twins; after a
+//                              die also lvl1..8 (Level dials) and sync1..8 (Sync menus)
 //   2  hover <0..8>, select <0..8>   to the scope
 //   3  flash <1..8> <0|1>      sync flash of a voice's Sync menu (on at a reset, off after >= 80 ms);
 //      xy <text>               the selected channel's X/Y factor ("×1.12") for the page column comment
+//                              (only while xyinside is 0)
 //
 // Redraw (Live test 2026-12-01, §2.6: 23 % of a core at a constant 30 fps; displays round 3,
 // docs/display-cost.md): the timer ticks at 20 per second (frame_model FRAME_MS; reads, sync flash) and
@@ -56,9 +66,8 @@ import {
 import { FRAME_MS, FrameGate, FrameKey, VOICES_FPS } from "./frame_model.ts";
 import { Prof } from "./prof_model.ts";
 import { mixColor, type Palette } from "./kit.ts";
-import { currentPalette, memoByPalette, nullSymbol, nums, rgba, rgbaMix, roundRect, setDark, setOverride, text } from "./display_max.ts";
+import { currentPalette, measure, memoByPalette, nullSymbol, nums, rgba, rgbaMix, roundRect, setDark, setFont, setOverride, text } from "./display_max.ts";
 import {
-	AB_Y,
 	BAND_H,
 	BAR_H,
 	BAR_Y,
@@ -75,9 +84,19 @@ import {
 	columnAt,
 	dragGesture,
 	hatchSegments,
-	headParked,
-	headX,
+	factorChip,
+	CHIP_Y0,
+	CHIP_Y1,
+	DIE_LEVEL,
+	DIE_SYNC,
+	DIE_VALUE,
+	FACTOR_BASE,
+	headCells,
 	hoverAt,
+	parseSyncName,
+	rollSync,
+	rollUnit,
+	SYNC_OFF,
 	inBars,
 	oscY,
 	startGesture,
@@ -105,9 +124,13 @@ let lastXyQ = Number.NaN;
 /** values[channel][voice], channel order FM, Freq, Amp, Band; default 0.5 (N2) */
 const values: number[][] = [0, 1, 2, 3].map(() => new Array<number>(NV).fill(0.5));
 const levels: number[] = new Array<number>(NV).fill(1);
+/** The Sync menus' indices (sync1..8 messages, tg A only); Off until heard, so the Sync die is inert. */
+const syncs: number[] = new Array<number>(NV).fill(SYNC_OFF);
 const curves = { power: 0.504, alt: 0.504 };
 let chan = 0;
 let editMode = 0;
+/** r2c variant (c): the X/Y factor drawn inside the display, top right of the bars (`xyinside`; 0 = v0.1) */
+let xyInside = 0;
 let hoverV = -1; // 0-based, -1 = none (local mouse or the scope's hover)
 let selectV = -1;
 
@@ -183,6 +206,7 @@ function fps(v: number): void {
 }
 
 function sendFactor(): void {
+	if (xyInside) return; // drawn inside the display (the frame key holds the factor to 0.01)
 	const q = Math.round(st.xyf[chan] * 100);
 	if (q !== lastXyQ) {
 		lastXyQ = q;
@@ -218,6 +242,41 @@ function editmode(v: number): void {
 	if (m >= 0 && m <= 2) editMode = m;
 }
 
+function xyinside(v: number): void {
+	xyInside = Number(v) ? 1 : 0;
+	lastXyQ = Number.NaN; // back to 0: the next tick sends the factor text again
+	invalidate();
+}
+
+/** Roll a row (gui.md §5, R6): 0 Value (the selected channel), 1 Level, 2 Sync. */
+function dice(v: number): void {
+	const row = Math.round(Number(v));
+	let names: string[];
+	let next: number[];
+	let prev: number[];
+	if (row === DIE_VALUE) {
+		gesture = null;
+		prev = values[chan];
+		next = rollUnit();
+		names = next.map((_, k) => paramName(chan, k));
+		values[chan] = next.slice();
+	} else if (row === DIE_LEVEL) {
+		prev = levels.slice();
+		next = rollUnit();
+		names = next.map((_, k) => `lvl${k + 1}`);
+		for (let k = 0; k < NV; k++) levels[k] = next[k];
+	} else if (row === DIE_SYNC) {
+		prev = syncs.slice();
+		next = rollSync(syncs);
+		names = next.map((_, k) => `sync${k + 1}`);
+		for (let k = 0; k < NV; k++) syncs[k] = next[k];
+	} else return;
+	const ks = changed(prev, next);
+	for (const k of ks) outlet(0, names[k], next[k]);
+	for (const k of ks) outlet(1, names[k], next[k]);
+	if (row === DIE_VALUE) redrawNow();
+}
+
 function hover(v: number): void {
 	const k = Math.round(Number(v)) - 1;
 	const h = k >= 0 && k < NV ? k : -1;
@@ -248,6 +307,11 @@ function anything(...args: unknown[]): void {
 	const name = String(messagename);
 	const n = Number(args[0]);
 	if (!Number.isFinite(n)) return;
+	const sv = parseSyncName(name);
+	if (sv >= 0) {
+		syncs[sv] = Math.round(n);
+		return; // not drawn here (the Sync die reads it)
+	}
 	if (name === "power" || name === "alt") {
 		if (curves[name] === n) return;
 		curves[name] = n;
@@ -405,12 +469,11 @@ function drawColumns(p: Palette, f: number): void {
 		mgraphics.line_to(x0 + 2, oscY(st.osc[k]));
 	}
 	mgraphics.stroke();
-	// table bands: brightness = the slot's value (both bands show the shared table)
+	// one table band (r2): brightness = the slot's value; both reads' heads are drawn into it
 	for (let k = 0; k < NV; k++) {
 		const bw = k < NV - 1 ? 36 : 34;
 		rgbaMix(p.disp, p.text, 0.06 + (0.7 * (st.slot[k] + 1)) / 2);
 		mgraphics.rectangle(colX(k), FB_Y, bw, BAND_H);
-		mgraphics.rectangle(colX(k), AB_Y, bw, BAND_H);
 		mgraphics.fill();
 	}
 	// bars: the grid, then the bars in at most two shades
@@ -437,20 +500,15 @@ function drawColumns(p: Palette, f: number): void {
 
 function drawHeads(p: Palette, f: number): void {
 	const c = shades(p);
-	// passes: 0 freq full, 1 freq dim, 2 freq parked, 3 amp full, 4 amp dim, 5 amp parked
+	// one band (r2): freq and amp heads together; a shared pixel column is split (blue upper, pink lower)
+	const cells = headCells(st.frx, st.arx, f);
 	for (let pass = 0; pass < 6; pass++) {
 		const amp = pass >= 3;
 		const kind = pass % 3;
-		const by = amp ? AB_Y : FB_Y;
 		let any = false;
-		for (let k = 0; k < NV; k++) {
-			const pos = amp ? st.arx[k] : st.frx[k];
-			const x = Math.round(headX(pos));
-			const parked = headParked(pos);
-			const thisKind = parked ? 2 : f >= 0 && f !== k ? 1 : 0;
-			if (thisKind !== kind) continue;
-			if (!parked && f >= 0 && f === k) mgraphics.rectangle(x - 1, by, 2, BAND_H);
-			else mgraphics.rectangle(x, by, 1, BAND_H);
+		for (const h of cells) {
+			if (h.amp !== amp || h.kind !== kind) continue;
+			mgraphics.rectangle(h.x, h.y, h.w, h.h);
 			any = true;
 		}
 		if (!any) continue;
@@ -509,6 +567,22 @@ function paintFrame(): void {
 	drawHeads(p, f);
 	const t2 = prof.on ? prof.now() : 0;
 	drawZones(p);
+	if (xyInside) {
+		// variant c: the page's X/Y factor, top right of the bars, 8 pt in the style of the "20 Hz" label.
+		// r2c: a compact chip in the display's background tone behind the text whenever something lies
+		// under it (bar 8 reaching up into it, or the hatch while the factor is not 1.00); the text in the
+		// quiet zone tone at 1.00, in the label tone otherwise
+		const s = factorText(st.xyf[chan]);
+		const one = factorText(1);
+		if (factorChip(s, one, values[chan][NV - 1])) {
+			setFont(8, false);
+			const tx = Math.round(W - 2 - measure(s));
+			rgba(p.disp);
+			roundRect(tx - 3, CHIP_Y0, W - (tx - 3), CHIP_Y1 - CHIP_Y0, 2);
+			mgraphics.fill();
+		}
+		text(s, W - 2, FACTOR_BASE, s === one ? shades(p).zone : p.label, 8, false, "right");
+	}
 	if (prof.on) {
 		const t3 = prof.now();
 		prof.add("p_columns", t1 - t0);

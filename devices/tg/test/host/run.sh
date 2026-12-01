@@ -10,7 +10,11 @@
 # buffers and the reverb), the checks also compare the unchanged scenarios with it sample for sample.
 # Scenarios 1 - 17 run without Boost and reverb (rvmix 0, boost 0: the engine as it was before
 # them, bit for bit below the output ceiling's knee at 0.96); scenario 18 is the reverb
-# (docs/reverb.md 10 - 12).
+# (docs/reverb.md 10 - 12); 19 the dotted sync values and 20 the reverb switch rvon (face-r2 R1,
+# port-decisions 9.7).
+# If build/tg/host-r1-ref/ exists (renders of the engine before face-r2: 16 sync choices, no rvon, made
+# by this script's previous version), every render it holds must be equal sample for sample (the sync
+# indices Off / Man moved from 14 / 15 to 20 / 21, so the scenarios are the same).
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../../.." && pwd)"
@@ -42,12 +46,17 @@ TONE="$(voices fm 0.6 0.65 0.7 0.75 0.8 0.85 0.9 0.62) $(voices bd 0.7 0.75 0.8 
   $(voices fr 0.2 0.9 0.4 0.7 0.1 0.6 0.3 0.8) $(voices ar 0.5 0.3 0.8 0.1 0.6 0.9 0.2 0.4)"
 ALL1="$(voices fr 1 1 1 1 1 1 1 1) $(voices ar 1 1 1 1 1 1 1 1) $(voices fm 1 1 1 1 1 1 1 1) $(voices bd 1 1 1 1 1 1 1 1)"
 ALL0="$(voices fr 0 0 0 0 0 0 0 0) $(voices ar 0 0 0 0 0 0 0 0) $(voices fm 0 0 0 0 0 0 0 0) $(voices bd 0 0 0 0 0 0 0 0)"
-# sync choices: voice 1 1/4, 2 1/16, 3 1/4T, 4 4/1, 5 1/32T, 6 1/1, 7 Off, 8 Man
-SYNCV="$(voices sync 9 7 3 13 0 11 14 15)"
+# sync choices: voice 1 1/4, 2 1/16, 3 1/4T, 4 4/1, 5 1/32T, 6 1/1, 7 Off, 8 Man (face-r2 R1: 0 .. 13 as
+# before, 14 .. 19 dotted, 20 Off, 21 Man)
+SYNCV="$(voices sync 9 7 3 13 0 11 20 21)"
+# the dotted values: voice 1 1/4D, 2 1/8D, 3 1/16D, 4 1/32D, 5 1/2D, 6 1/1D, 7 Off, 8 Man
+SYNCD="$(voices sync 17 16 15 14 18 19 20 21)"
 # every voice level to 0 at time $1: silence into the reverb while the engine keeps running
 mute() { local v; for v in 1 2 3 4 5 6 7 8; do printf -- '--at %s lvl%d=0 ' "$1" "$v"; done; }
 
 echo "== render"
+# 0 the Param list of the export (names, defaults, ranges)
+"$OUT/render" --params > "$OUT/params.txt"
 # 1 init: the default state, twice (determinism: On's reset at load); the same with the display
 #   buffers unbound (the writes must not change the audio)
 $R "$OUT/init.wav" --seconds 10 --tap "$OUT/init.tap.wav" --state "$OUT/init.state.f32"
@@ -125,7 +134,7 @@ $R "$OUT/synchold.wav" --seconds 10 $RHYTHM $SYNCV --bpm 120 --play 0.5 0 --hold
   --pulses "$OUT/synchold.pulses.txt"
 $R "$OUT/syncneg.wav" --seconds 6 $RHYTHM $SYNCV --bpm 120 --play 0.5 -2 --pulses "$OUT/syncneg.pulses.txt"
 # 14 Man: voices 1 and 8 on Man, voice 2 on 1/4 (transport stopped), voice 3 Off; counter changes
-$R "$OUT/man.wav" --seconds 4 $RHYTHM --set sync1=15 --set sync8=15 --set sync2=9 \
+$R "$OUT/man.wav" --seconds 4 $RHYTHM --set sync1=21 --set sync8=21 --set sync2=9 \
   --at 1.0 trg8=1 --at 1.5 trg8=2 --at 2.0 trg1=7 --at 2.5 trg2=3 --at 3.0 trg3=1 --at 3.5 trg8=0 \
   --pulses "$OUT/man.pulses.txt" --state "$OUT/man.state.f32"
 # 15 the pulse resets the oscillator: all levels 0 (the table stays 0: A = 1, F = the tempo-derived
@@ -143,7 +152,7 @@ $R "$OUT/sfm_f.wav" --seconds 4 $SFM --set xsyncfm=1 --set syncphase=0.5
 $R "$OUT/sfm_c.wav" --seconds 4 $SFM
 $R "$OUT/sfm_d.wav" --seconds 4 $SFM --set syncphase=0.5
 #    Man: all voices on Man at the default FM (23 Hz), one trigger of voice 3 at 1 s
-MFM="$(voices sync 15 15 15 15 15 15 15 15)"
+MFM="$(voices sync 21 21 21 21 21 21 21 21)"
 $R "$OUT/mfm_0n.wav" --seconds 3 $MFM --set xsyncfm=0
 $R "$OUT/mfm_0.wav" --seconds 3 $MFM --set xsyncfm=0 --at 1.0 trg3=1
 $R "$OUT/mfm_1.wav" --seconds 3 $MFM --set xsyncfm=1 --at 1.0 trg3=1
@@ -195,18 +204,52 @@ $RV "$OUT/rv_jumps.wav" --seconds 7 $TONE --set rvmix=1 --at 1.0 rvsize=-48 --at
   --at 2.5 rvsize=-48 --at 3.0 rvmod=2 --at 3.5 rvsize=24 --at 4.0 rvdecay=0 --at 4.5 rvmix=0 --at 5.0 rvmix=1 \
   --at 5.5 rvhicut=30 --at 5.5 rvlocut=30 --at 6.0 boost=0 --at 6.5 rvsize=60 --tap "$OUT/rv_jumps.tap.wav"
 #    f cost: 60 s of tone at 48 kHz, wall-clock seconds (the engine before the reverb: 1.02 s on
-#      the development machine, 2026-12-01; docs/reverb.md 11)
+#      the development machine, 2026-12-01; docs/reverb.md 11); and with the reverb switched off
 /usr/bin/time -p $RV "$OUT/cpu_rv.wav" --seconds 60 $TONE 2> "$OUT/cpu_rv.time"
 echo "cpu: 60 s render with the reverb: $(awk '/^real/ {print $2}' "$OUT/cpu_rv.time") s"
+/usr/bin/time -p $RV "$OUT/cpu_rvoff.wav" --seconds 60 $TONE --set rvon=0 2> "$OUT/cpu_rvoff.time"
+echo "cpu: 60 s render with rvon 0: $(awk '/^real/ {print $2}' "$OUT/cpu_rvoff.time") s"
+
+# 19 dotted sync values (face-r2 R1, port-decisions 9.7): 1.5 x the straight length, at two tempi; a
+#    jump and a loop of 3 beats; the tempo-derived FM value of 1/1D (voice 1, all levels 0, Sync Length
+#    x1/2: 0.161 Hz, below the 1 Hz switch, so the syncable oscillator is heard and logged)
+$R "$OUT/dot120.wav" --seconds 14 $RHYTHM $SYNCD --bpm 120 --play 0.5 0 --pulses "$OUT/dot120.pulses.txt"
+$R "$OUT/dot90.wav" --seconds 14 $RHYTHM $SYNCD --bpm 90 --play 0.5 0 --pulses "$OUT/dot90.pulses.txt"
+$R "$OUT/dot120_44.wav" --sr 44100 --vs 256 --seconds 14 $RHYTHM $SYNCD --bpm 120 --play 0.5 0 \
+  --pulses "$OUT/dot120_44.pulses.txt"
+$R "$OUT/dotjump.wav" --seconds 8 $RHYTHM $SYNCD --bpm 120 --play 0.5 0 --jump 3.2 33.3 \
+  --pulses "$OUT/dotjump.pulses.txt"
+$R "$OUT/dotloop3.wav" --seconds 8 $RHYTHM $SYNCD --bpm 120 --play 0.5 0 --loop 0 3 \
+  --pulses "$OUT/dotloop3.pulses.txt"
+$R "$OUT/dotosc.wav" --seconds 8 $(voices lvl 0 0 0 0 0 0 0 0) --set sync1=19 --set synclen=4 --set syncphase=0.5 \
+  --bpm 120 --play 0.5 0 --pulses "$OUT/dotosc.pulses.txt" --statelog "$OUT/dotosc.statelog.f32"
+
+# 20 the reverb switch rvon (port-decisions 9.7)
+#    a off from the start: the rvmix 0 path (rv_boost) and, with Boost off, the dry engine (init)
+$RV "$OUT/rv_off.wav" --seconds 4 --set rvon=0
+$RV "$OUT/rv_off_b0.wav" --seconds 4 --set rvon=0 --set boost=0
+#    b switched off at 2 s and on at 4 s, wet only with a long decay (the largest difference between the
+#      two paths); references: on throughout, the rvmix 0 path, and off until 4 s
+SW="--seconds 6 --set rvmix=1 --set rvdecay=60"
+$RV "$OUT/rv_sw.wav" $SW --at 2.0 rvon=0 --at 4.0 rvon=1 --tap "$OUT/rv_sw.tap.wav"
+$RV "$OUT/rv_sw_on.wav" $SW --tap "$OUT/rv_sw_on.tap.wav"
+$RV "$OUT/rv_sw_dry.wav" $SW --set rvmix=0 --tap "$OUT/rv_sw_dry.tap.wav"
+$RV "$OUT/rv_on4.wav" $SW --set rvon=0 --at 4.0 rvon=1 --tap "$OUT/rv_on4.tap.wav"
+#      the same switch at the defaults (Mix 0.3)
+$RV "$OUT/rv_sw03.wav" --seconds 6 --at 2.0 rvon=0 --at 4.0 rvon=1 --tap "$OUT/rv_sw03.tap.wav"
+#    c Run's reset with the reverb off: Off at 1 s, On at 2 s repeats the first second exactly
+$RV "$OUT/rv_retrig_off.wav" --seconds 3 --set rvon=0 --at 1.0 on=0 --at 2.0 on=1
 
 echo "== m4l-analyze"
 cd "$ROOT/tools"
 export UV_CACHE_DIR="${UV_CACHE_DIR:-$ROOT/.uv-cache}"
 uv run m4l-analyze "$OUT"/{init,off,rhythm,tone,ext_hi,ext_hi2,ext_lo,ext_lo_dc0,dcswitch,jumps,init44,init96,sync120,syncjump,man}.wav
 uv run m4l-analyze "$OUT"/{rv_init,rv_tail,rv_jumps,rv_ext_a_48000,rv_ext_b_48000,rv_ext_c_48000}.wav
+uv run m4l-analyze "$OUT"/{dot120,dot90,rv_off,rv_sw,rv_sw03}.wav
 uv run m4l-analyze --null "$OUT/init.wav" "$OUT/init2.wav"
 
 echo "== checks"
 REF=()
 [ -d "$ROOT/build/tg/host-v01-ref" ] && REF=(--ref "$ROOT/build/tg/host-v01-ref")
+[ -d "$ROOT/build/tg/host-r1-ref" ] && REF+=(--prev "$ROOT/build/tg/host-r1-ref")
 uv run python "$HERE/check_renders.py" "$OUT" ${REF[@]+"${REF[@]}"}

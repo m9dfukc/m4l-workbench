@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Structural checks of the variant shell `tg B.amxd` ("Step", docs/variant-b.md) without Max.
 
-Runs tg A's checks (check_shell.py, read and executed here with B's names; never edited) against B's
+Runs tg A's v0.1 checks (check_shell_v01.py: check_shell.py of commit dfebe5d, frozen for the variants by
+decision R2 of docs/face-r2-2026-12-01.md; read and executed here with B's names; never edited) against B's
 expectations, written below from docs/variants-ideas.md §2 (face, rects) and docs/variant-b.md (defaults):
 device type and width 918, every parameter with its class, names, range or items, default, visibility and
 rect, info texts in all four places, panels / labels / meters at B's rects, no overlaps, the engine
@@ -36,14 +37,14 @@ SUBS = [
 
 
 def load_a_checker() -> dict:
-    src = (HERE / "check_shell.py").read_text(encoding="utf-8")
+    src = (HERE / "check_shell_v01.py").read_text(encoding="utf-8")  # frozen v0.1 checker (R2)
     for old, new in SUBS:
         n = src.count(old)
         if n != 1:
-            raise SystemExit(f"check_shell_b: check_shell.py changed: {old!r} found {n} times (want 1)")
+            raise SystemExit(f"check_shell_b: check_shell_v01.py changed: {old!r} found {n} times (want 1)")
         src = src.replace(old, new)
-    ns: dict = {"__name__": "check_shell_for_b", "__file__": str(HERE / "check_shell.py")}
-    exec(compile(src, str(HERE / "check_shell.py") + " (as B)", "exec"), ns)
+    ns: dict = {"__name__": "check_shell_for_b", "__file__": str(HERE / "check_shell_v01.py")}
+    exec(compile(src, str(HERE / "check_shell_v01.py") + " (as B)", "exec"), ns)
     return ns
 
 

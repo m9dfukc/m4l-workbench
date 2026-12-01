@@ -546,18 +546,49 @@ function flashOf(c) {
 }
 function editIcon(label) {
   switch (label) {
+    // r2c: the three Edit Mode icons in a 10 x 11 px box (x -5 .. 5, y -5.5 .. 5.5) around an origin
+    // on a whole x and a pixel-centre y (tg_paint_tab places it so): vertical 1-px strokes at
+    // x = k + 0.5 and horizontal ones at whole y fill whole pixels (crisp at 1x)
     case "Draw":
       return [
-        [[-5, 4], [4, -5]],
-        [[-5, 4], [-6, 5.5]]
+        [[-3.5, 3.5], [4.5, -4.5]],
+        [[-3.5, 3.5], [-4.5, 5]]
       ];
     case "Morph":
-      return [[[-6, 3], [-2, -4], [2, 3], [6, -4]]];
+      return [[[-4.5, 3], [-1.5, -3], [1.5, 3], [4.5, -3]]];
     case "Rand":
-      return [[[-5, -5], [5, -5], [5, 5], [-5, 5], [-5, -5]]];
+      return [
+        [[-5, 0], [5, 0]],
+        [[-2.5, -1.5], [-2.5, -5.5]],
+        [[-4.5, -3.5], [-2.5, -5.5], [-0.5, -3.5]],
+        [[2.5, 1.5], [2.5, 5.5]],
+        [[0.5, 3.5], [2.5, 5.5], [4.5, 3.5]]
+      ];
+    case "Dice2":
+    case "Dice3":
+    case "Dice4":
+      return [[[DIE_LO + 1, DIE_LO], [DIE_HI - 1, DIE_LO], [DIE_HI, DIE_LO + 1], [DIE_HI, DIE_HI - 1], [DIE_HI - 1, DIE_HI], [DIE_LO + 1, DIE_HI], [DIE_LO, DIE_HI - 1], [DIE_LO, DIE_LO + 1], [DIE_LO + 1, DIE_LO]]];
     default:
       return null;
   }
+}
+var DIE_LO = -6;
+var DIE_HI = 5;
+var PIP_LO = -3.5;
+var PIP_A = 2.5;
+var PIP_C = -0.5;
+var PIP_R = 1;
+var DICE_REST = 0.8;
+var PIP_REST = 0.8;
+function iconDots(label) {
+  var r = PIP_R;
+  var a = PIP_LO;
+  var b = PIP_A;
+  var c = PIP_C;
+  if (label === "Dice2") return [[a, a, r], [b, b, r]];
+  if (label === "Dice3") return [[a, a, r], [c, c, r], [b, b, r]];
+  if (label === "Dice4") return [[a, a, r], [b, a, r], [a, b, r], [b, b, r]];
+  return [];
 }
 
 // devices/tg/js/src/display_max.ts
@@ -684,10 +715,10 @@ var COL_W = 34;
 var OSC_Y = 0;
 var OSC_H = 11;
 var FB_Y = 13;
-var AB_Y = 18;
-var BAND_H = 4;
-var BAR_Y = 24;
-var BAR_H = 68;
+var BAND_H = 5;
+var HEAD_SPLIT = 3;
+var BAR_Y = 20;
+var BAR_H = 72;
 var HEAD_X0 = 17;
 var HEAD_EDGE = 287;
 var FINE = 0.1;
@@ -722,6 +753,36 @@ function headX(p) {
 }
 function headParked(p) {
   return p >= 8;
+}
+function headCells(frx, arx, focus2) {
+  const fk = /* @__PURE__ */ new Map();
+  const ak = /* @__PURE__ */ new Map();
+  const put = (m, x, kind) => {
+    const k = m.get(x);
+    if (k === void 0 || kind < k) m.set(x, kind);
+  };
+  for (let v = 0; v < NV; v++) {
+    for (const amp of [false, true]) {
+      const pos = amp ? arx[v] : frx[v];
+      const m = amp ? ak : fk;
+      const x = Math.round(headX(pos));
+      if (headParked(pos)) put(m, x, 2);
+      else if (focus2 >= 0 && focus2 === v) {
+        put(m, x - 1, 0);
+        put(m, x, 0);
+      } else put(m, x, focus2 >= 0 ? 1 : 0);
+    }
+  }
+  const out = [];
+  for (const [x, kind] of fk) {
+    const both = ak.has(x);
+    out.push({ x, y: FB_Y, w: 1, h: both ? HEAD_SPLIT : BAND_H, amp: false, kind });
+  }
+  for (const [x, kind] of ak) {
+    const both = fk.has(x);
+    out.push({ x, y: both ? FB_Y + HEAD_SPLIT : FB_Y, w: 1, h: both ? BAND_H - HEAD_SPLIT : BAND_H, amp: true, kind });
+  }
+  return out;
 }
 function fold(x) {
   if (!Number.isFinite(x)) return 0;
@@ -821,6 +882,33 @@ function voicesStateKey(key2, st2, chan2) {
   key2.pushQ(st2.xyf[chan2] ?? 1, 0.01);
 }
 var VOICES_KEY_SIZE = 4 * NV + 16;
+var SYNC_NOTES = 20;
+var SYNC_OFF = 20;
+var SYNC_MAN = 21;
+var DIE_VALUE = 0;
+var DIE_LEVEL = 1;
+var DIE_SYNC = 2;
+function parseSyncName(name) {
+  const m = /^sync([1-8])$/.exec(String(name));
+  return m ? Number(m[1]) - 1 : -1;
+}
+function rollUnit(rng = Math.random) {
+  const out = new Array(NV);
+  for (let k = 0; k < NV; k++) out[k] = Math.round(clamp2(rng(), 0, 1) * 1e5) / 1e5;
+  return out;
+}
+function rollSync(cur, rng = Math.random) {
+  return cur.map((s) => {
+    if (!(s >= 0 && s < SYNC_NOTES)) return s;
+    return Math.min(SYNC_NOTES - 1, Math.floor(rng() * SYNC_NOTES));
+  });
+}
+var FACTOR_BASE = BAR_Y + 9;
+var CHIP_Y0 = BAR_Y + 1;
+var CHIP_Y1 = BAR_Y + 12;
+function factorChip(text2, unity, bar8) {
+  return text2 !== unity || barTop(bar8) < CHIP_Y1;
+}
 
 // devices/tg/js/src/tg_voices.ts
 inlets = 1;
@@ -837,9 +925,11 @@ var flashUntil = new Array(NV).fill(0);
 var lastXyQ = Number.NaN;
 var values = [0, 1, 2, 3].map(() => new Array(NV).fill(0.5));
 var levels = new Array(NV).fill(1);
+var syncs = new Array(NV).fill(SYNC_OFF);
 var curves = { power: 0.504, alt: 0.504 };
 var chan = 0;
 var editMode = 0;
+var xyInside = 0;
 var hoverV = -1;
 var selectV = -1;
 var gesture = null;
@@ -899,6 +989,7 @@ function fps(v) {
   gate.setFps(Number(v));
 }
 function sendFactor() {
+  if (xyInside) return;
   const q = Math.round(st.xyf[chan] * 100);
   if (q !== lastXyQ) {
     lastXyQ = q;
@@ -927,6 +1018,38 @@ function editmode(v) {
   const m = Math.round(Number(v));
   if (m >= 0 && m <= 2) editMode = m;
 }
+function xyinside(v) {
+  xyInside = Number(v) ? 1 : 0;
+  lastXyQ = Number.NaN;
+  invalidate();
+}
+function dice(v) {
+  const row = Math.round(Number(v));
+  let names;
+  let next;
+  let prev;
+  if (row === DIE_VALUE) {
+    gesture = null;
+    prev = values[chan];
+    next = rollUnit();
+    names = next.map((_, k) => paramName(chan, k));
+    values[chan] = next.slice();
+  } else if (row === DIE_LEVEL) {
+    prev = levels.slice();
+    next = rollUnit();
+    names = next.map((_, k) => `lvl${k + 1}`);
+    for (let k = 0; k < NV; k++) levels[k] = next[k];
+  } else if (row === DIE_SYNC) {
+    prev = syncs.slice();
+    next = rollSync(syncs);
+    names = next.map((_, k) => `sync${k + 1}`);
+    for (let k = 0; k < NV; k++) syncs[k] = next[k];
+  } else return;
+  const ks = changed(prev, next);
+  for (const k of ks) outlet(0, names[k], next[k]);
+  for (const k of ks) outlet(1, names[k], next[k]);
+  if (row === DIE_VALUE) redrawNow();
+}
 function hover(v) {
   const k = Math.round(Number(v)) - 1;
   const h = k >= 0 && k < NV ? k : -1;
@@ -952,6 +1075,11 @@ function anything(...args) {
   const name = String(messagename);
   const n = Number(args[0]);
   if (!Number.isFinite(n)) return;
+  const sv = parseSyncName(name);
+  if (sv >= 0) {
+    syncs[sv] = Math.round(n);
+    return;
+  }
   if (name === "power" || name === "alt") {
     if (curves[name] === n) return;
     curves[name] = n;
@@ -1093,7 +1221,6 @@ function drawColumns(p, f) {
     const bw = k < NV - 1 ? 36 : 34;
     rgbaMix(p.disp, p.text, 0.06 + 0.7 * (st.slot[k] + 1) / 2);
     mgraphics.rectangle(colX(k), FB_Y, bw, BAND_H);
-    mgraphics.rectangle(colX(k), AB_Y, bw, BAND_H);
     mgraphics.fill();
   }
   rgba(c.grid);
@@ -1118,19 +1245,14 @@ function drawColumns(p, f) {
 }
 function drawHeads(p, f) {
   const c = shades(p);
+  const cells = headCells(st.frx, st.arx, f);
   for (let pass = 0; pass < 6; pass++) {
     const amp = pass >= 3;
     const kind = pass % 3;
-    const by = amp ? AB_Y : FB_Y;
     let any = false;
-    for (let k = 0; k < NV; k++) {
-      const pos = amp ? st.arx[k] : st.frx[k];
-      const x = Math.round(headX(pos));
-      const parked = headParked(pos);
-      const thisKind = parked ? 2 : f >= 0 && f !== k ? 1 : 0;
-      if (thisKind !== kind) continue;
-      if (!parked && f >= 0 && f === k) mgraphics.rectangle(x - 1, by, 2, BAND_H);
-      else mgraphics.rectangle(x, by, 1, BAND_H);
+    for (const h of cells) {
+      if (h.amp !== amp || h.kind !== kind) continue;
+      mgraphics.rectangle(h.x, h.y, h.w, h.h);
       any = true;
     }
     if (!any) continue;
@@ -1186,6 +1308,18 @@ function paintFrame() {
   drawHeads(p, f);
   const t2 = prof.on ? prof.now() : 0;
   drawZones(p);
+  if (xyInside) {
+    const s = factorText(st.xyf[chan]);
+    const one = factorText(1);
+    if (factorChip(s, one, values[chan][NV - 1])) {
+      setFont(8, false);
+      const tx = Math.round(W - 2 - measure(s));
+      rgba(p.disp);
+      roundRect(tx - 3, CHIP_Y0, W - (tx - 3), CHIP_Y1 - CHIP_Y0, 2);
+      mgraphics.fill();
+    }
+    text(s, W - 2, FACTOR_BASE, s === one ? shades(p).zone : p.label, 8, false, "right");
+  }
   if (prof.on) {
     const t3 = prof.now();
     prof.add("p_columns", t1 - t0);

@@ -342,10 +342,10 @@ var COL_W = 34;
 var OSC_Y = 0;
 var OSC_H = 11;
 var FB_Y = 13;
-var AB_Y = 18;
-var BAND_H = 4;
-var BAR_Y = 24;
-var BAR_H = 68;
+var BAND_H = 5;
+var HEAD_SPLIT = 3;
+var BAR_Y = 20;
+var BAR_H = 72;
 var HEAD_X0 = 17;
 var HEAD_EDGE = 287;
 var FINE = 0.1;
@@ -380,6 +380,36 @@ function headX(p) {
 }
 function headParked(p) {
   return p >= 8;
+}
+function headCells(frx, arx, focus2) {
+  const fk = /* @__PURE__ */ new Map();
+  const ak = /* @__PURE__ */ new Map();
+  const put = (m, x, kind) => {
+    const k = m.get(x);
+    if (k === void 0 || kind < k) m.set(x, kind);
+  };
+  for (let v = 0; v < NV; v++) {
+    for (const amp of [false, true]) {
+      const pos = amp ? arx[v] : frx[v];
+      const m = amp ? ak : fk;
+      const x = Math.round(headX(pos));
+      if (headParked(pos)) put(m, x, 2);
+      else if (focus2 >= 0 && focus2 === v) {
+        put(m, x - 1, 0);
+        put(m, x, 0);
+      } else put(m, x, focus2 >= 0 ? 1 : 0);
+    }
+  }
+  const out = [];
+  for (const [x, kind] of fk) {
+    const both = ak.has(x);
+    out.push({ x, y: FB_Y, w: 1, h: both ? HEAD_SPLIT : BAND_H, amp: false, kind });
+  }
+  for (const [x, kind] of ak) {
+    const both = fk.has(x);
+    out.push({ x, y: both ? FB_Y + HEAD_SPLIT : FB_Y, w: 1, h: both ? BAND_H - HEAD_SPLIT : BAND_H, amp: true, kind });
+  }
+  return out;
 }
 function fold(x) {
   if (!Number.isFinite(x)) return 0;
@@ -479,6 +509,33 @@ function voicesStateKey(key2, st2, chan) {
   key2.pushQ(st2.xyf[chan] ?? 1, 0.01);
 }
 var VOICES_KEY_SIZE = 4 * NV + 16;
+var SYNC_NOTES = 20;
+var SYNC_OFF = 20;
+var SYNC_MAN = 21;
+var DIE_VALUE = 0;
+var DIE_LEVEL = 1;
+var DIE_SYNC = 2;
+function parseSyncName(name) {
+  const m = /^sync([1-8])$/.exec(String(name));
+  return m ? Number(m[1]) - 1 : -1;
+}
+function rollUnit(rng = Math.random) {
+  const out = new Array(NV);
+  for (let k = 0; k < NV; k++) out[k] = Math.round(clamp(rng(), 0, 1) * 1e5) / 1e5;
+  return out;
+}
+function rollSync(cur, rng = Math.random) {
+  return cur.map((s) => {
+    if (!(s >= 0 && s < SYNC_NOTES)) return s;
+    return Math.min(SYNC_NOTES - 1, Math.floor(rng() * SYNC_NOTES));
+  });
+}
+var FACTOR_BASE = BAR_Y + 9;
+var CHIP_Y0 = BAR_Y + 1;
+var CHIP_Y1 = BAR_Y + 12;
+function factorChip(text2, unity, bar8) {
+  return text2 !== unity || barTop(bar8) < CHIP_Y1;
+}
 
 // devices/tg/js/src/guest_model.ts
 var GUEST_STATE_FRAMES = 64;
@@ -555,6 +612,9 @@ function inZone(ch, m, alt, listen) {
   const v = solve(fn, target) / f;
   return v > 0 && v < 1 ? v : null;
 }
+var D_FB_Y = 13;
+var D_AB_Y = 18;
+var D_BAND_H = 4;
 var IN_Y = 23;
 var IN_H = 4;
 var DBAR_Y = 30;
@@ -811,18 +871,49 @@ function flashOf(c) {
 }
 function editIcon(label) {
   switch (label) {
+    // r2c: the three Edit Mode icons in a 10 x 11 px box (x -5 .. 5, y -5.5 .. 5.5) around an origin
+    // on a whole x and a pixel-centre y (tg_paint_tab places it so): vertical 1-px strokes at
+    // x = k + 0.5 and horizontal ones at whole y fill whole pixels (crisp at 1x)
     case "Draw":
       return [
-        [[-5, 4], [4, -5]],
-        [[-5, 4], [-6, 5.5]]
+        [[-3.5, 3.5], [4.5, -4.5]],
+        [[-3.5, 3.5], [-4.5, 5]]
       ];
     case "Morph":
-      return [[[-6, 3], [-2, -4], [2, 3], [6, -4]]];
+      return [[[-4.5, 3], [-1.5, -3], [1.5, 3], [4.5, -3]]];
     case "Rand":
-      return [[[-5, -5], [5, -5], [5, 5], [-5, 5], [-5, -5]]];
+      return [
+        [[-5, 0], [5, 0]],
+        [[-2.5, -1.5], [-2.5, -5.5]],
+        [[-4.5, -3.5], [-2.5, -5.5], [-0.5, -3.5]],
+        [[2.5, 1.5], [2.5, 5.5]],
+        [[0.5, 3.5], [2.5, 5.5], [4.5, 3.5]]
+      ];
+    case "Dice2":
+    case "Dice3":
+    case "Dice4":
+      return [[[DIE_LO + 1, DIE_LO], [DIE_HI - 1, DIE_LO], [DIE_HI, DIE_LO + 1], [DIE_HI, DIE_HI - 1], [DIE_HI - 1, DIE_HI], [DIE_LO + 1, DIE_HI], [DIE_LO, DIE_HI - 1], [DIE_LO, DIE_LO + 1], [DIE_LO + 1, DIE_LO]]];
     default:
       return null;
   }
+}
+var DIE_LO = -6;
+var DIE_HI = 5;
+var PIP_LO = -3.5;
+var PIP_A = 2.5;
+var PIP_C = -0.5;
+var PIP_R = 1;
+var DICE_REST = 0.8;
+var PIP_REST = 0.8;
+function iconDots(label) {
+  var r = PIP_R;
+  var a = PIP_LO;
+  var b = PIP_A;
+  var c = PIP_C;
+  if (label === "Dice2") return [[a, a, r], [b, b, r]];
+  if (label === "Dice3") return [[a, a, r], [c, c, r], [b, b, r]];
+  if (label === "Dice4") return [[a, a, r], [b, a, r], [a, b, r], [b, b, r]];
+  return [];
 }
 
 // devices/tg/js/src/display_max.ts

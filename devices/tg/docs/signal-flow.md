@@ -333,8 +333,8 @@ IC "ics rnd k" (IC Send, Range Min 0, Max 1, Always Active) → Fader "Mult" k
 `on_k` is a Toggle button (On 1, Off 0, Default = On unchecked, Include in Snapshots on, not visible on
 panel A) [observed: capture 000236, 000321]; its state comes only from the snapshots (the randoMation
 "all" button that IC-feeds the four has no input of its own [observed: parser]). That the four are on
-in the shipped snapshots is a [hypothesis] supported by the reset info text below; the parser does
-not decode snapshot values [open: read in Reaktor, panel B or the snapshot data].
+in the shipped snapshots is a [hypothesis] supported by the reset info text below and by the decoded
+snapshot data (after the IC scaling below; `presets.md` §1.2).
 
 **IC scaling into the Mult faders** [hypothesis]: the IC Send's range 0 … 1 is mapped onto the
 receiving Fader's range 0.5 … 1.5 (Fader Mult k: Max 1.5, Min 0.5, Default 1, **Step Size 0.01**,
@@ -347,6 +347,12 @@ would clip to the Fader's minimum 0.5). So:
 Mult_k = 0.5 + u_k · (1.5 − 0.5) = 1.5 − d_k                                    [hypothesis: IC scaling]
        (possibly quantised to the Fader's Step Size 0.01                         [hypothesis] [open])
 ```
+
+The snapshot data supports both [observed: parser, `presets.md` §1.5]: in 50 of the 57 snapshots that
+store X, Y and the Mults every Mult equals `round(1.5 − d_k, 2)` within 0.005, and a readout in capture
+17:54 needs the rounded value: the Mults are quantised to 0.01. The four randomator "on" buttons are on
+in every snapshot that stores them [hypothesis: the decoding of a toggle's state, index / 2, is
+inferred, `presets.md` §1.2].
 
 **What each Mult multiplies** [observed: parser, top level and `adapter`]:
 
@@ -384,7 +390,9 @@ frx/arx/fm then see the 500 ms linear Smoother 452 restarted every 2.5 ms (in ef
 0.5 s); sm sees the steps directly [hypothesis: that Smoother 452 restarts a full 500 ms ramp on each
 new event is not measured].
 - **Reset**: recalling a snapshot (Snapshot module → IC) or pressing reset puts X/Y at the centre,
-  which brings the Mult knobs back to 1 (info text of the reset button).
+  which brings the Mult knobs back to 1 (info text of the reset button). Verified: `Snapshot → Value
+  (1) → IC Send → reset` [observed: parser]; so after a recall the Mults ramp to 1.00 (while the randomators
+  are on) until X or Y is touched (`presets.md` §2.8; [open]: a readout in Reaktor, `TODO.md`).
 - **poly ch editor**: a Mouse Area over two XY views (EDIT, CH SEL) edits the per-voice values of the
   selected channel (modes randomise, draw, drag).
 - **Displays**: per-voice numeric readouts (FM, band-pass, read positions, BPM, predicted BPM),

@@ -2,7 +2,8 @@
 """Bootstrap of the variant tg D "Guest", `tg D.amxd`: an AUDIO EFFECT (stereo in, stereo out) on the gen~
 engine `tg_d` (gen/tg_d.genexpr), with the face of docs/variant-d.md (from docs/variants-ideas.md §3).
 
-Imports A's generator (scripts/bootstrap_shell.py, never edited here) and reuses its build(): the module's
+Imports A's v0.1 generator (scripts/bootstrap_shell_v01.py, frozen by decision R2 of docs/face-r2-2026-12-01.md,
+never edited here) and reuses its build(): the module's
 face tables and helpers are replaced for the duration of one build, then the patch is post-processed:
 - the container starts from Live's own `Max Audio Effect.amxd` (its header `aaaa`, its patcher settings,
   its project type, its plugin~ and plugout~), never from the instrument template;
@@ -33,8 +34,8 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
-import bootstrap_shell as bs  # noqa: E402  (A's generator; read-only use)
-from bootstrap_shell import (DIAL_H, LABEL_H, LINE_H, MOD_BIPOLAR, NV, STORED_ONLY, U_DB, U_PCT, Ctl,  # noqa: E402
+import bootstrap_shell_v01 as bs  # noqa: E402  (A's frozen v0.1 generator, decision R2; read-only use)
+from bootstrap_shell_v01 import (DIAL_H, LABEL_H, LINE_H, MOD_BIPOLAR, NV, STORED_ONLY, U_DB, U_PCT, Ctl,  # noqa: E402
                              Label, enm, flt, r)
 
 DEVICE = HERE.parent

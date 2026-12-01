@@ -6,6 +6,10 @@ Max.log if it could not write the file), Max.log, the two recordings and what ma
 
 Each item is PASS, FAIL, INFO (a measurement without a pass rule) or N/A (standalone Max cannot answer it).
 
+Face r2c (docs/face-r2-2026-12-01.md): no Trig, Man = 21, a dotted Sync value, Reverb On (`rvon`), the three
+dice, `xyinside 1` (no `xy` text from the voices display after the init), the painted boxes' rects. A run made by
+the frozen make_smoke_v01.py (tg B; its smoke-expected.json has no "face" key) is handed to check_smoke_v01.py.
+
 Usage: uv run --project tools python devices/tg/test/smoke/check_smoke.py OUTDIR
 Exit 0 when no item FAILs, 1 otherwise, 2 when the run left nothing to read.
 """
@@ -190,16 +194,16 @@ def check_load_and_bang(rep: Report, probe: dict, exp: dict) -> None:
             + (f"; also output (not banged): {' '.join(sorted(got - want))}" if got - want else ""),
             {k: init[k] for k in sorted(got)})
     ba = outputs(probe, "bangall")
-    live = [v for v in exp["live"] if v != "trig"]
+    live = list(exp["live"])
     silent = [v for v in live if v not in ba]
     multi = {v: ba[v] for v in live if len(ba.get(v, [])) > 1}
     rep.add("bang.all", "PASS" if not silent else "FAIL",
-            f"`bang` into each of {len(live)} live.* objects (not Trig): {len(live) - len(silent)} output once or more"
+            f"`bang` into each of {len(live)} live.* parameter objects: {len(live) - len(silent)} output once or more"
             + (f"; silent: {' '.join(silent)}" if silent else "")
             + (f"; more than once: {' '.join(multi)}" if multi else ""),
             {k: ba[k] for k in sorted(ba)})
-    # a bang that toggles a live.text would be a finding (Run / DC Block)
-    for v in ("run", "dc"):
+    # a bang that toggles a live.text would be a finding (Run / DC Block / Reverb On)
+    for v in ("run", "dc", "reverb_on"):
         before = [e["args"][1:] for e in events_in(probe, "out") if e["args"][0] == v and e["step"] != "bangall"]
         prev = before[-1] if before else None
         after = ba.get(v)
@@ -268,33 +272,26 @@ def wav_pulses(out: Path, probe: dict) -> dict[str, list[int]] | None:
     return res
 
 
-WINDOW_END = {"trig_bang": "pre_trig_1", "trig_1": "pre_trig_0", "trig_0": "pre_midi_60"}
-
-
 def window_pulses(snaps: dict, exp: dict) -> dict[str, list[int] | None]:
     """Sync pulses per voice per trigger window from the engine's reset counters: the snapshot that opens the
-    window (`pre_<name>`) against the one that opens the next (the last MIDI window ends at `pre_macx`)."""
+    window (`pre_<name>`) against the one that opens the next (the last MIDI window ends at `pre_dotted`)."""
     notes = exp["notes"]
-    ends = dict(WINDOW_END)
+    ends = {}
     for i, p in enumerate(notes):
-        ends[f"midi_{p}"] = f"pre_midi_{notes[i + 1]}" if i + 1 < len(notes) else "pre_macx"
+        ends[f"midi_{p}"] = f"pre_midi_{notes[i + 1]}" if i + 1 < len(notes) else "pre_dotted"
     return {w: delta(snaps, f"pre_{w}", e) for w, e in ends.items()}
 
 
-def check_trig(rep: Report, probe: dict, wn: dict, wp: dict | None) -> None:
+def check_man(rep: Report, probe: dict, exp: dict) -> None:
+    man_v = exp["man"]
     man = outputs(probe, "man")
-    ok_man = all(man.get(f"sync_{k}", [[None]])[-1][0] == 15 for k in range(1, NV + 1))
-    rep.add("trig.man", "PASS" if ok_man else "FAIL", "the eight Sync menus took 15 (Man)"
-            if ok_man else f"Sync menus after `15`: { {k: man.get(f'sync_{k}') for k in range(1, NV + 1)} }")
-    for step in ("trig_bang", "trig_1", "trig_0"):
-        c = trg_counts(probe, step)
-        d = wn.get(step)
-        w = (wp or {}).get(step)
-        out = outputs(probe, step).get("trig", [])
-        rep.add(f"trig.{step}", "INFO",
-                f"Trig got `{step.split('_')[1]}`: Trig output {out}; trg messages per voice {c}; sync pulses "
-                f"per voice {d} (reset counters), {w} (out4 in pulses.wav)",
-                {"trg": c, "pulses": d, "pulses_wav": w, "trig_out": out})
+    ok_man = all(man.get(f"sync_{k}", [[None]])[-1][0] == man_v for k in range(1, NV + 1))
+    rep.add("sync.man", "PASS" if ok_man else "FAIL", f"the eight Sync menus took {man_v} (Man)"
+            if ok_man else f"Sync menus after `{man_v}`: { {k: man.get(f'sync_{k}') for k in range(1, NV + 1)} }")
+    trig = [v for v in exp["live"] if v == "trig"]
+    rep.add("trig.gone", "PASS" if not trig else "FAIL",
+            "no Trig control on the face (face r2c); MIDI A fires every voice on Man (midi.* below)"
+            if not trig else "a live.* object named trig is still in the shell")
 
 
 def check_midi(rep: Report, probe: dict, wn: dict, exp: dict) -> None:
@@ -326,18 +323,18 @@ def check_displays(rep: Report, probe: dict) -> None:
     ev = [e for e in probe["events"] if e["kind"] == "disp"]
     by = Counter(e["args"][0] for e in ev)
     xy = [(e["step"], e["args"][2:]) for e in ev if e["args"][0] == "voices3" and e["args"][1] == "xy"]
-    xy_macx = [x for x in xy if x[0] in ("macx", "macx_back", "pre_bangall")]
+    xy_late = [x for x in xy if x[0] not in ("load", "init")]
     flash = [e for e in ev if e["args"][0] == "voices3" and e["args"][1] == "flash"]
     on = Counter(int(e["args"][2]) for e in flash if int(e["args"][3]) == 1)
     off = Counter(int(e["args"][2]) for e in flash if int(e["args"][3]) == 0)
-    rep.add("display.voices.xy", "PASS" if xy_macx else "FAIL",
-            f"tg_voices.js outlet 3 `xy`: {len(xy)} message(s) {xy[:6]}; while Macro X moved: {len(xy_macx)} "
-            "(the factor text comes from tgstate on the 33-ms timer: proves buffer binding + timer)",
-            {"outlets": dict(by), "xy": xy})
+    rep.add("display.voices.xyinside", "PASS" if not xy_late else "FAIL",
+            f"tg_voices.js outlet 3 `xy`: {len(xy)} message(s), {len(xy_late)} after the init chain sent "
+            "`xyinside 1` (want 0: the factor is drawn inside the display, variant c)"
+            + (f"; e.g. {xy_late[:4]}" if xy_late else ""), {"outlets": dict(by), "xy": xy})
     rep.add("display.voices.flash", "PASS" if all(on.get(k, 0) > 0 for k in range(1, NV + 1)) else "FAIL",
             f"`flash k 1` per voice {[on.get(k, 0) for k in range(1, NV + 1)]}, `flash k 0` "
-            f"{[off.get(k, 0) for k in range(1, NV + 1)]} after the triggers (several triggers inside one timer "
-            "tick or one flash merge, so fewer than the pulses is fine)")
+            f"{[off.get(k, 0) for k in range(1, NV + 1)]} after the MIDI triggers (proves the buffer binding and the "
+            "timer; several triggers inside one timer tick or one flash merge, so fewer than the pulses is fine)")
     rep.add("display.scope", "N/A",
             "tg_scope.js sends only on mouse gestures (pad, SCOPE/NET, node click); standalone has no mouse here, "
             f"so its load shows only as the absence of console errors; outlet messages seen: "
@@ -350,7 +347,7 @@ def check_boxes(rep: Report, probe: dict, exp: dict) -> None:
         rep.add("boxes", "FAIL", "probe did not read the boxes")
         return
     d = b["displays"]
-    want = {"voices": [48, 7, 288, 94], "scope": [380, 6, 160, 157]}
+    want = {"voices": [48, 7, 288, 94], "scope": [368, 6, 160, 157]}
     ok = all(d.get(k, {}).get("presentation_rect") and [round(x) for x in d[k]["presentation_rect"]] == v
              for k, v in want.items())
     rep.add("display.boxes", "PASS" if ok else "FAIL",
@@ -360,6 +357,15 @@ def check_boxes(rep: Report, probe: dict, exp: dict) -> None:
     rep.add("painters.boxes", "INFO" if not b["painters"] else ("PASS" if Counter(b["painters"]) == want_p else "FAIL"),
             f"jspainterfile per class as loaded: {b['painters']} (saved: {dict(want_p)}); a painter that fails to "
             "load shows in the console", b["painters"])
+    # the rects the new face r2c painters draw in, as the loaded boxes have them
+    sizes = {"dice_value": [340, 104, 18, 15], "dice_level": [340, 125, 18, 15], "dice_sync": [340, 147, 18, 15],
+             "edit_mode": [340, 7, 18, 49], "reverb_on": [654, 109, 52, 15]}
+    got = {v: (b.get("painted") or {}).get(v) for v in sizes}
+    bad = {v: g for v, g in got.items() if not g or [round(float(x)) for x in (g.get("rect") or [])] != sizes[v]}
+    rep.add("painters.sizes", "PASS" if not bad else "FAIL",
+            "painted boxes as loaded: " + "; ".join(f"{v} {g.get('rect') if g else None} ({g.get('file') if g else '-'})"
+                                                     for v, g in got.items())
+            + (f"; differ from r2c: {sorted(bad)}" if bad else ""), got)
 
 
 def check_cords(rep: Report, probe: dict, exp: dict) -> None:
@@ -427,11 +433,73 @@ NA = [
     ("na.tempo", "plugsync~ / plugphasor~ are idle outside Live: no transport, no note-value sync pulses, in4 = 0 "
                  "(the engine falls back to 120 BPM)"),
     ("na.midi", "notein gets no MIDI from Live: the test feeds stripnote (pitch velocity) instead"),
-    ("na.mouse", "real clicks and drags (bar drags, the scope pad, a real Trig click, check 13's undo steps); "
+    ("na.mouse", "real clicks and drags (bar drags, the scope pad, a real die click, check 13's undo steps); "
                  "a button-mode live.text may answer a message differently from a click"),
+    ("na.rvon", "what Reverb On does to the sound (the 30 ms fade, the cut tail, the empty restart): the host test "
+                "measures it (test/host); here only the message path and a finite render"),
     ("na.paint", "whether the face looks right (themes, glyphs, the sync flash repaint of check 14): read only as "
                  "console errors here, judged by the user in Live"),
 ]
+
+
+def disp_writes(probe: dict, step: str, outlet: int) -> dict[str, list]:
+    """`<name> <value>` messages of the voices display's outlet 0 or 1 in one step, by name."""
+    d: dict[str, list] = defaultdict(list)
+    for e in events_in(probe, "disp", step):
+        if e["args"][0] == f"voices{outlet}" and len(e["args"]) >= 3:
+            d[str(e["args"][1])].append(e["args"][2])
+    return d
+
+
+def check_r2c(rep: Report, probe: dict, exp: dict, out: Path) -> None:
+    """Face r2c: the dotted Sync value, Reverb On, the dice (decisions R1, R6)."""
+    dv = exp["dotted"]
+    got = outputs(probe, "dotted").get("sync_1", [])
+    rep.add("sync.dotted", "PASS" if got and got[-1][0] == dv else "FAIL",
+            f"Sync 1 got {dv} (1/4D, a dotted value of the 22-item menu): output {got} (the engine takes it; its "
+            "pulse grid needs Live's transport and is measured by the host test)")
+    off, on = outputs(probe, "rv_off").get("reverb_on", []), outputs(probe, "rv_on").get("reverb_on", [])
+    ok = bool(off) and off[-1][0] == 0 and bool(on) and on[-1][0] == 1
+    rms = {}
+    f = out / "pulses.wav"
+    if f.is_file():
+        x = sf.read(str(f), dtype="float64", always_2d=True)[0]
+        marks = {st["name"]: st.get("clock") for st in probe.get("steps", [])}
+        for a, b in (("dotted", "rv_off"), ("rv_off", "rv_on"), ("rv_on", "dice_value")):
+            if marks.get(a) is not None and marks.get(b) is not None and x.shape[1] >= 5:
+                sel = (x[:, 4] >= marks[a]) & (x[:, 4] < marks[b])
+                seg = np.nan_to_num(x[sel, :2])
+                # pulses.wav holds 30 s of audio; the steps may run later than that (then: not recorded)
+                rms[a] = round(float(20 * np.log10(max(float(np.sqrt(np.mean(np.square(seg)))), 1e-12))), 1) \
+                    if seg.size else "not recorded"
+    rep.add("reverb_on.path", "PASS" if ok else "FAIL",
+            f"Reverb On got 0, then 1: outputs {off} / {on} (into `prepend rvon` -> gen~; the cord is in `cords`); "
+            f"rms of outs 1-2 per window (dB): {rms}", {"off": off, "on": on, "rms_db": rms})
+    # the dice: one click each; the voices display rolls the row and writes each value once on outlet 0 (gen~)
+    # and once on outlet 1 (into the live.* object, which outputs it)
+    channel = ["fm", "fr", "ar", "bd"][0]  # the timeline left Edit Channel on 0 (FM)
+    rows = {"dice_value": [f"{channel}{k}" for k in range(1, NV + 1)],
+            "dice_level": [f"lvl{k}" for k in range(1, NV + 1)],
+            "dice_sync": ["sync1"]}  # only voice 1 is on a note value (dotted); 2..8 are on Man and stay
+    target = {"fm": lambda k: f"v_fm_{k}", "lv": lambda k: f"lvl_{k}", "sy": lambda k: f"sync_{k}"}
+    for die, names in rows.items():
+        clicked = outputs(probe, die).get(die, [])
+        o0, o1 = disp_writes(probe, die, 0), disp_writes(probe, die, 1)
+        outs = outputs(probe, die)
+        miss = [n for n in names if len(o0.get(n, [])) != 1 or len(o1.get(n, [])) != 1]
+        objs = {n: outs.get(target[n[:2]](int(n[-1])), []) for n in names}
+        not_out = [n for n, v in objs.items() if not v or abs(v[-1][0] - o1[n][-1]) > 1e-4] if not miss else names
+        extra = sorted(set(o1) - set(names))
+        bad_range = [n for n in names if o1.get(n) and not (0 <= o1[n][-1] <= (19 if n.startswith("sync") else 1))]
+        ok = clicked and not miss and not not_out and not extra and not bad_range
+        rep.add(f"dice.{die[5:]}", "PASS" if ok else "FAIL",
+                f"{die} got `bang`: its output {clicked}; voices outlet 0 / 1 wrote {len(o0)} / {len(o1)} names "
+                f"({' '.join(f'{n}={o1[n][-1]:g}' for n in names if o1.get(n))})"
+                + (f"; not written once on both outlets: {miss}" if miss else "")
+                + (f"; the live.* object did not output the value: {not_out}" if not_out and not miss else "")
+                + (f"; written but should stay: {extra}" if extra else "")
+                + (f"; out of range: {bad_range}" if bad_range else ""),
+                {"out0": o0, "out1": o1, "objects": objs})
 
 
 def main(argv: list[str]) -> int:
@@ -439,8 +507,11 @@ def main(argv: list[str]) -> int:
         print(__doc__)
         return 2
     out = Path(argv[0])
-    log = read_log(out / "Max.log")
     exp = json.loads((out / "smoke-expected.json").read_text())
+    if exp.get("face") != "r2c":  # a run of the frozen v0.1 machinery (tg B, decision R2)
+        import check_smoke_v01  # noqa: E402
+        return check_smoke_v01.main(argv)
+    log = read_log(out / "Max.log")
     rep = Report()
     check_console(rep, log)
     probe = read_probe(out, log)
@@ -462,8 +533,9 @@ def main(argv: list[str]) -> int:
         check_rows(rep, probe)
         wp = wav_pulses(out, probe)
         wn = window_pulses(snaps, exp)
-        check_trig(rep, probe, wn, wp)
+        check_man(rep, probe, exp)
         check_midi(rep, probe, wn, exp)
+        check_r2c(rep, probe, exp, out)
         check_displays(rep, probe)
         check_boxes(rep, probe, exp)
         check_cords(rep, probe, exp)

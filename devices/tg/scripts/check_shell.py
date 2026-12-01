@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
-"""Structural checks of the tg shell (`tg A.amxd`) without Max, against docs/gui.md, docs/engine-interface.md
-and docs/shell-interface.md. The expectations below are written from those documents, not imported from the
-generator (except the reverb's working ranges, which bootstrap_shell.REVERB holds in one table on purpose).
+"""Structural checks of the tg shell (`tg A.amxd`, face r2c) without Max, against docs/gui.md,
+docs/engine-interface.md, docs/shell-interface.md and the face r2c decisions (docs/face-r2-2026-12-01.md R1, R5,
+R6; rects of build/tg/design/r2/r2c-rects.md). The expectations below are written from those documents, not
+imported from the generator (except the reverb's working ranges, which bootstrap_shell.REVERB holds in one table
+on purpose). The v0.1 checker is frozen as check_shell_v01.py for tg B (decision R2).
 
-- device: an instrument .amxd, 864 px wide, openinpresentation 1, a description
+- device: an instrument .amxd, 852 px wide, openinpresentation 1, a description
 - parameters: exactly the 65 automatable + 3 stored-only of gui.md §3, each with its class, Long / Short
   name, type, range or items, default, visibility and rect; unique scripting and long names; info texts in
   all four places, user-facing (no decision IDs); live.text values named (automation / automationon);
@@ -14,10 +16,12 @@ generator (except the reverb's working ranges, which bootstrap_shell.REVERB hold
 - engine: the gen~ box text and inlet count, the two buffer~s, every gen~ Param driven (development
   switches and the reverb Params not yet in the GenExpr excepted), every prepend into gen~ names a Param,
   tempo / transport wired exactly as engine-interface.md §2, outs 1/2 to plugout~ and the meters
-- MIDI: notein -> stripnote -> % 12 -> sel 0 1 2 3 4 5 6 7 9 -> counters -> prepend trg1..8 -> gen~; A and
-  Trig fire all eight counters
-- displays (shell-interface.md §7): buffers messages on live.thisdevice, every display outlet routed as
-  documented, the Sync menus' tricolor saved as 1 0 1 0, Damping's scripting name
+- MIDI: notein -> stripnote -> % 12 -> sel 0 1 2 3 4 5 6 7 9 -> counters -> prepend trg1..8 -> gen~; A fires
+  all eight counters; no Trig
+- displays (shell-interface.md §7): buffers, `xyinside 1` and `rewire 1` messages on live.thisdevice, every display outlet
+  routed as documented (outlet 1 into the 32 twins, 8 Level dials and 8 Sync menus), the Sync choices into the
+  voices display, the three dice (no parameter, painter, `dice <n>` into the voices display), the Sync menus'
+  tricolor saved as 1 0 1 0, Damping's scripting name
 - Push banks of gui.md §8; the device project lists every runtime file; every referenced file exists
 
 Usage: python3 devices/tg/scripts/check_shell.py [AMXD ...]   (default: devices/tg/tg A.amxd)
@@ -36,14 +40,15 @@ DEVICE = HERE.parent
 sys.path.insert(0, str(HERE))
 from bootstrap_shell import REVERB, read_amxd, runtime_files  # noqa: E402
 
-WIDTH, HEIGHT = 864.0, 169.0
+WIDTH, HEIGHT = 852.0, 169.0
 NV = 8
 A, S = "A", "S"
 F, I, E = 0, 1, 2  # parameter types
 
 # ---- expectations from gui.md §3 ----------------------------------------------------------------------
+# decision R1: by family (triplets, straight, dotted), Off = 20, Man = 21
 SYNC = ["1/32T", "1/16T", "1/8T", "1/4T", "1/2T", "1/1T", "1/32", "1/16", "1/8", "1/4", "1/2", "1/1", "2/1", "4/1",
-        "Off"]
+        "1/32D", "1/16D", "1/8D", "1/4D", "1/2D", "1/1D", "Off"]
 NOTES = ["C", "C♯", "D", "D♯", "E", "F", "F♯", "G"]
 
 
@@ -61,57 +66,65 @@ for key, long, short in (("fm", "FM", "FM"), ("fr", "Freq Read", "FreqRd"), ("ar
                                      f"{key}{k + 1}")
 for k in range(NV):
     EXPECT[f"{k + 1} Level"] = ("live.dial", f"{k + 1} Level", F, (0, 1), 1, A, [cx(k) + 4, 121, 25, 23], f"lvl{k + 1}")
-    EXPECT[f"{k + 1} Sync"] = ("live.menu", f"{k + 1} Sync", E, SYNC + [f"Man {NOTES[k]}"], 14, A, [cx(k), 147, 34, 15],
+    EXPECT[f"{k + 1} Sync"] = ("live.menu", f"{k + 1} Sync", E, SYNC + [f"Man {NOTES[k]}"], 20, A, [cx(k), 147, 34, 15],
                                f"sync{k + 1}")
-EXPECT["Edit Mode"] = ("live.tab", "Edit Mode", E, ["Draw", "Morph", "Rand"], 0, S, [340, 7, 30, 45], None)
-EXPECT["Trig"] = ("live.text", "Trig", E, ["Off", "On"], 0, A, [340, 147, 30, 15], None)
+EXPECT["Edit Mode"] = ("live.tab", "Edit Mode", E, ["Draw", "Morph", "Rand"], 0, S, [340, 7, 18, 49], None)
 EXPECT["Display View"] = ("live.tab", "View", E, ["Scope", "Net"], 0, S, None, None)
-EXPECT["Macro X"] = ("live.dial", "X", F, (0, 0.7), 0.35355, A, [550, 6, 52, 48], "macx")
-EXPECT["Macro Y"] = ("live.dial", "Y", F, (0, 0.7), 0.35355, A, [604, 6, 52, 48], "macy")
-EXPECT["FM Curve"] = ("live.dial", "FM", F, (0, 1), 0.504, A, [550, 58, 52, 48], "power")
-EXPECT["Read Curve"] = ("live.dial", "Read", F, (0, 1), 0.504, A, [604, 58, 52, 48], "alt")
+EXPECT["Macro X"] = ("live.dial", "X", F, (0, 0.7), 0.35355, A, [538, 6, 52, 48], "macx")
+EXPECT["Macro Y"] = ("live.dial", "Y", F, (0, 0.7), 0.35355, A, [592, 6, 52, 48], "macy")
+EXPECT["FM Curve"] = ("live.dial", "FM", F, (0, 1), 0.504, A, [538, 58, 52, 48], "power")
+EXPECT["Read Curve"] = ("live.dial", "Read", F, (0, 1), 0.504, A, [592, 58, 52, 48], "alt")
 EXPECT["Sync Length"] = ("live.numbox", "Sync Len", E, ["×8", "×4", "×2", "×1", "×½", "×¼", "×⅛"], 3, A,
-                         [550, 147, 52, 15], "synclen")
-EXPECT["Sync Phase"] = ("live.numbox", "Phase", F, (-1, 1), 0, A, [604, 147, 52, 15], "syncphase")
+                         [538, 147, 52, 15], "synclen")
+EXPECT["Sync Phase"] = ("live.numbox", "Phase", F, (-1, 1), 0, A, [592, 147, 52, 15], "syncphase")
 # reverb: names and rects from gui.md §3.4, ranges = the original's (gui.md), defaults = decision N13
 # (reverb.md §10 RV14); unit styles: Size / Decay / Mod plain (Float), Mix %, the cuts dB
 for _var, long, short, lo, hi, _init, _us, _u, gen, _sc, _info, rect in REVERB:
     EXPECT[long] = ("live.dial" if rect[3] == 48 else "live.numbox", short, F, (lo, hi), None, A, rect, gen)
-GUI_REVERB = {"Reverb Size": ("Size", (-48, 60), [666, 6, 52, 48], 12, 9),  # 9 = Custom "%0.0f": whole numbers
-              "Reverb Decay": ("Decay", (0, 120), [720, 6, 52, 48], 36, 9),
-              "Reverb Mod": ("Mod", (0, 2), [666, 58, 52, 48], 0.5, 1),
-              "Reverb Mix": ("Mix", (0, 100), [720, 58, 52, 48], 30, 5),
-              "Reverb Lo Cut": ("Lo Cut", (0, 30), [666, 147, 52, 15], 0, 4),
-              "Reverb Hi Cut": ("Hi Cut", (0, 30), [720, 147, 52, 15], 6, 4)}
+GUI_REVERB = {"Reverb Size": ("Size", (-48, 60), [654, 6, 52, 48], 12, 9),  # 9 = Custom "%0.0f": whole numbers
+              "Reverb Decay": ("Decay", (0, 120), [708, 6, 52, 48], 36, 9),
+              "Reverb Mod": ("Mod", (0, 2), [654, 58, 52, 48], 0.5, 1),
+              "Reverb Mix": ("Mix", (0, 100), [708, 58, 52, 48], 30, 5),
+              "Reverb Lo Cut": ("Lo Cut", (0, 30), [654, 147, 52, 15], 0, 4),
+              "Reverb Hi Cut": ("Hi Cut", (0, 30), [708, 147, 52, 15], 6, 4)}
+# Reverb On (face r2c, R1 `rvon`): a toggle at the former "Reverb" label's place, default on
+EXPECT["Reverb On"] = ("live.text", "Reverb", E, ["Off", "On"], 1, A, [654, 109, 52, 15], "rvon")
 # development switches in the patching view (lead, shell round 2): Param -> (default, clickable values)
 DEV_SWITCHES = {"boost": (1, [0, 1]), "xsyncfm": (2, [0, 1, 2])}
-EXPECT["Damping"] = ("live.dial", "Damping", F, (2.302585, 23025.85), 2302.585, A, [782, 6, 52, 48], "damping")
-EXPECT["Output"] = ("live.dial", "Output", F, (-48, 0), -6, A, [782, 58, 52, 48], "outdb")
-EXPECT["Run"] = ("live.text", "Run", E, ["Off", "On"], 1, A, [782, 128, 52, 15], "on")
-EXPECT["DC Block"] = ("live.text", "DC", E, ["Off", "On"], 1, A, [782, 147, 52, 15], "dcblock")
+EXPECT["Damping"] = ("live.dial", "Damping", F, (2.302585, 23025.85), 2302.585, A, [770, 6, 52, 48], "damping")
+EXPECT["Output"] = ("live.dial", "Output", F, (-48, 0), -6, A, [770, 58, 52, 48], "outdb")
+EXPECT["Run"] = ("live.text", "Run", E, ["Off", "On"], 1, A, [770, 128, 52, 15], "on")
+EXPECT["DC Block"] = ("live.text", "DC", E, ["Off", "On"], 1, A, [770, 147, 52, 15], "dcblock")
 
-PANELS = {"panel_voices": [4, 4, 370, 161], "panel_scope": [378, 4, 164, 161], "panel_perform": [546, 4, 112, 161],
-          "panel_reverb": [662, 4, 112, 161], "panel_out": [778, 4, 78, 161]}
-DISPLAYS = {"voices": ("tg_voices.js", [48, 7, 288, 94], 4), "scope": ("tg_scope.js", [380, 6, 160, 157], 3)}
-# gui.md: one stereo meter at 838 8 14 153; the shell uses two mono live.meter~ in that rect
-METER_AREA = [838, 8, 14, 153]
+# face r2c (r2c-rects.md §1): the page column 18 px, everything right of the Voices panel 12 px to the left
+PANELS = {"panel_voices": [4, 4, 358, 161], "panel_scope": [366, 4, 164, 161], "panel_perform": [534, 4, 112, 161],
+          "panel_reverb": [650, 4, 112, 161], "panel_out": [766, 4, 78, 161]}
+DISPLAYS = {"voices": ("tg_voices.js", [48, 7, 288, 94], 4), "scope": ("tg_scope.js", [368, 6, 160, 157], 3)}
+# gui.md: one stereo meter at 826 8 14 153; the shell uses two mono live.meter~ in that rect
+METER_AREA = [826, 8, 14, 153]
+# the "XY" label, the factor comment (variant c: drawn inside the voices display) and the "Reverb" label (now the
+# Reverb On toggle) are gone
 LABELS = {"Osc": [8, 4, 38, 13], "Table": [8, 16, 38, 13], "Value": [8, 103, 38, 13], "Level": [8, 125, 38, 13],
-          "Sync": [8, 146, 38, 13], "XY": [340, 54, 30, 13], "factor": [340, 68, 30, 13],
-          "Sync Length": [550, 128, 52, 13], "Phase": [604, 128, 52, 13], "Reverb": [666, 109, 52, 13],
-          "Lo Cut": [666, 128, 52, 13], "Hi Cut": [720, 128, 52, 13]}
+          "Sync": [8, 146, 38, 13], "Sync Length": [538, 128, 52, 13], "Phase": [592, 128, 52, 13],
+          "Lo Cut": [654, 128, 52, 13], "Hi Cut": [708, 128, 52, 13]}
+# the dice (decision R6, display-notes "Shell needs" (a)): scripting name -> (label, rect, message to the voices)
+DICE = {"dice_value": ("Dice2", [340, 104, 18, 15], "dice 0"), "dice_level": ("Dice3", [340, 125, 18, 15], "dice 1"),
+        "dice_sync": ("Dice4", [340, 147, 18, 15], "dice 2")}
 BANKS = [
     ("Main", ["Damping", "Output", "Macro X", "Macro Y", "FM Curve", "Read Curve", "Sync Length", "Sync Phase"],
-     ["Run", "DC Block", "Trig"]),
+     ["Run", "DC Block"]),
     ("Reverb", ["Reverb Size", "Reverb Decay", "Reverb Mod", "Reverb Mix", "Reverb Lo Cut", "Reverb Hi Cut", "Damping",
-                "Output"], []),
+                "Output"], ["Reverb On"]),
 ] + [(name, [f"{k} {long}" for k in range(1, NV + 1)], []) for name, long in
      (("FM", "FM"), ("Freq Read", "Freq Read"), ("Amp Read", "Amp Read"), ("Band", "Band"), ("Level", "Level"),
       ("Sync", "Sync"))]
 DEV_PARAMS = {"xorder", "xfclip"}  # development switches left at their defaults (engine-interface.md §4)
 PENDING = {"rvsize", "rvdecay", "rvmod", "rvmix", "rvlocut", "rvhicut"}  # the reverb port adds them
 TWINS = [f"{key}{k}" for key in ("fm", "fr", "ar", "bd") for k in range(1, NV + 1)]
-TO_VOICES = set(TWINS) | {f"lvl{k}" for k in range(1, NV + 1)} | {"power", "alt"}
-TO_SCOPE = TO_VOICES | {"macx", "macy"}
+LEVELS = [f"lvl{k}" for k in range(1, NV + 1)]
+SYNCS = [f"sync{k}" for k in range(1, NV + 1)]
+TO_SCOPE = set(TWINS) | set(LEVELS) | {"power", "alt", "macx", "macy"}
+TO_VOICES = (TO_SCOPE - {"macx", "macy"}) | set(SYNCS)  # the Sync die needs each voice's choice
 
 
 def close(a, b) -> bool:
@@ -278,6 +291,23 @@ def check(amxd: Path) -> int:
                 err(f"{who}: {f} missing")
         if cls == "live.menu" and b.get("tricolor") != [1.0, 0.0, 1.0, 0.0]:
             err(f"live.menu {who}: tricolor must be saved as 1 0 1 0 (the painter's flash signature, off)")
+        if b.get("varname") == "trig" or (cls == "live.text" and "Trig" in (b.get("text"), b.get("texton"))):
+            err(f"{who}: Trig is gone in face r2c (MIDI A fires every voice on Man)")
+
+    # ---- the dice (decision R6): button-mode live.text WITHOUT a parameter, drawn by the toggle painter ----
+    for var, (label, rect, _m) in DICE.items():
+        b = boxes.get(var_id.get(var, ""))
+        if b is None or b["maxclass"] != "live.text":
+            err(f"die {var}: no live.text")
+            continue
+        if b.get("parameter_enable", 0) != 0 or (b.get("saved_attribute_attributes") or {}).get("valueof"):
+            err(f"die {var}: must not be a parameter (parameter_enable 0, no valueof)")
+        if b.get("mode", 1) != 0 or b.get("text") != label or b.get("texton") != label:
+            err(f"die {var}: want a button (mode 0) labelled {label!r} on and off (the painter's glyph)")
+        if b.get("jspainterfile") != "tg_paint_toggle.js" or not (DEVICE / "tg_paint_toggle.js").is_file():
+            err(f"die {var}: jspainterfile must be tg_paint_toggle.js")
+        if not rect_eq(b.get("presentation_rect"), rect) or not b.get("presentation"):
+            err(f"die {var}: rect {b.get('presentation_rect')}, r2c says {rect}")
 
     # ---- info texts ----
     for k, b in enumerate(order):
@@ -343,8 +373,7 @@ def check(amxd: Path) -> int:
             err(f"meter {m.get('varname')}: {m.get('presentation_rect')} outside gui.md's meter rect {METER_AREA}")
     comments = [b for b in order if b["maxclass"] == "live.comment" and b.get("presentation")]
     for name, rect in LABELS.items():
-        hit = [b for b in comments if rect_eq(b.get("presentation_rect"), rect)
-               and (b.get("text") == name or (name == "factor" and str(b.get("text", "")).startswith("×")))]
+        hit = [b for b in comments if rect_eq(b.get("presentation_rect"), rect) and b.get("text") == name]
         if not hit:
             err(f"label {name!r}: no live.comment at gui.md's rect {rect}")
     if len(comments) != len(LABELS):
@@ -466,15 +495,21 @@ def check(amxd: Path) -> int:
             driven.setdefault(name, [])
         for prm in sorted(gparams - set(driven) - DEV_PARAMS):
             err(f"gen~ Param {prm} is not driven by the shell")
-        # the init chain (live.thisdevice -> t b b, left outlet) bangs controls; a bang fires Trig and
-        # TOGGLES Run and DC Block [measured: build/tg/smoke/summary.txt bang.run, bang.dc]: never a live.text
+        # the init chain (live.thisdevice -> t b b, left outlet) bangs controls; a bang fires a button and
+        # TOGGLES Run, DC Block and Reverb On [measured: build/tg/smoke/summary.txt bang.run, bang.dc]: never a
+        # live.text. It must bang the Sync menus: the voices display needs their choices (the Sync die)
+        banged: set[str] = set()
         for td in by_text("live.thisdevice"):
             for t_, _ in dests(td, 0):
                 if text(t_).startswith("t "):
                     for o in range(boxes[t_]["numoutlets"]):
                         for d, _ in dests(t_, o):
+                            banged.add(d)
                             if boxes[d]["maxclass"] == "live.text":
                                 err(f"init chain bangs the live.text {boxes[d].get('varname')} (would toggle or fire it)")
+        for k in range(1, NV + 1):
+            if var_id.get(f"sync_{k}") not in banged:
+                err(f"init chain does not bang sync_{k} (the voices display would not know its choice at load)")
         for name, (_c, _s, _t, _r, _i, _v, _rect, g) in EXPECT.items():
             if g and g not in driven:
                 err(f"parameter {name}: no 'prepend {g}' into gen~")
@@ -529,11 +564,10 @@ def check(amxd: Path) -> int:
             err("MIDI: notein -> stripnote -> % 12 -> sel 0 1 2 3 4 5 6 7 9 missing")
         else:
             alls = [d for d, _ in dests(sel, 8) if text(d) == "t " + " ".join(["b"] * NV)]
-            trig = params.get("Trig")
-            trig_ok = bool(alls) and trig is not None and any(
-                feeds(t_, 0, alls[0], 0) for t_, _ in dests(trig["id"], 0) if text(t_) == "t b")
-            if not alls or not trig_ok:
-                err("A (sel outlet 8) and Trig must both fire the 't b b b b b b b b' of all counters")
+            if not alls:
+                err("A (sel outlet 8) must fire the 't b b b b b b b b' of all counters")
+            elif len(ins_of.get((alls[0], 0), [])) != 1:
+                err("the 't b b b b b b b b' of all counters has a source besides A (Trig is gone)")
             for k in range(NV):
                 cnt = [d for d, _ in dests(sel, k) if text(d).startswith("counter ")]
                 ok = bool(cnt) and alls and any(feeds(alls[0], o, cnt[0], 0) for o in range(NV)) and any(
@@ -549,21 +583,38 @@ def check(amxd: Path) -> int:
         if not td or any(len(x) != 1 for x in bufs.values()) or not feeds(bufs["buffers ---tgstate"][0], 0, v, 0) \
                 or not feeds(bufs["buffers ---tgstate ---tgscope"][0], 0, sc, 0):
             err("the buffers messages (live.thisdevice -> voices / scope) are missing")
+        # variant c: the voices display draws the X/Y factor itself once it hears `xyinside 1` at load
+        xyin = by_text("xyinside 1")
+        init_ts = [t_ for t_, _ in dests(td[0], 0) if text(t_).startswith("t ")] if td else []
+        if len(xyin) != 1 or not feeds(xyin[0], 0, v, 0) or not any(
+                feeds(t_, o, xyin[0], 0) for t_ in init_ts for o in range(boxes[t_]["numoutlets"])):
+            err("'xyinside 1' (live.thisdevice init chain -> voices display) missing")
         if not feeds(v, 0, gen, 0):
-            err("voices outlet 0 -> gen~ inlet 0 missing (bar drags)")
-        tr = [d for d, _ in dests(v, 1) if text(d) == "route " + " ".join(TWINS)]
+            err("voices outlet 0 -> gen~ inlet 0 missing (bar drags, dice)")
+        writes = TWINS + LEVELS + SYNCS
+        tr = [d for d, _ in dests(v, 1) if text(d) == "route " + " ".join(writes)]
         if not tr:
-            err("voices outlet 1 -> 'route fm1 … bd8' missing")
+            err("voices outlet 1 -> 'route fm1 … bd8 lvl1 … lvl8 sync1 … sync8' missing")
         else:
-            for i, name in enumerate(TWINS):
-                tw = var_id.get(f"v_{name[:2]}_{name[2:]}")
+            if boxes[tr[0]]["numoutlets"] != len(writes) + 1 or boxes[tr[0]]["numinlets"] != len(writes) + 1:
+                err(f"route after voices outlet 1: ports {boxes[tr[0]]['numinlets']} in / {boxes[tr[0]]['numoutlets']} "
+                    f"out, want {len(writes) + 1} / {len(writes) + 1}")
+            for i, name in enumerate(writes):
+                var = (f"v_{name[:2]}_{name[2:]}" if name in TWINS else
+                       f"lvl_{name[3:]}" if name in LEVELS else f"sync_{name[4:]}")
+                tw = var_id.get(var)
                 if not tw or not feeds(tr[0], i, tw, 0):
-                    err(f"route outlet {i} -> Value twin {name} missing")
+                    err(f"route outlet {i} -> {var} ({name}) missing")
+        for var, (_label, _rect, message) in DICE.items():
+            die = var_id.get(var, "")
+            if not any(boxes[m]["maxclass"] == "message" and text(m) == message and feeds(m, 0, v, 0)
+                       for m, _ in dests(die, 0)):
+                err(f"die {var}: outlet 0 -> [{message}( -> voices display missing")
         if not feeds(v, 2, sc, 0) or not feeds(sc, 2, v, 0):
             err("hover / select between the displays (outlet 2 -> the other's inlet) missing")
-        fx = [d for d, _ in dests(v, 3) if text(d) == "route flash xy"]
+        fx = [d for d, _ in dests(v, 3) if text(d) == "route flash"]
         if not fx:
-            err("voices outlet 3 -> 'route flash xy' missing")
+            err("voices outlet 3 -> 'route flash' missing")
         else:
             fk = [d for d, _ in dests(fx[0], 0) if text(d) == "route 1 2 3 4 5 6 7 8"]
             for k in range(NV):
@@ -572,15 +623,24 @@ def check(amxd: Path) -> int:
                                       and feeds(m, 0, menu, 0) for m, _ in dests(fk[0], k))
                 if not ok:
                     err(f"sync flash of voice {k + 1}: route -> tricolor message -> Sync menu missing")
-            fac = [b for b in comments if str(b.get("text", "")).startswith("×")]
-            if not fac or not any(text(d) == "prepend set" and feeds(d, 0, fac[0]["id"], 0) for d, _ in dests(fx[0], 1)):
-                err("X/Y factor: route xy -> prepend set -> the factor comment missing")
+            if any(str(b.get("text", "")).startswith("×") for b in comments):
+                err("X/Y factor: a factor comment is on the face (variant c draws it inside the voices display)")
         mr = [d for d, _ in dests(sc, 0) if text(d) == "route macx macy"]
         if not mr or not feeds(mr[0], 0, var_id.get("macx", ""), 0) or not feeds(mr[0], 1, var_id.get("macy", ""), 0):
             err("scope outlet 0 -> route macx macy -> Macro X / Y dials missing")
         vr = [d for d, _ in dests(sc, 1) if text(d) == "route view"]
         if not vr or not feeds(vr[0], 0, var_id.get("display_view", ""), 0):
             err("scope outlet 1 -> route view -> Display View tab missing")
+        # NET rewiring (net-notes "Shell needs"): `rewire 1` at load; drag values (outlet 0, not macx / macy)
+        # -> gen~; the mouse-up value (outlet 1, not view) -> the write router after voices outlet 1
+        rw = by_text("rewire 1")
+        if len(rw) != 1 or not feeds(rw[0], 0, sc, 0) or not any(
+                feeds(t_, o, rw[0], 0) for t_ in init_ts for o in range(boxes[t_]["numoutlets"])):
+            err("'rewire 1' (live.thisdevice init chain -> scope display) missing")
+        if not mr or not feeds(mr[0], 2, gen, 0):
+            err("NET rewiring: route macx macy reject outlet -> gen~ inlet 0 missing (drag values)")
+        if not vr or not tr or not feeds(vr[0], 1, tr[0], 0):
+            err("NET rewiring: route view reject outlet -> the write router after voices outlet 1 missing")
         for var, name, disp in (("edit_channel", "channel", v), ("edit_mode", "editmode", v),
                                 ("display_view", "view", sc)):
             if not any(text(d) == f"prepend {name}" and feeds(d, 0, disp, 0) for d, _ in dests(var_id.get(var, ""), 0)):

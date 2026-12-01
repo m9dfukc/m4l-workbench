@@ -2,12 +2,14 @@
 // Preview of tg's face without Max: runs the real bundles (devices/tg/tg_paint_*.js, tg_voices.js,
 // tg_scope.js) against a recording mgraphics and writes their drawing as flat ops (filled polygons,
 // stroked polylines, text) in face pixels, one scene per state, for render_preview.py to rasterise.
-// The face boxes are those of docs/gui.md §3 (no .amxd yet); panels, label comments and the meter are
+// The face boxes are those of docs/gui.md §3 (face revision r2c, 852 px; not read from the .amxd); panels,
+// label comments and the meter are
 // drawn here approximately, every painter and both displays by their own code. Demo state follows
 // the approved mock-up (build/tg/design/make_v7.py): values, oscillators, table, sync menus; the ring
 // buffer holds Lissajous-like figures. The displays are driven through their real message interface
 // (buffers, channel, onidle, onclick, tick) and their outlets are routed as the shell would (hover /
-// select between the displays, flash -> the Sync menus' tricolor, xy -> the factor comment).
+// select between the displays, flash -> the Sync menus' tricolor); tg A's shell sends `xyinside 1`, so the
+// X/Y factor is drawn inside the voices display, and the Sync menus' values reach it as `sync<k>`.
 //
 //   node devices/tg/test/preview/make_preview.mjs METRICS.json OUT.json
 // METRICS.json: advance widths of Ableton Sans Medium / Bold (render_preview.py writes it).
@@ -24,7 +26,7 @@ if (!metricsPath || !outPath) {
 	process.exit(2);
 }
 const METRICS = JSON.parse(readFileSync(metricsPath, "utf8"));
-const W = 864;
+const W = 852; // r2c (gui.md §1): the page column 18 px, everything right of the Voices panel 12 px left
 const H = 169;
 
 function textWidth(s, size, bold) {
@@ -227,7 +229,9 @@ const SURR = {
 
 // ---- the face (gui.md §3) ---------------------------------------------------------------------------
 
-const SYNC_ITEMS = ["1/32T", "1/16T", "1/8T", "1/4T", "1/2T", "1/1T", "1/32", "1/16", "1/8", "1/4", "1/2", "1/1", "2/1", "4/1", "Off"];
+// r2: 22 choices (triplets, straight, dotted, Off, then "Man <note>" appended per voice)
+const SYNC_ITEMS = ["1/32T", "1/16T", "1/8T", "1/4T", "1/2T", "1/1T", "1/32", "1/16", "1/8", "1/4", "1/2", "1/1", "2/1", "4/1",
+	"1/32D", "1/16D", "1/8D", "1/4D", "1/2D", "1/1D", "Off"];
 const NOTES = ["C", "C♯", "D", "D♯", "E", "F", "F♯", "G"];
 const ST = {
 	fm: [0.22, 0.31, 0.58, 0.27, 0.66, 0.35, 0.48, 0.18],
@@ -240,7 +244,7 @@ const ST = {
 };
 const RAW = [0.85, -0.6, 0.3, -0.95, 0.7, -0.2, 0.55, -0.75];
 const TBL = [0.62, -0.35, 0.9, -0.8, 0.15, 0.48, -0.66, 0.3];
-const SYNC = [7, 8, 14, 2, 14, 9, 15, 14]; // 1/16 1/8 Off 1/8T Off 1/4 Man Off
+const SYNC = [7, 16, 20, 2, 20, 9, 21, 20]; // 1/16 1/8D Off 1/8T Off 1/4 Man Off
 const CHANS = ["fm", "fr", "ar", "bd"];
 
 const corr = (x, s) => ((x = Math.max(0, x)), (1 - s) * x ** 4 + s * x ** 0.25);
@@ -257,10 +261,14 @@ function comment(x, y, w, s, opts = {}) {
 	return { kind: "comment", rect: [x, y, w, 13], text: s, center: !!opts.center, dim: !!opts.dim };
 }
 
+const COLW = 18; // r2c page column (x 340): Edit Mode tab 340 7 18 49, the dice 18 x 15
+const S = -12; // r2c: everything right of the Voices panel moves left by 12 px (v0.1 rects + S)
+
 function faceBoxes(sc) {
 	const ch = CHANS[sc.chan];
+	const V = sc.vals ?? ST;
 	const b = [];
-	for (const r of [[4, 4, 370, 161], [378, 4, 164, 161], [546, 4, 112, 161], [662, 4, 112, 161], [778, 4, 78, 161]]) b.push({ kind: "panel", rect: r });
+	for (const r of [[4, 4, 370 + S, 161], [378 + S, 4, 164, 161], [546 + S, 4, 112, 161], [662 + S, 4, 112, 161], [778 + S, 4, 78, 161]]) b.push({ kind: "panel", rect: r });
 	// voices panel
 	b.push(comment(8, 4, 38, "Osc"), comment(8, 16, 38, "Table"));
 	b.push({ kind: "painter", file: "tg_paint_tab.js", rect: [8, 35, 38, 60], value: sc.chan, varname: "edit_channel",
@@ -268,34 +276,40 @@ function faceBoxes(sc) {
 	b.push({ kind: "voices", rect: [48, 7, 288, 94] });
 	b.push(comment(8, 103, 38, "Value"), comment(8, 125, 38, "Level"), comment(8, 146, 38, "Sync"));
 	for (let k = 0; k < 8; k++) {
-		b.push(numbox(48 + 36 * k, 104, 34, ST[ch][k], {}, `${ch}${k + 1}`));
+		b.push(numbox(48 + 36 * k, 104, 34, V[ch][k], {}, `${ch}${k + 1}`));
 		b.push({ kind: "painter", file: "tg_paint_dial.js", rect: [52 + 36 * k, 121, 25, 23], value: ST.lv[k], varname: `lvl${k + 1}`, attrs: { _parameter_type: 0, _parameter_range: [0, 1] } });
-		b.push({ kind: "painter", file: "tg_paint_dial.js".replace("dial", "sync"), rect: [48 + 36 * k, 147, 34, 15], value: SYNC[k], varname: `sync${k + 1}`,
+		b.push({ kind: "painter", file: "tg_paint_sync.js", rect: [48 + 36 * k, 147, 34, 15], value: SYNC[k], varname: `sync${k + 1}`,
 			attrs: { _parameter_type: 2, _parameter_range: [...SYNC_ITEMS, `Man ${NOTES[k]}`], tricolor: sc.flash?.[k] ? [1, 0, 1, 1] : [1, 0, 1, 0] } });
 	}
-	b.push({ kind: "painter", file: "tg_paint_tab.js", rect: [340, 7, 30, 45], value: sc.mode ?? 0, varname: "edit_mode",
+	// r2c page column: the Edit Mode tab (icons 10 x 11), a frameless die per row (Value, Level, Sync);
+	// no "XY" comments (the factor is inside the voices display), no Trig
+	b.push({ kind: "painter", file: "tg_paint_tab.js", rect: [340, 7, COLW, 49], value: sc.mode ?? 0, varname: "edit_mode",
 		attrs: { _parameter_type: 2, _parameter_range: ["Draw", "Morph", "Rand"], num_lines_presentation: 3, multiline: 1 } });
-	b.push(comment(340, 54, 30, "XY", { center: true, dim: true }), comment(340, 68, 30, sc.xyText ?? "×1.00", { center: true }));
-	b.push({ kind: "painter", file: "tg_paint_toggle.js", rect: [340, 147, 30, 15], value: 0, varname: "trig", attrs: { text: "Trig", texton: "Trig" } });
+	for (const [y, v, label] of [[104, "dice_value", "Dice2"], [125, "dice_level", "Dice3"], [147, "dice_sync", "Dice4"]])
+		b.push({ kind: "painter", file: "tg_paint_toggle.js", rect: [340, y, COLW, 15], value: sc.pressed === v ? 1 : 0, varname: v, attrs: { text: label, texton: label } });
 	// scope panel
-	b.push({ kind: "scope", rect: [380, 6, 160, 157] });
+	b.push({ kind: "scope", rect: [380 + S, 6, 160, 157] });
 	// perform panel
-	b.push(dial(550, 6, "X", "macx", 0, 0.7, sc.macx), dial(604, 6, "Y", "macy", 0, 0.7, sc.macy));
-	b.push(dial(550, 58, "FM", "power", 0, 1, ST.power), dial(604, 58, "Read", "alt", 0, 1, ST.alt));
-	b.push(comment(550, 128, 52, "Sync Length", { center: true }), comment(604, 128, 52, "Phase", { center: true }));
-	b.push(numbox(550, 147, 52, 3, { _parameter_type: 2, _parameter_range: ["×8", "×4", "×2", "×1", "×½", "×¼", "×⅛"] }, "synclen"));
-	b.push(numbox(604, 147, 52, 0, { _parameter_range: [-1, 1] }, "syncphase"));
-	// reverb panel (working ranges)
-	b.push(dial(666, 6, "Size", "rvsize", -48, 60, 12, { unitstyle: 9, units: "%0.0f" }), dial(720, 6, "Decay", "rvdecay", 0, 120, 36, { unitstyle: 9, units: "%0.0f" }));
-	b.push(dial(666, 58, "Mod", "rvmod", 0, 2, 0.5), dial(720, 58, "Mix", "rvmix", 0, 100, 30, { unitstyle: 5 }));
-	b.push(comment(666, 109, 52, "Reverb"), comment(666, 128, 52, "Lo Cut", { center: true }), comment(720, 128, 52, "Hi Cut", { center: true }));
-	b.push(numbox(666, 147, 52, 0, { _parameter_range: [0, 30], _parameter_unitstyle: 4 }, "rvlocut"), numbox(720, 147, 52, 6, { _parameter_range: [0, 30], _parameter_unitstyle: 4 }, "rvhicut"));
+	const px = 550 + S;
+	b.push(dial(px, 6, "X", "macx", 0, 0.7, sc.macx), dial(px + 54, 6, "Y", "macy", 0, 0.7, sc.macy));
+	b.push(dial(px, 58, "FM", "power", 0, 1, ST.power), dial(px + 54, 58, "Read", "alt", 0, 1, ST.alt));
+	b.push(comment(px, 128, 52, "Sync Length", { center: true }), comment(px + 54, 128, 52, "Phase", { center: true }));
+	b.push(numbox(px, 147, 52, 3, { _parameter_type: 2, _parameter_range: ["×8", "×4", "×2", "×1", "×½", "×¼", "×⅛"] }, "synclen"));
+	b.push(numbox(px + 54, 147, 52, 0, { _parameter_range: [-1, 1] }, "syncphase"));
+	// reverb panel (working ranges); r2: the "Reverb" title is the Reverb On toggle
+	const rx = 666 + S;
+	b.push(dial(rx, 6, "Size", "rvsize", -48, 60, 12, { unitstyle: 9, units: "%0.0f" }), dial(rx + 54, 6, "Decay", "rvdecay", 0, 120, 36, { unitstyle: 9, units: "%0.0f" }));
+	b.push(dial(rx, 58, "Mod", "rvmod", 0, 2, 0.5), dial(rx + 54, 58, "Mix", "rvmix", 0, 100, 30, { unitstyle: 5 }));
+	b.push({ kind: "painter", file: "tg_paint_toggle.js", rect: [rx, 109, 52, 15], value: sc.reverbOff ? 0 : 1, varname: "rvon", attrs: { text: "Reverb", texton: "Reverb" } });
+	b.push(comment(rx, 128, 52, "Lo Cut", { center: true }), comment(rx + 54, 128, 52, "Hi Cut", { center: true }));
+	b.push(numbox(rx, 147, 52, 0, { _parameter_range: [0, 30], _parameter_unitstyle: 4 }, "rvlocut"), numbox(rx + 54, 147, 52, 6, { _parameter_range: [0, 30], _parameter_unitstyle: 4 }, "rvhicut"));
 	// out panel
-	b.push(dial(782, 6, "Damping", "damping", 2.302585, 23025.85, 2302.585, { unitstyle: 2, exponent: 6, varname: "damping" }));
-	b.push(dial(782, 58, "Output", "outdb", -48, 0, -6, { unitstyle: 4 }));
-	b.push({ kind: "painter", file: "tg_paint_toggle.js", rect: [782, 128, 52, 15], value: 1, varname: "run", attrs: { text: "Run", texton: "Run" } });
-	b.push({ kind: "painter", file: "tg_paint_toggle.js", rect: [782, 147, 52, 15], value: 1, varname: "dcblock", attrs: { text: "DC", texton: "DC" } });
-	b.push({ kind: "meter", rect: [838, 8, 14, 153] });
+	const ox = 782 + S;
+	b.push(dial(ox, 6, "Damping", "damping", 2.302585, 23025.85, 2302.585, { unitstyle: 2, exponent: 6, varname: "damping" }));
+	b.push(dial(ox, 58, "Output", "outdb", -48, 0, -6, { unitstyle: 4 }));
+	b.push({ kind: "painter", file: "tg_paint_toggle.js", rect: [ox, 128, 52, 15], value: 1, varname: "run", attrs: { text: "Run", texton: "Run" } });
+	b.push({ kind: "painter", file: "tg_paint_toggle.js", rect: [ox, 147, 52, 15], value: 1, varname: "dcblock", attrs: { text: "DC", texton: "DC" } });
+	b.push({ kind: "meter", rect: [838 + S, 8, 14, 153] });
 	return b;
 }
 
@@ -307,8 +321,9 @@ function stateFrames(sc) {
 	for (let k = 0; k < 8; k++) {
 		a[k] = RAW[k];
 		a[8 + k] = TBL[k];
-		a[16 + k] = Math.min(8, 8 * corr(ST.fr[k] * f.fr, ST.alt));
-		a[24 + k] = Math.min(8, 8 * corr2(ST.ar[k] * f.ar, ST.alt));
+		const V = sc.vals ?? ST;
+		a[16 + k] = Math.min(8, 8 * corr(V.fr[k] * f.fr, ST.alt));
+		a[24 + k] = Math.min(8, 8 * corr2(V.ar[k] * f.ar, ST.alt));
 		a[36 + k] = 10 + k;
 	}
 	a[32] = f.fr; // engine order Freq, Amp, FM, Band (engine-interface.md §5.1)
@@ -437,19 +452,22 @@ function scene(name, theme, sc) {
 	const vout = [];
 	const sout = [];
 	const voices = loadDisplay("tg_voices.js", [48, 7, 288, 94], theme, buffers, vout);
-	const scope = loadDisplay("tg_scope.js", [380, 6, 160, 157], theme, buffers, sout);
+	const scope = loadDisplay("tg_scope.js", [380 + S, 6, 160, 157], theme, buffers, sout);
+	const V = sc.vals ?? ST;
 	for (const d of [voices, scope]) {
-		for (let c = 0; c < 4; c++) for (let k = 0; k < 8; k++) d.msg(`${CHANS[c]}${k + 1}`, ST[CHANS[c]][k]);
+		for (let c = 0; c < 4; c++) for (let k = 0; k < 8; k++) d.msg(`${CHANS[c]}${k + 1}`, V[CHANS[c]][k]);
 		for (let k = 0; k < 8; k++) d.msg(`lvl${k + 1}`, ST.lv[k]);
 		d.msg("power", ST.power);
 		d.msg("alt", ST.alt);
 	}
 	scope.msg("macx", sc.macx);
 	scope.msg("macy", sc.macy);
+	voices.call("xyinside", 1); // tg A's shell sends it at load, before the init bangs (shell-interface.md §3)
 	voices.call("buffers", "st");
 	scope.call("buffers", "st", "sc");
 	voices.call("channel", sc.chan);
 	voices.call("editmode", sc.mode ?? 0);
+	for (let k = 0; k < 8; k++) voices.msg(`sync${k + 1}`, SYNC[k]);
 	scope.call("view", sc.view);
 	voices.tick();
 	if (sc.flashVoices) {
@@ -464,15 +482,14 @@ function scene(name, theme, sc) {
 	}
 	// route the outlets as the shell would
 	const flash = new Array(8).fill(0);
-	let xyText = "×1.00";
 	for (const m of vout) {
 		if (m[0] === 2) scope.call(m[1], m[2]);
 		if (m[0] === 3 && m[1] === "flash") flash[m[2] - 1] = m[3];
-		if (m[0] === 3 && m[1] === "xy") xyText = m[2];
+		if (m[0] === 3 && m[1] === "xy") throw new Error("xy sent although xyinside is 1");
 	}
 	for (const m of sout) if (m[0] === 2) voices.call(m[1], m[2]);
 	scope.tick(); // the scope regroups its dots for the focus voice on its next frame
-	const boxes = faceBoxes({ ...sc, flash, xyText });
+	const boxes = faceBoxes({ ...sc, flash });
 	ops.push({ t: "fill", c: s.bg, polys: [[[0, 0], [W, 0], [W, H], [0, H]]] });
 	for (const b of boxes) {
 		const [x, y, w, h] = b.rect;
@@ -509,11 +526,14 @@ function scene(name, theme, sc) {
 
 const SCENES = [];
 for (const theme of ["dark", "light"]) {
-	const base = { chan: 0, view: 0, macx: 0.35355, macy: 0.35355, flashVoices: [0, 6] };
+	// flash on voices 1 and 4 (voice 7 is on Man: its note in the accent, no outline)
+	const base = { chan: 0, view: 0, macx: 0.35355, macy: 0.35355, flashVoices: [0, 3] };
 	SCENES.push(scene(`tg-${theme}`, theme, base));
 	SCENES.push(scene(`tg-${theme}-hover3-scope`, theme, { ...base, flashVoices: [], hoverColumn: 2 }));
 	SCENES.push(scene(`tg-${theme}-freq-net-sel3`, theme, { ...base, chan: 1, view: 1, flashVoices: [], netClick: 2 }));
 	SCENES.push(scene(`tg-${theme}-fm-xy-morph`, theme, { ...base, mode: 1, macx: 0.56, macy: 0.18, factors: { fm: 1.25, fr: 0.9, ar: 1.1, bd: 1 }, flashVoices: [3] }));
+	// r2c: bar 8 tall at x1.00 (the factor's chip), the Rand mode, the Value die pressed, the reverb off
+	SCENES.push(scene(`tg-${theme}-tall8-rand-dice`, theme, { ...base, vals: { ...ST, fm: [...ST.fm.slice(0, 7), 0.95] }, mode: 2, pressed: "dice_value", reverbOff: true, flashVoices: [] }));
 }
 writeFileSync(outPath, JSON.stringify({ scenes: SCENES }));
 console.log(`wrote ${outPath}: ${SCENES.map((s) => `${s.name} (${s.ops.length} ops)`).join(", ")}`);

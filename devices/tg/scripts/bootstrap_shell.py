@@ -1,11 +1,19 @@
 #!/usr/bin/env python3
-"""Bootstrap of the tg shell, `tg A.amxd` (v0.1): an instrument (MIDI in, stereo out) on the gen~ engine
-`tg` with the face decided in docs/gui.md (§1-§3, §7, §8).
+"""Bootstrap of the tg shell, `tg A.amxd` (face r2c, docs/face-r2-2026-12-01.md): an instrument (MIDI in, stereo
+out) on the gen~ engine `tg` with the face decided in docs/gui.md (§1-§3, §7, §8).
+
+Face r2c against v0.1 (the v0.1 generator is frozen as bootstrap_shell_v01.py for tg B / tg D, decision R2):
+852 px wide (the page column 18 px, everything right of the Voices panel 12 px to the left); 22 Sync choices
+(dotted values, Off = 20, Man = 21; decision R1); no Trig (MIDI A still fires every voice on Man); the
+"Reverb" label is the Reverb On toggle (gen~ `rvon`); the X/Y factor is drawn inside the voices display
+(`xyinside 1` at load), its "XY" label and comment are gone; three dice (live.text buttons without a
+parameter) roll a row's eight values through the voices display, which writes them like a bar edit
+(decision R6; build/tg/r2/display-notes.md "Shell needs").
 
 Starts from Live's own instrument template (Max Instrument.amxd), keeps its patcher settings and plugout~,
 and builds (box JSON after real Max-saved boxes, m4l-boxref; pattern of devices/aliasing/scripts/
 bootstrap_shell.py):
-- the face, 864 x 169: five theme panels, 65 automatable live.* parameters and 3 stored-only UI states
+- the face, 852 x 169: five theme panels, 65 automatable live.* parameters and 3 stored-only UI states
   with the Long / Short names, ranges, defaults and rects of gui.md §3, each with an info text for users;
   the 4 x 8 Value row with only the selected channel's row visible (Edit Channel -> thispatcher
   script show / hide), labels as live.comment with an invisible ubutton hover zone in front of each;
@@ -14,10 +22,11 @@ bootstrap_shell.py):
   docs/overnight-2026-12-01.md), the tempo / transport signals into in1..in4 exactly as
   engine-interface.md §2 says, outs 1/2 -> plugout~ and the meters (out3 and out4 unconnected);
 - MIDI (gui.md §7): notein -> stripnote -> pitch class -> the trigger counters trg1..trg8 (C .. G one
-  voice, A all voices; the Trig button all voices);
+  voice, A all voices);
 - the two v8ui displays and the painters wired as docs/shell-interface.md says (bar drags straight to
-  gen~, the twins at mouse-up, the scope's X/Y pad into Macro X / Y, the Display View echo, the sync
-  flash through the Sync menus' tricolor);
+  gen~, the twins, Level dials and Sync menus at mouse-up or a die click, the scope's X/Y pad into Macro X / Y,
+  the Display View echo, the NET view's rewiring (`rewire 1`; drag values to gen~, the mouse-up value into the
+  twins), the sync flash through the Sync menus' tricolor);
 - two development switches in the patching view only (boost, xsyncfm): a comment, a loadmess with the
   default and clickable message boxes into gen~, for A/B in the Max editor (no parameters);
 - live.banks for Push (gui.md §8) as the patcher's parameterbanks; the device project listing every
@@ -45,9 +54,9 @@ TEMPLATE = Path("/Applications/Ableton Live 12 Suite.app/Contents/App-Resources/
 OUT_FILE = "tg A.amxd"  # N1: tg A = the device designed in gui.md; variants B / C / D get their own files
 TITLE = "tg A"
 GEN = "tg"
-VERSION = "v0.1"
+VERSION = "r2c"
 
-WIDTH = 864.0
+WIDTH = 852.0
 HEIGHT = 169.0
 FONT = "Ableton Sans Medium"
 FS = 9.5
@@ -92,8 +101,13 @@ TAB_ITEMS = ["FM", "Freq", "Amp", "Band"]
 EDIT_MODES = ["Draw", "Morph", "Rand"]  # exactly these: tg_paint_tab.js draws them as icons
 VIEWS = ["Scope", "Net"]
 NOTES = ["C", "C♯", "D", "D♯", "E", "F", "F♯", "G"]  # voice 1 .. 8 on Man (gui.md §7, shell-interface §6)
-SYNC_VALUES = ["1/32T", "1/16T", "1/8T", "1/4T", "1/2T", "1/1T", "1/32", "1/16", "1/8", "1/4", "1/2", "1/1",
-               "2/1", "4/1", "Off"]  # + "Man <note>" = 0 .. 15 (engine-interface.md §4 sync1..8)
+# decision R1 (face-r2-2026-12-01.md): 20 note values by family (triplets, straight, dotted), Off = 20, and
+# "Man <note>" = 21 (engine-interface.md §4 sync1..8)
+SYNC_VALUES = ["1/32T", "1/16T", "1/8T", "1/4T", "1/2T", "1/1T",
+               "1/32", "1/16", "1/8", "1/4", "1/2", "1/1", "2/1", "4/1",
+               "1/32D", "1/16D", "1/8D", "1/4D", "1/2D", "1/1D", "Off"]
+SYNC_OFF = 20
+assert SYNC_VALUES[SYNC_OFF] == "Off" and len(SYNC_VALUES) == 21
 SYNC_LENGTHS = ["×8", "×4", "×2", "×1", "×½", "×¼", "×⅛"]
 
 
@@ -102,29 +116,29 @@ def col_x(k: int) -> float:
     return 48.0 + 36.0 * k
 
 
-# Reverb (gui.md §3.4; DSP and defaults: docs/reverb.md §10 RV14, decision N13). ONE table, so a change is
-# one line: key, Long, Short, min, max, default, unit style, units, gen~ Param, scale to the Param, info
+# Reverb (gui.md §3.4; DSP and defaults: docs/reverb.md §10 RV14, decision N13; rects of face r2c). ONE table, so
+# a change is one line: key, Long, Short, min, max, default, unit style, units, gen~ Param, scale to the Param, info
 # text, rect. Size, Decay and Mod are the original's own scales (plain numbers: Size and Decay as whole numbers
 # through the sprintf-style custom unit "%0.0f", the parameter stays float [sourced: m4l-ref/parameters.maxref.xml
 # "Custom Units"]), Mix in %, the cuts in dB.
 REVERB = [
     ("rv_size", "Reverb Size", "Size", -48.0, 60.0, 12.0, U_CUSTOM, "%0.0f", "rvsize", None,
      "Size of the reverb's space: +12 doubles every delay time, so turning it bends the pitch of the tail "
-     "for a moment. Low values give a short, metallic resonator.", [666, 6, 52, 48]),
+     "for a moment. Low values give a short, metallic resonator.", [654, 6, 52, 48]),
     ("rv_decay", "Reverb Decay", "Decay", 0.0, 120.0, 36.0, U_CUSTOM, "%0.0f", "rvdecay", None,
      "How long the tail rings: +12 doubles the decay time (about 2.5 s at 36, about 10 s at 60).",
-     [720, 6, 52, 48]),
+     [708, 6, 52, 48]),
     ("rv_mod", "Reverb Mod", "Mod", 0.0, 2.0, 0.5, U_FLOAT, None, "rvmod", None,
      "A slow wobble of the reverb's delay times: higher values move them further and faster, a chorus "
-     "that keeps a long tail from ringing on one pitch.", [666, 58, 52, 48]),
+     "that keeps a long tail from ringing on one pitch.", [654, 58, 52, 48]),
     ("rv_mix", "Reverb Mix", "Mix", 0.0, 100.0, 30.0, U_PCT, None, "rvmix", 0.01,
-     "Balance between the dry voices and the reverb.", [720, 58, 52, 48]),
+     "Balance between the dry voices and the reverb.", [708, 58, 52, 48]),
     ("rv_locut", "Reverb Lo Cut", "Lo Cut", 0.0, 30.0, 0.0, U_DB, None, "rvlocut", None,
      "Cuts the lows inside the reverb's loop, by this much on every pass, so the low end of the tail dies "
-     "first.", [666, 147, 52, 15]),
+     "first.", [654, 147, 52, 15]),
     ("rv_hicut", "Reverb Hi Cut", "Hi Cut", 0.0, 30.0, 6.0, U_DB, None, "rvhicut", None,
      "Cuts the highs inside the reverb's loop, by this much on every pass, so the tail grows darker as it "
-     "fades.", [720, 147, 52, 15]),
+     "fades.", [708, 147, 52, 15]),
 ]
 
 # Development switches (patching view only: no live.* object, no parameter, not on the face). Each: gen~
@@ -147,10 +161,24 @@ DEVICE_INFO = ("Eight voices in a ring of mutual modulation: each voice writes i
 VOICES_INFO = ("One column per voice: its oscillator at the top, the shared table with the read heads (blue: "
                "frequency, pink: amplitude) and the bars of the selected channel. Drag across the bars to draw "
                "(Shift: a line, Cmd: one bar finely); a double-click sets a bar to 0.5. Edit Mode changes what "
-               "a drag does.")
+               "a drag does. At the top right of the bars: how much the X/Y point scales the shown channel "
+               "right now (×1.00 at the centre).")
+# The dice (decision R6; build/tg/r2/display-notes.md "Shell needs" (a)): live.text buttons WITHOUT a parameter,
+# drawn by tg_paint_toggle.js from their label; a click sends `dice <n>` to the voices display, which rolls the
+# row's eight values and writes them as a bar edit does (outlet 0 to gen~, outlet 1 once to each live.* object).
+# (scripting name, label = the painter's glyph, rect, message, info title, info text)
+DICE = [
+    ("dice_value", "Dice2", [340, 104, 18, 15], "dice 0", "Roll Values",
+     "Rolls the eight values of the shown channel (FM, Freq Read, Amp Read or Band) to random values."),
+    ("dice_level", "Dice3", [340, 125, 18, 15], "dice 1", "Roll Levels",
+     "Rolls the eight voice levels to random values."),
+    ("dice_sync", "Dice4", [340, 147, 18, 15], "dice 2", "Roll Syncs",
+     "Rolls a random note value for every voice that is on a note value; voices on Off or Man stay as they are."),
+]
 SCOPE_INFO = ("SCOPE: every voice as a dot at its frequency read (x) and amplitude read (y). Drag in the square "
-              "to move X and Y; a double-click or Center returns them to the centre. NET: who reads whom; "
-              "click a voice to select it.")
+              "to move X and Y; a double-click or Center returns them to the centre. NET: who reads whom. Click a "
+              "voice to select it; drag a dot (where a voice reads) to another voice or to the empty slot to "
+              "rewire it, with Cmd for in-between positions.")
 METER_INFO = [("Output Meter", "Output level, left channel."), ("Output Meter", "Output level, right channel.")]
 
 
@@ -220,7 +248,8 @@ def sync_items(k: int) -> list[str]:
 
 
 def controls() -> list[Ctl]:
-    """Every live.* parameter of the face in gui.md §3 order (65 automatable + 3 stored-only)."""
+    """Every live.* parameter of the face in gui.md §3 order (65 automatable + 3 stored-only; the dice are not
+    parameters, see DICE)."""
     C: list[Ctl] = []
     both = ("voices", "scope")
     # ---- voices panel (gui.md §3.1) ----
@@ -242,20 +271,17 @@ def controls() -> list[Ctl]:
             gen=f"lvl{k + 1}", disp=both, extra={"appearance": 1, "showname": 0, "shownumber": 0}))
     for k in range(NV):
         C.append(Ctl("live.menu", f"sync_{k + 1}", r(col_x(k), 147, 34, LINE_H), enm(
-            f"{k + 1} Sync", f"{k + 1} Sync", sync_items(k), 14,
-            f"What restarts voice {k + 1}'s oscillator: a note value at Live's tempo (it then also sets the "
-            f"voice's FM rate from the tempo), Off, or Man: the MIDI note {NOTES[k]} in any octave, the note "
-            "A or the Trig button. The outline flashes on every restart."),
-            gen=f"sync{k + 1}", extra={"tricolor": list(FLASH_OFF)}))
-    C.append(Ctl("live.tab", "edit_mode", r(340, 7, 30, 45), enm(
+            f"{k + 1} Sync", f"{k + 1} Sync", sync_items(k), SYNC_OFF,
+            f"What restarts voice {k + 1}'s oscillator: a note value at Live's tempo (triplet, straight or "
+            f"dotted; it then also sets the voice's FM rate from the tempo), Off, or Man: the MIDI note "
+            f"{NOTES[k]} in any octave or the note A. The outline flashes on every restart."),
+            # the voices display hears the choices: its Sync die rolls only voices on a note value
+            gen=f"sync{k + 1}", disp=("voices",), extra={"tricolor": list(FLASH_OFF)}))
+    C.append(Ctl("live.tab", "edit_mode", r(340, 7, 18, 49), enm(
         "Edit Mode", "Edit Mode", EDIT_MODES, 0,
         "What a drag on the bars does: Draw sets the bars under the mouse, Morph moves all bars by the same "
         "amount, Rand moves the other bars by random amounts up or down.", invisible=STORED_ONLY),
         extra={"num_lines_patching": 3, "num_lines_presentation": 3, "multiline": 1, "livemode": 1}))
-    C.append(Ctl("live.text", "trig", r(340, 147, 30, LINE_H), enm(
-        "Trig", "Trig", ["Off", "On"], 0,
-        "Restarts every voice whose Sync is on Man, like the MIDI note A."),
-        extra={"mode": 0, "text": "Trig", "texton": "Trig"}))
     # ---- scope panel (gui.md §3.2): the view switch is drawn by the display, stored by a hidden tab ----
     C.append(Ctl("live.tab", "display_view", None, enm(
         "Display View", "View", VIEWS, 0,
@@ -265,23 +291,23 @@ def controls() -> list[Ctl]:
     # ---- perform panel (gui.md §3.3) ----
     xy = ("Moves the X/Y point that scales all four channels of every voice at once; at the centre nothing "
           "changes. Drag in the scope to move X and Y together.")
-    C.append(Ctl("live.dial", "macx", r(550, 6, 52, DIAL_H), flt("Macro X", "X", 0.0, 0.7, 0.35355, xy),
+    C.append(Ctl("live.dial", "macx", r(538, 6, 52, DIAL_H), flt("Macro X", "X", 0.0, 0.7, 0.35355, xy),
                  gen="macx", disp=("scope",)))
-    C.append(Ctl("live.dial", "macy", r(604, 6, 52, DIAL_H), flt("Macro Y", "Y", 0.0, 0.7, 0.35355, xy),
+    C.append(Ctl("live.dial", "macy", r(592, 6, 52, DIAL_H), flt("Macro Y", "Y", 0.0, 0.7, 0.35355, xy),
                  gen="macy", disp=("scope",)))
-    C.append(Ctl("live.dial", "fmcurve", r(550, 58, 52, DIAL_H), flt(
+    C.append(Ctl("live.dial", "fmcurve", r(538, 58, 52, DIAL_H), flt(
         "FM Curve", "FM", 0.0, 1.0, 0.504,
         "Bends the response of all FM values: how much of each FM bar lies in rhythm and how much in tone."),
         gen="power", disp=both))
-    C.append(Ctl("live.dial", "readcurve", r(604, 58, 52, DIAL_H), flt(
+    C.append(Ctl("live.dial", "readcurve", r(592, 58, 52, DIAL_H), flt(
         "Read Curve", "Read", 0.0, 1.0, 0.504,
         "Bends the response of all Freq Read and Amp Read values: how they spread across the table's slots."),
         gen="alt", disp=both))
-    C.append(Ctl("live.numbox", "synclen", r(550, 147, 52, LINE_H), enm(
+    C.append(Ctl("live.numbox", "synclen", r(538, 147, 52, LINE_H), enm(
         "Sync Length", "Sync Len", SYNC_LENGTHS, 3,
         "Scales the tempo-derived FM rate of every voice that syncs to a note value; the restarts keep "
         "their note value."), gen="synclen"))
-    C.append(Ctl("live.numbox", "syncphase", r(604, 147, 52, LINE_H), flt(
+    C.append(Ctl("live.numbox", "syncphase", r(592, 147, 52, LINE_H), flt(
         "Sync Phase", "Phase", -1.0, 1.0, 0.0,
         "Where in its cycle an oscillator starts again on a restart: 0 is the rising zero crossing, ±1 a "
         "whole cycle away."), gen="syncphase"))
@@ -290,34 +316,41 @@ def controls() -> list[Ctl]:
         cls = "live.dial" if rect[3] == DIAL_H else "live.numbox"
         C.append(Ctl(cls, var, r(*rect), flt(long, short, lo, hi, init, info, unitstyle=us, units=units),
                      gen=gen, scale=scale))
+    # Reverb On (face r2c, decision R1 `rvon`): the "Reverb" label became this toggle at the label's place
+    C.append(Ctl("live.text", "reverb_on", r(654, 109, 52, LINE_H), enm(
+        "Reverb On", "Reverb", ["Off", "On"], 1,
+        "Switches the reverb after the voices on or off. Off bypasses it with a short fade: the tail is cut, "
+        "and the reverb starts empty when you switch it on again. The dials keep their settings."),
+        gen="rvon", extra={"mode": 1, "text": "Reverb", "texton": "Reverb"}))
     # ---- out panel (gui.md §3.5) ----
     # Damping: 2.3 ms .. 23 s to -20 dB (the gen~ Param takes ms). Live has no true exponential scale; the
     # exponent 6 puts 23 ms / 230 ms / 2.3 s at about 31 / 46 / 68 % of the dial (an exponential law: 25 /
     # 50 / 75 %). Unit style ms: Live shows values from 1000 ms on in seconds.
-    C.append(Ctl("live.dial", "damping", r(782, 6, 52, DIAL_H), flt(
+    C.append(Ctl("live.dial", "damping", r(770, 6, 52, DIAL_H), flt(
         "Damping", "Damping", 2.302585, 23025.85, 2302.585,
         "Release of each voice's peak normaliser (time to −20 dB). Short times pull every voice straight "
         "back to full level, dense and hard; long times let a loud moment hold a voice down for a while.",
         unitstyle=U_MS, exponent=6.0), gen="damping"))
-    C.append(Ctl("live.dial", "output", r(782, 58, 52, DIAL_H), flt(
+    C.append(Ctl("live.dial", "output", r(770, 58, 52, DIAL_H), flt(
         "Output", "Output", -48.0, 0.0, -6.0, "Output level of the device.", unitstyle=U_DB), gen="outdb"))
-    C.append(Ctl("live.text", "run", r(782, 128, 52, LINE_H), enm(
+    C.append(Ctl("live.text", "run", r(770, 128, 52, LINE_H), enm(
         "Run", "Run", ["Off", "On"], 1,
         "Runs the voices. Switching it on starts the network afresh from a quiet state."),
         gen="on", extra={"mode": 1, "text": "Run", "texton": "Run"}))
-    C.append(Ctl("live.text", "dc", r(782, 147, 52, LINE_H), enm(
+    C.append(Ctl("live.text", "dc", r(770, 147, 52, LINE_H), enm(
         "DC Block", "DC", ["Off", "On"], 1, "Removes any DC offset from the output."),
         gen="dcblock", extra={"mode": 1, "text": "DC", "texton": "DC"}))
     return C
 
 
-PANELS = [(r(4, 4, 370, 161), "panel_voices"), (r(378, 4, 164, 161), "panel_scope"),
-          (r(546, 4, 112, 161), "panel_perform"), (r(662, 4, 112, 161), "panel_reverb"),
-          (r(778, 4, 78, 161), "panel_out")]
+# face r2c (build/tg/design/r2/r2c-rects.md §1): the page column 18 px, everything right of the Voices panel -12
+PANELS = [(r(4, 4, 358, 161), "panel_voices"), (r(366, 4, 164, 161), "panel_scope"),
+          (r(534, 4, 112, 161), "panel_perform"), (r(650, 4, 112, 161), "panel_reverb"),
+          (r(766, 4, 78, 161), "panel_out")]
 VOICES_RECT = r(48, 7, 288, 94)
-SCOPE_RECT = r(380, 6, 160, 157)
-# gui.md §3.5: one stereo meter at 838 8 14 153 -> two mono live.meter~ (L, R), 6 px each, 2 px apart
-METERS = [(r(838, 8, 6, 153), "meter_l", 0), (r(846, 8, 6, 153), "meter_r", 1)]
+SCOPE_RECT = r(368, 6, 160, 157)
+# gui.md §3.5: one stereo meter at 826 8 14 153 -> two mono live.meter~ (L, R), 6 px each, 2 px apart
+METERS = [(r(826, 8, 6, 153), "meter_l", 0), (r(834, 8, 6, 153), "meter_r", 1)]
 
 
 def labels(by_var: dict[str, Ctl]) -> list[Label]:
@@ -331,24 +364,18 @@ def labels(by_var: dict[str, Ctl]) -> list[Label]:
                       "above edit the same parameters.")
     level = ("Level", "The level of each voice (its value shows in the scope's footer while you hover the "
                       "voice).")
-    sync = ("Sync", "What restarts each voice: a note value, Off, or Man (MIDI notes C to G, A or Trig). The "
+    sync = ("Sync", "What restarts each voice: a note value, Off, or Man (MIDI notes C to G, or A for all). The "
                     "outline flashes on every restart.")
-    xyf = ("X/Y Factor", "How much the X/Y point scales the selected channel right now (×1.00 at the centre).")
-    reverb = ("Reverb", "A reverb after the voices, part of the instrument's sound: Size, Decay, Mod, Mix and "
-                        "the two damping filters inside its loop.")
     return [
         Label("Osc", r(8, 4, 38, LABEL_H), "lbl_osc", 0, osc),
         Label("Table", r(8, 16, 38, LABEL_H), "lbl_table", 0, table),
         Label("Value", r(8, 103, 38, LABEL_H), "lbl_value", 0, value),
         Label("Level", r(8, 125, 38, LABEL_H), "lbl_level", 0, level),
         Label("Sync", r(8, 146, 38, LABEL_H), "lbl_sync", 0, sync),
-        Label("XY", r(340, 54, 30, LABEL_H), "lbl_xy", 1, xyf),
-        Label("×1.00", r(340, 68, 30, LABEL_H), "lbl_xyfactor", 1, xyf),
-        Label("Sync Length", r(550, 128, 52, LABEL_H), "lbl_synclen", 1, ctl_tip("synclen")),
-        Label("Phase", r(604, 128, 52, LABEL_H), "lbl_syncphase", 1, ctl_tip("syncphase")),
-        Label("Reverb", r(666, 109, 52, LABEL_H), "lbl_reverb", 0, reverb),
-        Label("Lo Cut", r(666, 128, 52, LABEL_H), "lbl_locut", 1, ctl_tip("rv_locut")),
-        Label("Hi Cut", r(720, 128, 52, LABEL_H), "lbl_hicut", 1, ctl_tip("rv_hicut")),
+        Label("Sync Length", r(538, 128, 52, LABEL_H), "lbl_synclen", 1, ctl_tip("synclen")),
+        Label("Phase", r(592, 128, 52, LABEL_H), "lbl_syncphase", 1, ctl_tip("syncphase")),
+        Label("Lo Cut", r(654, 128, 52, LABEL_H), "lbl_locut", 1, ctl_tip("rv_locut")),
+        Label("Hi Cut", r(708, 128, 52, LABEL_H), "lbl_hicut", 1, ctl_tip("rv_hicut")),
     ]
 
 
@@ -357,9 +384,9 @@ def banks() -> list[tuple[str, list[str], list[str]]]:
     per = lambda fmt: [fmt.format(k=k) for k in range(1, NV + 1)]  # noqa: E731
     return [
         ("Main", ["Damping", "Output", "Macro X", "Macro Y", "FM Curve", "Read Curve", "Sync Length", "Sync Phase"],
-         ["Run", "DC Block", "Trig"]),
+         ["Run", "DC Block"]),
         ("Reverb", ["Reverb Size", "Reverb Decay", "Reverb Mod", "Reverb Mix", "Reverb Lo Cut", "Reverb Hi Cut",
-                    "Damping", "Output"], []),
+                    "Damping", "Output"], ["Reverb On"]),
         ("FM", per("{k} FM"), []),
         ("Freq Read", per("{k} Freq Read"), []),
         ("Amp Read", per("{k} Amp Read"), []),
@@ -457,6 +484,13 @@ def build(template: dict) -> dict:
             saa["tricolor"] = {"expression": ""}
         box["saved_attribute_attributes"] = saa
         ids[c.var] = p.add(annotate(box))
+    # the dice: button-mode live.text with no parameter (nothing stored, automated or in a Push bank)
+    for var, label, rect, _msg, title, info in DICE:
+        ids[var] = p.add(annotate({
+            "maxclass": "live.text", "varname": var, "fontname": FONT, "fontsize": FS, "numinlets": 1,
+            "numoutlets": len(OUTS["live.text"]), "outlettype": OUTS["live.text"], "parameter_enable": 0,
+            "mode": 0, "text": label, "texton": label, "patching_rect": prect(rect), "presentation": 1,
+            "presentation_rect": r(*rect), "jspainterfile": PAINTER["live.text"]}, title, info))
 
     # ---- displays -----------------------------------------------------------------------------------------
     def v8ui(fname: str, rect: list[float], var: str, nout: int, title: str, text: str) -> str:
@@ -510,7 +544,7 @@ def build(template: dict) -> dict:
         p.wire(psync, outlet, s, 0)
         p.wire(s, 0, gen, inlet)
 
-    # ---- MIDI and Trig -> trigger counters (gui.md §7, engine-interface.md trg1..8) -------------------------
+    # ---- MIDI -> trigger counters (gui.md §7, engine-interface.md trg1..8; face r2c has no Trig button) ------
     notein = p.obj("notein", 40.0, 560.0, 1, ["int", "int", "int"])
     strip = p.obj("stripnote", 40.0, 590.0, 2, ["int", "int"], w=70.0)
     pclass = p.obj("% 12", 40.0, 620.0, 2, ["int"])
@@ -521,11 +555,6 @@ def build(template: dict) -> dict:
     p.wire(pclass, 0, sel, 0)
     allv = p.obj("t b b b b b b b b", 240.0, 680.0, 1, ["bang"] * NV, w=140.0)
     p.wire(sel, 8, allv, 0)  # A: every voice
-    # Trig (button-mode live.text): any output fires (a button-mode live.text sends on a click; its exact
-    # output is not measured, aliasing's Sync now uses the same `t b`)
-    tb = p.obj("t b", 240.0, 650.0, 1, ["bang"])
-    p.wire(ids["trig"], 0, tb, 0)
-    p.wire(tb, 0, allv, 0)
     for k in range(NV):
         # counter min 1 max 65535: the first bang outputs 1, a change from the Param's default 0; any
         # change fires the voice's sync pulse if it is on Man; wrapping back to 1 is a change too
@@ -575,17 +604,27 @@ def build(template: dict) -> dict:
         p.wire(m, 0, tp, 0)
 
     # ---- display outlets (shell-interface.md §3, §4, §7) ---------------------------------------------------
-    p.wire(voices, 0, gen, 0)  # bar drags straight to gen~ (no undo entries)
+    p.wire(voices, 0, gen, 0)  # bar drags and die rolls straight to gen~ (no undo entries)
+    # outlet 1 (mouse-up of a bar edit, a die click): each changed value once into its live.* object, which
+    # outputs it and whose prepend re-sends it to gen~ and the displays: the 32 Value twins, the 8 Level dials
+    # (a float 0 .. 1) and the 8 Sync menus (an int 0 .. 19)
     twin_names = [f"{key}{k + 1}" for key, *_ in CHANNELS for k in range(NV)]
-    troute = p.obj("route " + " ".join(twin_names), 900.0, 400.0, len(twin_names) + 1,
-                   [""] * (len(twin_names) + 1), w=700.0)
+    write_targets = [(n, f"v_{n[:2]}_{n[2:]}") for n in twin_names] + \
+        [(f"lvl{k + 1}", f"lvl_{k + 1}") for k in range(NV)] + [(f"sync{k + 1}", f"sync_{k + 1}") for k in range(NV)]
+    troute = p.obj("route " + " ".join(n for n, _ in write_targets), 900.0, 400.0, len(write_targets) + 1,
+                   [""] * (len(write_targets) + 1), w=900.0)
     p.wire(voices, 1, troute, 0)
-    for i, name in enumerate(twin_names):
-        key, k = name[:2], int(name[2:])
-        p.wire(troute, i, ids[f"v_{key}_{k}"], 0)  # mouse-up: each changed twin once
+    for i, (_name, var) in enumerate(write_targets):
+        p.wire(troute, i, ids[var], 0)
+    # the dice: a click (a button-mode live.text outputs on a click) -> `dice <n>` -> the voices display
+    for i, (var, _label, _rect, message, _t, _i) in enumerate(DICE):
+        m = p.msg(message, 1400.0 + 80.0 * i, 400.0, w=60.0)
+        p.wire(ids[var], 0, m, 0)
+        p.wire(m, 0, voices, 0)
     p.wire(voices, 2, scope, 0)
     p.wire(scope, 2, voices, 0)
-    fx = p.obj("route flash xy", 900.0, 440.0, 3, ["", "", ""], w=100.0)
+    # outlet 3: `flash k 0|1` only (with `xyinside 1` the script draws the X/Y factor itself and sends no `xy`)
+    fx = p.obj("route flash", 900.0, 440.0, 2, ["", ""], w=80.0)
     p.wire(voices, 3, fx, 0)
     fk = p.obj("route 1 2 3 4 5 6 7 8", 900.0, 470.0, 9, [""] * 9, w=150.0)
     p.wire(fx, 0, fk, 0)
@@ -593,16 +632,19 @@ def build(template: dict) -> dict:
         m = p.msg("tricolor 1. 0. 1. $1", 900.0 + 130.0 * k, 500.0, w=125.0)
         p.wire(fk, k, m, 0)
         p.wire(m, 0, ids[f"sync_{k + 1}"], 0)
-    xyset = p.obj("prepend set", 1020.0, 440.0, 1, [""], w=80.0)
-    p.wire(fx, 1, xyset, 0)
-    p.wire(xyset, 0, label_ids["lbl_xyfactor"], 0)
     mroute = p.obj("route macx macy", 1120.0, 440.0, 3, ["", "", ""], w=110.0)
     p.wire(scope, 0, mroute, 0)
     p.wire(mroute, 0, ids["macx"], 0)
     p.wire(mroute, 1, ids["macy"], 0)
+    # NET rewiring (build/tg/r2/net-notes.md "Shell needs", NV8): during a tail drag the scope sends
+    # `fr<k>` / `ar<k>` on outlet 0 -> the reject outlet -> gen~ (as the voices display's outlet 0) ...
+    p.wire(mroute, 2, gen, 0)
     vroute = p.obj("route view", 1240.0, 440.0, 2, ["", ""], w=80.0)
     p.wire(scope, 1, vroute, 0)
     p.wire(vroute, 0, ids["display_view"], 0)
+    # ... and at mouse-up the value once on outlet 1 -> the reject outlet -> the voices display's write router
+    # (-> the Value twin, whose prepend re-sends it to gen~ and both displays)
+    p.wire(vroute, 1, troute, 0)
 
     # ---- development switches (patching view only) --------------------------------------------------------
     for i, (name, default, values, note) in enumerate(DEV_SWITCHES):
@@ -625,9 +667,18 @@ def build(template: dict) -> dict:
     p.wire(init, 1, bs, 0)
     p.wire(bv, 0, voices, 0)
     p.wire(bs, 0, scope, 0)
+    # face r2c, variant c: the voices display draws the X/Y factor inside the bars (tg B never sends this)
+    xyin = p.msg("xyinside 1", 1000.0, 390.0)
+    p.wire(init, 1, xyin, 0)
+    p.wire(xyin, 0, voices, 0)
+    # the NET view's rewiring gesture is tg A's alone (tg B's shell never sends it; net-notes NV1)
+    rew = p.msg("rewire 1", 1150.0, 390.0)
+    p.wire(init, 1, rew, 0)
+    p.wire(rew, 0, scope, 0)
     # then bang the controls whose values the displays draw; the recalled values reach gen~ again too,
-    # which changes nothing. NEVER a live.text: a bang fires Trig and TOGGLES Run and DC Block [measured:
-    # standalone smoke test, build/tg/smoke/summary.txt bang.run / bang.dc]; check_shell.py enforces it.
+    # which changes nothing. NEVER a live.text: a bang fires a button (v0.1's Trig, the dice) and TOGGLES Run,
+    # DC Block and Reverb On [measured: standalone smoke test, build/tg/smoke/summary.txt bang.run / bang.dc];
+    # check_shell.py enforces it. The Sync menus are banged too: the voices display needs their choices.
     for c in C:
         if c.disp or c.var in ("edit_channel", "edit_mode", "display_view"):
             assert c.cls != "live.text", f"init bang into the live.text {c.var} would toggle or fire it"

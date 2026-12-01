@@ -11,11 +11,12 @@ device checks, done log. Which item goes where: `AGENTS.md` "TODO files". Eviden
 | Device | TODO |
 |---|---|
 | `aliasing` (Aliasing Anti, Aliasing Rungler) | [`devices/aliasing/TODO.md`](devices/aliasing/TODO.md) |
-| `tg` (inspired by the Reaktor ensemble TG-1S): v0.1 `tg A.amxd` on the branch `tg-overnight`, tested offline and in Live, first listening 2026-12-01; variants B and D at rest | [`devices/tg/TODO.md`](devices/tg/TODO.md) |
+| `tg` (inspired by the Reaktor ensemble TG-1S): v0.1 `tg A.amxd` on the branch `tg-overnight`, first listening 2026-12-01; face revision 2 and 307 presets converted from the original's snapshots built 2026-12-01, tested offline and in standalone Max, not yet in Live or heard; variants B and D at rest | [`devices/tg/TODO.md`](devices/tg/TODO.md) |
 | `hocket` (Hocket: tg's variant B "Step" as a device of its own): a seed of copied sources, not built | [`devices/hocket/TODO.md`](devices/hocket/TODO.md) |
 
-- **Next:** `tg`: face revision 2 of tg A from the user's first listening (`devices/tg/TODO.md`),
-  then the merge of `tg-overnight` (user). Workbench: check which Max Live runs (item "Live's Max" below).
+- **Next:** `tg`: face revision 2 in Live (harness), then the user's listening of r2 and the presets
+  (`devices/tg/TODO.md`), then the merge of `tg-overnight` (user). Workbench: check which Max Live runs
+  (item "Live's Max" below).
 
 ## Open
 
@@ -77,8 +78,8 @@ device checks, done log. Which item goes where: `AGENTS.md` "TODO files". Eviden
 
 Max and Live behaviour every device relies on; device-specific checks are in the device's `TODO.md`.
 Answer these with the first `live-test` sessions; each needs a log reference when closed. The
-numbers are shared with the device files (aliasing: 6, 8, 12; tg: 17–21) and docs cite them; a new
-check takes the next free number (22).
+numbers are shared with the device files (aliasing: 6, 8, 12; tg: 17–21, 23–26) and docs cite them; a
+new check takes the next free number (27).
 
 | # | Check | Why |
 |---|---|---|
@@ -91,13 +92,21 @@ check takes the next free number (22).
 | 9 | v8: are handlers attached via `globalThis` called? (only when the TS layer comes) — not needed: js-build keeps top-level `function` handlers | TS build choice |
 | 10 | Does freezing include `require`d `.genexpr` files; does the frozen device run in a fresh set on stock Live 9.1.5? — partly: t7 (2026-11-25) Freeze reported `jsscriptnobox: can't find file aliasing_paint_dial.js` with an empty device project → the shells now list their runtime files in `project.contents.code`; second attempt: Freeze embeds all 10 / 9 files byte-identical, both frozen copies load and work in Live 12.4.16 / Max 9.2.1 from the Desktop [measured: testlog t7]; stock Live's Max 9.1.5: both faces work, clean console (which copy, frozen or not: not reported) [measured: testlog 2026-11-26, rel-0.3.0-beta.1 (d)]; open: a load with the repo out of reach | release gate |
 | 11 | Does a py2max-generated `.amxd` load in Live? (only if a generated shell is ever wanted) | generated shells |
-| 13 | Undo and automation when a display writes 8 automatable twin parameters at mouse-up (tg's bar editor): one undo step or eight, and does arrangement recording capture it? (research note `m4l-array-editors-and-displays-2026-11-30.md` P1–P4) — still open: the Live harness's clicks ask for Allow in a dialog first (`clickHost` unset), so a real drag needs the user (`devices/tg/docs/live-test-2026-12-01.md` §2.7) | drawing editors over Live parameters (`tg`) |
+| 13 | Undo and automation when a display writes 8 automatable twin parameters at mouse-up (tg's bar editor): one undo step or eight, and does arrangement recording capture it? (research note `m4l-array-editors-and-displays-2026-11-30.md` P1–P4) — still open: the Live harness's clicks ask for Allow in a dialog first (`clickHost` unset), so a real drag needs the user (`devices/tg/docs/live-test-2026-12-01.md` §2.7). Since tg's face r2c the same question for a die roll (up to eight parameters at once) and a NET rewiring drag (one parameter at mouse-up) (`devices/tg/TODO.md` checks 23, 24) | drawing editors over Live parameters (`tg`) |
 | 14 | A `jspainterfile` on `live.menu`: does setting an unused colour attribute from the patch repaint it, so the painter can draw a flash? Fallback: the native `bordercolor` — **answered (yes):** setting `tricolor` repaints tg's Sync menus, the flash outline shows on 1/4, 1/8, 1/16 while playing [measured: Live harness 2026-12-01, bundled Max 9.1.5, `devices/tg/docs/live-test-2026-12-01.md` §2.5, `zoom-sync-rows.png`] | tg's sync flash |
 | 15 | ~~A painter on a vertical `live.slider` with `relative 1` as a large knob~~ — **dropped**: tg's Damping became a regular dial (`devices/tg/docs/gui.md` G15) | — |
 | 16 | A `v8ui` scope at 30 fps: points per frame in a 130-px square, gen~ ring writes every D samples, Live's CPU meter; does a `v8ui` load on Push 3 standalone (research P12, P13) — partly: tg's DSP is about 5 % on Live's meter; its two displays in view add about 23 points of one core to Live's process (UI thread, not on Live's meter), about 18 after redrawing only on change at 20 fps, and go idle with Run off [measured: Live harness 2026-12-01, `devices/tg/docs/live-test-2026-12-01.md` §2.6, "Round 2"]; tg's ring writes every 16 samples at 48 kHz [measured: host, `devices/tg/docs/port-decisions.md` §9.4]. Open: points per frame in Live, Push 3 standalone; tg's further display round: `devices/tg/TODO.md` | tg's scope |
+| 22 | A `live.text` in button mode **without a parameter** (`parameter_enable 0`) with a `jspainterfile`: does a real click in Live send its bang (as a parameter button does, aliasing D74), does its painter get value 1 while pressed, and does it stay out of Live's parameter list, undo history and Push? Shown so far only with the box fed `bang` in standalone Max 9.2.1 [measured: `devices/tg/test/smoke/` run 2026-12-01, `build/tg/smoke/summary.txt` dice.*] | tg's dice (`devices/tg/TODO.md` check 23) |
 
 ## Done
 
+- 2026-12-01: **`tools/m4l_presets.py` reads presets in subfolders** (tg's face-r2 run: one folder per
+  converted snapshot bank): `preset_files()` lists the face folder recursively in path order, and `make`
+  writes each `.adv` into the same subfolder, numbered within it, with one `../` more per folder level
+  in the device reference. aliasing is unaffected: `m4l_presets.py check devices/aliasing` and its
+  `check_presets.py` pass, `tools/check.sh --no-write aliasing` passes, and `make` for aliasing A and R
+  writes byte-identical `.adv` files before and after [measured: `build/tg/r2/advtest/before|after`,
+  presets round of 2026-12-01, `build/tg/r2/presets-notes.md`].
 - 2026-12-01: **`require` libraries inlined into the `.gendsp`** (tg's overnight run): `tools/check.sh`
   runs gencheck on `devices/<name>/gen/lib/*.genexpr` with `--gen-path` and checks each top-level file once
   more with its libraries inlined; `tools/gen_inline.py` writes the library text into the `.gendsp` of

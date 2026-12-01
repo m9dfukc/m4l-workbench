@@ -89,6 +89,8 @@ async function runPainter(entry: string, size: [number, number], attrs: Record<s
 }
 
 const SYNC = ["1/32T", "1/16T", "1/8T", "1/4T", "1/2T", "1/1T", "1/32", "1/16", "1/8", "1/4", "1/2", "1/1", "2/1", "4/1", "Off", "Man C"];
+/** r2 (tg A): 22 items, dotted values before Off; tg B keeps the 16 above */
+const SYNC22 = [...SYNC.slice(0, 14), "1/32D", "1/16D", "1/8D", "1/4D", "1/2D", "1/1D", "Off", "Man F♯"];
 
 test("painters: every face case, both themes, without getcolor, garbage", async () => {
 	const cases: [string, [number, number], Record<string, unknown>, unknown, string][] = [
@@ -99,12 +101,19 @@ test("painters: every face case, both themes, without getcolor, garbage", async 
 		["tg_paint_dial.ts", [40, 36], { _parameter_type: 0, _parameter_range: [0, 1], active: 0 }, 0.2, ""],
 		["tg_paint_tab.ts", [38, 60], { _parameter_type: 2, _parameter_range: ["FM", "Freq", "Amp", "Band"], num_lines_presentation: 4, multiline: 1 }, 1, "edit_channel"],
 		["tg_paint_tab.ts", [30, 45], { _parameter_type: 2, _parameter_range: ["Draw", "Morph", "Rand"], num_lines_presentation: 3, multiline: 1 }, 2, "edit_mode"],
+		["tg_paint_tab.ts", [18, 49], { _parameter_type: 2, _parameter_range: ["Draw", "Morph", "Rand"], num_lines_presentation: 3, multiline: 1 }, 0, "edit_mode"],
 		["tg_paint_toggle.ts", [52, 15], { text: "Run", texton: "Run" }, 1, "run"],
+		["tg_paint_toggle.ts", [52, 15], { text: "Reverb", texton: "Reverb" }, 0, "rvon"],
 		["tg_paint_toggle.ts", [30, 15], { text: "Trig" }, 0, "trig"],
+		["tg_paint_toggle.ts", [18, 15], { text: "Dice2", texton: "Dice2" }, 0, "dice_value"],
+		["tg_paint_toggle.ts", [18, 15], { text: "Dice3", texton: "Dice3" }, 1, "dice_level"],
+		["tg_paint_toggle.ts", [18, 15], { text: "Dice4", texton: "Dice4", active: 0 }, 0, "dice_sync"],
 		["tg_paint_number.ts", [34, 15], { _parameter_type: 0, _parameter_range: [0, 1] }, 0.5, "fm1"],
 		["tg_paint_number.ts", [52, 15], { _parameter_type: 2, _parameter_range: ["×8", "×4", "×2", "×1"] }, 3, "synclen"],
 		["tg_paint_sync.ts", [34, 15], { _parameter_type: 2, _parameter_range: SYNC, tricolor: [1, 0, 1, 1] }, 15, "sync1"],
 		["tg_paint_sync.ts", [34, 15], { _parameter_type: 2, _parameter_range: SYNC, tricolor: [0.5, 0.5, 0.5, 1] }, 0, "sync2"],
+		["tg_paint_sync.ts", [34, 15], { _parameter_type: 2, _parameter_range: SYNC22, tricolor: [1, 0, 1, 0] }, 21, "sync7"],
+		["tg_paint_sync.ts", [34, 15], { _parameter_type: 2, _parameter_range: SYNC22, tricolor: [1, 0, 1, 0] }, 14, "sync1"],
 		["tg_paint_sync.ts", [34, 15], {}, "garbage", ""],
 	];
 	for (const [entry, size, attrs, value, name] of cases) {
@@ -113,6 +122,72 @@ test("painters: every face case, both themes, without getcolor, garbage", async 
 			assert.ok(calls.length > 3, `${entry} ${name} drew nothing`);
 		}
 		await runPainter(entry, size, attrs, value, name, true, false);
+	}
+});
+
+/** Like runPainter, but records the text drawn and the colour set before it. */
+async function paintedTexts(entry: string, size: [number, number], attrs: Record<string, unknown>, value: unknown): Promise<{ text: string; rgba: number[] }[]> {
+	const out: { text: string; rgba: number[] }[] = [];
+	let col: number[] = [];
+	const calls: string[] = [];
+	const mg = mockMgraphics(size[0], size[1], calls);
+	const spy = new Proxy(mg as object, {
+		get(t, prop: string) {
+			const v = (t as Record<string, unknown>)[prop];
+			if (prop === "set_source_rgba") return (...a: number[]) => ((col = a), (v as (...x: unknown[]) => unknown)(...a));
+			if (prop === "show_text") return (s: string) => (out.push({ text: String(s), rgba: col }), (v as (...x: unknown[]) => unknown)(s));
+			return v;
+		},
+		set(t, prop: string, v) {
+			(t as Record<string, unknown>)[prop] = v;
+			return true;
+		},
+	});
+	const max = { getcolor: (id: string) => (id === "live_control_fg" ? [0.8, 0.8, 0.8, 1] : [1, 0.68, 0.34, 1]) };
+	const box = { varname: "", getattr: (n: string) => (n in attrs ? attrs[n] : null), setattr() {}, getvalueof: () => value };
+	const ctx = vm.createContext({ box, mgraphics: spy, max, post() {}, error() {} });
+	vm.runInContext(await bundle(entry), ctx);
+	vm.runInContext("paint()", ctx);
+	return out;
+}
+
+test("sync painter: Man found by its text in 16 and 22 items alike, the note in the accent; dotted items as they are", async () => {
+	const accent = [1, 0.68, 0.34];
+	for (const [items, k] of [[SYNC, 15], [SYNC22, 21]] as [string[], number][]) {
+		const t = await paintedTexts("tg_paint_sync.ts", [34, 15], { _parameter_type: 2, _parameter_range: items, tricolor: [1, 0, 1, 0] }, k);
+		assert.equal(t.length, 1);
+		assert.ok(t[0].text === "C" || t[0].text === "F♯", t[0].text);
+		assert.deepEqual(t[0].rgba.slice(0, 3), accent);
+	}
+	const d = await paintedTexts("tg_paint_sync.ts", [34, 15], { _parameter_type: 2, _parameter_range: SYNC22, tricolor: [1, 0, 1, 0] }, 17);
+	assert.equal(d[0].text, "1/4D");
+	assert.notDeepEqual(d[0].rgba.slice(0, 3), accent);
+	// a voice on Man has no outline: only the flash strokes one
+	const man = await runPainter("tg_paint_sync.ts", [34, 15], { _parameter_type: 2, _parameter_range: SYNC22, tricolor: [1, 0, 1, 0] }, 21, "sync7", true);
+	assert.equal(man.filter((c) => c === "stroke").length, 0);
+});
+
+test("toggle painter: a die is its glyph alone (no pill, no text), 1 outline and its pips", async () => {
+	for (const [label, pips] of [["Dice2", 2], ["Dice3", 3], ["Dice4", 4]] as [string, number][]) {
+		const c = await runPainter("tg_paint_toggle.ts", [18, 15], { text: label, texton: label }, 0, "", true);
+		assert.ok(!c.includes("show_text"), `${label} draws no text`);
+		assert.equal(c.filter((x) => x === "stroke").length, 1, `${label}: one outline`);
+		assert.equal(c.filter((x) => x === "rectangle").length, pips, `${label}: ${pips} square pips`);
+		assert.equal(c.filter((x) => x === "fill").length, 1, `${label}: the pips in one fill`);
+	}
+	// other labels stay pills with text (Run, DC, Reverb On, tg B's Trig)
+	for (const label of ["Run", "Reverb", "Trig"]) {
+		const c = await runPainter("tg_paint_toggle.ts", [52, 15], { text: label, texton: label }, 1, "", true);
+		assert.ok(c.includes("show_text"));
+	}
+});
+
+test("tab painter: the Edit Mode icons in tg A's 18 x 49 tab and tg B's 30 x 45 tab, no dots", async () => {
+	for (const size of [[18, 49], [30, 45]] as [number, number][]) {
+		const c = await runPainter("tg_paint_tab.ts", size, { _parameter_type: 2, _parameter_range: ["Draw", "Morph", "Rand"], num_lines_presentation: 3, multiline: 1 }, 2, "edit_mode", false);
+		assert.ok(!c.includes("show_text"));
+		assert.ok(!c.includes("ellipse"), "Rand has no dice dots any more");
+		assert.equal(c.filter((x) => x === "stroke").length, 1 + 2 + 1 + 5); // frame + pencil + fold + arrows
 	}
 });
 
@@ -309,6 +384,97 @@ test("voices display: sync flash on a reset counter change, off after 80 ms; X/Y
 	d.out.length = 0;
 	d.call("channel", 1);
 	assert.deepEqual(d.out, [[3, "xy", "×1.00"]]);
+});
+
+test("voices display: xyinside 1 draws the factor inside and stops `xy`; 0 is v0.1 (tg B)", async () => {
+	const d = await loadDisplay("tg_voices.ts", 288, 94);
+	const s = stateFrames();
+	d.buffers.st = [s];
+	d.call("buffers", "st");
+	d.call("channel", 0);
+	d.call("xyinside", 1);
+	d.out.length = 0;
+	d.tick();
+	d.call("channel", 1);
+	d.tick();
+	assert.ok(!d.out.some((m) => m[1] === "xy"), "no xy message while the factor is drawn inside");
+	// the factor is drawn: one text more than without it (the chip at ×1.25 on the FM page)
+	const texts = (on: number, chan: number): number => {
+		d.call("xyinside", on);
+		d.call("channel", chan);
+		const mark = d.calls.length;
+		d.call("paint");
+		return d.calls.slice(mark).filter((c) => c === "show_text").length;
+	};
+	assert.equal(texts(1, 0) - texts(0, 0), 1);
+	assert.equal(texts(1, 2) - texts(0, 2), 1);
+	// back to 0: the factor text goes out again at the next tick
+	d.call("xyinside", 0);
+	d.out.length = 0;
+	d.tick();
+	assert.ok(d.out.some((m) => m[0] === 3 && m[1] === "xy"));
+	// the chip: a rounded plate only when the factor is not 1.00 or bar 8 reaches into it
+	const plates = (chan: number, bar8: number): number => {
+		d.call("xyinside", 1);
+		d.call("channel", chan);
+		d.msg(["fm8", "fr8", "ar8", "bd8"][chan], bar8);
+		const mark = d.calls.length;
+		d.call("paint");
+		const on = d.calls.slice(mark).filter((c) => c === "rectangle_rounded").length;
+		d.call("xyinside", 0);
+		const mark2 = d.calls.length;
+		d.call("paint");
+		return on - d.calls.slice(mark2).filter((c) => c === "rectangle_rounded").length;
+	};
+	assert.ok(plates(0, 0.2) > 0, "×1.25: chip");
+	assert.equal(plates(1, 0.2), 0, "×1.00 over a low bar 8: no chip");
+	assert.ok(plates(1, 1) > 0, "×1.00 over a tall bar 8: chip");
+});
+
+test("voices display: dice roll a row, each changed parameter once to gen~ and once to its object", async () => {
+	const d = await loadDisplay("tg_voices.ts", 288, 94);
+	d.call("channel", 1); // Freq page
+	d.out.length = 0;
+	d.call("dice", 0);
+	const gen = d.out.filter((m) => m[0] === 0);
+	const obj = d.out.filter((m) => m[0] === 1);
+	assert.deepEqual(gen.map((m) => m[1]), ["fr1", "fr2", "fr3", "fr4", "fr5", "fr6", "fr7", "fr8"]);
+	assert.deepEqual(obj, gen.map((m) => [1, m[1], m[2]]), "the same values, once each, after gen~'s");
+	assert.ok(gen.every((m) => typeof m[2] === "number" && (m[2] as number) >= 0 && (m[2] as number) <= 1));
+	assert.ok(d.out.indexOf(gen[7]) < d.out.indexOf(obj[0]), "all of gen~'s first");
+	// the echo of the twins changes nothing
+	d.out.length = 0;
+	for (const m of obj) d.msg(String(m[1]), m[2]);
+	assert.equal(d.out.length, 0);
+	// Level die
+	d.out.length = 0;
+	d.call("dice", 1);
+	assert.deepEqual(d.out.filter((m) => m[0] === 0).map((m) => m[1]), ["lvl1", "lvl2", "lvl3", "lvl4", "lvl5", "lvl6", "lvl7", "lvl8"]);
+	assert.equal(d.out.filter((m) => m[0] === 1).length, 8);
+	// Sync die: before any sync message every voice counts as Off: nothing moves
+	d.out.length = 0;
+	d.call("dice", 2);
+	assert.equal(d.out.length, 0);
+	// voices 5 Off, 6 Man, the others on note values
+	const cur = [9, 9, 9, 9, 20, 21, 9, 9];
+	cur.forEach((v, k) => d.msg(`sync${k + 1}`, v));
+	for (let i = 0; i < 20; i++) {
+		d.out.length = 0;
+		d.call("dice", 2);
+		const g = d.out.filter((m) => m[0] === 0);
+		const o = d.out.filter((m) => m[0] === 1);
+		assert.deepEqual(o, g.map((m) => [1, m[1], m[2]]));
+		for (const m of g) {
+			assert.ok(m[1] !== "sync5" && m[1] !== "sync6", "Off and Man stay");
+			assert.ok(Number.isInteger(m[2]) && (m[2] as number) >= 0 && (m[2] as number) <= 19);
+		}
+		for (const m of o) d.msg(String(m[1]), m[2]); // the menus echo
+	}
+	// unknown rows do nothing
+	d.out.length = 0;
+	d.call("dice", 3);
+	d.call("dice", -1);
+	assert.equal(d.out.length, 0);
 });
 
 test("scope display: views, pad, Center, node select, footer, ring", async () => {

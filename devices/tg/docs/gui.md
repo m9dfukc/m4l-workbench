@@ -1,8 +1,17 @@
-# tg — face (v0.1)
+# tg — face (v0.1, face revision r2c)
 
 The face of `tg` as decided with the user on 2026-11-30, before the shell is built. This file is the
 reference when `tg.amxd` is generated; once the user has edited the shell in Max, the unfrozen `.amxd`
 is the source of truth and this file is updated from it.
+
+> **Face revision 2 (r2c), 2026-12-01.** The user revised the built face from two rounds of drawings
+> (`face-r2-2026-12-01.md`, decisions R1–R6; the mock-up `build/tg/design/r2/png/r2c-*.png` and its
+> rect list `r2c-rects.md`, local). §1, §3–§8 below are the r2c face of `tg A`; what r2 replaced is
+> marked **r2:** in place, and the decision rows it supersedes in §9 are marked. In short: 22 Sync
+> choices (dotted values), one table band with both read heads, an 18-px page column (face 852 px),
+> Trig gone, a die per row, the X/Y factor inside the voices display, a Reverb on/off toggle.
+> `tg B.amxd` and `tg D.amxd` keep their v0.1 shells (R2): B loads the same scripts and shows the
+> one-band layout; D keeps its own two-band layout.
 
 > **Built 2026-12-01.** The shell was generated from this spec in the overnight run as `tg A.amxd`
 > (decision N1; `scripts/bootstrap_shell.py`, `shell.md`) and loaded in Live on its bundled Max 9.1.5
@@ -29,10 +38,11 @@ unless marked; **[open]** items are checks in Max/Live (§10). Markers as in `AG
 
 | Item | Value |
 |---|---|
-| Face | **864 × 169 px** presentation area, `openinpresentation 1`; no fold-out in v0.1 (Q7) |
-| Panels (rounded 4, theme surface) | Voices 4 4 370 161 · Scope 378 4 164 161 · Perform 546 4 112 161 · Reverb 662 4 112 161 · Out 778 4 78 161; 4-px gutters |
-| Measures (house, aliasing v0.3b+) | `live.dial` 48-px boxes with name and value inside; single-line controls 15 px; Ableton Sans Medium 9.5 pt; whole-pixel rects; few titles (one: "Reverb", regular weight) |
-| Grid | Voice columns x = 48 + 36·k (k = 0 … 7), 34 px wide. Dial columns at a 54-px pitch inside each panel (perform 550 / 604, reverb 666 / 720, out 782). Shared lines across the face: dial row 1 y 6, dial row 2 y 58, label line y 128, **bottom line y 147** (Sync menus, Trig, Sync Length, Phase, Lo Cut, Hi Cut, DC) |
+| Face | **852 × 169 px** presentation area, `openinpresentation 1`; no fold-out in v0.1 (Q7). **r2:** was 864; the page column right of the voices display shrank from 30 to 18 px and everything right of the Voices panel moved left by 12 px (R5) |
+| Panels (rounded 4, theme surface) | Voices 4 4 358 161 · Scope 366 4 164 161 · Perform 534 4 112 161 · Reverb 650 4 112 161 · Out 766 4 78 161; 4-px gutters (**r2:** v0.1 370 wide, then 378 / 546 / 662 / 778) |
+| Page column | x 340, 18 px wide, right of the voices display: Edit Mode tab on top, a die at each of the Value, Level and Sync rows (§3.1) |
+| Measures (house, aliasing v0.3b+) | `live.dial` 48-px boxes with name and value inside; single-line controls 15 px; Ableton Sans Medium 9.5 pt; whole-pixel rects; few titles (**r2:** none: the "Reverb" title became the Reverb On toggle) |
+| Grid | Voice columns x = 48 + 36·k (k = 0 … 7), 34 px wide. Dial columns at a 54-px pitch inside each panel (perform 538 / 592, reverb 654 / 708, out 770). Shared lines across the face: dial row 1 y 6, dial row 2 y 58, label line y 128, **bottom line y 147** (Sync menus, Sync die, Sync Length, Phase, Lo Cut, Hi Cut, DC) |
 | Themes | Live dynamic colours on every `live.*` object; displays on `live_lcd_bg`-style surfaces; light and dark both checked in the mock-up |
 
 ## 2. Colours (Q9)
@@ -42,7 +52,7 @@ unless marked; **[open]** items are checks in Max/Live (§10). Markers as in `AG
 | **Freq read** | blue (aliasing's read accent, `#3cc6f0` dark; shaded darker in light themes) | freq read heads in the table band, freq arrows in the network |
 | **Amp read** | pink (aliasing's former write accent, `#ff5c8a` dark; shaded darker in light themes) | amp read heads, amp arrows |
 | **Active / performance** | Live's theme accent (`live_control_selection` or the dial's own accent) | Damping's arc, the X/Y crosshair, the sync flash and a voice on Manual, the selected or hovered voice in scope, network and columns |
-| Neutral | Live's graphite greys | bars, oscillator strip, scope dots, table brightness, zone lines (20 Hz, ∅), all other dials |
+| Neutral | Live's graphite greys | bars, oscillator strip, scope dots, table brightness, zone lines (20 Hz, ∅), the X/Y factor readout, the dice, all other dials |
 
 Each colour has one meaning. The voices themselves stay monochrome, as in aliasing.
 
@@ -53,41 +63,44 @@ P: **A** = Automated and Stored, **S** = Stored Only, **H** = Hidden, — = no p
 Label comments: `live.comment` 9.5 pt, 13-px boxes, text inset 4 px; their exact glyph rows in Live
 are [open] (§10, check 17) and may move by a pixel.
 
-### 3.1 Voices panel (4 4 370 161)
+### 3.1 Voices panel (4 4 358 161)
 
 | Element | Object | Long / Short name | Values | P | Rect |
 |---|---|---|---|---|---|
 | "Osc", "Table" | `live.comment` | | | — | 8 4 38 13, 8 16 38 13 |
 | Channel tab | `live.tab`, vertical, 4 rows, `multiline 1`, `livemode 1` | Edit Channel | FM · Freq · Amp · Band | S | 8 35 38 60 |
-| Voices display | `v8ui` `tg_voices.js` | | oscillator strip, two table bands, bars (§4.1) | — | 48 7 288 94 |
+| Voices display | `v8ui` `tg_voices.js` | | oscillator strip, one table band with both read heads, bars, the X/Y factor (§4.1) | — | 48 7 288 94 |
 | "Value", "Level", "Sync" | `live.comment` | | | — | 8 103 38 13, 8 125 38 13, 8 146 38 13 |
 | **Value row** (Q1) | 4 × 8 `live.numbox`, Float 0 … 1, 2 decimals; only the selected channel's row is visible, the other three hidden at the same rects | "1 FM" … "8 FM", "1 Freq Read" …, "1 Amp Read" …, "1 Band" … / "1 FM", "1 FreqRd", "1 AmpRd", "1 Band" | default 0.5 | A | 48+36k 104 34 15 |
 | **Level** (Q2) | 8 `live.dial`, Tiny appearance, no name, no value | "1 Level" … / "1 Level" | 0 … 1, default 1 | A | 52+36k 121 25 23 |
-| **Sync** (Q5, Q6a) | 8 `live.menu` with the painter `tg_paint_sync.js` (centred text, no arrow, outline flash) | "1 Sync" … / "1 Sync" | enum 16: 1/32T 1/16T 1/8T 1/4T 1/2T 1/1T 1/32 1/16 1/8 1/4 1/2 1/1 2/1 4/1 Off, "Man ‹note›" (voice 1 C … voice 8 G); default Off | A | 48+36k 147 34 15 |
-| Edit mode | `live.tab`, vertical, 3 icon rows (pencil, fold, dice) | Edit Mode | Draw · Morph · Rand | S | 340 7 30 45 |
-| "XY" and the page's X/Y factor (Q3a) | `live.comment` × 2, the second set by the shell ("×1.12"), centred | | read-only | — | 340 54 30 13, 340 68 30 13 |
-| Trig | `live.text`, button mode | Trig / Trig | fires every voice on Man | A | 340 147 30 15 |
+| **Sync** (Q5, Q6a) | 8 `live.menu` with the painter `tg_paint_sync.js` (centred text, no arrow, outline flash) | "1 Sync" … / "1 Sync" | **r2: enum 22** (was 16), ordered by family: 0–5 1/32T 1/16T 1/8T 1/4T 1/2T 1/1T · 6–13 1/32 1/16 1/8 1/4 1/2 1/1 2/1 4/1 · 14–19 1/32D 1/16D 1/8D 1/4D 1/2D 1/1D (dotted = 1.5 × the straight value) · 20 Off · 21 "Man ‹note›" (voice 1 C … voice 8 G); default Off (R1) | A | 48+36k 147 34 15 |
+| Edit mode | `live.tab`, vertical, 3 icon rows: pencil, fold, **r2:** up/down arrows for Rand (the die now means "roll this row"); icons 10 × 11 px on whole pixels | Edit Mode | Draw · Morph · Rand | S | **340 7 18 49** (v0.1 340 7 30 45) |
+| **Value die** (r2, R6) | `live.text` button, `parameter_enable 0`, label `Dice2`, drawn by `tg_paint_toggle.js` as a frameless 12 × 12 die with 2 pips | — | rolls the selected channel's eight values (§5) | — | 340 104 18 15 |
+| **Level die** (r2) | the same, label `Dice3` (3 pips) | — | rolls the eight levels | — | 340 125 18 15 |
+| **Sync die** (r2) | the same, label `Dice4` (4 pips) | — | rolls a note value for each voice on a note value | — | 340 147 18 15 |
+| ~~"XY" and the page's X/Y factor (Q3a)~~ | **r2: removed.** The factor is drawn inside the voices display (§4.1, variant c) | | | | (v0.1 340 54 30 13, 340 68 30 13) |
+| ~~Trig~~ | **r2: removed** (button, parameter, Push button); MIDI note A still fires every voice on Man (§7) | | | | (v0.1 340 147 30 15) |
 
-### 3.2 Scope panel (378 4 164 161)
+### 3.2 Scope panel (366 4 164 161)
 
 | Element | Object | Long / Short name | Values | P | Rect |
 |---|---|---|---|---|---|
-| Scope / network | `v8ui` `tg_scope.js` | | §4.2 | — | 380 6 160 157 |
+| Scope / network | `v8ui` `tg_scope.js` | | §4.2 | — | 368 6 160 157 |
 | View switch | drawn by the display in its header ("SCOPE · NET"), mirrored to a hidden-box `live.tab` (aliasing D45 pattern) | Display View | Scope · Net, default Scope | S | off the face |
 
-### 3.3 Perform panel (546 4 112 161)
+### 3.3 Perform panel (534 4 112 161)
 
 | Element | Object | Long / Short name | Values | P | Rect |
 |---|---|---|---|---|---|
-| X | `live.dial` 48 | Macro X / X | 0 … 0.7, default 0.35355 (centre) | A | 550 6 52 48 |
-| Y | `live.dial` 48 | Macro Y / Y | 0 … 0.7, default 0.35355 | A | 604 6 52 48 |
-| FM (the original's Power, "LET AURO" or "GOOTCH") | `live.dial` 48 | FM Curve / FM | 0 … 1, default 0.504 | A | 550 58 52 48 |
-| Read (the original's Alt) | `live.dial` 48 | Read Curve / Read | 0 … 1, default 0.504 | A | 604 58 52 48 |
-| "Sync Length", "Phase" | `live.comment`, centred | | | — | 550 128 52 13, 604 128 52 13 |
-| Sync Length | `live.numbox` LCD, enum | Sync Length / Sync Len | ×8 ×4 ×2 ×1 ×½ ×¼ ×⅛, default ×1 | A | 550 147 52 15 |
-| Sync Phase | `live.numbox` LCD, Float | Sync Phase / Phase | −1 … 1, default 0 | A | 604 147 52 15 |
+| X | `live.dial` 48 | Macro X / X | 0 … 0.7, default 0.35355 (centre) | A | 538 6 52 48 |
+| Y | `live.dial` 48 | Macro Y / Y | 0 … 0.7, default 0.35355 | A | 592 6 52 48 |
+| FM (the original's POWER, captioned "LET AURO") | `live.dial` 48 | FM Curve / FM | 0 … 1, default 0.504 | A | 538 58 52 48 |
+| Read (the original's ALT, captioned "GOOTCH") | `live.dial` 48 | Read Curve / Read | 0 … 1, default 0.504 | A | 592 58 52 48 |
+| "Sync Length", "Phase" | `live.comment`, centred | | | — | 538 128 52 13, 592 128 52 13 |
+| Sync Length | `live.numbox` LCD, enum | Sync Length / Sync Len | ×8 ×4 ×2 ×1 ×½ ×¼ ×⅛, default ×1 | A | 538 147 52 15 |
+| Sync Phase | `live.numbox` LCD, Float | Sync Phase / Phase | −1 … 1, default 0 | A | 592 147 52 15 |
 
-### 3.4 Reverb panel (662 4 112 161)
+### 3.4 Reverb panel (650 4 112 161)
 
 The original's R60L reverb, back since the face round (user, 2026-11-30); its DSP is studied and
 ported in a round of its own (`devices/tg/TODO.md`), so ranges and defaults below are working values
@@ -95,29 +108,30 @@ until then.
 
 | Element | Object | Long / Short name | Values (working) | P | Rect |
 |---|---|---|---|---|---|
-| Size | `live.dial` 48 | Reverb Size / Size | the original: −48 … 60 | A | 666 6 52 48 |
-| Decay | `live.dial` 48 | Reverb Decay / Decay | 0 … 120 | A | 720 6 52 48 |
-| Mod (the original's Daub) | `live.dial` 48 | Reverb Mod / Mod | 0 … 2 | A | 666 58 52 48 |
-| Mix | `live.dial` 48 | Reverb Mix / Mix | 0 … 100 % | A | 720 58 52 48 |
-| "Reverb" | `live.comment`, regular weight | | | — | 666 109 52 13 |
-| "Lo Cut", "Hi Cut" | `live.comment`, centred | | | — | 666 128 52 13, 720 128 52 13 |
-| Lo Cut, Hi Cut | `live.numbox` LCD | Reverb Lo Cut / Lo Cut, Reverb Hi Cut / Hi Cut | 0 … 30 each | A | 666 147 52 15, 720 147 52 15 |
+| Size | `live.dial` 48 | Reverb Size / Size | the original: −48 … 60 | A | 654 6 52 48 |
+| Decay | `live.dial` 48 | Reverb Decay / Decay | 0 … 120 | A | 708 6 52 48 |
+| Mod (the original's Daub) | `live.dial` 48 | Reverb Mod / Mod | 0 … 2 | A | 654 58 52 48 |
+| Mix | `live.dial` 48 | Reverb Mix / Mix | 0 … 100 % | A | 708 58 52 48 |
+| **Reverb On** (r2, item 8) | `live.text` toggle (mouse-up) at the place of the former "Reverb" title, drawn by `tg_paint_toggle.js` as the Run / DC pills; label "Reverb" | Reverb On / Reverb | Off · On, default On; off = the reverb is bypassed with a 30-ms crossfade, its tail cut and its processing skipped; on again starts from an empty reverb (gen~ `rvon`, `engine-interface.md`). When off only the toggle goes dark; the dials stay as they are | A | 654 109 52 15 |
+| "Lo Cut", "Hi Cut" | `live.comment`, centred | | | — | 654 128 52 13, 708 128 52 13 |
+| Lo Cut, Hi Cut | `live.numbox` LCD | Reverb Lo Cut / Lo Cut, Reverb Hi Cut / Hi Cut | 0 … 30 each | A | 654 147 52 15, 708 147 52 15 |
 
-### 3.5 Out panel (778 4 78 161)
+### 3.5 Out panel (766 4 78 161)
 
 | Element | Object | Long / Short name | Values | P | Rect |
 |---|---|---|---|---|---|
-| **Damping** (G15) | `live.dial` 48, its arc in the theme accent (§2) | Damping / Damping | 2.3 ms … 23 s (time to −20 dB), exponential, default 2.3 s | A | 782 6 52 48 |
-| Output | `live.dial` 48 | Output | −48 … 0 dB, default −6 dB | A | 782 58 52 48 |
-| Run | `live.text` toggle (mouse-up) | Run / Run | Off · On, default On; its rising edge resets the engine (`port-decisions.md` §4) | A | 782 128 52 15 |
-| DC | `live.text` toggle (mouse-up) | DC Block / DC | Off · On, default On | A | 782 147 52 15 |
-| Meter | `live.meter~`, stereo, graphite colours | | | — | 838 8 14 153 |
+| **Damping** (G15) | `live.dial` 48, its arc in the theme accent (§2) | Damping / Damping | 2.3 ms … 23 s (time to −20 dB), exponential, default 2.3 s | A | 770 6 52 48 |
+| Output | `live.dial` 48 | Output | −48 … 0 dB, default −6 dB | A | 770 58 52 48 |
+| Run | `live.text` toggle (mouse-up) | Run / Run | Off · On, default On; its rising edge resets the engine (`port-decisions.md` §4) | A | 770 128 52 15 |
+| DC | `live.text` toggle (mouse-up) | DC Block / DC | Off · On, default On | A | 770 147 52 15 |
+| Meter | `live.meter~`, stereo, graphite colours | | | — | 826 8 14 153 |
 
 Damping is a regular dial; only its accent arc sets it apart from the other dials.
 
-**Count:** 65 automatable parameters (48 per voice, Macro X, Macro Y, FM Curve, Read Curve, Sync
-Length, Sync Phase, Trig, Damping, 6 reverb, Output, Run, DC Block) + 3 stored-only UI states (Edit
-Channel, Edit Mode, Display View). **No Mult parameters** (Q3a, §6).
+**Count (r2):** 65 automatable parameters (48 per voice, Macro X, Macro Y, FM Curve, Read Curve, Sync
+Length, Sync Phase, Damping, 6 reverb, Reverb On, Output, Run, DC Block) + 3 stored-only UI states
+(Edit Channel, Edit Mode, Display View). Trig went out and Reverb On came in, so the count stays 65;
+the three dice are not parameters. **No Mult parameters** (Q3a, §6).
 
 ## 4. Displays
 
@@ -136,15 +150,31 @@ Per voice column (x = 48 + 36·k, 34 px):
 | Band | y | Shows |
 |---|---|---|
 | Oscillator strip | 7–17 | the voice's raw oscillator as a bipolar stepped line (the original's "Oscillators" display, [observed: parser, `ParSync#29.o0 → XY 'Oscillators'.i1`]) |
-| Freq table band | 20–23 | brightness = the slot's current value (slot k = voice k+1's output, the shared table) |
-| Amp table band | 25–28 | the same data (the original's AmpTable shares the FreqTable's data, `inventory.md` §5) |
-| Bars | 31–98 | the selected channel's 8 values (68 px), value from the bottom |
+| **Table band** (r2: one band) | 20–24 | brightness = the slot's current value (slot k = voice k+1's output, the shared table); the freq and the amp read heads both sit in it |
+| Bars | 27–98 | the selected channel's 8 values (**72 px**, r2c; v0.1 68 px at 31–98), value from the bottom |
 
-- **Read heads:** a 1-px line per voice through its band, exactly band-high (never taller): freq
-  heads blue in the upper band, amp heads pink in the lower. Slot k sits at the centre of column k,
-  so x = 65 + p · 36 for a read position p; p from 7.5 to 8 is drawn at the right edge (x 335), p ≥ 8
-  (decoupled, reading the empty slot) is parked there dimmed. The hovered or selected voice's two heads
-  are 2 px wide in full colour, the others dimmed.
+**r2:** v0.1 had two bands (freq 20–23, amp 25–28) showing the same data (the original's AmpTable
+shares the FreqTable's data, `inventory.md` §5); r2 keeps one band of 5 px and gives the bars the rest
+(user's request; R5). Gaps of 2 px stay between the strip, the band and the bars.
+
+- **Read heads:** a 1-px line per voice through the band, exactly band-high (never taller): freq
+  heads blue, amp heads pink. **Split heads (r2):** where a freq head and an amp head share a pixel
+  column, the freq head takes the upper 3 px and the amp head the lower 2 px, so neither hides the
+  other; a lone head is 5 px. Slot k sits at the centre of column k, so x = 65 + p · 36 for a read
+  position p; p from 7.5 to 8 is drawn at the right edge (x 335), p ≥ 8 (decoupled, reading the empty
+  slot) is parked there dimmed. The hovered or selected voice's two heads are 2 px wide in full colour,
+  the others dimmed; per pixel column and colour the strongest state wins (full over dimmed over
+  parked).
+- **X/Y factor (r2, variant c; replaces the page column's "XY ×1.12" comments):** the selected
+  channel's X/Y factor ("×1.12", `factorText`) at the top right of the bars, right-aligned 2 px from
+  the display's right edge, baseline at face y 36, 8 pt in the quiet style of the "20 Hz" label: the
+  zone tone at ×1.00, the label tone otherwise. A small **chip** in the display's background tone
+  (radius 2, face y 28–38, from 3 px left of the text to the display's right edge) lies behind the text
+  only when something lies under it: the factor is not ×1.00 (the beyond-audio hatch can be there), or
+  bar 8 of the page reaches into the chip; otherwise no chip. The factor is quantised to its text, so
+  it repaints only when the text changes. Switched on by the shell's `xyinside 1` (tg A only;
+  `shell-interface.md` §3); without it (tg B, tg D) the display sends the text to the page column as
+  in v0.1.
 - **Zone lines** on the bars, neutral grey, dashed, moving with X/Y and the curves: FM page: the
   20 Hz line (rhythm below, tone above) and, while the X/Y factor of FM exceeds 1, a hatched band where
   value × factor > 1 (beyond audio); Freq and Amp pages: the line where the read position reaches 7
@@ -152,36 +182,66 @@ Per voice column (x = 48 + 36·k, 34 px):
 - **Hover or drag on a column** highlights that voice everywhere: its column (theme accent, 12 %), its
   heads, its figure in the scope (the others dimmed to 40 %), its arrows in the network; its values in
   units go to the scope's footer line (§4.2).
-- Redraw: on value change, on hover, and on the state buffer at ≤ 30 fps.
+- Redraw: on value change, on hover, and on the state buffer at ≤ 30 fps (as built: engine-driven
+  frames at most 10 per second, `display-cost.md`; the r2 band, split heads and factor readout are
+  covered by the same frame key and gate).
 
-### 4.2 Scope and network (`tg_scope.js`, 380 6 160 157)
+### 4.2 Scope and network (`tg_scope.js`, 368 6 160 157 in r2; was 380 6)
 
 - **Header** (y 6–19): "SCOPE · NET" (click switches; bold = shown), and in the scope view a
   **Center** pill at the right (resets X/Y to the centre).
-- **Scope** (default view): a square plot of 130 × 130 px (395 22 130 130), x = freq read f,
+- **Scope** (default view): a square plot of 130 × 130 px (15 16 130 130 in the box: face 383 22 in r2), x = freq read f,
   y = amp read a (both −1 … 1), all 8 voices as dots with about 50 ms persistence (an offscreen image
   faded each frame, research §7), monochrome; the hovered or selected voice in the theme accent.
   **X/Y pad (Q4):** a crosshair at (Macro X, Macro Y) mapped onto the square; plain drag anywhere in
   the square moves it (writes Macro X and Macro Y), double-click or Center returns it to the centre.
-- **Network** view: the round-1 ring (8 voice nodes and the empty slot ∅ at the top), per voice a
-  solid blue arrow from its freq read position and a dashed pink arrow from its amp read position;
-  node fill = the slot's table value; the selected (or last touched) voice's arrows bright, the others
-  at 25 %. Click a node = select the voice. **No X/Y dragging in this view.** Rewiring by dragging an
-  arrow's tail is v0.2 (Q13).
+- **Network** view (revised 2026-12-01, face r2; `net_model.ts`): the round-1 ring (8 voice nodes
+  and the empty slot ∅ at the top; ring position p = 0 … 8, node k at p = k − 1, ∅ at 8). Per voice a
+  **tail** dot at its read position on a track inside the ring (freq: outer track, 14 px inside the
+  ring, solid blue; amp: inner track, 22 px inside, pink) and an arrow from the tail to the voice's
+  node (freq solid, amp dashed), ending just short of the node's edge, freq a little before amp so both
+  ends show. The read position is continuous, so a tail can sit between two nodes (the engine reads
+  both slots, interpolated). A read of the voice's own slot is a small loop beside its node. Node fill
+  = the slot's table value. The **selected** (or hovered) voice's arrows are bright and 1.3 px with
+  arrowheads, its tails larger, its node ringed in the theme accent; the others are dimmed to 25 %
+  (60 % when no voice is selected). The tails follow the engine's smoothed read positions (500 ms
+  ramps); with the DSP off they come from the parameter values. Click a node = select the voice.
+  **No X/Y dragging in this view.**
+- **Rewiring** (G14, built 2026-12-01; only in `tg A`, switched on by the shell's `rewire 1`,
+  shell-interface.md §4): **drag a tail to another node or to ∅** = set that voice's Freq Read (freq
+  tail) or Amp Read (amp tail) to the value whose read position lands there at the current Read Curve
+  and X/Y factor (the inverse of the read curve). Plain drag snaps to whole positions (a node or ∅);
+  **Cmd**-drag (Ctrl on Windows) places the tail continuously (to 0.01), between nodes. ∅ sets the value
+  to 1 (reads ∅ at every factor ≥ 1). At a factor below 1 the far end of the ring is out of reach:
+  the reachable stretch of the track is drawn during the drag and the tail stops at its end (value 1;
+  the footer says "max"). During the drag the grabbed tail has an accent ring and the node (or ∅) it
+  lands on a ring in the channel's colour. Freq and amp tails on one node are told apart by their
+  tracks (the radius of the press); several voices' tails on one spot: the selected voice's is
+  grabbed, else the nearest, else the lowest voice, and hovering a tail highlights the voice a press
+  would grab. A press on a tail without a drag only selects its voice; a press on empty space
+  deselects. Write policy as the bar editor (§5): during the drag the values go to gen~ (and to the
+  voices display, whose bar follows), at mouse-up the Value twin once; after mouse-up the tail stays at
+  its target until the engine's read has caught up (at most 0.7 s). [code: `js/test/net.test.ts`;
+  the message paths ran in standalone Max 9.2.1 with the mouse handlers called by message:
+  `test/net/run_net.sh`, `build/tg/net/summary.txt`, 2026-12-01; real clicks in Live: open]
 - **Footer** (y 151–162): the hovered or selected voice in units, e.g. "3 · 39.2 Hz · reads 3.8 / 3.5
-  · 1.2 kHz", shortened with "…" to fit; otherwise a quiet hint ("x freq read · y amp read" /
-  "click a node: select").
+  · 1.2 kHz", shortened with "…" to fit; during a rewiring drag who reads what and the value
+  ("3 reads 7 (freq) · 0.86", "3 reads empty (amp) · 1.00", "3 reads pos 4.64 (freq) · 1.00 max");
+  otherwise a quiet hint ("x freq read · y amp read" / "drag a dot: rewire · click: select", without
+  rewiring "click a node: select").
 
 ### 4.3 Sync flash (Q5, Q6a)
 
-- On every sync pulse of a voice (note value, Manual by MIDI or Trig), its Sync menu's **outline**
-  lights in the theme accent for about 80 ms; nothing else (no dot).
+- On every sync pulse of a voice (note value, or Manual by MIDI; r2: Trig is gone), its Sync menu's
+  **outline** lights in the theme accent for about 80 ms; nothing else (no dot).
 - How: the shell (or a v8 helper) watches the reset counters in `---tgstate` and sets an otherwise
   unused colour attribute of that `live.menu` for 80 ms; the change repaints the box and the painter
   draws the outline from it. No parameter changes, so no undo entries [hypothesis, check 14].
   Fallback without the painter: flash the native `bordercolor`.
-- A voice on Manual shows its MIDI note ("C", "C♯", … "G") in the theme accent in the closed menu; the
-  list names the entry "Man ‹note›".
+- A voice on Manual shows its MIDI note ("C", "C♯", … "G", with the ♯ glyph U+266F) in the theme
+  accent in the closed menu, with no outline; the outline is the sync flash alone. The list names the
+  entry "Man ‹note›"; the painter finds it by its text, so the 16-item menus of tg B and the 22-item
+  menus of tg A both work.
 
 ## 5. Editing (Q12)
 
@@ -197,24 +257,38 @@ Per voice column (x = 48 + 36·k, 34 px):
   check 13].
 - The Value row edits the same parameters directly (type, drag, map); Level dials and Sync menus are
   ordinary `live.*` controls.
+- **Dice (r2, R6):** a die right of each row, drawn without a button frame (pips: 2 Value, 3 Level,
+  4 Sync). A click rolls that row once:
+  - **Value die:** the selected channel's eight values, each uniform over 0 … 1.
+  - **Level die:** the eight levels, each uniform over 0 … 1.
+  - **Sync die:** for every voice on a note value, a uniform choice among the 20 note values (1/32T …
+    1/1D); voices on Off or Man stay untouched.
+  The dice are `live.text` buttons without a parameter; the click goes to the voices display, which
+  draws the numbers and writes them with the bar editor's write policy: each changed value to gen~ at
+  once, and each changed parameter once to its `live.*` object (so a roll is up to eight undo steps,
+  check 13).
+- **r2:** the Rand mode's icon in the Edit Mode tab is now an up/down arrow pair (scatter around the
+  drawn value), because the die means "roll this row".
 
 ## 6. X/Y (Q3a, Q4)
 
 - **No Mult knobs, no XY link switches.** Macro X and Macro Y act inside gen~ on all four channels:
   each channel's values are scaled by a factor from the distance of (X, Y) to that channel's corner, the
   original's `4-corNer xY` law (`signal-flow.md` §5), which is [open] and measured before the engine
-  change; at the centre every factor is 1. The four factors are written to `---tgstate` and the page
-  column shows the selected channel's ("XY ×1.12").
+  change; at the centre every factor is 1. The four factors are written to `---tgstate` and the voices
+  display shows the selected channel's at the top right of its bars ("×1.12", §4.1; **r2:** v0.1 showed
+  it as "XY ×1.12" in the page column).
 - The X/Y factors never set a parameter, so automation and undo stay clean.
 - Gestures: the X and Y dials, or plain drag in the scope view (§4.2); Center or double-click resets.
 
 ## 7. MIDI (Q6)
 
 - `notein`: a note's pitch class C, C♯, D, D♯, E, F, F♯, G (any octave) fires the sync pulse of voice
-  1 … 8 **if that voice is on Man**; A fires every voice on Man (as Trig does); other pitch classes and
-  velocity are ignored. Voices on a note value or Off do not react.
-- The incoming trigger is visible as the sync flash (§4.3); the info texts of Trig and the Sync menus
-  name the mapping.
+  1 … 8 **if that voice is on Man**; A fires every voice on Man; other pitch classes and velocity are
+  ignored. Voices on a note value or Off do not react. **r2:** the Trig button, which also fired every
+  voice on Man, is gone; note A is the way to fire them all.
+- The incoming trigger is visible as the sync flash (§4.3); the Sync menus' info text names the
+  mapping.
 
 ## 8. Push (Q11)
 
@@ -222,8 +296,8 @@ Per voice column (x = 48 + 36·k, 34 px):
 
 | Bank | Encoders 1–8 | Buttons |
 |---|---|---|
-| Main | Damping, Output, Macro X, Macro Y, FM Curve, Read Curve, Sync Length, Sync Phase | Run, DC Block, Trig |
-| Reverb | Reverb Size, Decay, Mod, Mix, Lo Cut, Hi Cut, Damping, Output | |
+| Main | Damping, Output, Macro X, Macro Y, FM Curve, Read Curve, Sync Length, Sync Phase | Run, DC Block (**r2:** Trig gone) |
+| Reverb | Reverb Size, Decay, Mod, Mix, Lo Cut, Hi Cut, Damping, Output | **r2:** Reverb On |
 | FM | 1 FM … 8 FM | |
 | Freq Read | 1 Freq Read … 8 Freq Read | |
 | Amp Read | 1 Amp Read … 8 Amp Read | |
@@ -232,30 +306,48 @@ Per voice column (x = 48 + 36·k, 34 px):
 | Sync | 1 Sync … 8 Sync | |
 
 What Push shows of a Short Name and how it truncates bank names is [open] (research, push note).
+**r2:** Reverb On is the Reverb bank's button (`live.banks` "buttons"), next to the dials it switches;
+the dice are not parameters and have no Push control.
 
 ## 9. Decisions (user, 2026-11-30)
 
 | # | Decision | From |
 |---|---|---|
-| G1 | One voice per column, one channel page at a time (tall bars), the oscillator strip and the two table bands above the bars, Level and Sync under them | feedback r1 1–3, r2 §5–§6 |
-| G2 | The Value row stays visible (exact values, mapping, automation dots); bars 68 px, judged at the first load (§11) | Q1 |
+| G1 | One voice per column, one channel page at a time (tall bars), the oscillator strip and the two table bands above the bars, Level and Sync under them. **Bands: replaced by G21** | feedback r1 1–3, r2 §5–§6 |
+| G2 | The Value row stays visible (exact values, mapping, automation dots); bars 68 px, judged at the first load (§11). **Bar height: replaced by G21 (72 px)** | Q1 |
 | G3 | Level as Tiny dials without a value; the value shows in the scope footer and Live's status bar | Q2 |
-| G4 | No Mult controls; X/Y act on all four channels in gen~; the page's factor is shown read-only | Q3, Q3a |
+| G4 | No Mult controls; X/Y act on all four channels in gen~; the page's factor is shown read-only. **Where it shows: replaced by G25** | Q3, Q3a |
 | G5 | X/Y pad = plain drag in the scope view; Center / double-click resets; network view clicks only select; links default on (moot with G4) | Q4 |
-| G6 | Sync as a drop-down (`live.menu` + painter); the sync flash is the menu's outline only | Q5, feedback "outline or dot" |
-| G7 | MIDI pitch classes C–G fire voices 1–8 on Man, A fires all; a voice on Man shows its note | Q6, Q6a |
-| G8 | Fixed width (864 px with G15), no fold-out in v0.1 | Q7 |
+| G6 | Sync as a drop-down (`live.menu` + painter); the sync flash is the menu's outline only. **Choices: extended by G20** | Q5, feedback "outline or dot" |
+| G7 | MIDI pitch classes C–G fire voices 1–8 on Man, A fires all; a voice on Man shows its note. **The Trig button: removed by G23** | Q6, Q6a |
+| G8 | Fixed width (864 px with G15), no fold-out in v0.1. **Width: replaced by G22 (852 px)** | Q7 |
 | G9 | The original's Boost (fixed +9 dB shelves before the reverb, no panel control) is decided by A/B in the reverb round; no face element now | Q8 |
 | G10 | Colour roles of §2 | Q9 |
 | G11 | Names of §3 (index-first per voice; FM Curve / Read Curve with the face labels "FM" / "Read"; Macro X / Macro Y shown as "X" / "Y"; Reverb …) | Q10, user after v7 |
-| G12 | Push banks of §8 (the Mult bank fell with G4; Reverb second) | Q11, Gemini final check |
-| G13 | Editor modes and gestures of §5 | Q12, feedback r1 10–11 |
-| G14 | Rewiring in the network view is v0.2 | Q13 |
+| G12 | Push banks of §8 (the Mult bank fell with G4; Reverb second). **Buttons: changed by G23, G26** | Q11, Gemini final check |
+| G13 | Editor modes and gestures of §5. **Rand's icon: changed by G24** | Q12, feedback r1 10–11 |
+| G14 | Rewiring in the network view: ~~v0.2~~ built in face r2 (2026-12-01): drag a tail to a node or ∅ sets Freq Read / Amp Read through the inverse read curve; snap to whole positions, Cmd continuous; tracks tell freq from amp; only in `tg A` (`rewire 1`) (§4.2) | Q13; user 2026-12-01 ("NET display fully functional", Claude's reading: an editor) |
 | G15 | Damping as a **regular 48-px dial with its arc in the theme accent**, at the top of the Out panel above Output; Run and DC on the label and bottom lines below. The user tried a big knob (in its own column, then on the perform grid) and chose this variant A over "off the face" and "a tiny unlabelled dial beside the levels" | Q14, user after v7, variants A–C |
 | G16 | The reverb is part of the instrument and on the face; ported in a round of its own | user, 2026-11-30 (TODO) |
 | G17 | Run stays (the user first proposed Live's device switch instead, then kept Run for its reset) | user |
 | G18 | Hovering a voice highlights it in the columns, the scope and the network | feedback on the merge |
 | G19 | Per-voice sync and X/Y are v0.1 (`port-decisions.md` D3) | user |
+
+### 9.1 Face revision 2 (user, 2026-12-01)
+
+From two rounds of drawings (r2, r2b) and three corrections drawn as r2c; the run's decisions R1–R6
+are in `face-r2-2026-12-01.md`.
+
+| # | Decision | From |
+|---|---|---|
+| G20 | **22 Sync choices**, dotted values added, ordered by family: triplets, straight, dotted, then Off and Man (indices 0–21, Off 20, Man 21; R1). Replaces G6's 16 choices | user, 2026-12-01: "ok, passt" |
+| G21 | **One table band** of 5 px with both read heads, split in height where they share a pixel column (freq 3 px over amp 2 px); bars 72 px (face y 27–98). Replaces G1's two bands and G2's 68 px | user, 2026-12-01 (request, then "a little lower" in r2c; R5) |
+| G22 | **Page column 18 px** (Edit Mode tab 340 7 18 49, its icons 10 × 11 px); everything right of the Voices panel 12 px further left; **face 852 × 169**. Replaces G8's width | user, 2026-12-01 (save horizontal space; "narrower still" in r2c; R5) |
+| G23 | **Trig is gone** (button, parameter, Push button); MIDI note A still fires every voice on Man. Changes G7, G12 | user, 2026-12-01: "ja weg" |
+| G24 | **A die per row**, frameless, 12 × 12 with 2 × 2 pips (2 Value, 3 Level, 4 Sync); each rolls its row once with the bar editor's write policy; not parameters (R6). Rand's tab icon becomes up/down arrows. Changes G13's icon | user, 2026-12-01: "ja, machen wir so"; size R5 |
+| G25 | **The X/Y factor inside the voices display** (variant c): top right of the bars, 8 pt, quiet; a chip behind it when the factor is not ×1.00 or bar 8 reaches into it. The page column's "XY" comments go. Replaces where G4 shows the factor | user, 2026-12-01: "Variante c nehmen"; chip R4/R5 |
+| G26 | **Reverb On**: the "Reverb" title becomes a `live.text` toggle (automatable, default on; off = bypass with a 30-ms fade, the tail cut, the processing skipped); when off only the toggle goes dark. In the Reverb Push bank | user, 2026-12-01: "ok" |
+| G27 | **Key** (Root, Scale, a Key amount; a third Perform column) is a later step, after the user has heard r2 | user, 2026-12-01 |
 
 Scope changes against `port-decisions.md`: §6's working names and the four Mult parameters are
 replaced by §3 here; D3 records sync, X/Y and the reverb as v0.1.
@@ -266,11 +358,13 @@ Numbers shared with the other TODO files (`TODO.md` root and `devices/tg/TODO.md
 
 | # | Check | Where |
 |---|---|---|
-| 13 | Undo and automation when a display writes 8 automatable twins at mouse-up: one undo step or eight? does arrangement recording capture it? (research P1–P4) | root TODO |
+| 13 | Undo and automation when a display writes 8 automatable twins at mouse-up: one undo step or eight? does arrangement recording capture it? (research P1–P4). **r2:** the same for a die (up to eight writes per click) | root TODO |
 | 14 | `live.menu` with a `jspainterfile`: does setting an unused colour attribute from the patch repaint it, so a painter can draw a flash? fallback `bordercolor` — **shown (yes):** setting `tricolor` repaints the Sync menus; the outline appears on 1/4, 1/8, 1/16 while playing; a Man voice's flash not caught [measured: Live harness 2026-12-01, bundled Max 9.1.5, `live-test-2026-12-01.md` §2.5, `zoom-sync-rows.png`] | root TODO |
 | 15 | ~~A painter on a vertical `live.slider` as a large knob~~: dropped, Damping is a regular dial (G15) | root TODO |
 | 16 | `v8ui` scope: points per frame at 30 fps in a 130-px square (8 × N), the gen~ ring writes (D = 4 … 16), Live's CPU meter; Push standalone loads `v8ui` or not (research P12, P13) | root TODO |
-| 17 | tg's face at 1× in Live, light and dark: Tiny Level dials, 34-px Sync menus with "1/32T", 4-px table bands, 68-px bars, label glyph rows — **light theme shown:** Tiny dials readable, "1/32T" fits the 34-px menus, ♯ renders, bands, heads and bars follow the live state, glyph rows legible, no overlap of "Osc" and "Table" [measured: Live harness 2026-12-01, `live-test-2026-12-01.md` §2.5, "Round 2"]. Open: the dark theme, the NET view, whether 68-px bars are enough (by hand) | `devices/tg/TODO.md` |
+| 17 | tg's face at 1× in Live, light and dark: Tiny Level dials, 34-px Sync menus with "1/32T", 4-px table bands, 68-px bars, label glyph rows — **light theme shown:** Tiny dials readable, "1/32T" fits the 34-px menus, ♯ renders, bands, heads and bars follow the live state, glyph rows legible, no overlap of "Osc" and "Table" [measured: Live harness 2026-12-01, `live-test-2026-12-01.md` §2.5, "Round 2"]. Open: the dark theme, the NET view, whether 68-px bars are enough (by hand). **r2 (open):** the r2c face at 1× in Live: the 5-px band and its split heads, the 72-px bars, "1/32D" in the 34-px menus, the dice glyphs and the 10 × 11 tab icons on whole pixels, the X/Y factor and its chip, the Reverb On pill; the drawings are Pillow renders (`build/tg/preview/`), Live may differ by a pixel | `devices/tg/TODO.md` |
+| 22 | A parameterless button-mode `live.text` with a painter (the dice): a real click sends its bang, the painter sees it pressed | root TODO |
+| 23–26 | **r2:** the dice in Live (23), the NET view's clicks and rewiring drag (24), Reverb On by ear (25), dotted Sync values on Live's transport (26) | `devices/tg/TODO.md` |
 
 ## 11. Notes
 
@@ -278,6 +372,17 @@ Numbers shared with the other TODO files (`TODO.md` root and `devices/tg/TODO.md
   Rhythmic Steps 50, SQ Sequencer 75, Step Arp 99 px; research §1.1): about 3 semitones per pixel on
   the FM page (rhythm part 32 px, tone part 35 px at the default curve); Cmd-fine gives about 0.3.
   The user judges it at the first load (check 17); more height would cost the Value row (+17 px).
+  **r2:** the one band gives the bars 4 px more (72 px).
+- **The dice glyph** is 12 px, not the 11 px of the Gemini consult (R4) nor "minimally larger" than
+  r2b's 9: 12 is the smallest box in which 2 × 2 pips keep 1 px of air everywhere, including the
+  3-pip diagonal (R5, `build/tg/r2/mock-notes.md` D3). The 11-px fallback is one constant set in
+  `js/src/kit.ts` (`DIE_LO` … `PIP_REST`). The glyph sits half a pixel above the 15-px row's centre
+  (an even glyph in an odd row).
+- **The r2 face in tg B and tg D** (R2): both keep their v0.1 shells. tg B loads tg A's
+  `tg_voices.js` and painters, so it shows the one band, the split heads, the 22-choice-ready Sync
+  painter on its 16 items and the new tab icons in its 30-px tab; it never sends `xyinside` or `dice`,
+  so its page column keeps the "XY" comments and its Trig. tg D's voices display has its own copy of
+  the two-band layout constants.
 - **Painters and scripts** are tg's own files (`tg_*.js`), adapted from aliasing's TypeScript painters
   (ES5 for painters), never shared by name with aliasing (same-named dependency files in two devices
   collide, `docs/research/notes/m4l-presets-names-steps-2026-11-29.md` §2).

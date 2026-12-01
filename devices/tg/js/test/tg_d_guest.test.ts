@@ -98,7 +98,7 @@ test("D's bars: 62 px, gestures mapped onto A's geometry give the same values", 
 	for (const v of [0, 0.25, 0.5, 1]) near(V.valueAt(G.toModelY(G.dBarTop(v))), v, 1e-9);
 	assert.ok(G.dInBars(G.DBAR_Y - 3, V.H));
 	assert.ok(!G.dInBars(G.IN_Y, V.H));
-	assert.ok(G.IN_Y >= V.AB_Y + V.BAND_H && G.IN_Y + G.IN_H <= G.DBAR_Y);
+	assert.ok(G.IN_Y >= G.D_AB_Y + G.D_BAND_H && G.IN_Y + G.IN_H <= G.DBAR_Y);
 	assert.equal(G.DBAR_Y + G.DBAR_H, V.BAR_Y + V.BAR_H); // the bars end where A's end
 });
 

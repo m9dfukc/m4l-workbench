@@ -6,7 +6,8 @@
 //   bind <state> <scope>      the two buffer~ names (the patch substitutes ---)
 //   snap <label>              reads both buffers (sizes, tgstate's 48 frames, tgscope statistics)
 //   rows <label>              reads the hidden state of the 32 Value twins (thispatcher show / hide)
-//   boxes                     sizes and files of the displays, painters per class, live.* count
+//   boxes                     sizes and files of the displays, painters per class (and each painted box's
+//                             presentation rect by scripting name), live.* count
 //   cords                     every patch cord as the loaded patcher has it (lost cords on load)
 //   report <path>             writes everything as JSON to <path> (and posts it in chunks if that fails)
 //   out <varname> <args...>   a live.* object's outlet 0 (via `prepend out <varname>`)
@@ -165,7 +166,7 @@ function attr(o, name, box) {
 }
 
 function boxes() {
-	const info = { displays: {}, painters: {}, liveCount: 0, total: 0 };
+	const info = { displays: {}, painters: {}, painted: {}, liveCount: 0, total: 0 };
 	let o = patcher.firstobject;
 	while (o) {
 		info.total++;
@@ -182,6 +183,8 @@ function boxes() {
 		if (typeof pf === "string" && pf && pf.indexOf("error") !== 0) {
 			const k = cls + " " + pf;
 			info.painters[k] = (info.painters[k] || 0) + 1;
+			// the rect each painter draws in, as the loaded box has it (face r2c: dice, Edit Mode, Reverb On)
+			if (o.varname) info.painted[String(o.varname)] = { file: pf, rect: attr(o, "presentation_rect", true) };
 		}
 		o = o.nextobject;
 	}

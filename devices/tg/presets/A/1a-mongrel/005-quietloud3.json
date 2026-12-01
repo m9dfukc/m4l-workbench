@@ -1,0 +1,32 @@
+{
+  "name": "005 QuietLoud3",
+  "info": "Converted from the snapshot “QuietLoud3” (bank “Mongrel”, 005) of the Reaktor ensemble TG-1S: a conversion for this device, not the original's sound. The snapshot's X/Y faders do not match its four Mult knobs (stored after a reset); X/Y is set here to the point that gives the stored Mults. Not stored in this snapshot and left at the defaults here: voice levels, sync, Sync Length, Sync Phase.",
+  "values": {
+    "1 Freq Read": 0.677165,
+    "7 Freq Read": 0.0,
+    "2 Amp Read": 0.622047,
+    "4 Amp Read": 0.527559,
+    "6 Amp Read": 0.322835,
+    "8 Amp Read": 0.0,
+    "1 FM": 0.338583,
+    "3 FM": 0.181102,
+    "4 FM": 0.866142,
+    "5 FM": 0.425197,
+    "6 FM": 0.0,
+    "7 FM": 0.393701,
+    "8 FM": 0.0,
+    "1 Band": 0.637795,
+    "2 Band": 0.496063,
+    "3 Band": 0.708661,
+    "7 Band": 0.11811,
+    "FM Curve": 0.15748,
+    "Read Curve": 0.503937,
+    "Reverb Size": 6.42521,
+    "Reverb Decay": 0.94488,
+    "Reverb Mod": 1.84252,
+    "Reverb Mix": 29.9213,
+    "Reverb Lo Cut": 9.2126,
+    "Reverb Hi Cut": 5.66929,
+    "Output": -9.5
+  }
+}

@@ -51,6 +51,9 @@ import {
 import { FRAME_MS, FrameGate, FrameKey, VOICES_FPS } from "./frame_model.ts";
 import { Prof } from "./prof_model.ts";
 import {
+	D_AB_Y as AB_Y,
+	D_BAND_H as BAND_H,
+	D_FB_Y as FB_Y,
 	DBAR_H,
 	DBAR_Y,
 	GUEST_STATE_FRAMES,
@@ -70,10 +73,7 @@ import {
 import { mixColor, type Palette } from "./kit.ts";
 import { currentPalette, memoByPalette, nullSymbol, nums, rgba, rgbaMix, roundRect, setDark, setOverride, text } from "./display_max.ts";
 import {
-	AB_Y,
-	BAND_H,
 	COL_W,
-	FB_Y,
 	H,
 	OSC_H,
 	OSC_Y,

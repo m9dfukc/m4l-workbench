@@ -11,7 +11,8 @@ as port reference. Never edit these files; analyses go to `devices/tg/docs/` and
 |---|---|---|---|
 | `TG-1S_v1.1.ens` (as first placed, 2026-11-30) | The ensemble as the user had it (file date 2023-06-01) | 1 807 092 | `83d7671a27dc5baa1910ff360a23425579746b232020945d448a34ab97b9023d` |
 | `TG-1S_v1.1.ens` (16:44 save, the analysed state) | The same ensemble **re-saved by the user from Reaktor 6.5.2 on 2026-11-30**: it holds a sixth snapshot bank `m9dfukc` with the user's own snapshots and the absolute path it was saved to. Structure, wiring, constants and panel ranges are identical to the study copy `TG-1S_v1.1-studying.ens` [measured: `reaktor_netlist.py` output compared byte for byte, 2026-11-30] | 1 815 698 | `a6898c77defd71983b8d2a8d0ff0fb8f5a14978d7a737ecdb9918002bfdb2eb4` |
-| `TG-1S_v1.1.ens` (16:50 save, current) | The user's working copy, saved again; not analysed separately | 1 820 318 | `dfa186fb0bd56029a1f6ba99c3754093c0670a94a39b84e80cce6cfa681a2a12` |
+| `TG-1S_v1.1.ens` (16:50 save) | The user's working copy, saved again; not analysed separately | 1 820 318 | `dfa186fb0bd56029a1f6ba99c3754093c0670a94a39b84e80cce6cfa681a2a12` |
+| `TG-1S_v1.1.ens` (22:31 save, current) | Saved again by the user (2026-11-30 22:31): the bank `m9dfukc` now holds 6 snapshots (gr0ve 01, gr0ve 02, tension, tension ., tension .., gootch), and the unconnected Sine Sync oscillator at the ensemble level with its two constants is gone (1746 modules). The snapshot decoding and the presets (`docs/presets.md`) read this save | 1 824 115 | `a32c733b1ac6467692f0da6ffca362f893212bf87311d29675a07cadddeb1c5b` |
 
 TG-1S v1.1 (03/2023) is a modification of "TG-8H Live" (03/2013), itself a modification of "TG-8H"
 (2003/2013), a set of tone generators described in its info text as an early prototype of the

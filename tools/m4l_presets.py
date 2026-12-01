@@ -12,7 +12,9 @@ the device changes.
                               "release" is the file name of the frozen device (without .amxd);
                               "ui_state" names stored parameters that are no part of a sound: a
                               generated preset sets them to their default
-  presets/<face>/NN-slug.json one preset: {"name": "Init", "info": "...", "values": {"Long Name": v}}
+  presets/<face>/NN-slug.json one preset: {"name": "Init", "info": "...", "values": {"Long Name": v}};
+                              presets may also lie in subfolders of the face folder (tg: one per bank),
+                              which "make" keeps; names stay unique across the face
                               values hold only what differs from the shell's default; an enum value
                               is the item text, a number is the value as Live shows it
   presets/<face>/_template.adv.xml
@@ -100,7 +102,10 @@ def default_of(vo: dict) -> float:
 
 
 def preset_files(device_dir: Path, face: str) -> list[Path]:
-    return sorted((device_dir / "presets" / face).glob("*.json"))
+    """Every preset of a face, also in subfolders (tg: one folder per bank of the original's snapshots,
+    devices/tg/docs/presets.md §5), sorted by the path below the face folder, i.e. Live's browser order."""
+    face_dir = device_dir / "presets" / face
+    return sorted(face_dir.rglob("*.json"), key=lambda p: p.relative_to(face_dir).as_posix())
 
 
 def to_live(vo: dict, v) -> float:
@@ -334,7 +339,9 @@ def make(device_dir: Path, face: str, out_dir: Path, template: str | None = None
          device_ref: str | None = None, number: bool = False) -> list[Path]:
     """Write one .adv per preset; device_ref replaces the device's RelativePath (default: the release
     file name, i.e. the device lies next to the presets); number prefixes the file names with the
-    preset's position ("01 Init.adv"), since Live's browser sorts by file name."""
+    preset's position ("01 Init.adv"), since Live's browser sorts by file name. A preset in a subfolder
+    of the face folder is written into the same subfolder of out_dir, numbered within it (with as many
+    digits as that folder needs), and its device reference climbs one "../" per folder level."""
     if template is None:
         tp = template_path(device_dir, face)
         if not tp.exists():
@@ -347,14 +354,29 @@ def make(device_dir: Path, face: str, out_dir: Path, template: str | None = None
                           lambda mt: mt.group(1) + escape(device_ref) + mt.group(2), template, count=1, flags=re.S)
     out_dir.mkdir(parents=True, exist_ok=True)
     written = []
-    for i, p in enumerate(preset_files(device_dir, face), 1):
+    face_dir = device_dir / "presets" / face
+    files = preset_files(device_dir, face)
+    sizes: dict[Path, int] = {}
+    for p in files:
+        sizes[p.parent] = sizes.get(p.parent, 0) + 1
+    counters: dict[Path, int] = {}
+    for p in files:
+        sub = p.parent.relative_to(face_dir)  # a preset in a subfolder keeps it (counted per folder)
+        i = counters[sub] = counters.get(sub, 0) + 1
+        width = max(2, len(str(sizes[p.parent])))
+        tpl = template
+        if sub.parts:  # the device lies where the top-level presets reference it: one "../" per level
+            tpl = re.sub(r'(<PatchSlot>.*?<RelativePath Value=")([^"]*)(")',
+                         lambda mt: mt.group(1) + "../" * len(sub.parts) + mt.group(2) + mt.group(3),
+                         template, count=1, flags=re.S)
         preset = json.loads(p.read_text())
         params = shell_params(device_dir, m["faces"][face]["shell"])
-        xml = fill(template, {k: to_manual(params[k], v) for k, v in values_for(device_dir, face, preset).items()})
+        xml = fill(tpl, {k: to_manual(params[k], v) for k, v in values_for(device_dir, face, preset).items()})
         # the preset's info text: Live shows a device's Annotation in the Info View
         note = escape(preset.get("info", ""), {'"': "&quot;"})
         xml = re.sub(r'<Annotation Value="[^"]*" />', lambda _: f'<Annotation Value="{note}" />', xml, count=1)
-        dst = out_dir / (f"{i:02d} {preset['name']}.adv" if number else f"{preset['name']}.adv")
+        dst = out_dir / sub / (f"{i:0{width}d} {preset['name']}.adv" if number else f"{preset['name']}.adv")
+        dst.parent.mkdir(parents=True, exist_ok=True)
         dst.write_bytes(gzip.compress(xml.encode("utf-8"), mtime=0))
         written.append(dst)
     return written

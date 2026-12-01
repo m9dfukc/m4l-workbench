@@ -213,18 +213,49 @@ function flashOf(c) {
 }
 function editIcon(label) {
   switch (label) {
+    // r2c: the three Edit Mode icons in a 10 x 11 px box (x -5 .. 5, y -5.5 .. 5.5) around an origin
+    // on a whole x and a pixel-centre y (tg_paint_tab places it so): vertical 1-px strokes at
+    // x = k + 0.5 and horizontal ones at whole y fill whole pixels (crisp at 1x)
     case "Draw":
       return [
-        [[-5, 4], [4, -5]],
-        [[-5, 4], [-6, 5.5]]
+        [[-3.5, 3.5], [4.5, -4.5]],
+        [[-3.5, 3.5], [-4.5, 5]]
       ];
     case "Morph":
-      return [[[-6, 3], [-2, -4], [2, 3], [6, -4]]];
+      return [[[-4.5, 3], [-1.5, -3], [1.5, 3], [4.5, -3]]];
     case "Rand":
-      return [[[-5, -5], [5, -5], [5, 5], [-5, 5], [-5, -5]]];
+      return [
+        [[-5, 0], [5, 0]],
+        [[-2.5, -1.5], [-2.5, -5.5]],
+        [[-4.5, -3.5], [-2.5, -5.5], [-0.5, -3.5]],
+        [[2.5, 1.5], [2.5, 5.5]],
+        [[0.5, 3.5], [2.5, 5.5], [4.5, 3.5]]
+      ];
+    case "Dice2":
+    case "Dice3":
+    case "Dice4":
+      return [[[DIE_LO + 1, DIE_LO], [DIE_HI - 1, DIE_LO], [DIE_HI, DIE_LO + 1], [DIE_HI, DIE_HI - 1], [DIE_HI - 1, DIE_HI], [DIE_LO + 1, DIE_HI], [DIE_LO, DIE_HI - 1], [DIE_LO, DIE_LO + 1], [DIE_LO + 1, DIE_LO]]];
     default:
       return null;
   }
+}
+var DIE_LO = -6;
+var DIE_HI = 5;
+var PIP_LO = -3.5;
+var PIP_A = 2.5;
+var PIP_C = -0.5;
+var PIP_R = 1;
+var DICE_REST = 0.8;
+var PIP_REST = 0.8;
+function iconDots(label) {
+  var r = PIP_R;
+  var a = PIP_LO;
+  var b = PIP_A;
+  var c = PIP_C;
+  if (label === "Dice2") return [[a, a, r], [b, b, r]];
+  if (label === "Dice3") return [[a, a, r], [c, c, r], [b, b, r]];
+  if (label === "Dice4") return [[a, a, r], [b, a, r], [a, b, r], [b, b, r]];
+  return [];
 }
 
 // devices/tg/js/src/paint_max.ts

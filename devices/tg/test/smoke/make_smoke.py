@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Smoke-test patch for standalone Max: the boxes of `devices/tg/tg A.amxd` (the saved shell, read as it is,
+"""Smoke-test patch for standalone Max: the boxes of `devices/tg/tg A.amxd` (face r2c; the saved shell, read as it is,
 not regenerated) with plugout~ replaced by two 5-channel record~ recordings (gen~ outs 1-4 + clock), plus the probe
 tg_smoke_probe.js, which runs the timeline in AUDIO time and then quits Max (NonRealTime driver, no sound).
 
@@ -18,14 +18,20 @@ Recordings: record~ into float32 buffers (gen~ outs 1-4 + the clock), written wi
 
 Timeline (audio ms): steps() below. In short: record default.wav; boxes, cords, buffer snapshot; a bang into
 the device's init chain (the `t b b` after live.thisdevice); Edit Channel 1, 2, 3, 0 with the hidden
-twins read after each; stop default.wav (default state, Run on); record pulses.wav; Sync 1..8 to 15
-(Man); Trig gets `bang`, `1`, `0`; MIDI note-on / note-off pairs into stripnote (notein cannot be reached
-in standalone Max), pitches 60 .. 72 and 57; Macro X to 0 (left there: tg_voices.js must send a new `xy`
-text once its timer runs again); `bang` into every live.* object except Trig; stop pulses.wav, DSP off,
-the audio driver back to DRIVER; 1.5 s later the probe writes probe.json and answers `done`, which quits
-Max (`max clean; max quit`). A wall-clock safety (SAFETY_MS) finishes and quits if the clock stalls.
+twins read after each; stop default.wav (default state, Run on); record pulses.wav; Sync 1..8 to 21
+(Man); MIDI note-on / note-off pairs into stripnote (notein cannot be reached in standalone Max), pitches
+60 .. 72 and 57 (A fires every voice on Man: face r2c has no Trig button); Sync 1 to 17 (1/4D, a dotted
+value); Reverb On 0, then 1 (`rvon`); a `bang` into each die (Values on the FM page, Levels, Syncs: only
+voice 1 is on a note value then); Macro X to 0; `bang` into every live.* parameter object; stop
+pulses.wav, DSP off, the audio driver back to DRIVER; 1.5 s later the probe writes probe.json and answers
+`done`, which quits Max (`max clean; max quit`). A wall-clock safety (SAFETY_MS) finishes and quits if the
+clock stalls.
 
-The probe records every live.* output (`prepend out <varname>`), every display outlet (`prepend disp
+tg B is tested with the frozen v0.1 machinery: a shell whose engine is not `gen~ @gen tg` (tg B's `tg_b`) is
+handed to make_smoke_v01.py (decision R2 of docs/face-r2-2026-12-01.md), so test/smoke_b/run_smoke_b.sh runs
+unchanged.
+
+The probe records every live.* output (`prepend out <varname>`, the dice included), every display outlet (`prepend disp
 voices<k>` / `disp scope<k>`), the trg1..8 counter messages and live.thisdevice, straight into the
 probe (v8 queues them in arrival order); check_smoke.py evaluates it with Max.log and the
 recordings. Every box without a scripting name gets one (`smk_<id>`) so that the probe can name both ends
@@ -56,8 +62,10 @@ NOTES = [60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 57]  # C4 .. B4, C5
 REC_MS = {"default": 5000, "pulses": 30000}  # buffer lengths (ms of audio); steps may run late, so generous
 SAFETY_MS = 110000  # wall clock: finish and quit even if the audio clock stalls (run_smoke.sh waits 150 s)
 REPORT_AFTER_MS = 1500  # wall clock after DSP off: the main thread catches up, then the probe reports
-TARGETS = ["probe", "thr", "rec1", "rec2", "init", "midi", "bangall", "finish", "trig", "edit_channel", "macx",
-           *[f"sync_{k}" for k in range(1, 9)]]
+DICE = ["dice_value", "dice_level", "dice_sync"]  # button-mode live.text without a parameter (decision R6)
+MAN, DOTTED = 21, 17  # Sync choices (decision R1): Man = 21, 17 = 1/4D
+TARGETS = ["probe", "thr", "rec1", "rec2", "init", "midi", "bangall", "finish", "edit_channel", "macx", "reverb_on",
+           *DICE, *[f"sync_{k}" for k in range(1, 9)]]
 
 
 def steps(out: Path) -> list[tuple[float, list[str]]]:
@@ -70,16 +78,24 @@ def steps(out: Path) -> list[tuple[float, list[str]]]:
     for ch in (1, 2, 3, 0):
         S += [(50, [f"probe step channel{ch}", f"edit_channel {ch}"]), (50, [f"probe rows channel{ch}"])]
     S += [(600, ["probe snap default_end", "rec1 0", "probe step man", "rec2 1",
-                 *[f"sync_{k} 15" for k in range(1, 9)]])]
+                 *[f"sync_{k} {MAN}" for k in range(1, 9)]])]
     # trigger windows: each opens with a snapshot of the engine's reset counters (tgstate 36-43), so the
-    # difference to the next window's snapshot counts the sync pulses of this window (WINDOWS, in order;
-    # the probe reads late but in order, always after the audio of the previous window has rendered)
-    S += [(100, ["probe snap pre_trig_bang", "probe step trig_bang", "trig bang"]),
-          (150, ["probe snap pre_trig_1", "probe step trig_1", "trig 1"]),
-          (150, ["probe snap pre_trig_0", "probe step trig_0", "trig 0"])]
+    # difference to the next window's snapshot counts the sync pulses of this window (in order; the probe
+    # reads late but in order, always after the audio of the previous window has rendered)
+    first = True
     for p in NOTES:
-        S += [(150, [f"probe snap pre_midi_{p}", f"probe step midi_{p}", f"midi {p} 100"]), (40, [f"midi {p} 0"])]
-    S += [(110, ["probe snap pre_macx", "probe step macx", "macx 0."]),
+        S += [(250 if first else 150, [f"probe snap pre_midi_{p}", f"probe step midi_{p}", f"midi {p} 100"]),
+              (40, [f"midi {p} 0"])]
+        first = False
+    # face r2c: a dotted Sync value, Reverb On off and on (`rvon`), the three dice (the voices display rolls and
+    # writes: outlet 0 to gen~, outlet 1 once into each live.* object)
+    S += [(110, ["probe snap pre_dotted", "probe step dotted", f"sync_1 {DOTTED}"]),
+          (300, ["probe snap pre_rv_off", "probe step rv_off", "reverb_on 0"]),
+          (300, ["probe snap pre_rv_on", "probe step rv_on", "reverb_on 1"]),
+          (300, ["probe snap pre_dice_value", "probe step dice_value", "dice_value bang"]),
+          (200, ["probe step dice_level", "dice_level bang"]),
+          (200, ["probe step dice_sync", "dice_sync bang"])]
+    S += [(200, ["probe snap pre_macx", "probe step macx", "macx 0."]),
           (300, ["probe snap pre_bangall", "probe step bangall", "bangall bang"]),
           (150, ["probe snap end", "probe step end", "rec2 0", "finish bang"])]
     return S
@@ -91,6 +107,9 @@ def main(argv: list[str]) -> int:
     ap.add_argument("driver", help="audio driver to restore at the end (e.g. 'Core Audio')")
     ap.add_argument("--amxd", type=Path, default=DEVICE / bs.OUT_FILE, help="the shell to load (default: tg A.amxd)")
     args = ap.parse_args(argv)
+    if not any(str(b["box"].get("text", "")).startswith("gen~ @gen tg ") for b in bs.read_amxd(args.amxd)[1]["patcher"]["boxes"]):
+        import make_smoke_v01  # noqa: E402  (tg B: the frozen v0.1 smoke machinery, decision R2)
+        return make_smoke_v01.main(argv)
     out = args.outdir.resolve()
     out.mkdir(parents=True, exist_ok=True)
     for f in sorted(DEVICE.glob("tg_*.js")) + [DEVICE / "tg.gendsp", HERE / PROBE]:
@@ -122,6 +141,8 @@ def main(argv: list[str]) -> int:
     voices, scope = by_var["voices"], by_var["scope"]
     live_boxes = [b["box"] for b in boxes if str(b["box"]["maxclass"]).startswith("live.")
                   and b["box"].get("parameter_enable") == 1]
+    dice_boxes = [b["box"] for b in boxes if b["box"].get("varname") in DICE]
+    assert len(dice_boxes) == len(DICE), "the shell has no dice (face r2c)"
 
     n = [900]
 
@@ -170,7 +191,7 @@ def main(argv: list[str]) -> int:
         wire(acc, 0, rec, 4)
         recs[name] = rec
     # instrumentation: every live.* parameter's outlet 0, the display outlets, the counters, thisdevice
-    for i, b in enumerate(live_boxes):
+    for i, b in enumerate(live_boxes + dice_boxes):
         p = obj(f"prepend out {b['varname']}", x0 + 600 + 160 * (i % 8), y0 + 700 + 30 * (i // 8), 1, [""])
         wire(b["id"], 0, p, 0)
         wire(p, 0, probe, 0)
@@ -236,10 +257,9 @@ def main(argv: list[str]) -> int:
     finish = obj("t b b", x0 + 300, y0 + 180, 1, ["bang", "bang"])
     tgt["finish"] = finish
     for i, name in enumerate(TARGETS):
-        if name == "bangall":  # route passes `bang` on: every live.* object except Trig
+        if name == "bangall":  # route passes `bang` on: every live.* parameter object (not the dice)
             for b in live_boxes:
-                if b["varname"] != "trig":
-                    wire(route, i, b["id"], 0)
+                wire(route, i, b["id"], 0)
         else:
             wire(route, i, tgt[name], tgt_inlet.get(name, 0))
 
@@ -290,7 +310,8 @@ def main(argv: list[str]) -> int:
                        "openinpresentation": 1}}
     (out / "smoke.maxpat").write_text(json.dumps(pat, indent=1, ensure_ascii=False))
     by_var_id = {b["box"]["id"]: b["box"]["varname"] for b in boxes}
-    expected = {"amxd": str(args.amxd), "notes": NOTES, "lines": [ln["patchline"] for ln in lines],
+    expected = {"face": "r2c", "amxd": str(args.amxd), "notes": NOTES, "man": MAN, "dotted": DOTTED, "dice": DICE,
+                "lines": [ln["patchline"] for ln in lines],
                 "varname": by_var_id, "live": [b["varname"] for b in live_boxes], "driver": args.driver,
                 "init_targets": [by_var_id[ln["patchline"]["destination"][0]] for ln in dev["lines"]
                                  if ln["patchline"]["source"] == [init_id, 0]],

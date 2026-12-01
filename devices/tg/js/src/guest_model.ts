@@ -120,6 +120,11 @@ export function inZone(ch: number, m: number, alt: number, listen: number): numb
 }
 
 // ---- the voices display of D: an "In" band under the two table bands, bars 62 px instead of 68 ----
+// D keeps v0.1's two table bands (face y 20-23 freq, 25-28 amp) with constants of its own: tg A's
+// voices display went to one band in face revision r2 (gui.md §4.1), D was not redesigned (R2).
+export const D_FB_Y = 13;
+export const D_AB_Y = 18;
+export const D_BAND_H = 4;
 export const IN_Y = 23; // face y 30 - 33
 export const IN_H = 4;
 export const DBAR_Y = 30; // face y 37 - 98
