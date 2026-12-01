@@ -1,8 +1,8 @@
 {
   "faces": {
     "A": {
-      "shell": "tg A.amxd",
-      "release": "tg A"
+      "shell": "tg.amxd",
+      "release": "Tangled Geometry"
     }
   },
   "ui_state": [
@@ -10,7 +10,7 @@
     "Edit Mode",
     "Display View"
   ],
-  "converted": "Folders 1a-1e: the snapshots of the Reaktor ensemble TG-1S, converted for tg A (user, 2026-12-01). Conversions, not the original's sound: mapping and known deviations in docs/presets.md.",
+  "converted": "Folders 1a-1e: the snapshots of the Reaktor ensemble TG-1S, converted for Tangled Geometry (tg A until 2026-12-01; user, 2026-12-01). Conversions, not the original's sound: mapping and known deviations in docs/presets.md.",
   "banks": {
     "1a-mongrel": {
       "bank": "Mongrel",

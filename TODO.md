@@ -11,10 +11,10 @@ device checks, done log. Which item goes where: `AGENTS.md` "TODO files". Eviden
 | Device | TODO |
 |---|---|
 | `aliasing` (Aliasing Anti, Aliasing Rungler) | [`devices/aliasing/TODO.md`](devices/aliasing/TODO.md) |
-| `tg` (inspired by the Reaktor ensemble TG-1S): v0.1 `tg A.amxd` on the branch `tg-overnight`, first listening 2026-12-01; face revision 2 and 307 presets converted from the original's snapshots built 2026-12-01, tested offline, in standalone Max and in Live 12.4.16 on the standalone Max 9.2.1 (harness round 6, light theme, real clicks), not heard; variants B and D at rest | [`devices/tg/TODO.md`](devices/tg/TODO.md) |
-| `hocket` (Hocket: tg's variant B "Step" as a device of its own): a seed of copied sources, not built | [`devices/hocket/TODO.md`](devices/hocket/TODO.md) |
+| `tg` (Tangled Geometry, `tg.amxd`; inspired by the Reaktor ensemble TG-1S): on the branch `tg-overnight`; face revision 3 (row resets, AA, scope trail and L/R view) built 2026-12-01, tested offline, in standalone Max and in Live 12.4.16 on the standalone Max 9.2.1 (harness), not heard; 307 presets converted from the original's snapshots; the variants tg B and tg D frozen in `devices/tg/_legacy/` | [`devices/tg/TODO.md`](devices/tg/TODO.md) |
+| `hocket` (Hocket: tg's variant B "Step" as a device of its own): built from tg B under its own names, `tools/check.sh hocket` OK; tests not yet ported, not loaded in Max or Live | [`devices/hocket/TODO.md`](devices/hocket/TODO.md) |
 
-- **Next:** `tg`: the user's listening of face revision 2 and the presets (`devices/tg/TODO.md`),
+- **Next:** `tg`: the user's listening of face revision 3 and the presets (`devices/tg/TODO.md`),
   then the merge of `tg-overnight` (user). Workbench: check which Max Live runs
   (item "Live's Max" below).
 

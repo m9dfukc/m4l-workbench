@@ -75,6 +75,7 @@ var ST_FRX = 16;
 var ST_ARX = 24;
 var ST_XYF = 32;
 var ST_RESET = 36;
+var ST_LR = 48;
 var ST_RING = 44;
 var ST_D = 45;
 var ST_BPM = 46;
@@ -83,6 +84,7 @@ var XYF_FRAME = [2, 0, 1, 3];
 var RING_FRAMES = 2048;
 var PERSIST_FRAMES = 640;
 var SCOPE_STRIDE = 2;
+var TRAIL_FRAMES = 480;
 function fin(x) {
   const n = Number(x);
   return Number.isFinite(n) ? n : 0;
@@ -580,6 +582,15 @@ var PIP_C = -0.5;
 var PIP_R = 1;
 var DICE_REST = 0.8;
 var PIP_REST = 0.8;
+var RESET_R = 3;
+var RESET_REST = 0.62;
+var POWER_R = 3.5;
+var POWER_OFF = 0.45;
+function bypassOf(c) {
+  var col = colorOf(c);
+  if (!col) return false;
+  return col[0] < 0.01 && col[1] > 0.99 && col[2] > 0.99 && col[3] > 0.5;
+}
 function iconDots(label) {
   var r = PIP_R;
   var a = PIP_LO;
@@ -903,6 +914,12 @@ function rollSync(cur, rng = Math.random) {
     return Math.min(SYNC_NOTES - 1, Math.floor(rng() * SYNC_NOTES));
   });
 }
+var RESET_VALUE = 0.5;
+var RESET_LEVEL = 1;
+function resetRow(row) {
+  const v = row === DIE_VALUE ? RESET_VALUE : row === DIE_LEVEL ? RESET_LEVEL : SYNC_OFF;
+  return new Array(NV).fill(v);
+}
 var FACTOR_BASE = BAR_Y + 9;
 var CHIP_Y0 = BAR_Y + 1;
 var CHIP_Y1 = BAR_Y + 12;
@@ -1050,26 +1067,31 @@ function xyinside(v) {
 }
 function dice(v) {
   const row = Math.round(Number(v));
+  if (row === DIE_VALUE) setRow(row, rollUnit());
+  else if (row === DIE_LEVEL) setRow(row, rollUnit());
+  else if (row === DIE_SYNC) setRow(row, rollSync(syncs));
+}
+function reset(v) {
+  const row = Math.round(Number(v));
+  if (row === DIE_VALUE || row === DIE_LEVEL || row === DIE_SYNC) setRow(row, resetRow(row));
+}
+function setRow(row, next) {
   let names;
-  let next;
   let prev;
   if (row === DIE_VALUE) {
     gesture = null;
     prev = values[chan];
-    next = rollUnit();
     names = next.map((_, k) => paramName(chan, k));
     values[chan] = next.slice();
   } else if (row === DIE_LEVEL) {
     prev = levels.slice();
-    next = rollUnit();
     names = next.map((_, k) => `lvl${k + 1}`);
     for (let k = 0; k < NV; k++) levels[k] = next[k];
-  } else if (row === DIE_SYNC) {
+  } else {
     prev = syncs.slice();
-    next = rollSync(syncs);
     names = next.map((_, k) => `sync${k + 1}`);
     for (let k = 0; k < NV; k++) syncs[k] = next[k];
-  } else return;
+  }
   const ks = changed(prev, next);
   for (const k of ks) outlet(0, names[k], next[k]);
   for (const k of ks) outlet(1, names[k], next[k]);

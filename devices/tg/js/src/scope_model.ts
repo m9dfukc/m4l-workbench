@@ -39,6 +39,15 @@ export const FOOTER_W = W - 8;
 
 export const VIEW_SCOPE = 0;
 export const VIEW_NET = 1;
+/** r3 (tg A): the scope showing the output, x = left, y = right (Display View 2; tg B / tg D never send it) */
+export const VIEW_LR = 2;
+
+/** r3: the scope's L/R switch at the bottom right of the scope view: the glyph (a 14 x 7 slide switch, the
+ * knob left = freq / amp, right = L / R) and its click area (larger, over the footer's right end). */
+export const LR_GLYPH: Rect = { x: 140, y: 147, w: 14, h: 7 };
+export const LR_HIT: Rect = { x: 132, y: 141, w: 27, h: 16 };
+/** r3: the L/R trace: the newest 480 L/R ring frames (20 ms: the engine writes every 2 samples at 48 kHz). */
+export const LR_FRAMES = 480;
 
 /** f, a (-1 .. 1) to a point in the square; y up. */
 export function scopePoint(f: number, a: number): [number, number] {
@@ -136,6 +145,11 @@ export function dotLevel(age: number): number {
 	return 0.25 + 0.6 * clamp(age, 0, 1);
 }
 
+/** r3 (tg A, `contrast 1`): the scope's dots brighter, from 0.5 (oldest) to 1 (newest). */
+export function dotLevelHi(age: number): number {
+	return 0.5 + 0.5 * clamp(age, 0, 1);
+}
+
 /** Bucket of an age for batching the dots into a few fills per voice. */
 export const AGE_BUCKETS = 6;
 export function ageBucket(age: number): number {
@@ -159,6 +173,12 @@ export class ScopeDots {
 	readonly xy: Float32Array;
 	readonly counts: Int32Array;
 	readonly cap: number;
+	/** r3 trail (tg A, `trail 1`): per voice its kept points in time order, (v * rowCap + j) * 2 in tx, the
+	 * age bucket in tb, the count in tn; a non-finite point is stored as NaN (it breaks the line) */
+	readonly tx: Float32Array;
+	readonly tb: Uint8Array;
+	readonly tn: Int32Array;
+	readonly rowCap: number;
 	private key: Int32Array;
 	private lastKey: Int32Array;
 	private lastN = -1;
@@ -168,6 +188,10 @@ export class ScopeDots {
 		this.cap = cap;
 		this.xy = new Float32Array(DOT_GROUPS * AGE_BUCKETS * cap * 2);
 		this.counts = new Int32Array(DOT_GROUPS * AGE_BUCKETS);
+		this.rowCap = Math.ceil(cap / NV) + 1;
+		this.tx = new Float32Array(NV * this.rowCap * 2);
+		this.tb = new Uint8Array(NV * this.rowCap);
+		this.tn = new Int32Array(NV);
 		this.key = new Int32Array(cap * 2);
 		this.lastKey = new Int32Array(cap * 2);
 	}
@@ -191,6 +215,7 @@ export class ScopeDots {
 		const n1 = f1 && a1 ? Math.min(f1.length, a1.length) : 0;
 		const n = Math.min(this.cap, n0 + n1);
 		this.counts.fill(0);
+		this.tn.fill(0);
 		let changed = n !== this.lastN || focus !== this.lastFocus;
 		const sx = SQUARE.x;
 		const sy = SQUARE.y;
@@ -208,6 +233,15 @@ export class ScopeDots {
 			const av = i < n0 ? Number(a0[i]) : Number(a1![i - n0]);
 			let kx = -100000;
 			let ky = -100000;
+			const tv = (first + i) % NV;
+			const tj = tv * this.rowCap + this.tn[tv];
+			const tk = this.tn[tv] < this.rowCap;
+			if (tk) {
+				this.tx[2 * tj] = NaN;
+				this.tx[2 * tj + 1] = NaN;
+				this.tb[tj] = n > 1 ? Math.min(AGE_BUCKETS - 1, Math.floor((i / (n - 1)) * AGE_BUCKETS)) : AGE_BUCKETS - 1;
+				this.tn[tv]++;
+			}
 			if (Number.isFinite(fv) && Number.isFinite(av)) {
 				const x = sx + ((fv < -1 ? -1 : fv > 1 ? 1 : fv) + 1) * sw;
 				const y = sy + (1 - (av < -1 ? -1 : av > 1 ? 1 : av)) * sh;
@@ -219,6 +253,10 @@ export class ScopeDots {
 				this.xy[j] = x;
 				this.xy[j + 1] = y;
 				this.counts[list]++;
+				if (tk) {
+					this.tx[2 * tj] = x;
+					this.tx[2 * tj + 1] = y;
+				}
 				kx = Math.round(x * 2);
 				ky = Math.round(y * 2);
 			}

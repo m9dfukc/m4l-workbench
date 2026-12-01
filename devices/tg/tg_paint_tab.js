@@ -247,6 +247,15 @@ var PIP_C = -0.5;
 var PIP_R = 1;
 var DICE_REST = 0.8;
 var PIP_REST = 0.8;
+var RESET_R = 3;
+var RESET_REST = 0.62;
+var POWER_R = 3.5;
+var POWER_OFF = 0.45;
+function bypassOf(c) {
+  var col = colorOf(c);
+  if (!col) return false;
+  return col[0] < 0.01 && col[1] > 0.99 && col[2] > 0.99 && col[3] > 0.5;
+}
 function iconDots(label) {
   var r = PIP_R;
   var a = PIP_LO;
@@ -305,7 +314,13 @@ function varnameOf() {
   return attrStr("varname");
 }
 function isActive() {
-  return attrNum("active", 1) !== 0;
+  if (attrNum("active", 1) === 0) return false;
+  var t = null;
+  try {
+    t = box.getattr("tricolor");
+  } catch (e) {
+  }
+  return !bypassOf(t);
 }
 function value() {
   var v = 0;

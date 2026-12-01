@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Structural checks of the tg shell (`tg A.amxd`, face r2c) without Max, against docs/gui.md,
+"""Structural checks of the shell of Tangled Geometry (`tg.amxd`, face r3) without Max, against docs/gui.md,
 docs/engine-interface.md, docs/shell-interface.md and the face r2c decisions (docs/face-r2-2026-12-01.md R1, R5,
 R6; rects of build/tg/design/r2/r2c-rects.md). The expectations below are written from those documents, not
 imported from the generator (except the reverb's working ranges, which bootstrap_shell.REVERB holds in one table
-on purpose). The v0.1 checker is frozen as check_shell_v01.py for tg B (decision R2).
+on purpose). The v0.1 checker is frozen in _legacy/scripts/check_shell_v01.py for tg B (decision R2).
 
 - device: an instrument .amxd, 852 px wide, openinpresentation 1, a description
 - parameters: exactly the 65 automatable + 3 stored-only of gui.md §3, each with its class, Long / Short
@@ -22,9 +22,15 @@ on purpose). The v0.1 checker is frozen as check_shell_v01.py for tg B (decision
   routed as documented (outlet 1 into the 32 twins, 8 Level dials and 8 Sync menus), the Sync choices into the
   voices display, the three dice (no parameter, painter, `dice <n>` into the voices display), the Sync menus'
   tricolor saved as 1 0 1 0, Damping's scripting name
+- face r3 (docs/face-r3-2026-12-01.md): the dice 1 px lower; three row resets (no parameter, painter "Reset",
+  `reset <n>` into the voices display) in front of their labels; Reverb On as the "Power" glyph at 652 4 15 15;
+  the six reverb controls with tricolor saved as 0 1 1 0 and Reverb On -> !- 1. -> tricolor 0. 1. 1. $1 into
+  each; the captions Lo Cut / Hi Cut as painter live.texts ("~Lo Cut", ignoreclick, active 1) fed by
+  Reverb On -> active $1; AA (gen~ `aa`) in place of Run; `contrast 1`, `trail 1`, `lrswitch 1` into the scope
+  at load; the buffers sized for the L/R ring (tgstate 49 frames, tgscope 4 channels); Display View Scope / Net / L/R
 - Push banks of gui.md §8; the device project lists every runtime file; every referenced file exists
 
-Usage: python3 devices/tg/scripts/check_shell.py [AMXD ...]   (default: devices/tg/tg A.amxd)
+Usage: python3 devices/tg/scripts/check_shell.py [AMXD ...]   (default: devices/tg/tg.amxd)
 Exit 0 when all checks pass, 1 otherwise.
 """
 
@@ -69,7 +75,7 @@ for k in range(NV):
     EXPECT[f"{k + 1} Sync"] = ("live.menu", f"{k + 1} Sync", E, SYNC + [f"Man {NOTES[k]}"], 20, A, [cx(k), 147, 34, 15],
                                f"sync{k + 1}")
 EXPECT["Edit Mode"] = ("live.tab", "Edit Mode", E, ["Draw", "Morph", "Rand"], 0, S, [340, 7, 18, 49], None)
-EXPECT["Display View"] = ("live.tab", "View", E, ["Scope", "Net"], 0, S, None, None)
+EXPECT["Display View"] = ("live.tab", "View", E, ["Scope", "Net", "L/R"], 0, S, None, None)  # r3: L/R
 EXPECT["Macro X"] = ("live.dial", "X", F, (0, 0.7), 0.35355, A, [538, 6, 52, 48], "macx")
 EXPECT["Macro Y"] = ("live.dial", "Y", F, (0, 0.7), 0.35355, A, [592, 6, 52, 48], "macy")
 EXPECT["FM Curve"] = ("live.dial", "FM", F, (0, 1), 0.504, A, [538, 58, 52, 48], "power")
@@ -88,12 +94,12 @@ GUI_REVERB = {"Reverb Size": ("Size", (-48, 60), [654, 6, 52, 48], 12, 9),  # 9 
               "Reverb Lo Cut": ("Lo Cut", (0, 30), [654, 147, 52, 15], 0, 4),
               "Reverb Hi Cut": ("Hi Cut", (0, 30), [708, 147, 52, 15], 6, 4)}
 # Reverb On (face r2c, R1 `rvon`): a toggle at the former "Reverb" label's place, default on
-EXPECT["Reverb On"] = ("live.text", "Reverb", E, ["Off", "On"], 1, A, [654, 109, 52, 15], "rvon")
+EXPECT["Reverb On"] = ("live.text", "Reverb", E, ["Off", "On"], 1, A, [652, 4, 15, 15], "rvon")  # r3: power glyph
 # development switches in the patching view (lead, shell round 2): Param -> (default, clickable values)
 DEV_SWITCHES = {"boost": (1, [0, 1]), "xsyncfm": (2, [0, 1, 2])}
 EXPECT["Damping"] = ("live.dial", "Damping", F, (2.302585, 23025.85), 2302.585, A, [770, 6, 52, 48], "damping")
 EXPECT["Output"] = ("live.dial", "Output", F, (-48, 0), -6, A, [770, 58, 52, 48], "outdb")
-EXPECT["Run"] = ("live.text", "Run", E, ["Off", "On"], 1, A, [770, 128, 52, 15], "on")
+EXPECT["Anti-Aliasing"] = ("live.text", "AA", E, ["Off", "On"], 0, A, [770, 128, 52, 15], "aa")  # r3: Run's place
 EXPECT["DC Block"] = ("live.text", "DC", E, ["Off", "On"], 1, A, [770, 147, 52, 15], "dcblock")
 
 # face r2c (r2c-rects.md §1): the page column 18 px, everything right of the Voices panel 12 px to the left
@@ -106,19 +112,26 @@ METER_AREA = [826, 8, 14, 153]
 # Reverb On toggle) are gone
 LABELS = {"Osc": [8, 4, 38, 13], "Table": [8, 16, 38, 13], "Value": [8, 103, 38, 13], "Level": [8, 125, 38, 13],
           "Sync": [8, 146, 38, 13], "Sync Length": [538, 128, 52, 13], "Phase": [592, 128, 52, 13],
-          "Lo Cut": [654, 128, 52, 13], "Hi Cut": [708, 128, 52, 13]}
+          }
+# r3: the reverb's captions, painter live.texts the shell can draw inactive (label "~<text>")
+CAPTIONS = {"lbl_locut": ("Lo Cut", [654, 128, 52, 13]), "lbl_hicut": ("Hi Cut", [708, 128, 52, 13])}
+REVERB_DIM = ["rv_size", "rv_decay", "rv_mod", "rv_mix", "rv_locut", "rv_hicut"]
+BYPASS_OFF = [0.0, 1.0, 1.0, 0.0]
+# r3: the row resets: scripting name -> (rect, message to the voices display, the label it sits in front of)
+RESETS = {"reset_value": ([36, 104, 11, 15], "reset 0", "lbl_value"), "reset_level": ([36, 125, 11, 15], "reset 1", "lbl_level"),
+          "reset_sync": ([36, 147, 11, 15], "reset 2", "lbl_sync")}
 # the dice (decision R6, display-notes "Shell needs" (a)): scripting name -> (label, rect, message to the voices)
-DICE = {"dice_value": ("Dice2", [340, 104, 18, 15], "dice 0"), "dice_level": ("Dice3", [340, 125, 18, 15], "dice 1"),
-        "dice_sync": ("Dice4", [340, 147, 18, 15], "dice 2")}
+DICE = {"dice_value": ("Dice2", [340, 105, 18, 15], "dice 0"), "dice_level": ("Dice3", [340, 126, 18, 15], "dice 1"),
+        "dice_sync": ("Dice4", [340, 148, 18, 15], "dice 2")}  # r3: 1 px lower (on the rows' axis)
 BANKS = [
     ("Main", ["Damping", "Output", "Macro X", "Macro Y", "FM Curve", "Read Curve", "Sync Length", "Sync Phase"],
-     ["Run", "DC Block"]),
+     ["Anti-Aliasing", "DC Block"]),
     ("Reverb", ["Reverb Size", "Reverb Decay", "Reverb Mod", "Reverb Mix", "Reverb Lo Cut", "Reverb Hi Cut", "Damping",
                 "Output"], ["Reverb On"]),
 ] + [(name, [f"{k} {long}" for k in range(1, NV + 1)], []) for name, long in
      (("FM", "FM"), ("Freq Read", "Freq Read"), ("Amp Read", "Amp Read"), ("Band", "Band"), ("Level", "Level"),
       ("Sync", "Sync"))]
-DEV_PARAMS = {"xorder", "xfclip"}  # development switches left at their defaults (engine-interface.md §4)
+DEV_PARAMS = {"xorder", "xfclip", "on"}  # r3: `on` (Run's reset) stays at its default 1, off the face  # development switches left at their defaults (engine-interface.md §4)
 PENDING = {"rvsize", "rvdecay", "rvmod", "rvmix", "rvlocut", "rvhicut"}  # the reverb port adds them
 TWINS = [f"{key}{k}" for key in ("fm", "fr", "ar", "bd") for k in range(1, NV + 1)]
 LEVELS = [f"lvl{k}" for k in range(1, NV + 1)]
@@ -136,7 +149,7 @@ def rect_eq(a, b) -> bool:
 
 
 def main(argv: list[str]) -> int:
-    files = [Path(a) for a in argv] or [DEVICE / "tg A.amxd"]
+    files = [Path(a) for a in argv] or [DEVICE / "tg.amxd"]
     return max(check(f) for f in files)
 
 
@@ -309,6 +322,55 @@ def check(amxd: Path) -> int:
         if not rect_eq(b.get("presentation_rect"), rect) or not b.get("presentation"):
             err(f"die {var}: rect {b.get('presentation_rect')}, r2c says {rect}")
 
+    # ---- r3: the row resets, Reverb On's dimming, the captions ----
+    for var, (rect, _m, lbl) in RESETS.items():
+        b = boxes.get(var_id.get(var, ""))
+        if b is None or b["maxclass"] != "live.text":
+            err(f"reset {var}: no live.text")
+            continue
+        if b.get("parameter_enable", 0) != 0 or (b.get("saved_attribute_attributes") or {}).get("valueof"):
+            err(f"reset {var}: must not be a parameter")
+        if b.get("mode", 1) != 0 or b.get("text") != "Reset" or b.get("texton") != "Reset":
+            err(f"reset {var}: want a button (mode 0) labelled 'Reset' (the painter's glyph)")
+        if b.get("jspainterfile") != "tg_paint_toggle.js":
+            err(f"reset {var}: jspainterfile must be tg_paint_toggle.js")
+        if not rect_eq(b.get("presentation_rect"), rect) or not b.get("presentation"):
+            err(f"reset {var}: rect {b.get('presentation_rect')}, r3 says {rect}")
+        lb = var_id.get(lbl)
+        if lb is None or order.index(b) < order.index(boxes[lb]):
+            err(f"reset {var}: must come after (in front of) its label {lbl}")
+    ron = var_id.get("reverb_on", "")
+    for var in REVERB_DIM:
+        b = boxes.get(var_id.get(var, ""))
+        if b is None:
+            continue
+        if b.get("tricolor") != BYPASS_OFF:
+            err(f"{var}: tricolor must be saved as 0 1 1 0 (the painters' inactive signature, off)")
+        sa = b.get("saved_attribute_attributes") or {}
+        if "tricolor" not in sa:
+            err(f"{var}: tricolor not in saved_attribute_attributes")
+    inv = [d for d, _ in dests(ron, 0) if text(d) == "!- 1."]
+    tri = [m for i_ in inv for m, _ in dests(i_, 0) if text(m) == "tricolor 0. 1. 1. $1"]
+    for var in REVERB_DIM:
+        if not tri or not feeds(tri[0], 0, var_id.get(var, ""), 0):
+            err(f"Reverb On -> !- 1. -> tricolor 0. 1. 1. $1 -> {var} missing")
+    act = [m for m, _ in dests(ron, 0) if text(m) == "active $1"]
+    for var, (label, rect) in CAPTIONS.items():
+        b = boxes.get(var_id.get(var, ""))
+        if b is None or b["maxclass"] != "live.text":
+            err(f"caption {var}: no live.text")
+            continue
+        if b.get("parameter_enable", 0) != 0 or b.get("text") != "~" + label or b.get("ignoreclick") != 1 \
+                or b.get("active", 1) != 1 or b.get("jspainterfile") != "tg_paint_toggle.js":
+            err(f"caption {var}: want a painter live.text '~{label}', no parameter, ignoreclick 1, saved active 1")
+        if not rect_eq(b.get("presentation_rect"), rect):
+            err(f"caption {var}: rect {b.get('presentation_rect')}, want {rect}")
+        prv = order[order.index(b) - 1]
+        if not (prv.get("maxclass") == "ubutton" and prv.get("varname") == var + "_tip"):
+            err(f"caption {var}: no hover zone {var}_tip right before it")
+        if not act or not feeds(act[0], 0, b["id"], 0):
+            err(f"Reverb On -> active $1 -> caption {var} missing")
+
     # ---- info texts ----
     for k, b in enumerate(order):
         who = str(b.get("varname") or b["maxclass"])
@@ -325,6 +387,10 @@ def check(amxd: Path) -> int:
         if not b.get("presentation"):
             continue
         cls = b["maxclass"]
+        if cls == "live.text" and b.get("ignoreclick") == 1:
+            if txt or title:
+                err(f"info text of {who}: an ignoreclick caption never shows one (its hover zone does)")
+            continue
         if cls in ("panel", "live.comment", "comment"):
             if txt or title:
                 err(f"info text of {who}: a {cls} never shows one in Live (use a ubutton zone)")
@@ -404,6 +470,17 @@ def check(amxd: Path) -> int:
         return not b.get("hidden")
 
     def allowed(a: dict, c: dict) -> bool:
+        names = {str(a.get("varname")), str(c.get("varname"))}
+        # r3: a row reset in front of its label and the label's hover zone
+        for var, (_r, _m, lbl) in RESETS.items():
+            if var in names and names & {lbl, lbl + "_tip"}:
+                return True
+        # r3: the power glyph in front of Size's box; a caption over its own hover zone
+        if names == {"reverb_on", "rv_size"}:
+            return True
+        for var in CAPTIONS:
+            if names == {var, var + "_tip"}:
+                return True
         if {a["maxclass"], c["maxclass"]} == {"ubutton", "live.comment"}:
             z, lb = (a, c) if a["maxclass"] == "ubutton" else (c, a)
             if z.get("varname") == str(lb.get("varname")) + "_tip" and idx[z["id"]] == idx[lb["id"]] - 1:
@@ -459,7 +536,7 @@ def check(amxd: Path) -> int:
         gen = gens[0]
         if boxes[gen]["numinlets"] != nin or boxes[gen]["numoutlets"] != 4:
             err(f"gen~ box ports {boxes[gen]['numinlets']} in / {boxes[gen]['numoutlets']} out; GenExpr in1..in{nin}, 4 outs")
-    for t in ("buffer~ ---tgstate @samps 48 1", "buffer~ ---tgscope @samps 2048 2"):
+    for t in ("buffer~ ---tgstate @samps 49 1", "buffer~ ---tgscope @samps 2048 4"):  # r3: the L/R ring
         if len(by_text(t)) != 1:
             err(f"no single '{t}'")
     if not (DEVICE / "tg.gendsp").is_file():
@@ -605,6 +682,11 @@ def check(amxd: Path) -> int:
                 tw = var_id.get(var)
                 if not tw or not feeds(tr[0], i, tw, 0):
                     err(f"route outlet {i} -> {var} ({name}) missing")
+        for var, (_rect, message, _lbl) in RESETS.items():
+            rs = var_id.get(var, "")
+            if not any(boxes[m]["maxclass"] == "message" and text(m) == message and feeds(m, 0, v, 0)
+                       for m, _ in dests(rs, 0)):
+                err(f"reset {var}: outlet 0 -> [{message}( -> voices display missing")
         for var, (_label, _rect, message) in DICE.items():
             die = var_id.get(var, "")
             if not any(boxes[m]["maxclass"] == "message" and text(m) == message and feeds(m, 0, v, 0)
@@ -637,6 +719,10 @@ def check(amxd: Path) -> int:
         if len(rw) != 1 or not feeds(rw[0], 0, sc, 0) or not any(
                 feeds(t_, o, rw[0], 0) for t_ in init_ts for o in range(boxes[t_]["numoutlets"])):
             err("'rewire 1' (live.thisdevice init chain -> scope display) missing")
+        for m in ("contrast 1", "trail 1", "lrswitch 1"):
+            mm = by_text(m)
+            if len(mm) != 1 or not feeds(mm[0], 0, sc, 0):
+                err(f"'{m}' (init chain -> scope display) missing")
         if not mr or not feeds(mr[0], 2, gen, 0):
             err("NET rewiring: route macx macy reject outlet -> gen~ inlet 0 missing (drag values)")
         if not vr or not tr or not feeds(vr[0], 1, tr[0], 0):

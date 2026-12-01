@@ -17,6 +17,8 @@
 // Dice (r2, R6): `dice 0|1|2` rolls the Value row (the selected channel), the eight levels or the Sync
 // choices of the voices on a note value (Off and Man untouched); each changed parameter goes out once on
 // outlet 0 and once on outlet 1, as at a mouse-up. tg B's shell never sends `dice`.
+// Row reset (r3): `reset 0|1|2` sets the same row to its defaults (Value 0.5 for the selected channel,
+// Level 1, Sync Off for every voice, Man included), through the same path as a die. tg A only.
 //
 // Messages in (inlet 0):
 //   buffers <state>            name of buffer~ ---tgstate (the shell resolves ---); starts the timer (20 ticks/s; engine-driven redraws at 10 fps)
@@ -26,6 +28,7 @@
 //                              parameter values (the same "prepend <name>" messages gen~ gets; sync*
 //                              only for the Sync die: until heard, a voice counts as Off)
 //   dice <0..2>                r2: roll the Value row (selected channel), the Levels, the Syncs
+//   reset <0..2>               r3: the same row to its defaults (Value 0.5, Level 1, Sync Off)
 //   xyinside <0|1>             r2c: 1 = draw the X/Y factor inside the display and stop sending `xy`
 //                              (tg A's shell sends 1 at load; default 0 = v0.1, as tg B and tg D need)
 //   hover <0..8>, select <0..8> the scope's hovered / selected voice (1-based, 0 = none)
@@ -35,7 +38,8 @@
 //   profile <0|1>              profiler (devices/tg/test/paintprof/): 0 posts "tg_prof voices <json>"
 //   bang                       read the state buffer and redraw
 // Outlets:
-//   0  <name> <value>          during a drag: values for gen~ ("fm3 0.42")
+//   0  <name> <value>          during a drag: values for gen~ ("fm3 0.42"); after a die or a reset
+//                              each changed value once
 //   1  <name> <value>          at mouse-up / double-click: values for the live.numbox twins; after a
 //                              die also lvl1..8 (Level dials) and sync1..8 (Sync menus)
 //   2  hover <0..8>, select <0..8>   to the scope
@@ -98,6 +102,7 @@ import {
 	headCells,
 	hoverAt,
 	parseSyncName,
+	resetRow,
 	rollSync,
 	rollUnit,
 	SYNC_OFF,
@@ -255,26 +260,35 @@ function xyinside(v: number): void {
 /** Roll a row (gui.md §5, R6): 0 Value (the selected channel), 1 Level, 2 Sync. */
 function dice(v: number): void {
 	const row = Math.round(Number(v));
+	if (row === DIE_VALUE) setRow(row, rollUnit());
+	else if (row === DIE_LEVEL) setRow(row, rollUnit());
+	else if (row === DIE_SYNC) setRow(row, rollSync(syncs));
+}
+
+/** Reset a row to its defaults (r3, gui.md §5): 0 Value (the selected channel) 0.5, 1 Level 1, 2 Sync Off. */
+function reset(v: number): void {
+	const row = Math.round(Number(v));
+	if (row === DIE_VALUE || row === DIE_LEVEL || row === DIE_SYNC) setRow(row, resetRow(row));
+}
+
+/** A die's or a reset's new row: each changed parameter once on outlet 0 (gen~), then once on outlet 1 (its object). */
+function setRow(row: number, next: number[]): void {
 	let names: string[];
-	let next: number[];
 	let prev: number[];
 	if (row === DIE_VALUE) {
 		gesture = null;
 		prev = values[chan];
-		next = rollUnit();
 		names = next.map((_, k) => paramName(chan, k));
 		values[chan] = next.slice();
 	} else if (row === DIE_LEVEL) {
 		prev = levels.slice();
-		next = rollUnit();
 		names = next.map((_, k) => `lvl${k + 1}`);
 		for (let k = 0; k < NV; k++) levels[k] = next[k];
-	} else if (row === DIE_SYNC) {
+	} else {
 		prev = syncs.slice();
-		next = rollSync(syncs);
 		names = next.map((_, k) => `sync${k + 1}`);
 		for (let k = 0; k < NV; k++) syncs[k] = next[k];
-	} else return;
+	}
 	const ks = changed(prev, next);
 	for (const k of ks) outlet(0, names[k], next[k]);
 	for (const k of ks) outlet(1, names[k], next[k]);

@@ -13,6 +13,12 @@ is the source of truth and this file is updated from it.
 > `tg B.amxd` and `tg D.amxd` keep their v0.1 shells (R2): B loads the same scripts and shows the
 > one-band layout; D keeps its own two-band layout.
 
+> **Face revision 3 (r3), 2026-12-01.** Decisions S1–S10 in `face-r3-2026-12-01.md` (drawn at 1×,
+> mock-up `build/tg/design/r3/`, local), marked **r3:** in place and as G28–G33 in §9.2: a reset glyph
+> beside each row label, the dice 1 px lower, Reverb On as a power glyph at the reverb panel's top left
+> (no label; off dims the panel, the controls stay editable), AA in place of Run, the scope with more
+> contrast, a 20-ms line trail and an L/R view.
+
 > **Built 2026-12-01.** The shell was generated from this spec in the overnight run as `tg A.amxd`
 > (decision N1; `scripts/bootstrap_shell.py`, `shell.md`) and loaded in Live on its bundled Max 9.1.5
 > (`live-test-2026-12-01.md`). The spec below is left as decided. Where the built device deviates:
@@ -112,8 +118,8 @@ until then.
 | Decay | `live.dial` 48 | Reverb Decay / Decay | 0 … 120 | A | 708 6 52 48 |
 | Mod (the original's Daub) | `live.dial` 48 | Reverb Mod / Mod | 0 … 2 | A | 654 58 52 48 |
 | Mix | `live.dial` 48 | Reverb Mix / Mix | 0 … 100 % | A | 708 58 52 48 |
-| **Reverb On** (r2, item 8) | `live.text` toggle (mouse-up) at the place of the former "Reverb" title, drawn by `tg_paint_toggle.js` as the Run / DC pills; label "Reverb" | Reverb On / Reverb | Off · On, default On; off = the reverb is bypassed with a 30-ms crossfade, its tail cut and its processing skipped; on again starts from an empty reverb (gen~ `rvon`, `engine-interface.md`). When off only the toggle goes dark; the dials stay as they are | A | 654 109 52 15 |
-| "Lo Cut", "Hi Cut" | `live.comment`, centred | | | — | 654 128 52 13, 708 128 52 13 |
+| **Reverb On** (r2, item 8; **r3:** a power glyph, no label, G29) | `live.text` toggle (mouse-up), label "Power": `tg_paint_toggle.js` draws a 9-px power glyph (on: the text tone, off: 45 % of the way from the panel tone), in front of Size's box | Reverb On / Reverb | Off · On, default On; off = the reverb is bypassed with a 30-ms crossfade, its tail cut and its processing skipped; on again starts from an empty reverb (gen~ `rvon`, `engine-interface.md`). **r3:** when off the six reverb controls and the two captions are drawn inactive (G30); they stay editable | A | **r3:** 652 4 15 15 (r2c: 654 109 52 15) |
+| "Lo Cut", "Hi Cut" | **r3:** `live.text` captions without a parameter (label "~Lo Cut", ignoreclick, active 1; their hover zones behind them), centred; inactive while the reverb is off (r2c: `live.comment`) | | | — | 654 128 52 13, 708 128 52 13 |
 | Lo Cut, Hi Cut | `live.numbox` LCD | Reverb Lo Cut / Lo Cut, Reverb Hi Cut / Hi Cut | 0 … 30 each | A | 654 147 52 15, 708 147 52 15 |
 
 ### 3.5 Out panel (766 4 78 161)
@@ -122,14 +128,15 @@ until then.
 |---|---|---|---|---|---|
 | **Damping** (G15) | `live.dial` 48, its arc in the theme accent (§2) | Damping / Damping | 2.3 ms … 23 s (time to −20 dB), exponential, default 2.3 s | A | 770 6 52 48 |
 | Output | `live.dial` 48 | Output | −48 … 0 dB, default −6 dB | A | 770 58 52 48 |
-| Run | `live.text` toggle (mouse-up) | Run / Run | Off · On, default On; its rising edge resets the engine (`port-decisions.md` §4) | A | 770 128 52 15 |
+| **AA** (**r3**, G31; replaces Run) | `live.text` toggle (mouse-up), a pill as DC | Anti-Aliasing / AA | Off · On, default Off; the voices at 2 × the rate inside gen~ (`aa`, `port-decisions.md` §5); a switch dips the voice sum for 20 ms, the voices keep their state | A | 770 128 52 15 |
 | DC | `live.text` toggle (mouse-up) | DC Block / DC | Off · On, default On | A | 770 147 52 15 |
 | Meter | `live.meter~`, stereo, graphite colours | | | — | 826 8 14 153 |
 
 Damping is a regular dial; only its accent arc sets it apart from the other dials.
 
 **Count (r2):** 65 automatable parameters (48 per voice, Macro X, Macro Y, FM Curve, Read Curve, Sync
-Length, Sync Phase, Damping, 6 reverb, Reverb On, Output, Run, DC Block) + 3 stored-only UI states
+Length, Sync Phase, Damping, 6 reverb, Reverb On, Output, Run, DC Block; **r3:** Anti-Aliasing in place of
+Run) + 3 stored-only UI states
 (Edit Channel, Edit Mode, Display View). Trig went out and Reverb On came in, so the count stays 65;
 the three dice are not parameters. **No Mult parameters** (Q3a, §6).
 
@@ -358,6 +365,19 @@ are in `face-r2-2026-12-01.md`.
 | G25 | **The X/Y factor inside the voices display** (variant c): top right of the bars, 8 pt, quiet; a chip behind it when the factor is not ×1.00 or bar 8 reaches into it. The page column's "XY" comments go. Replaces where G4 shows the factor | user, 2026-12-01: "Variante c nehmen"; chip R4/R5 |
 | G26 | **Reverb On**: the "Reverb" title becomes a `live.text` toggle (automatable, default on; off = bypass with a 30-ms fade, the tail cut, the processing skipped); when off only the toggle goes dark. In the Reverb Push bank | user, 2026-12-01: "ok" |
 | G27 | **Key** (Root, Scale, a Key amount; a third Perform column) is a later step, after the user has heard r2 | user, 2026-12-01 |
+
+### 9.2 Face revision 3 (user, 2026-12-01)
+
+Drawn at 1× before building; details, Gemini's points and tests in `face-r3-2026-12-01.md` (S1–S10).
+
+| # | Decision | From |
+|---|---|---|
+| G28 | **Row reset:** a 7-px reset glyph right of each row label (36 104/125/147 11 15, `live.text` buttons, no parameter), rest tone 0.62, pressed the text tone; `reset <n>` → the voices display writes the row's defaults (Value 0.5 for the shown channel, Level 1, Sync Off incl. Man) as a die does. **The dice 1 px lower** (340 105/126/148): on the rows' axis | user: variant a, tone 0.62; "the dice seem 1 px too high" (S1, S2) |
+| G29 | **Reverb On as a power glyph** at the reverb panel's top left (652 4 15 15), no label; row 109 empty. Changes G26 | user: "corner", then Gemini's "top left, no caption" (S3) |
+| G30 | **Reverb off dims the reverb panel** (the six controls through a tricolor signature, so they stay editable; the captions through `active`). Replaces G26's "only the toggle goes dark" | user, Gemini (S4) |
+| G31 | **AA replaces Run** (770 128): Anti-Aliasing / AA, default Off; Main bank button. Run's reset stays off the face. Changes G17 | user (S5, S6) |
+| G32 | **Scope: more contrast and a 20-ms 1-px line trail** per voice instead of dots (tg A only) | user (S7, S8) |
+| G33 | **Scope L/R view:** a slide-switch glyph at the scope view's bottom right toggles x freq read / y amp read ↔ x left / y right, the footer's hint changes with it; Display View Scope · Net · L/R | user (S9) |
 
 Scope changes against `port-decisions.md`: §6's working names and the four Mult parameters are
 replaced by §3 here; D3 records sync, X/Y and the reverb as v0.1.

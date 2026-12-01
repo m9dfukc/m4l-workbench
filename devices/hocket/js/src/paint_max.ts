@@ -2,7 +2,7 @@
 // Adapted from aliasing's paint_max.ts. ES5 ONLY (see kit.ts). Every access to box/max is guarded:
 // a failing attribute read must never stop paint(), it falls back to a neutral value instead.
 
-import { enumLabelsFrom, firstNumber, themePalette, type Palette, type RGBA } from "./kit.ts";
+import { bypassOf, enumLabelsFrom, firstNumber, themePalette, type Palette, type RGBA } from "./kit.ts";
 
 export var FONT = "Ableton Sans Medium";
 export var FONT_BOLD = "Ableton Sans Bold";
@@ -56,7 +56,13 @@ export function varnameOf(): string {
 }
 
 export function isActive(): boolean {
-	return attrNum("active", 1) !== 0;
+	if (attrNum("active", 1) === 0) return false;
+	// r3: the shell's inactive look without blocking the mouse (kit.ts bypassOf)
+	var t: any = null;
+	try {
+		t = box.getattr("tricolor");
+	} catch (e) {}
+	return !bypassOf(t);
 }
 
 export function value(): number {

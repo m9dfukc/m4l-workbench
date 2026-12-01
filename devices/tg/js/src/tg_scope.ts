@@ -22,8 +22,13 @@
 //
 // Messages in (inlet 0):
 //   buffers <state> <scope>    names of buffer~ ---tgstate and ---tgscope; starts the timer (15 fps)
-//   view <0|1>                 Scope, Net (the hidden Display View live.tab: recall and echo)
+//   view <0|1|2>               Scope, Net, r3: Scope L/R (the hidden Display View live.tab: recall and echo;
+//                              2 only from tg A, whose buffers hold the L/R ring)
 //   rewire <0|1>               the network view as an editor (default 0: tg B's shell never sends it)
+//   lrswitch <0|1>             r3 (tg A): the L/R switch at the scope view's bottom right (default 0)
+//   contrast <0|1>             r3 (tg A): brighter, larger scope dots and stronger network arrows (default 0)
+//   trail <0|1>                r3 (tg A): the scope as fading 1-px lines over 20 ms (after the original's XY
+//                              Scope, Fade Time 50 ms) instead of dots over `persist` frames (default 0)
 //   persist <frames>           ring frames read per redraw, all voices together (8 .. 2048, rounded
 //                              to a multiple of 8; default 640 = 80 points per voice, about 27 ms:
 //                              gen~ writes 3000 points per voice and second, engine-interface.md §5.2);
@@ -39,7 +44,7 @@
 //   0  macx <v>, macy <v>      the X/Y pad (drag, double-click, Center) -> the Macro X / Y dials
 //      fr<k> <v>, ar<k> <v>    rewiring only: during the drag, each new value -> gen~ (the shell's
 //                              `route macx macy` passes them on its reject outlet)
-//   1  view <0|1>              a click on SCOPE / NET -> the hidden Display View live.tab
+//   1  view <0|1|2>            a click on SCOPE / NET or the L/R switch -> the hidden Display View live.tab
 //      fr<k> <v>, ar<k> <v>    rewiring only: at mouse-up, once if the value changed -> the Value twin
 //                              (the shell's `route view` reject outlet -> the twins' `route fm1 … bd8`)
 //   2  hover <0..8>, select <0..8>   to the voices display
@@ -62,6 +67,8 @@ import {
 	MACRO_CENTER,
 	NV,
 	PERSIST_FRAMES,
+	TRAIL_FRAMES,
+	ST_LR,
 	paramName,
 	RING_FRAMES,
 	SCOPE_STRIDE,
@@ -102,6 +109,12 @@ import {
 	crossPoint,
 	dashes,
 	dotLevel,
+	dotLevelHi,
+	scopePoint,
+	LR_FRAMES,
+	LR_GLYPH,
+	LR_HIT,
+	VIEW_LR,
 	headerHit,
 	inRect,
 	macroAt,
@@ -150,6 +163,18 @@ let padDrag = false;
 
 // ---- rewiring (net view as an editor; off until `rewire 1`) ----
 let rewireOn = false;
+/** r3: tg A's higher contrast (`contrast 1`); 0 = v0.1's look, as tg B and tg D keep */
+let contrastHi = false;
+/** r3: the scope as fading lines (`trail 1`, tg A); false = v0.1's dots */
+let trailOn = false;
+/** r3: the scope view shows the output, x = L, y = R (Display View 2) */
+let lrOn = false;
+/** r3: the L/R switch is shown and clickable (`lrswitch 1`, tg A only) */
+let lrSwitch = false;
+/** r3: the L/R trace, newest LR_FRAMES points (x, y in display pixels), oldest first; NaN = no point */
+const lrXY = new Float32Array(LR_FRAMES * 2);
+let lrN = 0;
+const lrKey = new Int32Array(LR_FRAMES * 2);
 /** A press closer than this to its start point (px) does not move a tail yet (a click only selects). */
 const DRAG_DEAD = 3;
 /** After mouse-up the tail stays at its target until the engine's 500-ms smoother has (nearly) got there. */
@@ -179,20 +204,58 @@ timer.interval = tickMs(SCOPE_FPS);
 
 // ---- data ---------------------------------------------------------------------------------------
 
+let lrW = 0;
+
+/** r3: read the newest LR_FRAMES frames of the L/R ring (tgscope channels 3, 4 in Buffer's 1-based count)
+ * into lrXY; true when the trace moved by half a pixel anywhere. */
+function readLR(): boolean {
+	const spans = ringSpans(((lrW % RING_FRAMES) + RING_FRAMES) % RING_FRAMES, LR_FRAMES);
+	let n = 0;
+	let changed = false;
+	for (const sp of spans) {
+		const l = arr(scopeBuf!.peek(3, sp.start, sp.n));
+		const r = arr(scopeBuf!.peek(4, sp.start, sp.n));
+		for (let i = 0; i < sp.n && n < LR_FRAMES; i++, n++) {
+			const lv = Number(l[i]);
+			const rv = Number(r[i]);
+			const ok = Number.isFinite(lv) && Number.isFinite(rv);
+			const [x, y] = ok ? scopePoint(lv, rv) : [NaN, NaN];
+			lrXY[2 * n] = x;
+			lrXY[2 * n + 1] = y;
+			const kx = ok ? Math.round(x * 2) : -100000;
+			const ky = ok ? Math.round(y * 2) : -100000;
+			if (kx !== lrKey[2 * n] || ky !== lrKey[2 * n + 1]) changed = true;
+			lrKey[2 * n] = kx;
+			lrKey[2 * n + 1] = ky;
+		}
+	}
+	if (n !== lrN) changed = true;
+	lrN = n;
+	return changed;
+}
+
 /** Read the state and, in the scope view, the ring; true when the picture changed. */
 function readData(): boolean {
 	if (stateBuf) {
 		try {
-			decodeStateInto(stateBuf.peek(1, 0, STATE_FRAMES), st);
+			const sa = stateBuf.peek(1, 0, lrOn ? STATE_FRAMES + 1 : STATE_FRAMES);
+			decodeStateInto(sa, st);
+			if (lrOn) lrW = Math.floor(Number(arr(sa)[ST_LR]) || 0);
 		} catch (e) {
 			// keep the last state
 		}
 	}
 	let moved = false;
 	const tr = prof.on ? prof.now() : 0;
-	if (scopeBuf && viewValue === VIEW_SCOPE) {
+	if (scopeBuf && viewValue === VIEW_SCOPE && lrOn) {
 		try {
-			const spans = ringSpans(st.ring, persistFrames);
+			moved = readLR();
+		} catch (e) {
+			// keep the last trace
+		}
+	} else if (scopeBuf && viewValue === VIEW_SCOPE) {
+		try {
+			const spans = ringSpans(st.ring, trailOn ? TRAIL_FRAMES : persistFrames);
 			if (spans.length) {
 				const f0 = scopeBuf.peek(1, spans[0].start, spans[0].n);
 				const a0 = scopeBuf.peek(2, spans[0].start, spans[0].n);
@@ -290,17 +353,38 @@ function buffers(state: string, scope: string): void {
 }
 
 function view(v: number): void {
-	const nv = Number(v) ? VIEW_NET : VIEW_SCOPE;
+	const iv = Math.round(Number(v));
+	const nv = iv === VIEW_NET ? VIEW_NET : VIEW_SCOPE;
+	const nlr = iv === VIEW_LR;
 	padDrag = false;
-	if (nv === viewValue) return;
+	if (nv === viewValue && nlr === lrOn) return;
 	rw = null;
 	viewValue = nv;
+	lrOn = nlr;
+	lrN = 0;
 	dots.invalidate();
 	readData();
 	redrawNow();
 }
 
 /** The network view as an editor (rewiring by dragging tails): 1 on, 0 off (default; tg B never sends it). */
+function lrswitch(v: number): void {
+	lrSwitch = Boolean(Number(v));
+	if (!lrSwitch && lrOn) setView(VIEW_SCOPE, false);
+	invalidate();
+}
+
+function trail(v: number): void {
+	trailOn = Boolean(Number(v));
+	dots.invalidate();
+	invalidate();
+}
+
+function contrast(v: number): void {
+	contrastHi = Boolean(Number(v));
+	invalidate();
+}
+
 function rewire(v: number): void {
 	const on = Boolean(Number(v));
 	if (on === rewireOn) return;
@@ -401,11 +485,13 @@ function setMacro(mx: number, my: number): void {
 	redrawNow();
 }
 
-function setView(v: number): void {
-	if (v === viewValue) return;
+function setView(v: number, lr = lrOn): void {
+	if (v === viewValue && lr === lrOn) return;
 	viewValue = v;
+	lrOn = lr;
+	lrN = 0;
 	padDrag = false;
-	outlet(1, "view", v);
+	outlet(1, "view", v === VIEW_NET ? VIEW_NET : lr ? VIEW_LR : VIEW_SCOPE);
 	dots.invalidate();
 	readData();
 	redrawNow();
@@ -423,6 +509,7 @@ function onclick(x: number, y: number): void {
 	if (hh === "scope") return setView(VIEW_SCOPE);
 	if (hh === "net") return setView(VIEW_NET);
 	if (hh === "center") return setMacro(MACRO_CENTER, MACRO_CENTER);
+	if (viewValue === VIEW_SCOPE && lrSwitch && inRect(x, y, LR_HIT)) return setView(VIEW_SCOPE, !lrOn);
 	if (viewValue === VIEW_SCOPE) {
 		if (inRect(x, y, SQUARE)) {
 			padDrag = true;
@@ -547,12 +634,15 @@ function drawScope(p: Palette, f: number): void {
 	const s = SQUARE;
 	fillRect(s.x + Math.floor(s.w / 2), s.y, 1, s.h, shades(p).axis);
 	fillRect(s.x, s.y + Math.floor(s.h / 2), s.w, 1, shades(p).axis);
+	if (lrOn) drawLR(p);
+	else if (trailOn) drawTrail(p, f);
 	// dots: one path and one fill per group and brightness step
-	for (let g = 0; g < DOT_GROUPS; g++) {
+	for (let g = 0; g < DOT_GROUPS && !trailOn && !lrOn; g++) {
 		const on = g === 1;
 		const col = on ? p.accent : p.text;
-		const dimmed = f >= 0 && !on ? 0.4 : 1;
-		const sz = on ? 1.6 : 1.2;
+		const dimmed = f >= 0 && !on ? (contrastHi ? 0.5 : 0.4) : 1;
+		const sz = contrastHi ? (on ? 2 : 1.6) : on ? 1.6 : 1.2;
+		const lv = contrastHi ? dotLevelHi : dotLevel;
 		const hs = sz / 2;
 		for (let b = 0; b < AGE_BUCKETS; b++) {
 			const list = g * AGE_BUCKETS + b;
@@ -560,7 +650,7 @@ function drawScope(p: Palette, f: number): void {
 			if (!n) continue;
 			const o = list * dots.cap * 2;
 			for (let i = 0; i < n; i++) mgraphics.rectangle(dots.xy[o + 2 * i] - hs, dots.xy[o + 2 * i + 1] - hs, sz, sz);
-			rgbaMix(p.disp, col, dotLevel((b + 0.5) / AGE_BUCKETS) * dimmed);
+			rgbaMix(p.disp, col, lv((b + 0.5) / AGE_BUCKETS) * dimmed);
 			mgraphics.fill();
 		}
 	}
@@ -581,6 +671,92 @@ function drawScope(p: Palette, f: number): void {
 	mgraphics.move_to(cx, cy + 6);
 	mgraphics.line_to(cx, cy + 9);
 	mgraphics.stroke();
+}
+
+/**
+ * r3 trail: each voice's points joined in time order by a 1-px line, one stroke per group and age bucket (a
+ * segment takes the bucket of its older end), oldest faint, newest bright; the focus voice in the accent.
+ */
+function drawTrail(p: Palette, f: number): void {
+	const lv = contrastHi ? dotLevelHi : dotLevel;
+	mgraphics.set_line_cap("round");
+	mgraphics.set_line_join("round");
+	for (let g = 0; g < DOT_GROUPS; g++) {
+		const on = g === 1;
+		const col = on ? p.accent : p.text;
+		const dimmed = f >= 0 && !on ? (contrastHi ? 0.5 : 0.4) : 1;
+		mgraphics.set_line_width(1); // a hairline for every voice, the focus voice too (user, r3)
+		for (let b = 0; b < AGE_BUCKETS; b++) {
+			let any = false;
+			for (let v = 0; v < NV; v++) {
+				if ((v === f) !== on) continue;
+				const n = dots.tn[v];
+				const o = v * dots.rowCap;
+				let open = false;
+				for (let j = 0; j + 1 < n; j++) {
+					const x0 = dots.tx[2 * (o + j)];
+					const y0 = dots.tx[2 * (o + j) + 1];
+					const x1 = dots.tx[2 * (o + j + 1)];
+					const y1 = dots.tx[2 * (o + j) + 3];
+					if (dots.tb[o + j] !== b || !(x0 === x0) || !(x1 === x1)) {
+						open = false;
+						continue;
+					}
+					if (!open) mgraphics.move_to(x0, y0);
+					mgraphics.line_to(x1, y1);
+					open = true;
+					any = true;
+				}
+			}
+			if (!any) continue;
+			rgbaMix(p.disp, col, lv((b + 0.5) / AGE_BUCKETS) * dimmed);
+			mgraphics.stroke();
+		}
+	}
+}
+
+/** r3: the output as one 1-px line, x = L, y = R, faded by age in AGE_BUCKETS steps (as the voices' trail). */
+function drawLR(p: Palette): void {
+	const lv = contrastHi ? dotLevelHi : dotLevel;
+	mgraphics.set_line_cap("round");
+	mgraphics.set_line_join("round");
+	mgraphics.set_line_width(1);
+	const n = lrN;
+	for (let b = 0; b < AGE_BUCKETS; b++) {
+		let open = false;
+		let any = false;
+		const j0 = Math.floor((b * (n - 1)) / AGE_BUCKETS);
+		const j1 = Math.floor(((b + 1) * (n - 1)) / AGE_BUCKETS);
+		for (let j = j0; j < j1; j++) {
+			const x0 = lrXY[2 * j];
+			const x1 = lrXY[2 * j + 2];
+			if (!(x0 === x0) || !(x1 === x1)) {
+				open = false;
+				continue;
+			}
+			if (!open) mgraphics.move_to(x0, lrXY[2 * j + 1]);
+			mgraphics.line_to(x1, lrXY[2 * j + 3]);
+			open = true;
+			any = true;
+		}
+		if (!any) continue;
+		rgbaMix(p.disp, p.text, lv((b + 0.5) / AGE_BUCKETS));
+		mgraphics.stroke();
+	}
+}
+
+/** r3: the L/R switch at the scope view's bottom right: a small slide switch, its knob left (freq / amp) or
+ * right (L / R). */
+function drawLRSwitch(p: Palette): void {
+	const r = LR_GLYPH;
+	rgba(shades(p).pill);
+	mgraphics.set_line_width(1);
+	roundRect(r.x + 0.5, r.y + 0.5, r.w - 1, r.h - 1, (r.h - 1) / 2);
+	mgraphics.stroke();
+	const kx = lrOn ? r.x + r.w - r.h : r.x;
+	rgba(shades(p).dl);
+	mgraphics.ellipse(kx + 1.5, r.y + 1.5, r.h - 3, r.h - 3);
+	mgraphics.fill();
 }
 
 function drawNet(p: Palette, f: number): void {
@@ -612,7 +788,7 @@ function drawNet(p: Palette, f: number): void {
 	}
 	// arrows and tails: the dimmed ones first (one stroke / fill per colour), then the focus voice's on top
 	mgraphics.set_line_cap("butt");
-	const level = f < 0 ? 0.6 : 0.25;
+	const level = contrastHi ? (f < 0 ? 0.8 : 0.35) : f < 0 ? 0.6 : 0.25;
 	mgraphics.set_line_width(1);
 	rgbaMix(p.disp, p.freq, level);
 	for (let k = 0; k < NV; k++) if (k !== f) polyline(netArrow(fr(k), k, CH_FREQ));
@@ -655,7 +831,7 @@ function drawNet(p: Palette, f: number): void {
 	for (let k = 0; k < NV; k++) {
 		const [nx, ny] = ringPoint(k);
 		const tv = Math.abs(st.slot[k]);
-		rgbaMix(p.disp, p.text, 0.15 + 0.6 * tv);
+		rgbaMix(p.disp, p.text, (contrastHi ? 0.25 : 0.15) + 0.6 * tv);
 		mgraphics.ellipse(nx - NODE_R, ny - NODE_R, 2 * NODE_R, 2 * NODE_R);
 		mgraphics.fill();
 		if (k === f || k === landing) {
@@ -696,10 +872,12 @@ function drawFooter(p: Palette, f: number): void {
 			level: levels[f],
 		};
 		setFont(8.5);
-		text(footerText(u, FOOTER_W, measure), FOOTER_X, FOOTER_BASE, p.text, 8.5);
+		text(footerText(u, lrSwitch && viewValue === VIEW_SCOPE ? FOOTER_W - 26 : FOOTER_W, measure), FOOTER_X, FOOTER_BASE, p.text, 8.5);
+		if (viewValue === VIEW_SCOPE && lrSwitch) drawLRSwitch(p);
 		return;
 	}
-	const hint = viewValue === VIEW_SCOPE ? "x freq read · y amp read" : rewireOn ? "drag a dot: rewire · click: select" : "click a node: select";
+	if (viewValue === VIEW_SCOPE && lrSwitch) drawLRSwitch(p);
+	const hint = viewValue === VIEW_SCOPE ? (lrOn ? "x left · y right" : "x freq read · y amp read") : rewireOn ? "drag a dot: rewire · click: select" : "click a node: select";
 	text(hint, FOOTER_X, FOOTER_BASE, shades(p).dl, 8);
 }
 

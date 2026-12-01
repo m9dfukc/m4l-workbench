@@ -33,10 +33,29 @@ checks in Max/Live, then the done log. Evidence markers as in `AGENTS.md`.
   dice, the NET view and a bar). Round 6 found two defects, both fixed and re-checked in Live (Done).
   **Not heard**; the
   bundled Max 9.1.5 round for r2 is open.
-- **Next:** the user's listening of r2 and the presets (Reverb On's switch-on included); the dark
-  theme, Push and a Set reload (checks 17, 19, 20); Key (G27) after that.
+- **Face revision 3 of tg A built (2026-12-01, with the user, `docs/face-r3-2026-12-01.md` S1–S10):**
+  row resets beside the labels, the dice 1 px lower, Reverb On as a power glyph (off dims the panel),
+  **AA** (the voices at 2× inside gen~) in Run's place, the scope with more contrast, a 20-ms line trail
+  and an L/R view. Tested offline (host test: AA off = r2 in 118 / 118 renders), in standalone Max (smoke)
+  and in Live through the harness (console clean, 65 / 65 parameters, takes finite with AA on and off).
+- **Renamed (user, 2026-12-01):** the instrument is **Tangled Geometry**, the file `tg.amxd` (was `tg A.amxd`);
+  tg B and tg D rest frozen and loadable in `_legacy/` (smoke tests OK there).
+- **Next:** the face's look in Live and the user's
+  listening (AA, presets, the A/B against Reaktor); the dark theme, Push and a Set reload (checks 17, 19,
+  20); Key (G27) after that.
 
 ## Next
+
+- [ ] **r3 in Live, the rest:** (smoke tests of tg, legacy B, D and a harness round: done, `testlog/tg/2026-12-01.md`)
+      the face at 1× in both themes,
+      the reset and power glyphs, the dimmed reverb panel (Push and automation still move it), the scope's
+      trail and L/R view with real signals, the displays' and AA's CPU (`docs/face-r3-2026-12-01.md` Open).
+- [ ] **Presets, A/B against Reaktor:** after the user's template `.adv` (below): the `.adv` files into
+      `devices/tg/Presets/<bank>/` next to the device (to be gitignored); the user compares in one Live Set with
+      Reaktor as a plug-in, levels matched by ear (the presets sit at −20 dBFS rms).
+- [ ] **Brilliance (handoff §3.3):** tg A's output holds very little above 12 kHz (tone −59 dB, rhythm −68 dB
+      of the total, AA hardly changes it; `check_aa.py`); compare with renders of the original (48 kHz and
+      2×) once recorded.
 
 - [ ] **User, listening of face revision 2** (limiter after the device, monitor down): the r2c face at 1×
       in both themes, the dice, the NET rewiring, Reverb On (check 25), the dotted values; the open
@@ -56,10 +75,12 @@ checks in Max/Live, then the done log. Evidence markers as in `AGENTS.md`.
       `presets/A/_template.adv.xml`, checks the defaults) and
       `python3 tools/m4l_presets.py make devices/tg A "dist/tg/tg A/Presets" --device-ref "../tg A.amxd"`
       (the bank folders get `../../` themselves) (`docs/presets.md` §7).
-- [ ] **User, in Reaktor:** recall a Mongrel snapshot with Mults ≠ 1 (e.g. "BeatLike") and read the four
-      Mult faders within a second: does the recall reset them to 1.00? (`docs/presets.md` §2.8, R8). The
-      presets keep the stored Mults; `--mults recall` of the local converter gives the other reading
-      (50 presets change).
+- [ ] **The seven `xy-from-mults` presets** (`docs/presets.md` §2.8): the user saw in Reaktor (2026-12-01)
+      that a recall sets X / Y to the stored positions, not to the centre, so the stored Mults stay
+      (`--mults stored` confirmed for the 49 whose stored Mults follow their stored X / Y). Open: the seven whose stored Mults contradict their
+      stored X / Y; the converter set X / Y to the point that gives the stored Mults. Judge them in the
+      A/B against Reaktor; if the original plays them by the fader positions, the converter needs a
+      third mode.
 - [ ] **Levels are unsmoothed in the engine** (found in Live round 6, not from r2): all eight Levels
       jumped from 0 to 1 at once through the LOM take the output from exact zero to 0.98 in one sample,
       near the ceiling for about 20 ms [measured: Live harness 2026-12-01, `docs/live-test-2026-12-01.md`

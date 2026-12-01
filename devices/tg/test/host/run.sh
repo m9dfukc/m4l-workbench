@@ -11,7 +11,8 @@
 # Scenarios 1 - 17 run without Boost and reverb (rvmix 0, boost 0: the engine as it was before
 # them, bit for bit below the output ceiling's knee at 0.96); scenario 18 is the reverb
 # (docs/reverb.md 10 - 12); 19 the dotted sync values and 20 the reverb switch rvon (face-r2 R1,
-# port-decisions 9.7).
+# port-decisions 9.7); 21 face r3: AA and the L/R ring (check_aa.py; with build/tg/host-r2-ref/, the
+# renders of the r2 engine, every one of them must be equal: AA off is that engine bit for bit).
 # If build/tg/host-r1-ref/ exists (renders of the engine before face-r2: 16 sync choices, no rvon, made
 # by this script's previous version), every render it holds must be equal sample for sample (the sync
 # indices Off / Man moved from 14 / 15 to 20 / 21, so the scenarios are the same).
@@ -249,6 +250,20 @@ $RV "$OUT/rv_on06_st.wav" --seconds 5 --set rvmix=0.6
 $RV "$OUT/rv_on1t.wav" --seconds 5 $TONE --set outdb=0 --set rvmix=1 --set rvon=0 --at 3.0 rvon=1
 $RV "$OUT/rv_on1t_st.wav" --seconds 5 $TONE --set outdb=0 --set rvmix=1
 
+# 21 face r3: AA (the voices at 2x, gen~ aa) and the L/R ring (check_aa.py)
+#    a AA on: the default state, rhythm, tone (dry), the device's defaults with the reverb; at 96 kHz (the voices at 192 kHz); above 96 kHz AA does nothing
+$R "$OUT/aa_init.wav" --seconds 10 --set aa=1
+$R "$OUT/aa_rhythm.wav" --seconds 20 $RHYTHM --set aa=1
+$R "$OUT/aa_tone.wav" --seconds 6 $TONE --set aa=1
+$RV "$OUT/aa_rv.wav" --seconds 10 --set aa=1
+$R "$OUT/aa_init96.wav" --sr 96000 --seconds 4 --set aa=1
+$R "$OUT/init192.wav" --sr 192000 --seconds 2
+$R "$OUT/aa_init192.wav" --sr 192000 --seconds 2 --set aa=1
+#    b the switch: on at 2 s, off at 4 s (the voice sum dips over 10 ms, the rate changes at the bottom)
+$R "$OUT/aa_sw.wav" --seconds 6 $TONE --at 2.0 aa=1 --at 4.0 aa=0 --tap "$OUT/aa_sw.tap.wav"
+#    c the L/R ring with tg A's buffer sizes: the same sound, and the ring holds the output
+$R "$OUT/tone_lr.wav" --seconds 6 $TONE --lr --state "$OUT/tone_lr.state.f32" --scope "$OUT/tone_lr.scope.f32"
+
 echo "== m4l-analyze"
 cd "$ROOT/tools"
 export UV_CACHE_DIR="${UV_CACHE_DIR:-$ROOT/.uv-cache}"
@@ -262,3 +277,7 @@ REF=()
 [ -d "$ROOT/build/tg/host-v01-ref" ] && REF=(--ref "$ROOT/build/tg/host-v01-ref")
 [ -d "$ROOT/build/tg/host-r1-ref" ] && REF+=(--prev "$ROOT/build/tg/host-r1-ref")
 uv run python "$HERE/check_renders.py" "$OUT" ${REF[@]+"${REF[@]}"}
+# face r3: AA off = the r2 engine (build/tg/host-r2-ref: that engine's renders, kept before r3), AA on, L/R ring
+PREV2=()
+[ -d "$ROOT/build/tg/host-r2-ref" ] && PREV2=(--prev2 "$ROOT/build/tg/host-r2-ref")
+uv run python "$HERE/check_aa.py" "$OUT" ${PREV2[@]+"${PREV2[@]}"}

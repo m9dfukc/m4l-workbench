@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Smoke-test patch for standalone Max: the boxes of `devices/tg/tg A.amxd` (face r2c; the saved shell, read as it is,
+"""Smoke-test patch for standalone Max: the boxes of `devices/tg/tg.amxd` (face r3; the saved shell, read as it is,
 not regenerated) with plugout~ replaced by two 5-channel record~ recordings (gen~ outs 1-4 + clock), plus the probe
 tg_smoke_probe.js, which runs the timeline in AUDIO time and then quits Max (NonRealTime driver, no sound).
 
@@ -27,9 +27,8 @@ pulses.wav, DSP off, the audio driver back to DRIVER; 1.5 s later the probe writ
 `done`, which quits Max (`max clean; max quit`). A wall-clock safety (SAFETY_MS) finishes and quits if the
 clock stalls.
 
-tg B is tested with the frozen v0.1 machinery: a shell whose engine is not `gen~ @gen tg` (tg B's `tg_b`) is
-handed to make_smoke_v01.py (decision R2 of docs/face-r2-2026-12-01.md), so test/smoke_b/run_smoke_b.sh runs
-unchanged.
+Only shells on `gen~ @gen tg` (Tangled Geometry, `tg.amxd`): tg B and tg D and their frozen v0.1 smoke machinery
+live in devices/tg/_legacy/test/ (user, 2026-12-01).
 
 The probe records every live.* output (`prepend out <varname>`, the dice included), every display outlet (`prepend disp
 voices<k>` / `disp scope<k>`), the trg1..8 counter messages and live.thisdevice, straight into the
@@ -105,11 +104,10 @@ def main(argv: list[str]) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("outdir", type=Path)
     ap.add_argument("driver", help="audio driver to restore at the end (e.g. 'Core Audio')")
-    ap.add_argument("--amxd", type=Path, default=DEVICE / bs.OUT_FILE, help="the shell to load (default: tg A.amxd)")
+    ap.add_argument("--amxd", type=Path, default=DEVICE / bs.OUT_FILE, help="the shell to load (default: tg.amxd)")
     args = ap.parse_args(argv)
     if not any(str(b["box"].get("text", "")).startswith("gen~ @gen tg ") for b in bs.read_amxd(args.amxd)[1]["patcher"]["boxes"]):
-        import make_smoke_v01  # noqa: E402  (tg B: the frozen v0.1 smoke machinery, decision R2)
-        return make_smoke_v01.main(argv)
+        raise SystemExit("make_smoke: not a shell on `gen~ @gen tg` (tg B / tg D: devices/tg/_legacy/test/)")
     out = args.outdir.resolve()
     out.mkdir(parents=True, exist_ok=True)
     for f in sorted(DEVICE.glob("tg_*.js")) + [DEVICE / "tg.gendsp", HERE / PROBE]:

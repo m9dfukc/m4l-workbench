@@ -2,7 +2,26 @@
 
 SemVer per device; tags `tg-v<version>` (monorepo). Nothing has been released yet.
 
-## Unreleased — v0.1, face revision 2 (in development, branch `tg-overnight`)
+## Unreleased — v0.1, face revision 3 (in development, branch `tg-overnight`)
+
+Face revision 3 of **tg A** with the user (2026-12-01), drawn at 1× before it was built; decisions S1–S10
+in `docs/face-r3-2026-12-01.md`, the face `docs/gui.md` G28–G33. Checked offline and by the host test
+(AA off equals the previous engine in all 118 renders); not yet run in Max or Live, nobody has heard it.
+
+- **Row reset:** a small reset glyph beside the Value, Level and Sync labels sets that row back to its
+  defaults (the shown channel's values to 0.5, the levels to full, every sync to Off); written like a
+  die roll. Not a parameter.
+- **The dice** sit 1 px lower, on the rows' axis.
+- **Reverb On** is a power glyph at the reverb panel's top left (no label). While it is off the whole
+  panel is drawn dimmed; the controls keep working.
+- **AA (Anti-Aliasing)** replaces Run: the voices run at twice the sample rate and are filtered back
+  down, as the original with 2× oversampling. They keep playing when you switch (the sum dips for about
+  20 ms). Off by default; no effect above 96 kHz. Run's restart is gone from the face.
+- **Scope:** more contrast; each voice drawn as a fading 1-px line over the last 20 ms instead of dots;
+  a switch at its bottom right shows the output instead (x left, y right), with the label changing to
+  match. The network view has a little more contrast too.
+
+## Face revision 2
 
 The face of **tg A** revised after the user's first listening (2026-12-01), and presets from the
 original's snapshot banks. Built and checked offline and in standalone Max 9.2.1 (host test, smoke test,

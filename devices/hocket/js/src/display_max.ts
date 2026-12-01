@@ -1,4 +1,4 @@
-// display_max: the Max-facing helpers both tg displays share (tg_voices.ts, tg_scope.ts): theme
+// display_max: the Max-facing helpers both tg displays share (hocket_voices.ts, hocket_scope.ts): theme
 // palette with colour overrides by message, text and shape helpers on mgraphics. es2020 (v8ui only;
 // the painters use paint_max.ts).
 

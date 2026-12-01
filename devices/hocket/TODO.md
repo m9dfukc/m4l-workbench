@@ -6,35 +6,29 @@ log. Evidence markers as in `AGENTS.md`.
 
 ## Status (2026-12-01)
 
-- **A seed, at rest.** The user wants the variant **tg B "Step"** of `tg` to become a device of its own
-  (user, 2026-12-01, after the first listening: "super, but only with Step at 100 %; it should be a
-  completely independent instrument"). This folder holds a **copy of the sources** tg B is built from,
-  taken from the branch `tg-overnight` at `91f31ca`: the engine `gen/tg_b.genexpr` (with the reverb
-  library in `gen/lib/`), the shell generator `scripts/bootstrap_shell_b.py` and the tg generator it
-  imports, tg's display and painter sources (`js/`), the host, smoke and preview tests, and the
-  variant's document `docs/variant-b.md` (idea, what changed against tg A, decisions, test numbers).
-- **Nothing here is built or wired yet:** no `.amxd`, no `.gendsp`, no flat `.js`, no build script in
-  the root `package.json`, no README. All file names and prefixes are still tg's (`tg_b`, `tg_*`), so
-  a build in this folder would collide with tg's runtime files (same-named dependency files of two
-  devices collide, `docs/research/notes/m4l-presets-names-steps-2026-11-29.md` §2).
-- **The playable device is still `devices/tg/tg B.amxd`** (tested offline, in standalone Max and in
-  Live on 2026-12-01: `devices/tg/docs/overnight-2026-12-01.md`, `devices/tg/docs/live-test-2026-12-01.md`
-  "Round 3" and "Round 5"). It stays there until this device loads on its own.
+- **A device of its own, built offline (2026-12-01, user: "tg B is the basis for Hocket, copy the files
+  over and adapt them").** The latest tg B "Step" (now frozen in `devices/tg/_legacy/`) under Hocket's own
+  names: `Hocket.amxd` (generated, 918 px, 68 + 3 parameters, B's face and defaults), `gen/hocket.genexpr`
+  → `hocket.gendsp` (tg B's engine, unchanged), the displays and painters `hocket_*.js` from Tangled
+  Geometry's current sources (`js/src/hocket_*.ts`; tg A's newer features stay off, as in tg B), the
+  generator `scripts/bootstrap_shell.py` on its own copy of tg A's v0.1 generator (`shell_v01.py`) and the
+  check `scripts/check_shell.py` (on `shellcheck_v01.py`): nothing is imported from `devices/tg/`. Build
+  scripts in the root `package.json`; README. **`tools/check.sh hocket` OK** (gencheck 9.1.5 / 9.2.0, 54
+  Node tests, the shell's check). Not yet loaded in Max or Live as Hocket.
 - **Name: Hocket** (user, 2026-12-01; chosen from Hocket, Latch, Octet, Weft, Tessera): the medieval
   technique in which a line is shared out between voices that interlock — eight voices, each on its
-  own note value, making one pattern. Folder `devices/hocket/`, device file `Hocket.amxd`, runtime
-  prefix `hocket_` (to be applied in step 1).
-- **Next:** step 1 of "Next", when the user takes the device up (tg A comes first).
+  own note value, making one pattern.
+- **Next:** port the tests (smoke, host, preview: `test/` still holds tg B's copies with tg's names and
+  paths), load `Hocket.amxd` in standalone Max and Live, then items 2–7.
 
 ## Next
 
-- [ ] **1. A device of its own:** rename the prefixes (`tg_b` → `hocket`; the copied
-      `tg_*.ts` scripts and painters → `hocket_*`), make the shell generator self-contained (no import
-      of tg's), add the build scripts to the root `package.json`, write the README
-      (`.claude/rules/device-readme.md`), get `tools/check.sh hocket` green, load `Hocket.amxd` in
-      Live. Then remove `tg B.amxd`, `tg_b.gendsp` and the `*_b*` files from `devices/tg/` and the
-      variant's mentions in tg's documents. Until then nothing in `devices/tg/` moves: the user's Live
-      Set holds `tg B`.
+- [ ] **1. A device of its own:** ~~prefixes, self-contained generator, build scripts, README,
+      `tools/check.sh hocket` green~~ (done 2026-12-01; tg B and its files moved to `devices/tg/_legacy/`
+      the same day). Left: port `test/smoke/`, `test/smoke_b/`, `test/host/`, `test/preview/` to Hocket's
+      names and paths (copies of tg B's, they still name `tg_*` files and `devices/tg/`), run the smoke
+      test in standalone Max and load `Hocket.amxd` in Live (harness). A Live Set that holds `tg B` can
+      keep using `devices/tg/_legacy/tg B.amxd`.
 - [ ] **2. The user's preset** (2026-12-01): the settings of `tg B` in the user's Live Set, saved as
       "tg B - preset" and read from the `.adv` with the functions of `tools/m4l_presets.py` (tg has no
       preset manifest yet) [measured: 68 of 68 stored parameters found, 57 differ from the defaults]:

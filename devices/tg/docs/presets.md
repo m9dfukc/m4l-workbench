@@ -15,9 +15,9 @@ own bank `m9dfukc` where an example is needed.
 > is a re-derived engine with known deviations (§3), and where a snapshot does not store a control or
 > its stored values contradict each other, the conversion has to choose (§2.1, §2.8). Each preset's
 > info text names its bank and slot and says where it is uncertain; the uncertain ones are listed in
-> §2.10. They reproduce the snapshot **as it was stored**; a recall in Reaktor resets the four Mults
-> to 1.00 (§2.8), so the original played them a little differently after a recall. Levels are matched
-> offline (§4). None of them has been heard yet.
+> §2.10. They reproduce the snapshot **as it was stored**; a recall in Reaktor sets X / Y to the stored
+> positions (the user's readout, §2.8), so for all but seven snapshots the original plays the same
+> Mults; the seven are open (§2.8). Levels are matched offline (§4). None of them has been heard yet.
 
 **Status:** the decoding is done, checked against captures (§1.4) and cross-checked by Gemini (§8);
 the mapping (§2) is built into a local converter, which writes 307 presets into `presets/A/` (§5),
@@ -200,9 +200,18 @@ The capture of "005 tension .." with Mults ≠ 1 does not contradict this: that 
 the same session, not recalled [hypothesis]. The presets keep the stored Mults (lead's decision, P4:
 the state the bank's author saved and heard); the other reading is one re-run away:
 `--mults recall` gives Macro X/Y at the centre and no Mult fold, and changes **50 presets** (Mongrel 44,
-m9dfukc 6; the six Mongrel ones with all Mults at 1.00 stay the same) [code]. [open, user, in Reaktor:
-recall a Mongrel snapshot with Mults ≠ 1 (e.g. "BeatLike") and read the four Mult faders (panel B or
-the structure) within a second.]
+m9dfukc 6; the six Mongrel ones with all Mults at 1.00 stay the same) [code].
+
+**The user's readout in Reaktor (2026-12-01) refutes the centre reset on recall:** X and Y are
+stored in the snapshot and a recall sets them to the stored positions, not to the centre; the hidden
+Mults follow them [observed: user, in Reaktor; the Mult faders are hidden on the panel, so they were not
+read directly]. So `--mults stored` stays, and for the 49 snapshots whose stored Mults follow their
+stored X / Y both readings agree. The reset's info text above then describes the reset button and the
+XY double-click, not the recall, or the recall's X / Y values arrive after the reset [hypothesis].
+**Still open: the seven `xy-from-mults` snapshots**, whose stored Mults contradict their stored X / Y
+(six with all Mults 1.00 and the faders elsewhere). If the recall drives the macro from the recalled
+fader positions, the original plays them by the faders' law, not by the stored Mults, and the converter
+would need a third mode (X / Y = the stored faders). To be judged in the A/B against Reaktor.
 
 ### 2.9 Not converted
 
@@ -224,14 +233,14 @@ the per-bank notes are under `banks`):
 | `xy-from-mults` | 1a Mongrel 005 QuietLoud3, 006 QuietLoud4, 015 CominAtYa, 017 ViolentVolcano, 018 ViolentVolcano 2 BAND6, 026 DancingRings, 050 HolyCannoli | the stored X/Y faders contradict the stored Mults; Macro X/Y is set from the Mults (§2.8), so the face shows another X/Y than Reaktor's faders did |
 | `fast-sync` | all six of 1e m9dfukc | voices on note values above 1 Hz restart audibly on every pulse with `xsyncfm` 2 (§3); in the original they run free |
 | `quiet` | 1b lAZyfISh 041 Akkolomulator (−27.3 dBFS), 1d LSD / LF 049 W 49 (−39.7 dBFS) | more than 6 dB below the level target even at Output 0 dB (§4) |
-| all 50 with Mults ≠ 1 | Mongrel 44, m9dfukc 6 | the recall reset (§2.8): Reaktor plays them with Mults 1.00 after a recall |
+| the seven `xy-from-mults` (above) | Mongrel 7 | whether Reaktor plays them by the stored Mults or by the law of the recalled X / Y faders (§2.8) |
 
 ## 3. Known deviations that change how a converted snapshot sounds
 
 Recorded here, not compensated in the presets:
 
-- **The recall reset** (§2.8): the presets keep the stored Mults; in Reaktor a recall resets them to
-  1.00 until X/Y is touched. Concerns 50 presets (`--mults recall` gives the other reading).
+- **The recall** (§2.8): the presets keep the stored Mults; a recall in Reaktor sets X / Y to the
+  stored positions (the user's readout), so only the seven `xy-from-mults` snapshots may differ.
 - **`xsyncfm` default 2** (`port-decisions.md` §9.1): every sync pulse also resets the fast oscillator;
   in the original a pulse is heard only while the voice's FM value is at or below 1 Hz. At 120 BPM and
   ×1 that concerns the voices on 1/8T, 1/4T, 1/8 and 1/16: all six snapshots of `m9dfukc` have two to
@@ -318,7 +327,8 @@ byte-identical before and after [measured: 2026-12-01]).
   (the bank folders get `../../`).
 - [open] Listening: none of the 307 has been heard; the quiet ones (§4) and the 50 with Mults ≠ 1
   (§2.8) first.
-- [open] Reaktor's recall: the four Mult faders right after recalling a snapshot (§2.8).
+- [open] Reaktor's recall of the seven `xy-from-mults` snapshots (§2.8): stored Mults or the faders'
+  law. The centre reset on recall is refuted by the user's readout (2026-12-01).
 - [open] Default if Missing on the controls not captured (Amp, sync, SyncLength, SyncPhase, Level):
   only matters for what the older banks inherit in Reaktor (§1.2).
 

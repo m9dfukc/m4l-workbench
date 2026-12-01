@@ -154,7 +154,14 @@ test("voices geometry: columns, bars, heads (gui.md §4.1)", () => {
 	assert.equal(V.columnAt(400), 7);
 	assert.equal(V.hoverAt(10, -1), -1);
 	assert.equal(V.hoverAt(100, 50), 2);
-	assert.equal(V.BAR_Y + V.BAR_H, 92); // face y 99 = bottom of the 68-px bars (31-98)
+	assert.equal(V.BAR_Y + V.BAR_H, 92); // face y 99 = bottom of the bars
+	// r2c: one 5-px band (face y 20-24), 2-px gaps, bars 72 px (face y 27-98)
+	assert.equal(V.FB_Y, 13);
+	assert.equal(V.BAND_H, 5);
+	assert.equal(V.FB_Y - (V.OSC_Y + V.OSC_H), 2);
+	assert.equal(V.BAR_Y - (V.FB_Y + V.BAND_H), 2);
+	assert.equal(V.BAR_H, 72);
+	assert.equal(V.HEAD_SPLIT, 3);
 	near(V.valueAt(V.barTop(0.37)), 0.37);
 	assert.equal(V.valueAt(0), 1);
 	assert.equal(V.valueAt(200), 0);
@@ -164,8 +171,158 @@ test("voices geometry: columns, bars, heads (gui.md §4.1)", () => {
 	assert.equal(V.headX(8), 287);
 	assert.equal(V.headParked(8), true);
 	assert.equal(V.headParked(7.99), false);
-	assert.equal(V.inBars(20), false);
-	assert.equal(V.inBars(22), true);
+	assert.equal(V.inBars(16), false); // the band's last row and the bars' 3-px margin start at 17
+	assert.equal(V.inBars(17), true);
+});
+
+test("one table band: both reads' heads, split where they share a column, focus 2 px, parked dimmed", () => {
+	const rest = new Array<number>(8).fill(9); // parked heads out of the way (all at the edge)
+	const cellsAt = (cells: V.HeadCell[], x: number) => cells.filter((c) => c.x === x);
+	// a freq head alone, an amp head alone, both on one column
+	const frx = [0, 2, 9, 9, 9, 9, 9, 9];
+	const arx = [1, 2, 9, 9, 9, 9, 9, 9];
+	let cells = V.headCells(frx, arx, -1);
+	const x0 = V.headX(0);
+	const x1 = V.headX(1);
+	const x2 = V.headX(2);
+	assert.deepEqual(cellsAt(cells, x0), [{ x: x0, y: V.FB_Y, w: 1, h: V.BAND_H, amp: false, kind: 0 }]);
+	assert.deepEqual(cellsAt(cells, x1), [{ x: x1, y: V.FB_Y, w: 1, h: V.BAND_H, amp: true, kind: 0 }]);
+	const both = cellsAt(cells, x2);
+	assert.equal(both.length, 2);
+	const f = both.find((c) => !c.amp)!;
+	const a = both.find((c) => c.amp)!;
+	assert.deepEqual([f.y, f.h], [V.FB_Y, 3]); // blue the upper 3 px
+	assert.deepEqual([a.y, a.h], [V.FB_Y + 3, 2]); // pink the lower 2 px
+	// every cell stays inside the band, never taller
+	for (const c of cells) assert.ok(c.y >= V.FB_Y && c.y + c.h <= V.FB_Y + V.BAND_H && c.w === 1);
+	// parked heads (p >= 8): kind 2 at the edge, one per role
+	const edge = cellsAt(cells, V.HEAD_EDGE);
+	assert.deepEqual(edge.map((c) => [c.amp, c.kind]).sort(), [[false, 2], [true, 2]]);
+	// a focus voice: its heads 2 px (x - 1 and x) in full, the others dimmed
+	cells = V.headCells(frx, rest.map((_, k) => (k === 1 ? 4 : 9)), 1);
+	assert.deepEqual(cellsAt(cells, x2 - 1).map((c) => c.kind), [0]);
+	assert.deepEqual(cellsAt(cells, x2).map((c) => c.kind), [0]);
+	assert.deepEqual(cellsAt(cells, x0).map((c) => c.kind), [1]);
+	// the strongest kind wins on a shared column (full over dimmed)
+	cells = V.headCells([3, 3, 9, 9, 9, 9, 9, 9], rest, 0);
+	const x3 = V.headX(3);
+	assert.deepEqual(cellsAt(cells, x3).map((c) => c.kind), [0]);
+});
+
+test("dice: Value and Level uniform over 0 .. 1, Sync among the 20 note values, Off and Man untouched", () => {
+	assert.equal(V.SYNC_OFF, 20);
+	assert.equal(V.SYNC_MAN, 21);
+	assert.equal(V.parseSyncName("sync1"), 0);
+	assert.equal(V.parseSyncName("sync8"), 7);
+	assert.equal(V.parseSyncName("sync9"), -1);
+	assert.equal(V.parseSyncName("lvl1"), -1);
+	let lo = 1;
+	let hi = 0;
+	for (let i = 0; i < 200; i++) {
+		const r = V.rollUnit();
+		assert.equal(r.length, 8);
+		for (const x of r) {
+			assert.ok(x >= 0 && x <= 1);
+			assert.equal(Math.round(x * 1e5) / 1e5, x);
+			lo = Math.min(lo, x);
+			hi = Math.max(hi, x);
+		}
+	}
+	assert.ok(lo < 0.02 && hi > 0.98, "covers the range");
+	assert.deepEqual(V.rollUnit(() => 0), new Array(8).fill(0));
+	assert.deepEqual(V.rollUnit(() => 0.999999), new Array(8).fill(1));
+	const cur = [0, 5, 13, 19, 20, 21, 20, 7];
+	const seen = new Set<number>();
+	for (let i = 0; i < 400; i++) {
+		const r = V.rollSync(cur);
+		assert.equal(r[4], 20); // Off stays
+		assert.equal(r[5], 21); // Man stays
+		assert.equal(r[6], 20);
+		for (const k of [0, 1, 2, 3, 7]) {
+			assert.ok(Number.isInteger(r[k]) && r[k] >= 0 && r[k] <= 19);
+			seen.add(r[k]);
+		}
+	}
+	assert.equal(seen.size, 20, "every note value can come up, Off and Man never");
+	assert.deepEqual(V.rollSync(cur, () => 0.999999), [19, 19, 19, 19, 20, 21, 20, 19]);
+	assert.deepEqual(V.rollSync(new Array(8).fill(20)), new Array(8).fill(20));
+});
+
+test("X/Y factor readout: the chip only when the factor is not 1.00 or bar 8 reaches into it", () => {
+	const one = E.factorText(1);
+	assert.equal(V.FACTOR_BASE, V.BAR_Y + 9); // face y 36
+	assert.deepEqual([V.CHIP_Y0, V.CHIP_Y1], [V.BAR_Y + 1, V.BAR_Y + 12]); // face y 28 .. 38
+	assert.equal(V.factorChip(one, one, 0.5), false); // quiet: nothing under the text
+	assert.equal(V.factorChip(E.factorText(1.25), one, 0), true); // the hatch can be there
+	assert.equal(V.factorChip(E.factorText(0.8), one, 0), true);
+	assert.equal(V.factorChip(one, one, 1), true); // a tall bar 8 under the text
+	// the border: bar 8's top just inside / outside the chip's bottom row
+	const vIn = (V.BAR_Y + V.BAR_H - (V.CHIP_Y1 - 0.5)) / (V.BAR_H - 1);
+	const vOut = (V.BAR_Y + V.BAR_H - V.CHIP_Y1) / (V.BAR_H - 1);
+	assert.equal(V.factorChip(one, one, vIn), true);
+	assert.equal(V.factorChip(one, one, vOut), false);
+});
+
+test("V10: the zone label never overlaps the readout or its line; the chip hides a line through it", () => {
+	const one = E.factorText(1);
+	const rb = V.readoutBox(20); // "×1.00" at 8 pt is about 20 px
+	assert.deepEqual(rb, { x0: V.W - 25, y0: V.CHIP_Y0, x1: V.W, y1: V.CHIP_Y1 });
+	const low = new Array<number>(8).fill(0.3);
+	// the line through the readout's rows: chip (quiet otherwise)
+	assert.equal(V.factorChip(one, one, 0.3, V.CHIP_Y0 + 0.5), true);
+	assert.equal(V.factorChip(one, one, 0.3, V.CHIP_Y1 - 0.5), true);
+	assert.equal(V.factorChip(one, one, 0.3, V.CHIP_Y1 + 0.5), false);
+	assert.equal(V.factorChip(one, one, 0.3, V.CHIP_Y0 - 0.5), false);
+	assert.equal(V.factorChip(one, one, 0.3, null), false);
+	// the Live case (Freq page, default curve): the line near the top of the bars
+	const yFreq = V.zoneY(E.zoneLines(E.CH_FREQ, 1, 0.504, 0.504)[0].value);
+	assert.ok(yFreq < V.CHIP_Y1, `the Freq line at the default curve runs at the top (${yFreq})`);
+	let lab = V.zoneLabel(yFreq, V.NULL_W, rb, low, null);
+	assert.equal(lab.below, false, "room above the line (rows 19-24)");
+	assert.ok(lab.box.x1 <= rb.x0 - 2, "left of the readout");
+	// Read Curve 0 on the Freq page: the line at face row 30 (local 23): no room above, below it
+	const yTop = V.zoneY(E.zoneLines(E.CH_FREQ, 1, 0, 0)[0].value);
+	assert.equal(yTop, 23.5);
+	lab = V.zoneLabel(yTop, V.NULL_W, rb, low, null);
+	assert.equal(lab.below, true, "no room above: below the line");
+	assert.deepEqual([lab.box.y0, lab.box.y1], [25, 32]);
+	assert.ok(lab.box.x1 <= rb.x0 - 2, "left of the readout");
+	// v0.1 (no readout, tg B): right-aligned above the line, never moved, no plate
+	lab = V.zoneLabel(50.5, V.NULL_W, null, new Array<number>(8).fill(1), [0, 90]);
+	assert.deepEqual(lab, { box: { x0: V.W - 2 - V.NULL_W, y0: 43, x1: V.W - 2, y1: 49 }, below: false, plate: false });
+	// far from the readout: as v0.1 (right edge, above)
+	lab = V.zoneLabel(60.5, 22, rb, low, null);
+	assert.deepEqual([lab.box.x1, lab.below, lab.plate], [V.W - 2, false, false]);
+	// a tall bar 8 under "20 Hz": a plate (the mock-up's doubt 2); the hatch: a plate
+	assert.equal(V.zoneLabel(60.5, 22, rb, [...low.slice(0, 7), 0.9], null).plate, true);
+	assert.equal(V.zoneLabel(60.5, 22, rb, low, [40, 70]).plate, true);
+	assert.equal(V.zoneLabel(60.5, 22, rb, low, [20, 40]).plate, false);
+	// sweep every page, curve and factor: no overlap with the readout, the line or the band; inside the display
+	let cases = 0;
+	for (const ch of [E.CH_FM, E.CH_FREQ, E.CH_AMP, E.CH_BAND])
+		for (let c = 0; c <= 1.0001; c += 0.02)
+			for (const m of [0.5, 0.8, 1, 1.1, 1.25, 1.6, 2.5])
+				for (const w of [V.NULL_W, 22]) {
+					for (const z of E.zoneLines(ch, m, c, c)) {
+						const y = V.zoneY(z.value);
+						const r = Math.floor(y);
+						for (const bars of [low, new Array<number>(8).fill(1), [0.1, 0.9, 0.2, 1, 0, 0.5, 0.95, 1]]) {
+							const l = V.zoneLabel(y, w, rb, bars, null);
+							const b = l.box;
+							const tag = `ch ${ch} curve ${c.toFixed(2)} m ${m} y ${y}`;
+							assert.ok(!(b.x0 < rb.x1 && rb.x0 < b.x1 && b.y0 < rb.y1 && rb.y0 < b.y1), `label over the readout: ${tag}`);
+							assert.ok(!(b.y0 <= r && r < b.y1), `label on its line: ${tag}`);
+							assert.ok(b.y0 >= V.BAR_Y - 2 && b.y1 <= V.H && b.x0 >= 0, `label outside the bars: ${tag}`);
+							// the plate (1 px around the box) never covers the line row either
+							if (l.plate) assert.ok(!(b.y0 - 1 <= r && r < b.y1 + 1), `plate on the line: ${tag}`);
+							cases++;
+						}
+						// the dashes behind the readout are always hidden by the chip
+						const rr = Math.floor(y);
+						if (rr >= rb.y0 && rr < rb.y1) assert.equal(V.factorChip(one, one, 0, y), true);
+					}
+				}
+	assert.ok(cases > 1000, `${cases} cases`);
 });
 
 test("fold law: v = 1 - |((v0 + d) mod 2) - 1|", () => {
@@ -326,6 +483,34 @@ test("kit: sync items, flash signature, theme palette, edit icons", () => {
 	assert.equal(K.themePalette(null).dark, true);
 	for (const l of ["Draw", "Morph", "Rand"]) assert.ok(K.editIcon(l));
 	assert.equal(K.editIcon("FM"), null);
+	// r2c: the Edit Mode icons fit a 10 x 11 box (x -5 .. 5, y -5.5 .. 5.5); Rand has no dots any more
+	for (const l of ["Draw", "Morph", "Rand"]) {
+		for (const line of K.editIcon(l)!) for (const [x, y] of line) assert.ok(Math.abs(x) <= 5 && Math.abs(y) <= 5.5, `${l} ${x} ${y}`);
+		assert.deepEqual(K.iconDots(l), []);
+	}
+	// r2c dice: a 12 x 12 outline (offsets -6 .. 5), 2 x 2-px pips with 1 px of air to the outline and
+	// between pips, on whole pixels from the painter's pixel-centre origin
+	for (const [l, n] of [["Dice2", 2], ["Dice3", 3], ["Dice4", 4]] as [string, number][]) {
+		const outline = K.editIcon(l)!;
+		const xs = outline.flat().map((p) => p[0]);
+		assert.deepEqual([Math.min(...xs), Math.max(...xs)], [K.DIE_LO, K.DIE_HI]);
+		assert.equal(K.DIE_HI - K.DIE_LO + 1, 12);
+		const pips = K.iconDots(l);
+		assert.equal(pips.length, n);
+		for (const [x, y, r] of pips) {
+			assert.equal(r, 1);
+			for (const c of [x, y]) {
+				assert.ok(Number.isInteger(c - r + 0.5), "a pip's edge on a pixel border"); // origin is k + 0.5
+				assert.ok(c - r >= K.DIE_LO + 1.5 && c + r <= K.DIE_HI - 1.5, "1 px of air to the outline");
+			}
+		}
+		for (let i = 0; i < pips.length; i++)
+			for (let j = i + 1; j < pips.length; j++) {
+				const gap = Math.max(Math.abs(pips[i][0] - pips[j][0]), Math.abs(pips[i][1] - pips[j][1])) - 2;
+				assert.ok(gap >= 1, `${l}: pips ${i} and ${j} touch`);
+			}
+	}
+	assert.equal(K.editIcon("Dice5"), null);
 	assert.equal(K.formatValue(2302.585, 2, "", null), "2.30 s");
 	assert.equal(K.formatValue(-6, 4, "", null), "-6.0 dB");
 	assert.equal(K.formatValue(0.35355, 1, "", null), "0.35");

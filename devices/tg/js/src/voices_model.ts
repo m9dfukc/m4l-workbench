@@ -314,6 +314,16 @@ export function rollSync(cur: number[], rng: () => number = Math.random): number
 	});
 }
 
+/** The defaults a row reset (r3, gui.md §5) writes: Value 0.5 (N2), Level 1, Sync Off. */
+export const RESET_VALUE = 0.5;
+export const RESET_LEVEL = 1;
+
+/** A row reset (r3): the eight defaults of row 0 Value, 1 Level, 2 Sync (Man included: every voice to Off). */
+export function resetRow(row: number): number[] {
+	const v = row === DIE_VALUE ? RESET_VALUE : row === DIE_LEVEL ? RESET_LEVEL : SYNC_OFF;
+	return new Array<number>(NV).fill(v);
+}
+
 // ---- the X/Y factor readout inside the display (r2c, variant c, gui.md §4.1) ----------------------------
 
 /** The factor text's baseline and its chip's rows (local; face y 36 and 28 .. 38). */

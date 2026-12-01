@@ -29,6 +29,8 @@
 //   --lag N            in2 .. in4 arrive N blocks late (default 0)
 //   --hold2 N          in2 brings a new value only every N blocks (default 1); in between it stands still
 //   --nobuf            the display buffers are unbound (dim 0)
+//   --lr               r3: the buffers as tg A's shell sizes them for the L/R ring: tgstate 49 frames,
+//                      tgscope 4 channels (the dumps then hold 49 / 2048 x 4 values)
 //   --tap OUT.wav      also write out3 (the voice sum before the output normaliser) as a mono WAV
 //   --pulses OUT.txt   write out4 (sync pulses) as lines "sample mask" for every non-zero sample
 //   --state OUT.f32    dump tgstate (48 float32) at the end
@@ -135,7 +137,7 @@ int main(int argc, char **argv) {
 	std::vector<std::pair<double, std::string>> ats;
 	struct RawT { double t; TKind kind; double value; bool has; };
 	std::vector<RawT> raw;
-	bool list = false, nobuf = false;
+	bool list = false, nobuf = false, lr = false;
 
 	for (int i = 1; i < argc; ++i) {
 		std::string a = argv[i];
@@ -164,6 +166,7 @@ int main(int argc, char **argv) {
 		else if (a == "--lag") lag = std::atoi(next());
 		else if (a == "--hold2") hold2 = std::max(1, std::atoi(next()));
 		else if (a == "--nobuf") nobuf = true;
+		else if (a == "--lr") lr = true;
 		else if (a == "--tap") tap = next();
 		else if (a == "--pulses") pulses = next();
 		else if (a == "--state") state = next();
@@ -175,6 +178,7 @@ int main(int argc, char **argv) {
 		else out = argv[i];
 	}
 
+	if (lr) { tg::tgstate = HostBuffer(49, 1); tg::tgscope = HostBuffer(2048, 4); }
 	if (nobuf) { tg::tgstate.dim = 0; tg::tgscope.dim = 0; }
 	CommonState *s = (CommonState *)tg::create(sr, vs);
 	if (list) {

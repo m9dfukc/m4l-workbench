@@ -175,7 +175,11 @@ The original's chain after the voice combiners, without Boost and reverb:
 Host sample rate; everything derived from `samplerate`, state re-initialised when it changes. The
 loops are one or two samples long, so the sound depends on the rate, as in the original. No internal
 2× in v0.1: the user's "Reaktor with 2× oversampling" case is compared by running Live at 96 kHz. A 2×
-switch can come later if the A/B asks for it.
+switch can come later if the A/B asks for it. **r3 (user, 2026-12-01): AA** (`aa`, the face's AA in Run's
+place): steps A–C run twice per host sample at `esr = 2 sr`, a 47-tap half-band FIR brings the voice sum
+back to the host rate; pulses, transport, X/Y, Boost, reverb and the output stage stay at the host rate;
+a switch keeps the voices' state and dips the voice sum over 10 ms each way; up to 96 kHz; AA off is the
+r2 engine bit for bit [measured: host test, `face-r3-2026-12-01.md` S6].
 
 ## 6. Parameters (v0.1)
 

@@ -247,6 +247,15 @@ var PIP_C = -0.5;
 var PIP_R = 1;
 var DICE_REST = 0.8;
 var PIP_REST = 0.8;
+var RESET_R = 3;
+var RESET_REST = 0.62;
+var POWER_R = 3.5;
+var POWER_OFF = 0.45;
+function bypassOf(c) {
+  var col = colorOf(c);
+  if (!col) return false;
+  return col[0] < 0.01 && col[1] > 0.99 && col[2] > 0.99 && col[3] > 0.5;
+}
 function iconDots(label) {
   var r = PIP_R;
   var a = PIP_LO;
@@ -305,7 +314,13 @@ function varnameOf() {
   return attrStr("varname");
 }
 function isActive() {
-  return attrNum("active", 1) !== 0;
+  if (attrNum("active", 1) === 0) return false;
+  var t = null;
+  try {
+    t = box.getattr("tricolor");
+  } catch (e) {
+  }
+  return !bypassOf(t);
 }
 function value() {
   var v = 0;
@@ -396,6 +411,19 @@ function paint() {
     drawDie(label, die, w, h, fg, pipFg);
     return;
   }
+  if (label.charAt(0) === "~") {
+    font(FONT_SIZE, false);
+    text(fitText(label.substring(1), w, measure), w / 2, 11, dim(p.label, active, p), "center");
+    return;
+  }
+  if (label === "Reset") {
+    drawReset(w, h, dim(on ? p.text : mixColor(p.panel, p.text, RESET_REST), active, p));
+    return;
+  }
+  if (label === "Power") {
+    drawPower(w, h, dim(on ? p.text : mixColor(p.panel, p.text, POWER_OFF), active, p));
+    return;
+  }
   if (on) {
     setColor(dim(p.sel, active, p));
     roundRect(0.5, 0.5, w - 1, h - 1, rad);
@@ -425,4 +453,32 @@ function drawDie(label, icon, w, h, fg, pipFg) {
     mgraphics.rectangle(cx + pips[d][0] - pips[d][2], cy + pips[d][1] - pips[d][2], 2 * pips[d][2], 2 * pips[d][2]);
   }
   if (pips.length) mgraphics.fill();
+}
+function drawReset(w, h, fg) {
+  var cx = Math.floor(w / 2) + 0.5;
+  var cy = Math.floor(h / 2) + 0.5;
+  var r = RESET_R;
+  setColor(fg);
+  mgraphics.set_line_width(1);
+  mgraphics.set_line_cap("butt");
+  mgraphics.arc_negative(cx, cy, r, 200 * Math.PI / 180, -Math.PI / 2);
+  mgraphics.stroke();
+  var a = 2;
+  mgraphics.move_to(cx - a + 0.5, cy - r);
+  mgraphics.line_to(cx + 0.5 + a * 0.6, cy - r - a);
+  mgraphics.line_to(cx + 0.5 + a * 0.6, cy - r + a);
+  mgraphics.close_path();
+  mgraphics.fill();
+}
+function drawPower(w, h, fg) {
+  var cx = Math.floor(w / 2) + 0.5;
+  var cy = Math.floor(h / 2) + 0.5;
+  setColor(fg);
+  mgraphics.set_line_width(1.2);
+  mgraphics.set_line_cap("round");
+  mgraphics.arc(cx, cy + 0.5, POWER_R, -60 * Math.PI / 180, 240 * Math.PI / 180);
+  mgraphics.stroke();
+  mgraphics.move_to(cx, cy - POWER_R - 0.5);
+  mgraphics.line_to(cx, cy);
+  mgraphics.stroke();
 }

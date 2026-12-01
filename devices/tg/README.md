@@ -1,15 +1,15 @@
-# tg
+# Tangled Geometry
 
 | | Light theme | Dark theme |
 |---|---|---|
-| **tg A** (`tg A.amxd`) | ![tg A, light theme](docs/img/tg-a-light.png) | ![tg A, dark theme](docs/img/tg-a-dark.png) |
+| **Tangled Geometry** (`tg.amxd`) | ![Tangled Geometry, light theme](docs/img/tg-a-light.png) | ![Tangled Geometry, dark theme](docs/img/tg-a-dark.png) |
 
-<sub>Preview renders of the face (face revision 2), not screenshots: drawn outside Max and Live by
+<sub>Preview renders of the face (face revision 2; revision 3 changed details, see The face), not screenshots: drawn outside Max and Live by
 `test/preview/render_preview.py` from the device's own display and painter scripts, with demo values in
 the bars, the table, the Sync menus and the scope. Panels, labels and the meter are approximations;
 screenshots from Live replace them with version 1.0.</sub>
 
-**tg** (a working name) is an eight-voice instrument for Ableton Live (a Max for Live instrument) in
+**Tangled Geometry** (folder and file name `tg`) is an eight-voice instrument for Ableton Live (a Max for Live instrument) in
 which the voices play each other. Every voice is an oscillator whose pitch comes almost entirely from
 frequency modulation, and every voice writes its output into a small shared table. Each voice reads two
 places in that table: one scales its FM, the other its loudness. So each voice's pitch and level follow
@@ -18,11 +18,12 @@ notes. You set where each voice listens, how fast it runs and how it is filtered
 whole network with one X/Y point. Per voice it can lock to Live's tempo or be restarted by MIDI notes.
 A reverb is part of the sound; at small sizes it acts more like a resonator.
 
-The device described here is **tg A** (`tg A.amxd`), with its second face revision (dotted sync values,
-dice, a reverb switch, an editable network view) and presets converted from the original's snapshot
-banks. It is in development: the first version was loaded by an automatic test in Live and had one short
-first listening; the revised face has been tested offline, in standalone Max and by an automatic test in
-Live, and **nobody has heard it yet** (see Status).
+The device is `tg.amxd` (called tg A while it had sibling variants, which now rest in `_legacy/`), with its
+third face revision (row resets, a reverb power switch, AA, a scope with a line trail and an L/R view)
+and presets converted from the original's snapshot banks. It is in development: the first version was
+loaded by an automatic test in Live and had one short first listening; face revision 2 was tested in
+Live by an automatic test, revision 3 so far offline only, and **nobody has heard them yet** (see
+Status).
 
 ## What it does
 
@@ -79,26 +80,29 @@ Live, and **nobody has heard it yet** (see Status).
   turning it bends the tail's pitch for a moment, and low values give a short, metallic resonator).
   **Decay** sets how long the tail rings (about 2.5 s at the default 36), **Mod** makes the delay times
   wobble slowly, **Lo Cut** and **Hi Cut** take that much off the lows and highs on every pass of the
-  loop, and **Mix** sets the balance between the dry voices and the reverb. **Reverb** (the switch above
-  Lo Cut) turns it off and on: off fades the reverb out within 30 ms, cuts its tail and stops it; on
-  again starts it from an empty space. The dials keep their settings. Before the reverb, two fixed
+  loop, and **Mix** sets the balance between the dry voices and the reverb. **Reverb On** (the power
+  glyph at the panel's top left) turns it off and on: off fades the reverb out within 30 ms, cuts its
+  tail and stops it, and draws the panel dimmed; on again starts it from an empty space. The dials keep
+  their settings and can be changed while it is off. Before the reverb, two fixed
   +9 dB shelves (at 500 Hz and 2 kHz) lift the lows and highs; they are always on, also with the reverb
   off (no control on the face).
 - **Output.** After the reverb a stereo normaliser keeps the output level up, then come a soft
   saturator, the **DC Block** (on by default) and **Output**. A ceiling then rounds the last few percent
   below full scale, so peaks never quite reach it. **Damping** sets the release of each voice's
   normaliser (time to −20 dB, 2.3 ms … 23 s). Short times pull every voice straight back to full
-  level (dense and hard), long times let a loud moment hold a voice down for a while. **Run** stops the
-  voices; switching it on starts the network afresh from a quiet state, so the same settings start
-  the same way every time.
+  level (dense and hard), long times let a loud moment hold a voice down for a while.
+- **AA (Anti-Aliasing).** Runs the voices at twice the sample rate and filters the result back down, as
+  the original does with 2× oversampling: less fold-back, and the voices' one- and two-sample loops get
+  half as long, so the sound changes character, not only its top end. The voices keep playing when you
+  switch (the sum dips for about 20 ms). It costs about twice the voices' CPU and does nothing above
+  96 kHz. Off by default.
 
 ### Quick start
 
 1. **Protect your ears first:** put a limiter after the device and turn the monitors down. The
    normalisers keep the voices at full level whatever the settings, and the default state starts with a
    swing close to full scale (about −0.5 dBFS at the default Output of −6 dB).
-2. Drag `tg A.amxd` onto a MIDI track. It runs as soon as it is loaded (Run is on); there is no note to
-   hold.
+2. Drag `tg.amxd` onto a MIDI track. It runs as soon as it is loaded; there is no note to hold.
 3. On the **FM** page, draw the bars low for rhythms, high for tones. Then try the **Freq** and **Amp**
    pages: they decide who listens to whom (watch the network view).
 4. Move the X/Y point in the scope, and try **Damping**.
@@ -108,7 +112,7 @@ Live, and **nobody has heard it yet** (see Status).
 ## Install
 
 There is **no release yet**: no frozen download. To try the development version, clone this repository,
-add the folder `devices/tg/` to Live's Places, and drag `tg A.amxd` onto a MIDI track. The device loads
+add the folder `devices/tg/` to Live's Places, and drag `tg.amxd` onto a MIDI track. The device loads
 its runtime files (`tg.gendsp`, `tg_*.js`) from the same folder.
 
 **Requirements:** Ableton Live 12 with Max for Live and **Max 9** (the displays use Max's `v8`
@@ -116,7 +120,7 @@ JavaScript engine), which Live bundles since 12.2. The first version was loaded 
 test on macOS in Live 12.4.16 with its bundled Max 9.1.5; the current face revision ran in the same
 Live on the standalone Max 9.2.1. Not tested: Max 9.0.x (Live 12.2, 12.3), Windows, Push, a frozen copy.
 
-**Presets:** tg A comes with 308 presets as JSON (`presets/`): Init and 307 conversions of the original's
+**Presets:** Tangled Geometry comes with 308 presets as JSON (`presets/`): Init and 307 conversions of the original's
 snapshots in one folder per bank (see Origin and credits), level-matched offline, not yet heard. 13 are
 flagged as uncertain conversions and 2 as quiet in their info texts ([`docs/presets.md`](docs/presets.md)).
 Live presets (`.adv`) follow; until then the presets cannot be loaded in Live.
@@ -127,16 +131,19 @@ One face, 852 px wide, in five panels from left to right:
 
 - **Voices:** the channel tab, the display with the oscillator strip, the table band, the bars and the
   X/Y factor; right of it a narrow column with the edit modes on top and a die at each row below; under
-  the bars the Value row, the eight Level dials and the eight Sync menus.
-- **Scope:** the scope or network view (SCOPE · NET in its header, Center at the right).
+  the bars the Value row, the eight Level dials and the eight Sync menus, each row with a reset glyph
+  beside its label (back to the defaults: values 0.5, levels full, syncs Off).
+- **Scope:** the scope or network view (SCOPE · NET in its header, Center at the right); the scope draws
+  each voice as a fading line over the last 20 ms.
 - **Perform:** X, Y, FM Curve ("FM"), Read Curve ("Read"); Sync Length and Phase on the bottom line.
-- **Reverb:** Size, Decay, Mod, Mix; the Reverb switch; Lo Cut and Hi Cut on the bottom line.
-- **Out:** Damping (its arc in the theme's accent colour), Output, Run, DC and the meter.
+- **Reverb:** the Reverb On power glyph at the top left; Size, Decay, Mod, Mix; Lo Cut and Hi Cut on the
+  bottom line.
+- **Out:** Damping (its arc in the theme's accent colour), Output, AA, DC and the meter.
 
 Push gets eight parameter banks: Main (Damping, Output, X, Y, FM Curve, Read Curve, Sync Length, Sync
-Phase; buttons Run, DC Block), Reverb (the six reverb dials, Damping, Output; button Reverb On), FM,
+Phase; buttons Anti-Aliasing, DC Block), Reverb (the six reverb dials, Damping, Output; button Reverb On), FM,
 Freq Read, Amp Read, Band, Level and Sync. They are defined in the device but not yet seen on a Push.
-The dice and the network view's rewiring are mouse gestures on the face, not parameters, so Push has no
+The dice, the row resets and the network view's rewiring are mouse gestures on the face, not parameters, so Push has no
 control for them.
 
 ## Parameters
@@ -266,7 +273,7 @@ silence.
 <!-- params: Reverb On, Reverb Size, Reverb Decay, Reverb Mod, Reverb Mix, Reverb Lo Cut, Reverb Hi Cut -->
 | Parameter | Range | Default | What it does |
 |---|---|---|---|
-| Reverb On | Off · On | On | Switches the reverb after the voices on or off. Off bypasses it with a short fade: the tail is cut, and the reverb starts empty when you switch it on again. The dials keep their settings. |
+| Reverb On | Off · On | On | Switches the reverb after the voices on or off. Off bypasses it with a short fade: the tail is cut, and the reverb starts empty when you switch it on again. While it is off its controls are drawn dimmed; they keep their settings and can still be changed. |
 | Reverb Size | −48 … +60 | +12 | Size of the reverb's space: +12 doubles every delay time, so turning it bends the pitch of the tail for a moment. Low values give a short, metallic resonator. |
 | Reverb Decay | 0 … 120 | 36 | How long the tail rings: +12 doubles the decay time (about 2.5 s at 36, about 10 s at 60). |
 | Reverb Mod | 0 … 2 | 0.5 | A slow wobble of the reverb's delay times: higher values move them further and faster, a chorus that keeps a long tail from ringing on one pitch. |
@@ -280,12 +287,12 @@ silence.
 Damping's dial is spread so that 23 ms, 230 ms and 2.3 s sit at about a third, a half and two thirds of
 its travel. Live shows it in seconds from 1 s on.
 
-<!-- params: Damping, Output, Run, DC Block -->
+<!-- params: Damping, Output, Anti-Aliasing, DC Block -->
 | Parameter | Range | Default | What it does |
 |---|---|---|---|
 | Damping | 2.303 ms … 23025.85 ms | 2302.585 ms | Release of each voice's peak normaliser (time to −20 dB). Short times pull every voice straight back to full level, dense and hard; long times let a loud moment hold a voice down for a while. |
 | Output | −48 dB … 0 dB | −6 dB | Output level of the device. |
-| Run | Off · On | On | Runs the voices. Switching it on starts the network afresh from a quiet state. |
+| Anti-Aliasing | Off · On | Off | Runs the voices at twice the sample rate and filters the result back down: less fold-back and a finer sound, like the original with 2x oversampling. The voices keep playing when you switch. Costs about twice the voices' CPU; has no effect above 96 kHz. |
 | DC Block | Off · On | On | Removes any DC offset from the output. |
 <!-- /params -->
 
@@ -293,36 +300,33 @@ its travel. Live shows it in seconds from 1 s on.
 
 Not automatable; stored with the Live Set.
 
-<!-- params-hidden: tg A.amxd = A -->
+<!-- params-hidden: tg.amxd = A -->
 | Parameter | Values | Kind | What it does |
 |---|---|---|---|
 | Edit Channel | FM · Freq · Amp · Band | stored with the Set | Which channel the bars and the Value row show and edit: FM, Freq Read, Amp Read or Band. |
 | Edit Mode | Draw · Morph · Rand | stored with the Set | What a drag on the bars does: Draw sets the bars under the mouse, Morph moves all bars by the same amount, Rand moves the other bars by random amounts up or down. |
-| Display View | Scope · Net | stored with the Set | What the right-hand display shows: the scope of the read positions or the network of who reads whom (SCOPE · NET in its header). |
+| Display View | Scope · Net · L/R | stored with the Set | What the right-hand display shows: the scope of the read positions, the network of who reads whom (SCOPE · NET in its header), or the scope of the output, left against right (the switch at the scope's bottom right). |
 <!-- /params-hidden -->
 
-## Variants (experiments)
+## Earlier variants (`_legacy/`)
 
-Two more devices in this folder are experiments on the same idea, each with its own DSP. Each was
-loaded in Live by the automatic test. Both are at rest while tg A is worked on:
-
-- **tg B "Step"** (`tg B.amxd`, instrument): every voice looks at the table only on its own note value
-  and holds what it saw, so the network becomes an eight-part pattern in a scale on Live's grid —
-  [`docs/variant-b.md`](docs/variant-b.md). It is going to become a device of its own
-  ([`devices/hocket/`](../hocket/TODO.md), a seed so far).
-- **tg D "Guest"** (`tg D.amxd`, audio effect): the track's audio, split into eight bands, takes the next
-  eight slots of the table, and **Listen** moves the voices' reads into it —
-  [`docs/variant-d.md`](docs/variant-d.md).
-
-A third experiment, tg C "Chord" (MIDI notes switching the nodes on), was dropped after the first
-listening. The ideas behind all of them: [`docs/variants-ideas.md`](docs/variants-ideas.md). The variants
-are not part of the parameter reference above. <!-- params-skip: tg B.amxd, tg D.amxd -->
+Two experiments on the same idea, each with its own DSP, rest in [`_legacy/`](_legacy/README.md) with
+everything they need to load (their own copies of the scripts, frozen): **tg B "Step"** (instrument: the
+voices look at the table only on their note values, an eight-part pattern in a scale; it is becoming a
+device of its own, [`devices/hocket/`](../hocket/TODO.md)) and **tg D "Guest"** (audio effect: the track's
+audio takes eight more slots of the table) — [`docs/variant-b.md`](docs/variant-b.md),
+[`docs/variant-d.md`](docs/variant-d.md), the ideas: [`docs/variants-ideas.md`](docs/variants-ideas.md).
+They are not part of the parameter reference above.
 
 ## Status
 
-- **v0.1, in development, no release; face revision 2 (2026-12-01) on top of it.** The first version
-  had one short first listening; face revision 2 and the converted presets have not been
+- **v0.1, in development, no release; face revisions 2 and 3 (2026-12-01) on top of it.** The first
+  version had one short first listening; face revisions 2 and 3 and the converted presets have not been
   heard, and there are no reference renders of the original to compare with.
+- **Face revision 3, checked offline only:** the shell's structure check, 64 Node tests, and the host test:
+  with AA off the engine renders every earlier scenario sample for sample as before (118 of 118), with
+  AA on every render is finite and below full scale, a switch dips the voices to silence for 10 ms and
+  back, and the L/R view's ring holds the output exactly. Not yet run in Max or Live.
 - **Checked offline** (`tools/check.sh tg`): the GenExpr passes gencheck for Max 9.1.5 and 9.2.0. The
   engine, exported to C++ by standalone Max 9.2.1, passes its host test (132 checks: determinism,
   tempo sync within ±1 sample at 90 and 120 BPM and 44.1 and 48 kHz, also for the dotted values, jumps,
@@ -369,8 +373,8 @@ are not part of the parameter reference above. <!-- params-skip: tg B.amxd, tg D
   the presets, the Reverb switch (also its switch-on), what a sync restart should reset
   (see below), the fixed Boost before the reverb, the default Output (−6 dB, or −12 dB for more headroom
   at the start), the reverb's damping shelves and modulation depth.
-- **Known behaviour:** the network is chaotic. The same settings start the same way after Run, but the
-  smallest change can lead somewhere else.
+- **Known behaviour:** the network is chaotic. The same settings start the same way when the device
+  loads, but the smallest change can lead somewhere else.
 - **Development switches** (patching view only, not parameters): `boost` 0 / 1 (the shelves before the
   reverb, default 1) and `xsyncfm` 0 / 1 / 2 (what a sync restart resets, default 2), for A/B in the Max
   editor.
@@ -414,10 +418,10 @@ library `gen/lib/tg_reverb.genexpr`. `tools/check.sh` (step 2, `tools/gen_inline
 library's text into `tg.gendsp` in place of the `require` line, so `tg.gendsp` is self-contained: a plain
 clone and a frozen device need no library file (nested `require` fails on Max 9.1.x, so a library must
 not require another). The two displays (`tg_voices.js`, `tg_scope.js`) and the five painters
-(`tg_paint_*.js`) are TypeScript in `js/src/`, bundled by `pnpm run build:tg`. The shell `tg A.amxd` is
+(`tg_paint_*.js`) are TypeScript in `js/src/`, bundled by `pnpm run build:tg`. The shell `tg.amxd` is
 generated by `scripts/bootstrap_shell.py` and checked by `scripts/check_shell.py`; once it is edited in
-Max, the `.amxd` is the source of truth. The variants' shells stay as built in v0.1: their generators and
-checks use the frozen `scripts/bootstrap_shell_v01.py` / `check_shell_v01.py`. Offline checks:
+Max, the `.amxd` is the source of truth. The earlier variants B and D are frozen in `_legacy/` with their
+generators, checks and tests (paths adjusted to that folder; `_legacy/README.md`). Offline checks:
 `tools/check.sh tg` from the repository root.
 
 - **Host test** (`test/host/run.sh`): renders scenarios from the C++ export of the engine
@@ -436,15 +440,16 @@ checks use the frozen `scripts/bootstrap_shell_v01.py` / `check_shell_v01.py`. O
   line-by-line cross-check of the GenExpr text against it.
 - **Display cost** (`test/paintprof/run_paintprof.sh <tag>`): replays real engine states into the two
   displays in standalone Max and profiles their paint times ([`docs/display-cost.md`](docs/display-cost.md)).
-- **Variants:** host tests `test/host/run_b.sh`, `run_d.sh` (with null tests against A) and smoke tests
-  `test/smoke_b/`, `smoke_d/`; their results are in each variant's document.
+- **Earlier variants:** their host, smoke and preview scripts are in `_legacy/test/`; their results are in
+  each variant's document.
 - **Live:** [`docs/live-test-2026-12-01.md`](docs/live-test-2026-12-01.md) (the automatic loads of the first
   version of A and of the variants B, C and D on Live's bundled Max 9.1.5).
 - **README images:** `test/preview/render_preview.py --readme docs/img` (Node 24 on the PATH; the
   parameter tables: `tools/readme_params.py`).
 - Status, open items and open checks: [`TODO.md`](TODO.md); changes: [`CHANGELOG.md`](CHANGELOG.md).
-- Design and decisions: [`docs/gui.md`](docs/gui.md) (the face, G1–G27),
+- Design and decisions: [`docs/gui.md`](docs/gui.md) (the face, G1–G33),
   [`docs/face-r2-2026-12-01.md`](docs/face-r2-2026-12-01.md) (face revision 2 and the presets, R1–R8),
+  [`docs/face-r3-2026-12-01.md`](docs/face-r3-2026-12-01.md) (face revision 3, S1–S10),
   [`docs/port-decisions.md`](docs/port-decisions.md) (engine, sync, X/Y),
   [`docs/reverb.md`](docs/reverb.md) (the reverb, RV1–RV18), [`docs/engine-interface.md`](docs/engine-interface.md)
   (gen~ Params, inlets, display buffers), [`docs/shell.md`](docs/shell.md) and
@@ -457,15 +462,15 @@ checks use the frozen `scripts/bootstrap_shell_v01.py` / `check_shell_v01.py`. O
 
 ```
 devices/tg/
-├── tg A.amxd              # unfrozen shell (Max Instrument): tg A
-├── tg B.amxd, tg D.amxd   # the variants (experiments), with tg_b.gendsp, tg_d.gendsp and tg_d_*.js
+├── tg.amxd                # unfrozen shell (Max Instrument): Tangled Geometry
+├── _legacy/               # the earlier variants tg B, tg D, loadable, with frozen copies of their files
 ├── tg.gendsp              # generated from gen/tg.genexpr + gen/lib/tg_reverb.genexpr (inlined)
 ├── tg_*.js                # bundled from js/src/*.ts (two v8ui displays, five painters)
 ├── gen/                   # GenExpr sources; lib/ = the reverb library
 ├── js/                    # TypeScript sources (src/) and Node tests (test/)
 ├── presets/               # presets.json (manifest) and A/: Init + one folder per converted bank
-├── scripts/               # bootstrap_shell*.py (shell generators; _v01 frozen for B and D), check_*.py
-├── test/                  # host/ (gen~ export tests), smoke/, smoke_b|d/, net/ (standalone Max),
+├── scripts/               # bootstrap_shell.py (the shell generator), check_*.py
+├── test/                  # host/ (gen~ export tests), smoke/, net/ (standalone Max),
 │                          # reverb/ (reference model), paintprof/ (display cost), presets/ (level
 │                          # renders), preview/ (README images)
 ├── docs/                  # face, port decisions, reverb, presets, interfaces, analysis; img/ = README images

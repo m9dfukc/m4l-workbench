@@ -93,6 +93,7 @@ the script paints its own rounded `disp` surface. `ignoreclick 0`.
 | `fm1..8 fr1..8 ar1..8 bd1..8 <v>` | the 32 Value twins' `prepend <name>` | bar values |
 | `lvl1..8 <v>` | the Level dials' `prepend lvl<k>` | not drawn; the Level die (r2) rolls from them |
 | `sync1..8 <v>` | **r2, tg A:** the Sync menus' `prepend sync<k>` (index 0 … 21) | not drawn; the Sync die skips voices on Off (20) or Man (21). Until a voice's `sync<k>` has arrived it counts as Off, so a shell that does not send them (tg B) has an inert Sync die |
+| `reset <0..2>` | **r3, tg A:** the three row-reset `live.text`s (button mode, `parameter_enable 0`, label "Reset"), each → a message box `reset 0` / `reset 1` / `reset 2` | the row to its defaults through the dice's path: 0 = the selected channel's eight values to 0.5, 1 = the eight levels to 1, 2 = every voice's sync to Off (20; Man included). Output as after `dice` (each changed value once on outlet 0, then once on outlet 1) |
 | `dice <0..2>` | **r2, tg A:** the three dice `live.text`s (button mode, `parameter_enable 0`), each → a message box `dice 0` / `dice 1` / `dice 2` | rolls a row once (gui.md §5): 0 = the selected channel's eight values, uniform 0 … 1; 1 = the eight levels, uniform 0 … 1; 2 = a uniform note value 0 … 19 for each voice on a note value. Output: below |
 | `xyinside <0\|1>` | **r2, tg A:** a message box `xyinside 1` in the `live.thisdevice` init step (with `buffers`, before the bangs) | 1 = the selected channel's X/Y factor is drawn at the top right of the bars (gui.md §4.1) and `xy` is no longer sent; the zone line's label then keeps out of the readout (below its line near the top, left of the readout, on a plate over a tall bar; V10); 0 (default) = v0.1: not drawn, `xy` sent, the label as in v0.1 |
 | `power <v>`, `alt <v>` | FM Curve, Read Curve `prepend` | zone-line positions |
@@ -138,7 +139,8 @@ stays off until `rewire 1` arrives, so in B the script never sends the `fr<k>` /
 | Message | From | Effect |
 |---|---|---|
 | `buffers <state> <scope>` | message box `buffers ---tgstate ---tgscope` on `live.thisdevice` | binds both `buffer~`s, starts the timer |
-| `view <0\|1>` | Display View hidden `live.tab` → `prepend view` | 0 Scope, 1 Net (recall and echo; no output back). Order-safe at load: before or after `buffers` |
+| `view <0\|1\|2>` | Display View hidden `live.tab` → `prepend view` | 0 Scope, 1 Net, **r3:** 2 Scope L/R (recall and echo; no output back). Order-safe at load: before or after `buffers` |
+| `contrast <0\|1>`, `trail <0\|1>`, `lrswitch <0\|1>` | **r3, tg A only:** message boxes `contrast 1`, `trail 1`, `lrswitch 1` on `live.thisdevice` | brighter dots and network; the scope as 1-px lines over 20 ms per voice instead of dots; the L/R switch at the scope view's bottom right (its view reads `tgscope` channels 2, 3 and `tgstate` frame 48, so it needs the r3 buffer sizes). Default 0 each: tg B and tg D keep v0.1's look |
 | `rewire <0\|1>` | **r2, tg A only:** message box `rewire 1` on `live.thisdevice` (with the `buffers` boxes) | 1 = the network view is an editor (drag a tail to rewire); 0 (default) = view and select only, as in B |
 | `persist <frames>` | optional | ring frames read per redraw, 8 … 2048 (rounded to a multiple of 8), default 640 (80 points per voice ≈ 27 ms, `engine-interface.md` §5.2); every other row of 8 is drawn (320 squares) |
 | `fps <n>` | optional | frame rate, default 15 |
@@ -154,7 +156,7 @@ stays off until `rewire 1` arrives, so in B the script never sends the `fr<k>` /
 |---|---|---|
 | 0 | `macx <v>`, `macy <v>` (0 … 0.7, 5 decimals) on pad drag, double-click (centre) and Center | `route macx macy` → the Macro X / Macro Y `live.dial`s (left inlet, float): the dials output and their `prepend`s reach gen~ and the display. Each drag event writes the parameters (as dragging the dial would) |
 | 0 | **rewiring (r2, A only):** `fr<k> <v>` / `ar<k> <v>` (0 … 1, 7 decimals) during a tail drag, once per new value | the **reject (right) outlet of the same `route macx macy` → gen~'s left inlet** (as `tg_voices.js` outlet 0: no `live.*` in between, no undo entries) |
-| 1 | `view <0\|1>` when SCOPE / NET is clicked | `route view` → the plain int into the hidden Display View `live.tab` (not `set`: the tab must store the value, aliasing D45 pattern); its output comes back as `view <n>`, which the script takes without re-sending |
+| 1 | `view <0\|1\|2>` when SCOPE / NET or (r3) the L/R switch is clicked; SCOPE returns to the scope mode last shown | `route view` → the plain int into the hidden Display View `live.tab` (not `set`: the tab must store the value, aliasing D45 pattern); its output comes back as `view <n>`, which the script takes without re-sending |
 | 1 | **rewiring (r2, A only):** `fr<k> <v>` / `ar<k> <v>` at mouse-up, once, only if the value changed | the **reject outlet of the same `route view` → the twins' `route fm1 … bd8`** (the router `tg_voices.js` outlet 1 feeds): the twin `live.numbox` sets, outputs, its `prepend` re-sends to gen~ and both displays. One undo step (check 13 as for the bars) |
 | 2 | `hover <0..8>`, `select <0..8>` (node hover / click in the network view; with rewiring also a tail hover / press, and `select 0` on a press on empty space) | **directly to `tg_voices.js` inlet 0** |
 | 2 | **rewiring (r2, A only):** `fr<k> <v>` / `ar<k> <v>` during a tail drag (the same values as outlet 0) | the same cord to `tg_voices.js`: its bars on the Freq / Amp page follow the drag (the voices display takes these names as parameter values, §3) |
@@ -175,7 +177,8 @@ one undo step, a click on empty space deselects [measured: Live harness 2026-12-
 ## 5. Buffers
 
 Created by the shell exactly as `engine-interface.md` §1: `buffer~ ---tgstate @samps 48 1`,
-`buffer~ ---tgscope @samps 2048 2`, and `gen~ @gen tg @tgstate ---tgstate @tgscope ---tgscope`.
+`buffer~ ---tgscope @samps 2048 2`, and `gen~ @gen tg @tgstate ---tgstate @tgscope ---tgscope`. **r3 (tg A):**
+`@samps 49 1` and `@samps 2048 4` (the L/R ring, `engine-interface.md` §5).
 The scripts read with `Buffer.peek` only (never write). Layout used: `tgstate` frames 0–7 oscillator,
 8–15 table slots, 16–23 `frx`, 24–31 `arx`, 32–35 X/Y factors in the engine order Freq, Amp, FM, Band
 (the scripts reorder them to the face's FM, Freq, Amp, Band), 36–43 reset counters, 44 ring write

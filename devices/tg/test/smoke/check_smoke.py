@@ -6,9 +6,9 @@ Max.log if it could not write the file), Max.log, the two recordings and what ma
 
 Each item is PASS, FAIL, INFO (a measurement without a pass rule) or N/A (standalone Max cannot answer it).
 
-Face r2c (docs/face-r2-2026-12-01.md): no Trig, Man = 21, a dotted Sync value, Reverb On (`rvon`), the three
+Face r2c / r3 (docs/face-r2-2026-12-01.md, face-r3-2026-12-01.md): no Trig, Man = 21, a dotted Sync value, Reverb On (`rvon`), the three
 dice, `xyinside 1` (no `xy` text from the voices display after the init), the painted boxes' rects. A run made by
-the frozen make_smoke_v01.py (tg B; its smoke-expected.json has no "face" key) is handed to check_smoke_v01.py.
+a run of the frozen make_smoke_v01.py (tg B; no "face" key) is refused: its checker lives in devices/tg/_legacy/test/smoke/.
 
 Usage: uv run --project tools python devices/tg/test/smoke/check_smoke.py OUTDIR
 Exit 0 when no item FAILs, 1 otherwise, 2 when the run left nothing to read.
@@ -126,10 +126,11 @@ def check_buffers(rep: Report, snaps: dict) -> None:
         rep.add("buffers.size", "FAIL", "no buffer snapshot")
         return
     st, sc = s["state"], s["scope"]
-    ok = st.get("frames") == 48 and st.get("channels") == 1 and sc.get("frames") == 2048 and sc.get("channels") == 2
+    # face r3: the buffers hold the L/R ring (tgstate frame 48, tgscope channels 2, 3)
+    ok = st.get("frames") == 49 and st.get("channels") == 1 and sc.get("frames") == 2048 and sc.get("channels") == 4
     rep.add("buffers.size", "PASS" if ok else "FAIL",
-            f"tgstate {st.get('frames')} x {st.get('channels')} (want 48 x 1), "
-            f"tgscope {sc.get('frames')} x {sc.get('channels')} (want 2048 x 2); names {st['name']}, {sc['name']}",
+            f"tgstate {st.get('frames')} x {st.get('channels')} (want 49 x 1), "
+            f"tgscope {sc.get('frames')} x {sc.get('channels')} (want 2048 x 4); names {st['name']}, {sc['name']}",
             {"state": st, "scope": sc})
 
 
@@ -203,7 +204,7 @@ def check_load_and_bang(rep: Report, probe: dict, exp: dict) -> None:
             + (f"; more than once: {' '.join(multi)}" if multi else ""),
             {k: ba[k] for k in sorted(ba)})
     # a bang that toggles a live.text would be a finding (Run / DC Block / Reverb On)
-    for v in ("run", "dc", "reverb_on"):
+    for v in ("aa", "dc", "reverb_on"):
         before = [e["args"][1:] for e in events_in(probe, "out") if e["args"][0] == v and e["step"] != "bangall"]
         prev = before[-1] if before else None
         after = ba.get(v)
@@ -357,15 +358,17 @@ def check_boxes(rep: Report, probe: dict, exp: dict) -> None:
     rep.add("painters.boxes", "INFO" if not b["painters"] else ("PASS" if Counter(b["painters"]) == want_p else "FAIL"),
             f"jspainterfile per class as loaded: {b['painters']} (saved: {dict(want_p)}); a painter that fails to "
             "load shows in the console", b["painters"])
-    # the rects the new face r2c painters draw in, as the loaded boxes have them
-    sizes = {"dice_value": [340, 104, 18, 15], "dice_level": [340, 125, 18, 15], "dice_sync": [340, 147, 18, 15],
-             "edit_mode": [340, 7, 18, 49], "reverb_on": [654, 109, 52, 15]}
+    # the rects the face r2c / r3 painters draw in, as the loaded boxes have them (r3: the dice 1 px lower,
+    # Reverb On as the power glyph at the panel's top left, the row resets)
+    sizes = {"dice_value": [340, 105, 18, 15], "dice_level": [340, 126, 18, 15], "dice_sync": [340, 148, 18, 15],
+             "edit_mode": [340, 7, 18, 49], "reverb_on": [652, 4, 15, 15],
+             "reset_value": [36, 104, 11, 15], "reset_level": [36, 125, 11, 15], "reset_sync": [36, 147, 11, 15]}
     got = {v: (b.get("painted") or {}).get(v) for v in sizes}
     bad = {v: g for v, g in got.items() if not g or [round(float(x)) for x in (g.get("rect") or [])] != sizes[v]}
     rep.add("painters.sizes", "PASS" if not bad else "FAIL",
             "painted boxes as loaded: " + "; ".join(f"{v} {g.get('rect') if g else None} ({g.get('file') if g else '-'})"
                                                      for v, g in got.items())
-            + (f"; differ from r2c: {sorted(bad)}" if bad else ""), got)
+            + (f"; differ from r3: {sorted(bad)}" if bad else ""), got)
 
 
 def check_cords(rep: Report, probe: dict, exp: dict) -> None:
@@ -508,9 +511,9 @@ def main(argv: list[str]) -> int:
         return 2
     out = Path(argv[0])
     exp = json.loads((out / "smoke-expected.json").read_text())
-    if exp.get("face") != "r2c":  # a run of the frozen v0.1 machinery (tg B, decision R2)
-        import check_smoke_v01  # noqa: E402
-        return check_smoke_v01.main(argv)
+    if exp.get("face") != "r2c":  # a run of the frozen v0.1 machinery (tg B): devices/tg/_legacy/test/smoke/
+        print("check_smoke: not a run of make_smoke.py (tg B / tg D: devices/tg/_legacy/test/)")
+        return 2
     log = read_log(out / "Max.log")
     rep = Report()
     check_console(rep, log)

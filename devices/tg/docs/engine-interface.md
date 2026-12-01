@@ -126,7 +126,8 @@ Sent as `<name> <value>` to gen~'s left inlet. "Voice k" = k = 1 … 8.
 | `alt` | 0 … 1 | 0.504 | Read Curve |
 | `damping` | 2.302585 … 23025.85 | 2302.585 | Damping: the voice normaliser's time to −20 dB, ms |
 | `outdb` | −48 … 0 | −6 | Output, dB |
-| `on` | 0 / 1 | 1 | Run; its rising edge resets the engine |
+| `on` | 0 / 1 | 1 | Run; its rising edge resets the engine. **r3:** off the face (AA took Run's place); stays at 1 |
+| `aa` | 0 / 1 | 0 | **r3** AA (face-r3 S6): 1 = steps A–C at 2 × the rate (`esr = 2 sr`), the voice sums through a 47-tap half-band FIR (Blackman-Harris) back to the host rate; pulses, transport, X/Y, Boost, reverb, output stage at the host rate. A switch dips the voice sum to 0 over 10 ms, changes the rate at the bottom (the FIR's ring cleared), and ramps it back over 10 ms; the voices keep their state; a reset sets the rate at once. No effect above 96 kHz [measured: host, `check_aa.py`: aa 0 = the r2 engine, 118 / 118 renders equal sample for sample; aa 1 finite; at 192 kHz aa 1 = aa 0; the dip reaches 0 after 10 ms] |
 | `dcblock` | 0 / 1 | 1 | DC Block |
 | `rvsize` | −48 … 60 | 12 | Reverb Size: +12 doubles every delay time (12: 27 … 65 ms); a change glides over 100 ms and bends the pitch of the tail |
 | `rvdecay` | 0 … 120 | 36 | Reverb Decay: +12 doubles the decay time; about 2.5 s at 36, about 2.6 × `122 ms · 2^(Decay/12)` (`reverb.md` §11) |
@@ -154,7 +155,12 @@ host, 13 renders against the v0.1 references, and the same with every reverb dia
 
 gen~ writes both; scripts only read. A `buffer~` stores 32-bit floats.
 
-### 5.1 `tgstate` — `buffer~ ---tgstate @samps 48 1` (1 channel, 48 frames)
+**r3:** tg A's shell sizes both buffers for the L/R ring: `buffer~ ---tgstate @samps 49 1`, `buffer~
+---tgscope @samps 2048 4`. The engine writes the L/R ring only when they have that room
+(`channels(tgscope) > 3`, `dim(tgstate) > 48`), so a 48-frame / 2-channel pair works as before
+[measured: host: a render with the larger buffers equals one without].
+
+### 5.1 `tgstate` — `buffer~ ---tgstate @samps 48 1` (1 channel, 48 frames; r3: 49)
 
 Unchanged by face-r2 (R1): the sync choice and `rvon` are not in it.
 
@@ -174,8 +180,15 @@ live) [code; the host test reads the frames only with Run on].
 | 45 | the scope's write interval D in samples (§5.2) |
 | 46 | the tempo the engine uses, BPM |
 | 47 | transport playing (0 / 1) |
+| 48 | **r3** (49 frames only): the L/R ring's write index (the frame of `tgscope` channels 2, 3 the next write goes to, 0 … 2047) |
 
-### 5.2 `tgscope` — `buffer~ ---tgscope @samps 2048 2` (2 channels, ring of 2048 frames)
+### 5.2 `tgscope` — `buffer~ ---tgscope @samps 2048 2` (2 channels, ring of 2048 frames; r3: 4)
+
+**r3, channels 2 and 3 (4-channel buffer only):** the L/R ring: every `lrd` samples (2 at 48 kHz,
+`round(2 sr / 48000)`, at least 1) the output's L and R as they leave the safety stage, one frame each,
+the index wrapping at 2048 (about 85 ms at 48 kHz); also while Off. The scope's L/R view draws the
+newest 480 frames (20 ms) [measured: host: the ring's newest 200 frames are the output every 2 samples,
+exactly].
 
 Every **D samples** gen~ writes 8 frames at the write index w (then w = (w + 8) mod 2048): frame
 w + v carries voice v + 1 (so frame n belongs to voice n mod 8 + 1): **channel 0 = f** (the freq

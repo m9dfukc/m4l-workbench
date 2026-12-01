@@ -11,6 +11,11 @@
 //      switch); band-pass; peak normaliser ("inf norm", release = Damping); x Level
 //   B  the table: every voice writes its output at slot v, f = table(frx); order by xorder
 //   C  per voice: F = FMOut (1 - f); Par Sync fed this F; pan by f + a; sum
+// AA (face r3, Param aa): steps A - C run twice per host sample at 2 x the rate (the voices' loops,
+// smoothers, filters and phases at esr = 2 sr), the voice sums go through a half-band FIR back to the
+// host rate; the pulses, the transport, the X/Y factors and everything after the voice sum stay at the
+// host rate. A switch dips the voice sum to 0 over 10 ms, changes the rate there and ramps back up;
+// the voices keep their state. Off: the engine as before, bit for bit. No AA above 96 kHz.
 // Then Boost and the reverb (gen/lib/tg_reverb.genexpr, docs/reverb.md; switched by rvon with a 30 ms
 // crossfade to the Boost alone, port-decisions 9.7) and the output stage: stereo normaliser, saturator,
 // DC blocker (switchable), Output and On ramp (20 ms), output ceiling, safety stage.
@@ -30,7 +35,9 @@
 // Buffers (display data, written here, read by the v8ui scripts; docs/engine-interface.md 5)
 //          tgstate  bound by the shell: gen~ @tgstate ---tgstate (1 ch x 48 frames), every STATE_N samples
 //          tgscope  bound by the shell: gen~ @tgscope ---tgscope (2 ch x 2048 frames), a ring of
-//                   (f, a) per voice, 8 frames every D samples
+//                   (f, a) per voice, 8 frames every D samples; r3 (tg A: 4 ch): channels 2, 3 a ring of
+//                   the output (L, R) every LRD samples, its write index in tgstate frame 48 (49 frames).
+//                   With 2 channels / 48 frames the L/R ring is not written.
 // The default buffer names are placeholders: without the shell's attributes the displays stay empty.
 // The buffer writes never feed back into the audio (host test: renders with and without are equal).
 
@@ -168,7 +175,8 @@ Param lvl8(1, min = 0, max = 1);
 // default = Rel 60, the original's constant; port-decisions 3.7)
 Param damping(2302.585, min = 2.302585, max = 23025.85);
 Param outdb(-6, min = -48, max = 0);      // Output, dB (port-decisions 3.9)
-Param on(1, min = 0, max = 1);            // rising edge resets the engine (port-decisions 4)
+Param on(1, min = 0, max = 1);            // rising edge resets the engine (port-decisions 4; r3: off the face)
+Param aa(0, min = 0, max = 1);            // r3: AA, the voices at 2 x the rate (port-decisions 5)
 Param dcblock(1, min = 0, max = 1);       // DC blocker after the saturator, on/off (port-decisions 3.9)
 // Reverb (docs/reverb.md 10, RV14): between the voice sum and the output normaliser
 Param rvsize(12, min = -48, max = 60);    // Size: +12 doubles every delay time
@@ -209,8 +217,9 @@ Data sm(8, 12);
 // Voice state: ch 0 Par FM phase, 1 Par Sync phase, 2 F of the previous sample (Fz), 3 Par Sync
 // output of the previous sample, 4-5 band-pass states, 6 peak; this sample: 7 a, 8 A, 9 output s,
 // 10 f, 11 frx, 12 FMOut, 14 sync pulse (0/1); 13 the trigger counter last seen, 15 the sync-reset
-// counter (kept over a reset), 16 samples since the last note-value pulse, 17 arx
-Data vs(8, 18);
+// counter (kept over a reset), 16 samples since the last note-value pulse, 17 arx; r3 (host rate, for the
+// sub-steps): 18 this sample's Par FM reset (xsyncfm), 19 on a note value (0/1), 20 the tempo-derived FM value
+Data vs(8, 21);
 // Pulses per beat (quarter note) of the sync choices 0 .. 19 as numerator (ch 0) / denominator (ch 1):
 // the straight values and the triplets over 1, the dotted ones over 3 (so spos x num stays exact);
 // written at reset
@@ -218,8 +227,11 @@ Data ppbt(20, 2);
 // The four X/Y factors' ramps (lramp, row = channel 1 .. 4)
 Data xsm(4, 4);
 // Output ramps (lramp, row 0): ch 0-3 Output/On gain, ch 4-7 the DC blocker's on/off crossfade,
-// ch 8-11 the reverb's on/off crossfade (rvon)
-Data gsm(1, 12);
+// ch 8-11 the reverb's on/off crossfade (rvon), ch 12-15 r3: the AA switch's dip of the voice sum
+Data gsm(1, 16);
+// r3 AA: the half-band FIR's taps (47, written at reset) and its input ring of 2x-rate voice sums (L, R)
+Data hbc(47, 1);
+Data hbf(64, 2);
 // The reverb's memory (gen/lib/tg_reverb.genexpr): 8 delay rings of 200000 samples (1.04 s at
 // 192 kHz; 12.8 MB) and its state (layout in the library's header)
 Data rvbuf(200000, 8);
@@ -248,6 +260,10 @@ History dbhl(0);
 History dblr(0);
 History dbhr(0);
 History rvic(0);      // reverb: samples since its last start by rvon (the input fade-in), n50 when done
+History osm(0);       // r3 AA: the voices' rate now, 0 = host rate, 1 = 2x (changes at the dip's bottom)
+History hbw(0);       // r3 AA: the FIR ring's write index
+History lctr(0);      // r3 L/R ring: samples since its last write, and its write index
+History lwi(0);
 
 // ---- Constants and per-sample values ----
 NV = 8;                                  // voices (round 2 Q4)
@@ -269,6 +285,8 @@ n50 = max(floor(0.05 * sr + 0.5), 1);
 n100 = 0.1 * sr;
 XYC = 0.35355;                           // the X/Y centre (the original's reset value, 0.7071 / 2)
 sd = max(floor(SCOPE_D48 * sr / 48000 + 0.5), 1);    // the scope's write interval D in samples
+lrd = max(floor(2 * sr / 48000 + 0.5), 1);           // r3: the L/R ring's interval (2 samples at 48 kHz)
+lrok = (channels(tgscope) > 3.5) * (dim(tgstate) > 48.5);   // r3: the shell gave the L/R ring room
 dk = exp(-ln10 / (damping * 0.001 * sr));   // voice normaliser: falls to 1/10 in Damping
 dk60 = exp(-ln10 / (2.302585 * sr));        // output normaliser: Rel 60 (2.3 s to 1/10)
 c8 = 1 - exp(-twopi * 8.175799 / sr);       // its one-pole low-pass at P = 0 (8.18 Hz)
@@ -288,6 +306,13 @@ yl = 0;
 yr = 0;
 tap = 0;
 pmask = 0;
+sub = 0;
+first = 1;
+sbl = 0;
+sbr = 0;
+k = 0;
+hacc = 0;
+hacr = 0;
 rvl = 0;
 rvr = 0;
 
@@ -347,6 +372,29 @@ if (rst) {
 	dbhl = 0;
 	dblr = 0;
 	dbhr = 0;
+	// r3 AA: half-band FIR, 47 taps: the ideal half-band (0.5 at the centre, sin(pi m / 2) / (pi m) at odd m,
+	// 0 at even m) under a 4-term Blackman-Harris window, normalised to unity gain at DC. At 96 kHz: flat to
+	// about 20 kHz, the stopband from about 28 kHz [hypothesis until the host test measures it]
+	hsum = 0;
+	for (k = 0; k < 47; k += 1) {
+		hm = k - 23;
+		hwx = twopi * k / 46;
+		hwin = 0.35875 - 0.48829 * cos(hwx) + 0.14128 * cos(2 * hwx) - 0.01168 * cos(3 * hwx);
+		hodd = abs(hm % 2) > 0.5;
+		hid = (abs(hm) < 0.5) ? 0.5 : hodd * sin(halfpi * hm) / (pi * hm);
+		hk = hid * hwin;
+		poke(hbc, hk, k, 0, 0);
+		hsum += hk;
+	}
+	for (k = 0; k < 47; k += 1) {
+		hn = peek(hbc, k, 0) / hsum;
+		poke(hbc, hn, k, 0, 0);
+	}
+	for (k = 0; k < 64; k += 1) {
+		poke(hbf, 0, k, 0, 0);
+		poke(hbf, 0, k, 1, 0);
+	}
+	hbw = 0;
 }
 
 // Output and On: one 20 ms ramp (the original's Out smoother); the engine idles once Off has faded.
@@ -374,6 +422,26 @@ ric = rst ? n50 : (rvbeg ? 0 : min(rvic + 1, n50));
 rvic = ric;
 rvir = ric / n50;
 rvin = rvir * rvir * (3 - 2 * rvir);
+// AA switch (face r3): the voice sum dips to 0 over 10 ms, the voices' rate changes at the bottom (the
+// FIR's ring is cleared there), then it ramps back up over 10 ms. At a reset the rate is set at once.
+aat = (aa > 0.5) * (sr < 96000.5);
+n10 = max(floor(0.01 * sr + 0.5), 1);
+gaa = lramp(gsm, 0, 12, aat == osm, n10, rst);
+aasw = max(rst, (aat != osm) * (gaa < 0.0000001));
+osn2 = aasw ? aat : osm;
+osm = osn2;
+if (aasw) {
+	for (k = 0; k < 64; k += 1) {
+		poke(hbf, 0, k, 0, 0);
+		poke(hbf, 0, k, 1, 0);
+	}
+	hbw = 0;
+}
+osn = 1 + osn2;                          // sub-steps per host sample: 1 or 2
+esr = sr * osn;                          // the voices' rate
+n500e = 0.5 * esr;
+dke = exp(-ln10 / (damping * 0.001 * esr));
+fcmaxe = 0.49 * esr;
 
 // ---- Tempo and transport (port-decisions 9.1) ----
 // Tempo from plugsync~'s samples per beat; 120 BPM until Live reports one. Unsmoothed, as the
@@ -495,7 +563,7 @@ poke(pv, trg7, 6, 6, 0);
 poke(pv, trg8, 7, 6, 0);
 
 if (run) {
-	// ---- Step A (Reaktor sort 1-13) ----
+	// ---- Pulses (host rate; r3: before the sub-steps, which only read them) ----
 	for (v = 0; v < NV; v += 1) {
 		// BPMSync (signal-flow 2, port-decisions 9.1): the voice's sync choice
 		sc = clamp(floor(peek(pv, v, 5) + 0.5), 0, 21);
@@ -519,127 +587,169 @@ if (run) {
 		cnt = peek(vs, v, 15) + pls;
 		cnt2 = (cnt > 65535.5) ? 0 : cnt;
 		snc2 = pnote ? 0 : min(snc + 1, 1000000);
+		// the tempo-derived FM value: BPMToFMFreq(BPM x Sync Length x div), div = 8 x pulses per beat
+		// (a dotted value: 2/3 of the straight one's)
+		fmbpm = SC0 + (bpm * slen * 8 * ppb - SCX0) * SCK;
+		fres = max(resnote * pnote, resman * pman);
 		poke(vs, tv, v, 13, 0);
 		poke(vs, pls, v, 14, 0);
 		poke(vs, cnt2, v, 15, 0);
 		poke(vs, snc2, v, 16, 0);
-		// the tempo-derived FM value: BPMToFMFreq(BPM x Sync Length x div), div = 8 x pulses per beat
-		// (a dotted value: 2/3 of the straight one's)
-		fmbpm = SC0 + (bpm * slen * 8 * ppb - SCX0) * SCK;
-		// adapter (signal-flow 2): c_k = value x factor_k (the X/Y factors stand in for the original's
-		// Mult knobs); corr(x, s) = (1 - s) x^4 + s x^(1/4)
-		c1 = peek(pv, v, 0) * fx1;
-		c2 = peek(pv, v, 1) * fx2;
-		c3 = peek(pv, v, 2) * fx3;
-		c4 = peek(pv, v, 3) * fx4;
-		frxt = 8 * ((1 - alt) * c1 * c1 * c1 * c1 + alt * sqrt(sqrt(c1)));
-		arxt = 8 * ((1 - alt) * sqrt(sqrt(c2)) + alt * c2 * c2 * c2 * c2);
-		fmp = min(216 * ((1 - power) * c3 * c3 * c3 * c3 + power * sqrt(sqrt(c3))) - 80, 250);
-		fmt = 440 * exp2((fmp - 69) / 12);
-		smp = 216 * c4 - 80;
-		// sort 1, 2, 5: 500 ms smoothers on frx, fm and arx
-		frx = lramp(sm, v, 0, frxt, n500, rst);
-		arx = lramp(sm, v, 4, arxt, n500, rst);
-		fms = lramp(sm, v, 8, fmt, n500, rst);
-		// sort 3: FMOut = the tempo-derived value on a note value (an event: it steps), else the
-		// smoothed free fm (Off and Man)
-		fmo = isnote ? fmbpm : fms;
-		// sort 6: AmpTable read, before any write of this sample
-		a = tread(tbl, arx);
-		// sort 7: A = Crossfade(X = a; 1, 0)
-		ac = (xfclip > 0.5) ? clamp(a, 0, 1) : a;
-		amp = 1 - ac;
-		// sort 8: Par FM, fed the F of the previous sample ("Z" at its F input)
-		// (xsyncfm: a sync pulse sets its phase to Sync Phase too; the original's Par FM has no sync)
-		phfa = wrap(peek(vs, v, 0) + 2 * (FB + peek(vs, v, 2)) / sr, -1, 1);
-		phf = max(resnote * pnote, resman * pman) ? phreset : phfa;
-		oscf = amp * par(phf);
-		// sort 4, 9: OldNewParaSwitch: Par FM above 1 Hz, else Par Sync of the previous sample
-		osc = (fmo > 1) ? oscf : peek(vs, v, 3);
-		// sort 10: 2-Pole band-pass, TPT state-variable filter scaled to unity peak; pitch unsmoothed
-		fc = min(440 * exp2((smp - 69) / 12), fcmax);
-		gg = tan(pi * fc / sr);
-		a1 = 1 / (1 + gg * (gg + KRES));
-		a2 = gg * a1;
-		a3 = gg * a2;
-		ic1 = peek(vs, v, 4);
-		ic2 = peek(vs, v, 5);
-		v3 = osc - ic2;
-		v1 = a1 * ic1 + a2 * v3;
-		v2 = ic2 + a2 * ic1 + a3 * v3;
-		bp = KRES * v1;
-		// sort 11, 12: inf norm, y = bp / PeakDetect(bp); |y| <= 1, the floor only guards 0 / 0
-		pk = fixdenorm(max(abs(bp), peek(vs, v, 6) * dk));
-		y = bp / max(pk, 1e-30);
-		// sort 13: x Level
-		s = y * peek(pv, v, 4);
-		nic1 = fixdenorm(2 * v1 - ic1);
-		nic2 = fixdenorm(2 * v2 - ic2);
-		poke(vs, phf, v, 0, 0);
-		poke(vs, nic1, v, 4, 0);
-		poke(vs, nic2, v, 5, 0);
-		poke(vs, pk, v, 6, 0);
-		poke(vs, a, v, 7, 0);
-		poke(vs, amp, v, 8, 0);
-		poke(vs, s, v, 9, 0);
-		poke(vs, frx, v, 11, 0);
-		poke(vs, fmo, v, 12, 0);
-		poke(vs, arx, v, 17, 0);
+		poke(vs, fres, v, 18, 0);
+		poke(vs, isnote, v, 19, 0);
+		poke(vs, fmbpm, v, 20, 0);
 	}
 
-	// ---- Step B (sort 14): the FreqTable writes slot v and reads f at frx; values clipped to +-1 ----
-	if (xorder < 0.5) {
-		// 0: every read sees the previous sample (round 2 Q6)
+	// ---- Steps A - C, once per host sample, or twice at 2x the rate with AA (r3). A pulse acts on the
+	// first sub-step only; the reset's ramp jumps happen on the first sub-step only ----
+	for (sub = 0; sub < osn; sub += 1) {
+		first = sub < 0.5;
+		rsf = rst * first;
+		sbl = 0;
+		sbr = 0;
+		// ---- Step A (Reaktor sort 1-13) ----
 		for (v = 0; v < NV; v += 1) {
-			fb0 = tread(tbl, peek(vs, v, 11));
-			poke(vs, fb0, v, 10, 0);
+			isn = peek(vs, v, 19);
+			// adapter (signal-flow 2): c_k = value x factor_k (the X/Y factors stand in for the original's
+			// Mult knobs); corr(x, s) = (1 - s) x^4 + s x^(1/4)
+			c1 = peek(pv, v, 0) * fx1;
+			c2 = peek(pv, v, 1) * fx2;
+			c3 = peek(pv, v, 2) * fx3;
+			c4 = peek(pv, v, 3) * fx4;
+			frxt = 8 * ((1 - alt) * c1 * c1 * c1 * c1 + alt * sqrt(sqrt(c1)));
+			arxt = 8 * ((1 - alt) * sqrt(sqrt(c2)) + alt * c2 * c2 * c2 * c2);
+			fmp = min(216 * ((1 - power) * c3 * c3 * c3 * c3 + power * sqrt(sqrt(c3))) - 80, 250);
+			fmt = 440 * exp2((fmp - 69) / 12);
+			smp = 216 * c4 - 80;
+			// sort 1, 2, 5: 500 ms smoothers on frx, fm and arx
+			frx = lramp(sm, v, 0, frxt, n500e, rsf);
+			arx = lramp(sm, v, 4, arxt, n500e, rsf);
+			fms = lramp(sm, v, 8, fmt, n500e, rsf);
+			// sort 3: FMOut = the tempo-derived value on a note value (an event: it steps), else the
+			// smoothed free fm (Off and Man)
+			fmo = isn ? peek(vs, v, 20) : fms;
+			// sort 6: AmpTable read, before any write of this sample
+			a = tread(tbl, arx);
+			// sort 7: A = Crossfade(X = a; 1, 0)
+			ac = (xfclip > 0.5) ? clamp(a, 0, 1) : a;
+			amp = 1 - ac;
+			// sort 8: Par FM, fed the F of the previous sample ("Z" at its F input)
+			// (xsyncfm: a sync pulse sets its phase to Sync Phase too; the original's Par FM has no sync)
+			phfa = wrap(peek(vs, v, 0) + 2 * (FB + peek(vs, v, 2)) / esr, -1, 1);
+			phf = (first * peek(vs, v, 18)) ? phreset : phfa;
+			oscf = amp * par(phf);
+			// sort 4, 9: OldNewParaSwitch: Par FM above 1 Hz, else Par Sync of the previous sample
+			osc = (fmo > 1) ? oscf : peek(vs, v, 3);
+			// sort 10: 2-Pole band-pass, TPT state-variable filter scaled to unity peak; pitch unsmoothed
+			fc = min(440 * exp2((smp - 69) / 12), fcmaxe);
+			gg = tan(pi * fc / esr);
+			a1 = 1 / (1 + gg * (gg + KRES));
+			a2 = gg * a1;
+			a3 = gg * a2;
+			ic1 = peek(vs, v, 4);
+			ic2 = peek(vs, v, 5);
+			v3 = osc - ic2;
+			v1 = a1 * ic1 + a2 * v3;
+			v2 = ic2 + a2 * ic1 + a3 * v3;
+			bp = KRES * v1;
+			// sort 11, 12: inf norm, y = bp / PeakDetect(bp); |y| <= 1, the floor only guards 0 / 0
+			pk = fixdenorm(max(abs(bp), peek(vs, v, 6) * dke));
+			y = bp / max(pk, 1e-30);
+			// sort 13: x Level
+			s = y * peek(pv, v, 4);
+			nic1 = fixdenorm(2 * v1 - ic1);
+			nic2 = fixdenorm(2 * v2 - ic2);
+			poke(vs, phf, v, 0, 0);
+			poke(vs, nic1, v, 4, 0);
+			poke(vs, nic2, v, 5, 0);
+			poke(vs, pk, v, 6, 0);
+			poke(vs, a, v, 7, 0);
+			poke(vs, amp, v, 8, 0);
+			poke(vs, s, v, 9, 0);
+			poke(vs, frx, v, 11, 0);
+			poke(vs, fmo, v, 12, 0);
+			poke(vs, arx, v, 17, 0);
 		}
+
+		// ---- Step B (sort 14): the FreqTable writes slot v and reads f at frx; values clipped to +-1 ----
+		if (xorder < 0.5) {
+			// 0: every read sees the previous sample (round 2 Q6)
+			for (v = 0; v < NV; v += 1) {
+				fb0 = tread(tbl, peek(vs, v, 11));
+				poke(vs, fb0, v, 10, 0);
+			}
+			for (v = 0; v < NV; v += 1) {
+				wb0 = clamp(peek(vs, v, 9), -1, 1);
+				poke(tbl, wb0, v, 0, 0);
+			}
+		} else if (xorder < 1.5) {
+			// 1: every read sees this sample's writes
+			for (v = 0; v < NV; v += 1) {
+				wb1 = clamp(peek(vs, v, 9), -1, 1);
+				poke(tbl, wb1, v, 0, 0);
+			}
+			for (v = 0; v < NV; v += 1) {
+				fb1 = tread(tbl, peek(vs, v, 11));
+				poke(vs, fb1, v, 10, 0);
+			}
+		} else {
+			// 2: per voice, write then read, in voice order
+			for (v = 0; v < NV; v += 1) {
+				wb2 = clamp(peek(vs, v, 9), -1, 1);
+				poke(tbl, wb2, v, 0, 0);
+				fb2 = tread(tbl, peek(vs, v, 11));
+				poke(vs, fb2, v, 10, 0);
+			}
+		}
+
+		// ---- Step C (sort 15, 16), then pan and sum (sort 59-61) ----
 		for (v = 0; v < NV; v += 1) {
-			wb0 = clamp(peek(vs, v, 9), -1, 1);
-			poke(tbl, wb0, v, 0, 0);
+			f = peek(vs, v, 10);
+			fcl = (xfclip > 0.5) ? clamp(f, 0, 1) : f;
+			// sort 15: F = Crossfade(X = f; FMOut, 0)
+			ff = peek(vs, v, 12) * (1 - fcl);
+			// sort 16: Par Sync, fed this sample's F; a sync pulse (Snc) sets its phase to Sync Phase (Ph)
+			// instead of advancing it; its output reaches the switch in the next sample
+			plc = first * peek(vs, v, 14);
+			phsa = wrap(peek(vs, v, 1) + 2 * (FB + ff) / esr, -1, 1);
+			phs = plc ? phreset : phsa;
+			pmask += plc * exp2(v);
+			oscs = peek(vs, v, 8) * par(phs);
+			poke(vs, phs, v, 1, 0);
+			poke(vs, ff, v, 2, 0);
+			poke(vs, oscs, v, 3, 0);
+			// Stereo Pan, linear, position f + a clipped to +-1: L = s (1 - p), R = s (1 + p)
+			p = clamp(f + peek(vs, v, 7), -1, 1);
+			sv = peek(vs, v, 9);
+			sbl += sv * (1 - p);
+			sbr += sv * (1 + p);
 		}
-	} else if (xorder < 1.5) {
-		// 1: every read sees this sample's writes
-		for (v = 0; v < NV; v += 1) {
-			wb1 = clamp(peek(vs, v, 9), -1, 1);
-			poke(tbl, wb1, v, 0, 0);
+		// at 2x: into the FIR's ring
+		hw = hbw;
+		poke(hbf, sbl, hw, 0, 0);
+		poke(hbf, sbr, hw, 1, 0);
+		hbw = (hw > 62.5) ? 0 : hw + 1;
+	}
+	// the voice sum at the host rate: as computed (1x), or the FIR over the last 47 sub-samples (2x)
+	if (osn2 > 0.5) {
+		hacc = 0;
+		hacr = 0;
+		for (k = 0; k < 47; k += 1) {
+			hj = hbw - 1 - k;
+			hix = (hj < -0.5) ? hj + 64 : hj;
+			hc = peek(hbc, k, 0);
+			hacc += hc * peek(hbf, hix, 0, 0);
+			hacr += hc * peek(hbf, hix, 1, 0);
 		}
-		for (v = 0; v < NV; v += 1) {
-			fb1 = tread(tbl, peek(vs, v, 11));
-			poke(vs, fb1, v, 10, 0);
-		}
+		suml = hacc;
+		sumr = hacr;
 	} else {
-		// 2: per voice, write then read, in voice order
-		for (v = 0; v < NV; v += 1) {
-			wb2 = clamp(peek(vs, v, 9), -1, 1);
-			poke(tbl, wb2, v, 0, 0);
-			fb2 = tread(tbl, peek(vs, v, 11));
-			poke(vs, fb2, v, 10, 0);
-		}
+		suml = sbl;
+		sumr = sbr;
 	}
-
-	// ---- Step C (sort 15, 16), then pan and sum (sort 59-61) ----
-	for (v = 0; v < NV; v += 1) {
-		f = peek(vs, v, 10);
-		fcl = (xfclip > 0.5) ? clamp(f, 0, 1) : f;
-		// sort 15: F = Crossfade(X = f; FMOut, 0)
-		ff = peek(vs, v, 12) * (1 - fcl);
-		// sort 16: Par Sync, fed this sample's F; a sync pulse (Snc) sets its phase to Sync Phase (Ph)
-		// instead of advancing it; its output reaches the switch in the next sample
-		plc = peek(vs, v, 14);
-		phsa = wrap(peek(vs, v, 1) + 2 * (FB + ff) / sr, -1, 1);
-		phs = plc ? phreset : phsa;
-		pmask += plc * exp2(v);
-		oscs = peek(vs, v, 8) * par(phs);
-		poke(vs, phs, v, 1, 0);
-		poke(vs, ff, v, 2, 0);
-		poke(vs, oscs, v, 3, 0);
-		// Stereo Pan, linear, position f + a clipped to +-1: L = s (1 - p), R = s (1 + p)
-		p = clamp(f + peek(vs, v, 7), -1, 1);
-		sv = peek(vs, v, 9);
-		suml += sv * (1 - p);
-		sumr += sv * (1 + p);
-	}
+	// the AA switch's dip (exactly 1 outside a switch: the sum passes bit for bit)
+	suml = (gaa > 0.9999999) ? suml : suml * gaa;
+	sumr = (gaa > 0.9999999) ? sumr : sumr * gaa;
 
 	// ---- Boost and reverb (docs/reverb.md): voice sum -> Boost -> reverb -> the output stage ----
 	// The dry path (rvon): the library's Boost, statement for statement, with a state of its own. It
@@ -752,10 +862,27 @@ if (dost) {
 	poke(tgstate, sd, 45, 0);
 	poke(tgstate, bpm, 46, 0);
 	poke(tgstate, playing, 47, 0);
+	if (lrok) {
+		lwn = lwi;
+		poke(tgstate, lwn, 48, 0);
+	}
 }
 
 // Safety stage (development builds): no NaN/inf/denormals, hard clip to -1 .. 1.
-out1 = clip(fixdenorm(fixnan(yl)), -1, 1);
-out2 = clip(fixdenorm(fixnan(yr)), -1, 1);
+o1 = clip(fixdenorm(fixnan(yl)), -1, 1);
+o2 = clip(fixdenorm(fixnan(yr)), -1, 1);
+// ---- L/R ring (face r3, the scope's L/R view): the output every lrd samples into tgscope channels 2, 3
+// (written only when the buffers have room: tg A's shell), also while Off (then it holds silence) ----
+lc2 = lctr + 1;
+dolr = (lc2 >= lrd) * lrok;
+lctr = (lc2 >= lrd) ? 0 : lc2;
+lw = lwi;
+if (dolr) {
+	poke(tgscope, o1, lw, 2);
+	poke(tgscope, o2, lw, 3);
+}
+lwi = dolr ? ((lw > SCOPE_N - 1.5) ? 0 : lw + 1) : lw;
+out1 = o1;
+out2 = o2;
 out3 = fixnan(tap);
 out4 = pmask;

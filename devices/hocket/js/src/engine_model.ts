@@ -117,6 +117,8 @@ export const ST_FRX = 16; // [16-23] smoothed freq read positions 0 .. 8
 export const ST_ARX = 24; // [24-31] smoothed amp read positions 0 .. 8
 export const ST_XYF = 32; // [32-35] X/Y factors in the engine's channel order Freq, Amp, FM, Band
 export const ST_RESET = 36; // [36-43] sync-reset counters per voice (+1 per pulse, wrap after 65535)
+/** r3 (tg A, 49 frames): [48] the L/R ring's write index (tgscope channels 2, 3) */
+export const ST_LR = 48;
 export const ST_RING = 44; // [44] scope ring write index: the frame the next write starts at (multiple of 8)
 export const ST_D = 45; // [45] the scope's write interval D in samples
 export const ST_BPM = 46; // [46] the tempo the engine uses
@@ -140,6 +142,9 @@ export const PERSIST_FRAMES = 640;
  * the dots are the scope's paint cost; stride 2 took 33-36 % off the scope's time per second at 15 fps.
  */
 export const SCOPE_STRIDE = 2;
+/** r3 trail (tg A; the original's XY "Scope" fades over 50 ms, inventory.md; the user chose 20 ms): 20 ms of
+ * ring frames at the engine's D (16 samples at 48 kHz: 60 rows of 8), every SCOPE_STRIDE-th row joined by a line */
+export const TRAIL_FRAMES = 480;
 
 export interface EngineState {
 	osc: number[];

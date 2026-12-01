@@ -347,6 +347,29 @@ export var DICE_REST = 0.8;
 /** r2c: the pips at rest (the same tone as the outline unless a variant lifts them). */
 export var PIP_REST = 0.8;
 
+/**
+ * r3 (gui.md §5): the row reset glyph ("Reset"): an open circle of radius RESET_R around the painter's
+ * pixel-centre origin, from 200° counter-clockwise to the top, its arrowhead at the top pointing left
+ * (counter-clockwise); in the dice's tones. The Reverb On glyph ("Power"): a ring of radius POWER_R open
+ * at the top and a stem; on = the text tone, off = POWER_OFF of the way from the panel tone.
+ */
+export var RESET_R = 3;
+/** r3: the reset glyph at rest (quieter than a die: a reset is the rarer action; pressed = the text tone). */
+export var RESET_REST = 0.62;
+export var POWER_R = 3.5;
+export var POWER_OFF = 0.45;
+
+/**
+ * r3: the shell draws a control inactive without `active 0` (which would block the mouse; live.dial refpage) by
+ * setting its tricolor to 0 1 1 1 (cyan, alpha 1); 0 1 1 0 is the normal look. Only that cyan signature counts,
+ * so a theme colour in tricolor never dims a control (the Sync menus' flash uses magenta).
+ */
+export function bypassOf(c: any): boolean {
+	var col = colorOf(c);
+	if (!col) return false;
+	return col[0] < 0.01 && col[1] > 0.99 && col[2] > 0.99 && col[3] > 0.5;
+}
+
 /** Filled dots of an icon (centre x, y, radius), drawn by the painter after the polylines. */
 export function iconDots(label: string): number[][] {
 	var r = PIP_R; // dice: square pips on whole pixels, crisp at 1x (drawn as rects by the toggle painter)

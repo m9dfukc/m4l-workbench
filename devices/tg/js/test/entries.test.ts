@@ -480,6 +480,90 @@ test("voices display: dice roll a row, each changed parameter once to gen~ and o
 	assert.equal(d.out.length, 0);
 });
 
+test("voices display: reset sets a row to its defaults, each changed parameter once to gen~ and once to its object", async () => {
+	const d = await loadDisplay("tg_voices.ts", 288, 94);
+	d.call("channel", 2); // Amp page
+	// at the defaults a reset changes nothing
+	d.out.length = 0;
+	for (const r of [0, 1, 2]) d.call("reset", r);
+	assert.equal(d.out.length, 0);
+	// Value row: only the selected channel, only the changed voices
+	d.msg("ar2", 0.9);
+	d.msg("ar7", 0.1);
+	d.msg("fm3", 0.8);
+	d.out.length = 0;
+	d.call("reset", 0);
+	const gen = d.out.filter((m) => m[0] === 0);
+	const obj = d.out.filter((m) => m[0] === 1);
+	assert.deepEqual(gen, [[0, "ar2", 0.5], [0, "ar7", 0.5]]);
+	assert.deepEqual(obj, [[1, "ar2", 0.5], [1, "ar7", 0.5]], "the same values, after gen~'s");
+	assert.ok(d.out.indexOf(gen[1]) < d.out.indexOf(obj[0]));
+	// Level row
+	d.msg("lvl4", 0.3);
+	d.out.length = 0;
+	d.call("reset", 1);
+	assert.deepEqual(d.out, [[0, "lvl4", 1], [1, "lvl4", 1]]);
+	// Sync row: every voice to Off (20), Man (21) included
+	[9, 20, 21, 3, 20, 20, 20, 20].forEach((v, k) => d.msg(`sync${k + 1}`, v));
+	d.out.length = 0;
+	d.call("reset", 2);
+	assert.deepEqual(d.out.filter((m) => m[0] === 0), [[0, "sync1", 20], [0, "sync3", 20], [0, "sync4", 20]]);
+	assert.equal(d.out.filter((m) => m[0] === 1).length, 3);
+	// after a reset the Sync die is inert (every voice Off)
+	for (const m of d.out.filter((m) => m[0] === 1)) d.msg(String(m[1]), m[2]);
+	d.out.length = 0;
+	d.call("dice", 2);
+	assert.equal(d.out.length, 0);
+	// unknown rows do nothing
+	d.call("reset", 3);
+	d.call("reset", -1);
+	assert.equal(d.out.length, 0);
+});
+
+test("scope display: r3 L/R view: the switch toggles view 0 <-> 2, the trace reads the L/R ring, tg B has no switch", async () => {
+	const d = await loadDisplay("tg_scope.ts", 160, 157);
+	const s = stateFrames();
+	s.push(100); // frame 48: the L/R ring's write index
+	const l: number[] = [];
+	const r: number[] = [];
+	for (let i = 0; i < 2048; i++) {
+		l.push(Math.sin(i / 7) * 0.8);
+		r.push(Math.cos(i / 7) * 0.8);
+	}
+	d.buffers.st = [s];
+	d.buffers.sc = [new Array(2048).fill(0), new Array(2048).fill(0), l, r];
+	d.call("buffers", "st", "sc");
+	// without `lrswitch 1` (tg B, tg D) a click at the switch's place does nothing
+	d.out.length = 0;
+	d.call("onclick", 145, 150);
+	assert.ok(!d.out.some((m) => m[1] === "view"), "no view change without lrswitch");
+	d.call("lrswitch", 1);
+	d.out.length = 0;
+	d.call("onclick", 145, 150);
+	assert.deepEqual(d.out.filter((m) => m[1] === "view"), [[1, "view", 2]], "the switch: Scope L/R");
+	d.tick();
+	d.calls.length = 0;
+	d.call("paint");
+	const lines = d.calls.filter((c) => c === "line_to").length;
+	assert.ok(lines > 400, `the L/R trace: ${lines} segments (480 frames)`);
+	d.out.length = 0;
+	d.call("onclick", 145, 150);
+	assert.deepEqual(d.out.filter((m) => m[1] === "view"), [[1, "view", 0]], "back to freq / amp");
+	d.tick();
+	d.calls.length = 0;
+	d.call("paint");
+	assert.ok(d.calls.filter((c) => c === "line_to").length < lines / 4, "freq / amp: dots, no trace");
+	// recall from the Display View tab, no echo
+	d.out.length = 0;
+	d.call("view", 2);
+	assert.equal(d.out.filter((m) => m[1] === "view").length, 0);
+	// the NET view has no switch
+	d.call("view", 1);
+	d.out.length = 0;
+	d.call("onclick", 145, 150);
+	assert.ok(!d.out.some((m) => m[1] === "view" && m[2] === 2), "no switch in the NET view");
+});
+
 test("scope display: views, pad, Center, node select, footer, ring", async () => {
 	const d = await loadDisplay("tg_scope.ts", 160, 157);
 	const s = stateFrames();

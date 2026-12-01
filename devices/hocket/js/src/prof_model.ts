@@ -1,5 +1,5 @@
 // prof_model: an off-by-default profiler for tg's displays (paint, state read, key), for the profiling
-// run in standalone Max (devices/tg/test/paintprof/). The entries switch it with a `prof <0|1>` message;
+// run in standalone Max (devices/hocket/test/paintprof/). The entries switch it with a `prof <0|1>` message;
 // `prof 0` returns the report the entry posts. Pure: no Max API (the clock is passed in or found).
 // Unit-tested in js/test/models.test.ts.
 

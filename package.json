@@ -10,7 +10,10 @@
     "build:aliasing": "pnpm run --silent typecheck:aliasing && pnpm run --silent test:aliasing && node tools/js-build.mjs aliasing",
     "typecheck:tg": "tsc -p devices/tg/js/tsconfig.json && tsc -p devices/tg/js/tsconfig.test.json",
     "test:tg": "node --test \"devices/tg/js/test/*.test.ts\"",
-    "build:tg": "pnpm run --silent typecheck:tg && pnpm run --silent test:tg && node tools/js-build.mjs tg"
+    "build:tg": "pnpm run --silent typecheck:tg && pnpm run --silent test:tg && node tools/js-build.mjs tg",
+    "typecheck:hocket": "tsc -p devices/hocket/js/tsconfig.json && tsc -p devices/hocket/js/tsconfig.test.json",
+    "test:hocket": "node --test \"devices/hocket/js/test/*.test.ts\"",
+    "build:hocket": "pnpm run --silent typecheck:hocket && pnpm run --silent test:hocket && node tools/js-build.mjs hocket"
   },
   "devDependencies": {
     "@types/maxmsp": "1.0.16",
