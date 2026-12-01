@@ -294,16 +294,17 @@ here has run in Max's audio thread or in Live.
 
 ### 9.5 Open after this round
 
-- Everything above in Max and Live: the gen~ compiles there (gencheck is static; the export ran in
-  Max 9.2.1 only), `plugphasor~` / `plugsync~` deliver what `engine-interface.md` §2 assumes, the
-  buffer attributes bind.
+- ~~Everything above in Max and Live: the gen~ compiles there, the buffer attributes bind~~: Live's
+  bundled Max 9.1.5 compiles and runs the engine, the displays draw its live state, and with the
+  transport running a voice on 1/4 resets one sample after every beat (15 of 15) [measured: Live harness
+  2026-12-01, `live-test-2026-12-01.md` §2]. Still open: the `plugsync~` cases below.
 - For the user, by ear: `xsyncfm` (default 2; 1 and 0 to compare) and whether the hard reset should
   be softened (§9.6); the two corrected sync choices (§9.1); the Sync Phase unit; whether the
   transport's stop should keep pulses running.
-- Timing in Live [open]: **time signatures with a denominator other than 4**: the engine assumes
-  that `plugphasor~` ramps once per quarter note and that `plugsync~`'s beats are quarter notes; if
-  the ramp follows the denominator (an eighth in 6/8) while the beats count quarters, the position
-  is wrong there (not guarded; check in Live with 6/8 and 3/2). Negative positions: that
+- Timing in Live: ~~**time signatures with a denominator other than 4**~~: in **6/8 and 3/2**
+  `plugphasor~` and `plugsync~` both count quarter notes, and a 1/4 voice resets one sample after every
+  quarter as in 4/4 [measured: Live harness 2026-12-01, `live-test-2026-12-01.md` §2.4]; other
+  signatures untested (no guard). Still [open]: negative positions: that
   `plugphasor~`'s ramp is the fraction above the next lower beat during a count-in. How late and how
   often `plugsync~` reports (the engine tolerates a standing in2, a lag below half a beat, and two
   vectors at a start or a jump).
@@ -321,4 +322,4 @@ Gemini's claims about Live's objects stay [hypothesis]):
 | Soften the reset with a crossfade of about 2 ms | **Not for now** | Cannot be judged without ears; the hard reset is the original's kind of reset (Par Sync) and stays for v0.1 |
 | Sync Phase is the oscillator's reset phase (Ph), not a shift of the pulse position | **Yes, and already so** | The dump confirms it (`tg1s-net.txt` line 642); the engine never shifted pulses. §9.1 and `engine-interface.md` now say it in these words |
 | An optional shift of the pulse position | **No** | Not in the original; no control for it on the face |
-| Timing traps: negative beats before 1.1.1, time-signature denominators, in2 stale for more than a quarter beat | **Guards where cheap** | Negative positions and a standing in2 (dead reckoning from the ramp's wraps) are handled and tested in the host; the denominator question needs Live and is [open] (§9.5) |
+| Timing traps: negative beats before 1.1.1, time-signature denominators, in2 stale for more than a quarter beat | **Guards where cheap** | Negative positions and a standing in2 (dead reckoning from the ramp's wraps) are handled and tested in the host; the denominator question is answered for 6/8 and 3/2 in Live: no position error [measured: Live harness 2026-12-01] (§9.5) |

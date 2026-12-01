@@ -6,7 +6,12 @@ written by `scripts/bootstrap_shell.py` (from Live's `Max Instrument.amxd`) and 
 (gen~), `shell-interface.md` (scripts). Once the user edits the shell in Max, the `.amxd` is the source of
 truth and the generator runs only with `--force`.
 
-Evidence: everything here is **[code]**: generated and checked offline, never loaded in Max or Live.
+Evidence: the organisation and the choices are **[code]** (generated and checked offline). The shell
+has since run in standalone Max 9.2.1 (smoke test, [measured: smoke]) and in Live 12.4.16 with its
+bundled Max 9.1.5 (automatic loads, no clicks, track muted: [measured: Live harness 2026-12-01,
+`live-test-2026-12-01.md`]); the list below marks what each answered. Nothing has been listened to.
+After the Live test, shell round 3 (`a3e14ff`) set Size and Decay to whole numbers and `border 0` on the
+two `v8ui` boxes.
 
 ## Organisation
 
@@ -38,21 +43,34 @@ Evidence: everything here is **[code]**: generated and checked offline, never lo
 ## Untested — check at the first load (Max console, then Live)
 
 Struck items were answered by the standalone smoke test (shell round 1, Max 9.2.1, no Live)
-[measured: `build/tg/smoke/summary.txt`].
+[measured: `build/tg/smoke/summary.txt`] or by the Live harness (Live 12.4.16, bundled Max 9.1.5, light
+theme, no clicks) [measured: Live harness 2026-12-01, `live-test-2026-12-01.md` §2, "Round 2"].
 
 1. ~~No "no such object" or port warnings; every cord survives the load~~ [measured: console.errors 0,
-   cords 775 of 775]. Still open in Live: it loads as an instrument, 864 px wide, in presentation.
+   cords 775 of 775]. ~~In Live: it loads as an instrument, 864 px wide, in presentation~~, console clean
+   in ten loads, 65 of 65 visible parameters as defined [measured: Live harness, §2.1, §2.2, §2.5].
 2. ~~Console messages for `rvsize … rvhicut`~~ [measured: 0 lines]; the reverb Params are in the engine now.
 3. ~~Edit Channel switches the Value row~~ [measured: rows.channel0–3, thispatcher show / hide].
 4. ~~The init bangs reach gen~ and the displays; buffers bound, timers run~~ [measured: init.bang 47 of
-   47, buffers.size, display.voices.xy]. Still open: that the displays *draw* right (themes, check 17).
-5. Bar drag: sound follows during the drag, twins update at mouse-up (check 13: undo steps).
-6. Sync flash: does setting `tricolor` repaint the menu (check 14)? ~~Trig fires once~~ for `bang` and
-   `1`, nothing for `0` [measured: trig.trig_bang / trig_1 / trig_0]; a real mouse click is still open.
+   47, buffers.size, display.voices.xy]. ~~That the displays draw right~~ in the light theme at 1×
+   [measured: Live harness §2.5, captures `08-face/`, `11-recheck/`]; the dark theme and the NET view are
+   still open (check 17).
+5. Bar drag: sound follows during the drag, twins update at mouse-up (check 13: undo steps). Open: needs
+   a real mouse drag.
+6. ~~Sync flash: does setting `tricolor` repaint the menu (check 14)?~~ Yes: the outline shows on 1/4,
+   1/8, 1/16 while playing [measured: Live harness §2.5, `zoom-sync-rows.png`]; the flash of a voice on
+   Man was not caught. ~~Trig fires once~~ for `bang` and `1`, nothing for `0` [measured:
+   trig.trig_bang / trig_1 / trig_0]; a real mouse click is still open.
 7. ~~MIDI C … G / A on a voice on Man restart it; other notes and note-offs do nothing~~ [measured:
-   midi.trg, midi.pulses, fed into `stripnote`]; `notein` from Live is still open.
-8. Scope X/Y drag moves the X / Y dials; SCOPE · NET persists through a Set reload (Display View).
-9. Push banks appear in the Parameter Banks window and on Push; names and buttons as `gui.md` §8.
-10. Labels: glyph rows (check 17), the 1-px overlap of "Osc" and "Table" at `gui.md`'s rects, the
-    "C♯" glyph in the Sync menus (Ableton Sans).
-11. Damping shows ms / s in Live's status bar and Info View; the dial's spread feels right.
+   midi.trg, midi.pulses, fed into `stripnote`]; ~~`notein` from Live~~ restarts a voice on Man about
+   3 ms after the note [measured: Live harness §2.4].
+8. Scope X/Y drag moves the X / Y dials; SCOPE · NET persists through a Set reload (Display View). Open:
+   needs clicks.
+9. Push banks appear in the Parameter Banks window and on Push; names and buttons as `gui.md` §8. Open:
+   the LOM does not show banks.
+10. Labels: ~~glyph rows, the 1-px overlap of "Osc" and "Table", the "C♯" glyph in the Sync menus~~:
+    legible on their rows, no visible overlap at 1×, ♯ renders [measured: Live harness §2.5]; dark theme
+    open (check 17).
+11. Damping shows ms / s in Live's status bar and Info View; the dial's spread feels right. Partly: its
+    default reads "2.30 s" in Live [measured: Live harness §2.2]; the status bar, the Info View and the
+    feel need hands.

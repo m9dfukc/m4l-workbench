@@ -3,8 +3,9 @@
 Status: derived 2026-12-01 00:20 from the parser and a read-only capture session (00:05–00:10).
 Corrected 2026-12-01 (port, §10 RV1): the two channels are **one cross-coupled loop**, not two
 independent ones (§2, §5). Ported as a GenExpr library with a numerical reference and built into the
-engine (§10–§12): compiled by Max 9.2.1 for the host test, not yet loaded in Live's 9.1.5 and not yet
-heard. Open: allpass sign convention, shelf order/slope/corner convention, LFO phase units,
+engine (§10–§12): compiled by Max 9.2.1 for the host test, and loaded and run in Live 12.4.16 on its
+bundled Max 9.1.5 [measured: Live harness 2026-12-01, `live-test-2026-12-01.md` §2: clean console,
+healthy silent takes]; **not yet heard**, so the sound is unjudged. Open: allpass sign convention, shelf order/slope/corner convention, LFO phase units,
 the Slow Random's amplitude (§8, §12).
 
 The TG-1S output chain is `voices → Boost → R60L Reverb → stereo inf norm → Out`
@@ -345,9 +346,10 @@ A/B (§12).
 State: gencheck passes for Max 9.1.5 and 9.2.0 (`--strict`) on the library, on the engine and on the
 engine with the library inlined [code]; the library's text gives the reference's output sample for
 sample in five scenarios [measured: `build/tg/reverb/xcheck.json`]; Max 9.2.1 compiles and exports
-the engine with the reverb, and the host test passes (§11) [measured: host]. Not yet loaded in Live's
-Max 9.1.5, and the compiled reverb is checked by its behaviour, not sample by sample against the
-reference [open].
+the engine with the reverb, and the host test passes (§11) [measured: host]. Live's bundled Max 9.1.5
+compiles and runs the inlined `tg.gendsp` (clean console, ten healthy silent takes with the reverb at
+its defaults) [measured: Live harness 2026-12-01, `live-test-2026-12-01.md` §2]. The compiled reverb is
+checked by its behaviour, not sample by sample against the reference [open], and nobody has heard it.
 
 | # | Decision | Why, evidence | Against the original |
 |---|---|---|---|
@@ -368,7 +370,7 @@ reference [open].
 | RV15 | **Reset** (`rst` = 1 for one sample: load, sample-rate change, the engine's On): ramps at their targets, filters, LFO phase and slow randoms at 0, the random seed restarts, the rings count as empty. The rings are **not cleared**: a counter of samples written since the reset makes every older sample read as 0 | the engine promises the same trajectory after every switch-on (`port-decisions.md` §4); clearing 1.6 million samples in one sample would stall the audio thread | [measured: reference, `reset`: a reset after a different history repeats a fresh start bit for bit] |
 | RV16 | **Code structure:** a `require` library of four functions (`rv_process`, `rv_right`, `rv_lim`, `rv_lcg`), all **branch-free**; state and delay memory are `Data` declared by the caller and passed as arguments; no `History`, no `Delay`, no nested `require`. The right output is read from the state (`rv_right`), not returned as a second value. The library lies in **`gen/lib/`**, and `tools/check.sh` writes its text into `tg.gendsp` in place of the `require` line (`tools/gen_inline.py`; `engine-interface.md` §6), so no library file is needed at run time. No separate test wrapper: the reverb is tested through the engine (the wrapper of phase 1 would have put a second `.gendsp` into the device folder) | measured rules of gen-pitfalls: a function cannot see a `Data`, `History` or `Delay` by name, a `Data` argument works on 9.1.4 and 9.2.0 (R313); a function with a branch fails on 9.1.x inside the value of a poke (R1520 …); nested `require` fails on 9.1.x (R1401). A `Data` handed on from one function to another is not measured on 9.1.x, so `rv_process` is one flat function. Max 9.2.1 compiles the inlined text [measured: host] | — |
 | RV17 | **Sample rate:** everything from `samplerate`; the rings hold the longest delay (Size 60 + modulation, 1040 ms) up to 192 kHz; 12.8 MB per instance | brief ("192 kHz if cheap") | above 192 kHz the longest delays stop at the ring length |
-| RV18 | **CPU:** nothing is skipped at Mix 0; per sample 11 ramps, 8 interpolated reads, 6 allpasses, 8 one-poles and 6 transcendental calls | structure over economy for v0.1 | [measured: host, development machine] 60 s at 48 kHz render in 1.42 s with the reverb, 1.02 s for the engine before it: the reverb costs about 0.7 % of one core (96 kHz: 2.88 s against 2.10 s). In Live: [open] |
+| RV18 | **CPU:** nothing is skipped at Mix 0; per sample 11 ramps, 8 interpolated reads, 6 allpasses, 8 one-poles and 6 transcendental calls | structure over economy for v0.1 | [measured: host, development machine] 60 s at 48 kHz render in 1.42 s with the reverb, 1.02 s for the engine before it: the reverb costs about 0.7 % of one core (96 kHz: 2.88 s against 2.10 s). In Live: the whole device's DSP about 5 % on Live's meter [measured: Live harness 2026-12-01, `live-test-2026-12-01.md` §2.6]; the reverb's share [open] |
 
 ### 10.1 Gemini's points (consult of 2026-12-01), weighed
 
@@ -497,7 +499,11 @@ Done in phase 2 (2026-12-01): the library is called from `gen/tg.genexpr` (six P
 between the voice sum and the output normaliser, reset with the engine); `tg.gendsp` carries the
 library's text (`engine-interface.md` §6); Max 9.2.1 compiled and exported it; the host test passes.
 
-Still open besides the list above: the first load in Live's Max 9.1.5 (the library avoids every
-construct known to fail there, but only a load shows it); a sample-by-sample comparison of the
-compiled reverb with the reference (it would need the reverb's two inputs as test outlets); the cost
-in Live.
+Done in Live (2026-12-01): the first load on Live's bundled Max 9.1.5 compiles and runs the engine
+with the inlined library; console clean, takes healthy [measured: Live harness 2026-12-01,
+`live-test-2026-12-01.md` §2]. The whole device's DSP takes about 5 % on Live's meter [measured: same,
+§2.6]; the reverb's own share in Live was not separated.
+
+Still open besides the list above: listening (nothing has been heard); a sample-by-sample comparison of
+the compiled reverb with the reference (it would need the reverb's two inputs as test outlets); the
+reverb's own cost in Live.

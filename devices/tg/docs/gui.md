@@ -4,6 +4,14 @@ The face of `tg` as decided with the user on 2026-11-30, before the shell is bui
 reference when `tg.amxd` is generated; once the user has edited the shell in Max, the unfrozen `.amxd`
 is the source of truth and this file is updated from it.
 
+> **Built 2026-12-01.** The shell was generated from this spec in the overnight run as `tg A.amxd`
+> (decision N1; `scripts/bootstrap_shell.py`, `shell.md`) and loaded in Live on its bundled Max 9.1.5
+> (`live-test-2026-12-01.md`). The spec below is left as decided. Where the built device deviates:
+> `overnight-2026-12-01.md` "Open questions for the user", S1–S9 (scope persistence, footer, dial arcs,
+> flash attribute, double-click, meter, Damping scale, panels, Value rows). The displays' frame rates
+> differ from §4's "≤ 30 fps": engine-driven redraws at 10 fps (voices) and 15 fps (scope, every other
+> trail dot) (`display-cost.md`). Checks 14 and 17 in §10 carry what Live showed.
+
 How it was reached (local working files in `build/tg/design/`, gitignored): research
 (`docs/research/notes/m4l-array-editors-and-displays-2026-11-30.md`, building on the aliasing notes),
 a shared brief (`brief.md`), two rounds in which Claude and Gemini each pitched a face blind and
@@ -259,10 +267,10 @@ Numbers shared with the other TODO files (`TODO.md` root and `devices/tg/TODO.md
 | # | Check | Where |
 |---|---|---|
 | 13 | Undo and automation when a display writes 8 automatable twins at mouse-up: one undo step or eight? does arrangement recording capture it? (research P1–P4) | root TODO |
-| 14 | `live.menu` with a `jspainterfile`: does setting an unused colour attribute from the patch repaint it, so a painter can draw a flash? fallback `bordercolor` | root TODO |
+| 14 | `live.menu` with a `jspainterfile`: does setting an unused colour attribute from the patch repaint it, so a painter can draw a flash? fallback `bordercolor` — **shown (yes):** setting `tricolor` repaints the Sync menus; the outline appears on 1/4, 1/8, 1/16 while playing; a Man voice's flash not caught [measured: Live harness 2026-12-01, bundled Max 9.1.5, `live-test-2026-12-01.md` §2.5, `zoom-sync-rows.png`] | root TODO |
 | 15 | ~~A painter on a vertical `live.slider` as a large knob~~: dropped, Damping is a regular dial (G15) | root TODO |
 | 16 | `v8ui` scope: points per frame at 30 fps in a 130-px square (8 × N), the gen~ ring writes (D = 4 … 16), Live's CPU meter; Push standalone loads `v8ui` or not (research P12, P13) | root TODO |
-| 17 | tg's face at 1× in Live, light and dark: Tiny Level dials, 34-px Sync menus with "1/32T", 4-px table bands, 68-px bars, label glyph rows | `devices/tg/TODO.md` |
+| 17 | tg's face at 1× in Live, light and dark: Tiny Level dials, 34-px Sync menus with "1/32T", 4-px table bands, 68-px bars, label glyph rows — **light theme shown:** Tiny dials readable, "1/32T" fits the 34-px menus, ♯ renders, bands, heads and bars follow the live state, glyph rows legible, no overlap of "Osc" and "Table" [measured: Live harness 2026-12-01, `live-test-2026-12-01.md` §2.5, "Round 2"]. Open: the dark theme, the NET view, whether 68-px bars are enough (by hand) | `devices/tg/TODO.md` |
 
 ## 11. Notes
 

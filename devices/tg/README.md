@@ -6,8 +6,8 @@
 
 <sub>Preview renders of the face, not screenshots: drawn outside Max and Live by
 `test/preview/render_preview.py` from the device's own display and painter scripts, with demo values in
-the bars, the table and the scope. Panels, labels and the meter are approximations; screenshots from Live
-replace these images once the device has been loaded there.</sub>
+the bars, the table and the scope. Panels, labels and the meter are approximations; screenshots from Live replace them with
+version 1.0.</sub>
 
 **tg** (a working name) is an eight-voice instrument for Ableton Live (a Max for Live instrument) in
 which the voices play each other. Every voice is an oscillator whose pitch comes almost entirely from
@@ -18,8 +18,9 @@ notes. You set where each voice listens, how fast it runs and how it is filtered
 whole network with one X/Y point. Per voice it can lock to Live's tempo or be restarted by MIDI notes.
 A reverb is part of the sound; at small sizes it acts more like a resonator.
 
-The device described here is **tg A** (`tg A.amxd`). It is in development: built and tested offline and
-in standalone Max, **not yet listened to by anyone and not yet loaded in Live** (see Status).
+The device described here is **tg A** (`tg A.amxd`). It is in development: it was built and tested
+offline and in standalone Max, then loaded by an automatic test in Live with Live's bundled Max, which
+recorded silent takes. **Nobody has listened to it yet** (see Status).
 
 ## What it does
 
@@ -56,8 +57,8 @@ in standalone Max, **not yet listened to by anyone and not yet loaded in Live** 
   the tempo (**Sync Length** scales that rate, not the restarts). **Off** never restarts it. **Man**
   restarts it on a MIDI note or the **Trig** button: the pitch classes C, C♯, D, D♯, E, F, F♯, G (any
   octave) restart voices 1 … 8, A restarts every voice on Man, and other notes do nothing. **Sync
-  Phase** sets where in its cycle the oscillator starts again. On every restart the voice's Sync menu
-  is meant to flash its outline; whether Live repaints it is still to be checked. With the transport
+  Phase** sets where in its cycle the oscillator starts again. On every restart the outline of the
+  voice's Sync menu flashes. With the transport
   stopped there are no grid restarts; synced voices keep their tempo-derived rate.
 - **Reverb.** A stereo reverb sits between the voices and the output: three allpass diffusers and a
   delay per side in one loop through both channels. **Size** scales every delay time (+12 doubles them;
@@ -95,9 +96,9 @@ add the folder `devices/tg/` to Live's Places, and drag `tg A.amxd` onto a MIDI 
 its runtime files (`tg.gendsp`, `tg_*.js`) from the same folder.
 
 **Requirements:** Ableton Live 12 with Max for Live and **Max 9** (the displays use Max's `v8`
-JavaScript engine), which Live bundles since 12.2. So far the shell has run only in standalone Max 9.2.1,
-without Live; Live 12.4.16 with its bundled Max 9.1.5 is the next test (Live test pending). Not tested:
-Windows, Push.
+JavaScript engine), which Live bundles since 12.2. Loaded and run by an automatic test on macOS in Live
+12.4.16 with its bundled Max 9.1.5; also run in standalone Max 9.2.1. Not tested: Max 9.0.x (Live 12.2,
+12.3), Windows, Push, a frozen copy.
 
 ## The face
 
@@ -273,14 +274,20 @@ Not automatable; stored with the Live Set.
 
 ## Variants (experiments)
 
-Three more devices are being built in this folder as experiments on the same idea, each with its own
-DSP and scripts: **tg B** "Step" (`tg B.amxd`: each voice steps its modulators on its own note value,
-an eight-part pattern in a scale on Live's grid), **tg C** "Chord" (`tg C.amxd`: MIDI notes switch the
-eight voices on, so the chord is the FM patch) and **tg D** "Guest" (`tg D.amxd`: an audio effect in
-which the track's audio takes the other half of the table). Their ideas are in
-[`docs/variants-ideas.md`](docs/variants-ideas.md) §2 (Step), §4 (Chord) and §3 (Guest); each variant's
-own notes will follow in `docs/variant-b.md`, `docs/variant-c.md` and `docs/variant-d.md`. They are not
-part of the parameter reference above. <!-- params-skip: tg B.amxd, tg C.amxd, tg D.amxd -->
+Three more devices in this folder are experiments on the same idea, each with its own DSP and displays.
+Each was loaded in Live by the automatic test; like tg A, none has been listened to yet:
+
+- **tg B "Step"** (`tg B.amxd`, instrument): every voice looks at the table only on its own note value
+  and holds what it saw, so the network becomes an eight-part pattern in a scale on Live's grid —
+  [`docs/variant-b.md`](docs/variant-b.md).
+- **tg C "Chord"** (`tg C.amxd`, instrument): every MIDI note switches one node on at its pitch, so the
+  chord you hold is an eight-operator FM patch — [`docs/variant-c.md`](docs/variant-c.md).
+- **tg D "Guest"** (`tg D.amxd`, audio effect): the track's audio, split into eight bands, takes the next
+  eight slots of the table, and **Listen** moves the voices' reads into it —
+  [`docs/variant-d.md`](docs/variant-d.md).
+
+The ideas behind all three: [`docs/variants-ideas.md`](docs/variants-ideas.md). They are not part of the
+parameter reference above. <!-- params-skip: tg B.amxd, tg C.amxd, tg D.amxd -->
 
 ## Status
 
@@ -290,18 +297,26 @@ part of the parameter reference above. <!-- params-skip: tg B.amxd, tg C.amxd, t
   engine, exported to C++ by standalone Max 9.2.1, passes its host test (105 checks: determinism,
   tempo sync within ±1 sample at 90 and 120 BPM and 44.1 and 48 kHz, jumps, loops and a stopped
   transport, Man triggers, the X/Y law, the reverb's tail and extremes, every render finite). The
-  display models pass their 27 Node tests, and the shell passes its structure check.
-- **Checked in standalone Max 9.2.1** (smoke test, no Live, no sound): the shell loads with a clean
+  display models pass their Node tests (58 in the folder, the variants' included), and the shell passes
+  its structure check.
+- **Checked in standalone Max 9.2.1** (smoke test, no sound): the shell loads with a clean
   console and all its cords, gen~ compiles and fills both display buffers, both displays and the five
   painters load, the init reaches every control, Edit Channel switches the Value row, Trig and the MIDI
   pitch classes restart the right voices. The default state renders finite, with a peak of −0.5 dBFS
   after the output ceiling.
-- **Open — needs Live or ears:** the first load in Live 12.4.16 and in its bundled Max 9.1.5 (Live test
-  pending); `plugsync~` / `plugphasor~` timing in Live, including time signatures other than x/4; how
-  the face looks at 1× in Live's themes; whether the sync flash repaints the menu; how undo and
-  automation handle a bar drag that writes eight values; the scope's CPU cost; Push. By ear: what a sync
-  restart should reset (see below), the fixed Boost before the reverb, the default Output (−6 dB, or −12 dB
-  for more headroom at the start), the reverb's damping shelves and modulation depth.
+- **Checked in Live 12.4.16 with its bundled Max 9.1.5** (automatic test on an empty Set, track muted,
+  no clicks; `docs/live-test-2026-12-01.md`): the device loads with a clean console, all 65 parameters
+  arrive as defined, and ten silent takes are healthy (default: peak −9.3 dBFS). A voice on 1/4 restarts
+  one sample after every beat, also in 6/8 and 3/2. A MIDI note restarts a voice on Man. At 1× in the
+  light theme the face draws as designed, and the Sync menus flash. CPU: the DSP takes about 5 % on
+  Live's meter. The displays added about 18 % of one core to Live's process while in view (about 23 %
+  before they were made to redraw only on change); a third round has since about halved their own drawing
+  time in standalone Max (`docs/display-cost.md`), and its Live re-check is pending.
+- **Open — needs hands or ears:** listening (nothing has been heard); the dark theme and the NET view
+  in Live; undo and automation of a bar drag that writes eight values; the X/Y drag in the scope; Push;
+  the transport while stopped, count-ins and loop wraps in Live; a frozen copy. By ear: what a sync
+  restart should reset (see below), the fixed Boost before the reverb, the default Output (−6 dB, or
+  −12 dB for more headroom at the start), the reverb's damping shelves and modulation depth.
 - **Known behaviour:** the network is chaotic. The same settings start the same way after Run, but the
   smallest change can lead somewhere else.
 - **Development switches** (patching view only, not parameters): `boost` 0 / 1 (the shelves before the
@@ -354,6 +369,12 @@ Max, the `.amxd` is the source of truth. Offline checks: `tools/check.sh tg` fro
   and a default render. Both Max runs need a Max without unsaved work (`AGENTS.md`).
 - **Reverb** (`test/reverb/`): a numerical reference of the reverb in Python, its design check and a
   line-by-line cross-check of the GenExpr text against it.
+- **Display cost** (`test/paintprof/run_paintprof.sh <tag>`): replays real engine states into the two
+  displays in standalone Max and profiles their paint times ([`docs/display-cost.md`](docs/display-cost.md)).
+- **Variants:** host tests `test/host/run_b.sh`, `run_c.sh`, `run_d.sh` (with null tests against A) and
+  smoke tests `test/smoke_b/`, `smoke_c/`, `smoke_d/`; their results are in each variant's document.
+- **Live:** [`docs/live-test-2026-12-01.md`](docs/live-test-2026-12-01.md) (the automatic loads of A, B,
+  C and D on Live's bundled Max 9.1.5).
 - **README images:** `test/preview/render_preview.py --readme docs/img` (Node 24 on the PATH; the
   parameter tables: `tools/readme_params.py`).
 - Status, open items and open checks: [`TODO.md`](TODO.md); changes: [`CHANGELOG.md`](CHANGELOG.md).
@@ -371,13 +392,14 @@ Max, the `.amxd` is the source of truth. Offline checks: `tools/check.sh tg` fro
 ```
 devices/tg/
 ├── tg A.amxd              # unfrozen shell (Max Instrument): tg A
+├── tg B/C/D.amxd          # the variants (experiments), with tg_b/c/d.gendsp and tg_c_*.js, tg_d_*.js
 ├── tg.gendsp              # generated from gen/tg.genexpr + gen/lib/tg_reverb.genexpr (inlined)
 ├── tg_*.js                # bundled from js/src/*.ts (two v8ui displays, five painters)
 ├── gen/                   # GenExpr sources; lib/ = the reverb library
 ├── js/                    # TypeScript sources (src/) and Node tests (test/)
 ├── scripts/               # bootstrap_shell.py (shell generator), check_shell.py
-├── test/                  # host/ (gen~ export test), smoke/ (standalone Max), reverb/ (reference
-│                          # model), preview/ (face preview, README images)
+├── test/                  # host/ (gen~ export tests), smoke/, smoke_b|c|d/ (standalone Max), reverb/
+│                          # (reference model), paintprof/ (display cost), preview/ (README images)
 ├── docs/                  # face, port decisions, reverb, interfaces, analysis; img/ = README images
 └── reference/             # local only: the original's ensembles and screenshots, renders
 ```

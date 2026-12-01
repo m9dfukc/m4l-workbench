@@ -7,9 +7,11 @@ Params, inlets, outlets, display buffers, the reverb's memory and how the `.gend
 Evidence: **[measured: host]** = `gen/tg.genexpr` exported to C++ by standalone Max 9.2.1 and run
 in the host test (`test/host/run.sh`, 2026-12-01, all checks passed; log
 `build/tg/log/host-run.log`, local); **[code]** = as written, not exercised by that test;
-**[hypothesis]** = how Max/Live objects behave around it, not yet run in Live; **[sourced]** = local
-refpage. Nothing here has run in Live yet, and gencheck (green for Max 9.1.5 and 9.2.0) is a static
-check: the first load in Max shows whether the gen~ compiles there.
+**[hypothesis]** = how Max/Live objects behave around it, not yet checked in Live; **[sourced]** = local
+refpage; **[measured: Live]** = the Live harness of 2026-12-01 (`live-test-2026-12-01.md`): `tg A.amxd`
+in Live 12.4.16 on its bundled Max 9.1.5, ten loads, silent takes, no clicks. There the gen~ with the
+inlined reverb compiled and ran with a clean console, the buffer attributes bound (the displays drew live
+state), and synced voices sat on Live's grid (§2). Nothing has been listened to.
 
 ## 1. The gen~ box
 
@@ -22,7 +24,8 @@ buffer~ ---tgscope @samps 2048 2
 - Messages `<param> <value>` go to the **left inlet** (in1 also carries a signal there).
 - The buffer attributes re-point the GenExpr `Buffer tgstate` / `Buffer tgscope` to the
   device-local `buffer~`s (the pattern of aliasing: `gen~ @gen aliasing @atab ---atab …`,
-  `buffer~ ---atab @samps 1024 5`) [code there, hypothesis here until the first load]. Without the
+  `buffer~ ---atab @samps 1024 5`) [measured: Live: both displays draw the engine's live state,
+  `live-test-2026-12-01.md` §2.5]. Without the
   attributes the engine sounds the same and the displays stay empty (the default names are
   placeholders, `tg_tgstate_unbound` / `tg_tgscope_unbound`).
 - The `buffer~`s must exist with these sizes; gen~ writes only inside the buffer's own frame and
@@ -77,11 +80,16 @@ still for 0.8 beat, and the main cases again with in2 … in4 arriving one vecto
   whether the transport runs or not.
 - Tempo: `BPM = 60 · samplerate / in4`, clamped to 20 … 999; unsmoothed (as the original).
 
-Open in Live [hypothesis → check]: that `plugsync~` reports position and tempo while stopped and
-before the first play; that its beat output and `plugphasor~` count the same beats (quarter notes)
-in time signatures other than x/4 (if the ramp follows the denominator, the position is wrong
-there: not guarded) and agree within half a beat (within 0.05 beat for the pulse at a start or a jump); how late in2 and in3 are at a start and at a loop wrap (the
-engine tolerates two vectors); that `sig~` passes the position with its full fraction.
+Answered in Live [measured: Live, `live-test-2026-12-01.md` §2.4, 120 BPM, 48 kHz]: with the
+transport running, a voice on 1/4 resets one sample after every beat (15 of 15 periods) and a 1/16
+voice holds its period; in **6/8 and 3/2** `plugphasor~` and `plugsync~` count quarter notes as in 4/4
+(the reset sits one sample after every quarter), so the position is right there.
+
+Still open in Live [hypothesis → check]: that `plugsync~` reports position and tempo while stopped and
+before the first play; other time signatures; that the beat output and `plugphasor~` agree within 0.05
+beat for the pulse at a start or a jump; how late in2 and in3 are at a start and at a loop wrap (the
+engine tolerates two vectors); that `sig~` passes the position with its full fraction; a count-in
+(negative positions).
 
 ## 3. Outlets
 
@@ -199,4 +207,5 @@ DSP file, `tools/gen-export.sh` copies one file. gencheck runs three times for b
 text. The `.genexpr` files stay the sources of truth; a `.genexpr` without `require` goes into its
 `.gendsp` unchanged (aliasing's output is byte-identical). A library must not `require` another one
 (nested `require` fails on Max 9.1.x; `gen_inline.py` refuses it). [measured: host: Max 9.2.1
-compiled and exported the inlined `tg.gendsp`; on Live's 9.1.5 it is [open] until the first load]
+compiled and exported the inlined `tg.gendsp`] [measured: Live: Live's bundled Max 9.1.5 compiled and
+ran it with a clean console, `live-test-2026-12-01.md` §2]
