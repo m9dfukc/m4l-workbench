@@ -117,6 +117,7 @@ SYNC_VALUES = ["1/32T", "1/16T", "1/8T", "1/4T", "1/2T", "1/1T",
 SYNC_OFF = 20
 assert SYNC_VALUES[SYNC_OFF] == "Off" and len(SYNC_VALUES) == 21
 SYNC_LENGTHS = ["×8", "×4", "×2", "×1", "×½", "×¼", "×⅛"]
+AA_STEPS = ["AA Off", "AA 2×", "AA 4×"]  # r4: index 1 = r3's On
 
 
 def col_x(k: int) -> float:
@@ -181,9 +182,10 @@ DICE = [
     ("dice_level", "Dice3", [340, 126, 18, 15], "dice 1", "Roll Levels",
      "Rolls the eight voice levels to random values."),
     ("dice_sync", "Dice4", [340, 148, 18, 15], "dice 2", "Roll Syncs",
-     "Rolls a random note value for every voice that is on a note value; voices on Off or Man stay as they are."),
+     "Rolls every voice not on Man to a random note value or Off (about one in four goes Off); voices on Man "
+     "stay as they are. Inactive while every voice is on Man."),
 ]
-# r3: the row resets, right of each row label (in front of its hover zone): live.text buttons WITHOUT a parameter,
+# r3: the row resets, right of each row label (in front of the label's hover zone, so listed before it): live.text buttons WITHOUT a parameter,
 # drawn by tg_paint_toggle.js as the reset glyph; a click sends `reset <n>` to the voices display, which writes the
 # row's defaults as a die does. (scripting name, rect, message, info title, info text)
 RESETS = [
@@ -192,6 +194,8 @@ RESETS = [
     ("reset_level", [36, 125, 11, 15], "reset 1", "Reset Levels", "Sets the eight voice levels back to full."),
     ("reset_sync", [36, 147, 11, 15], "reset 2", "Reset Syncs", "Sets every voice's sync back to Off, Man included."),
 ]
+# the label each reset sits in front of
+RESET_LABEL = {"reset_value": "lbl_value", "reset_level": "lbl_level", "reset_sync": "lbl_sync"}
 # r3: the reverb's controls drawn inactive while Reverb On is off (dials and numbers through tricolor, the captions
 # through active)
 REVERB_DIM = ["rv_size", "rv_decay", "rv_mod", "rv_mix", "rv_locut", "rv_hicut"]
@@ -328,17 +332,26 @@ def controls() -> list[Ctl]:
     C.append(Ctl("live.numbox", "synclen", r(538, 147, 52, LINE_H), enm(
         "Sync Length", "Sync Len", SYNC_LENGTHS, 3,
         "Scales the tempo-derived FM rate of every voice that syncs to a note value; the restarts keep "
-        "their note value."), gen="synclen"))
+        "their note value."), gen="synclen", extra={"tricolor": list(BYPASS_OFF)}))  # r4: dimmed while Sync On is off
     C.append(Ctl("live.numbox", "syncphase", r(592, 147, 52, LINE_H), flt(
         "Sync Phase", "Phase", -1.0, 1.0, 0.0,
         "Where in its cycle an oscillator starts again on a restart: 0 is the rising zero crossing, ±1 a "
         "whole cycle away."), gen="syncphase"))
+    # r4 (F5, user 2026-12-01): Sync On, a power glyph above Sync Length (2 px from the panel's left edge, as the
+    # reverb's); off: every voice on a note value runs as on Off, Sync Length drawn dimmed
+    C.append(Ctl("live.text", "sync_on", r(536, 112, 15, 15), enm(
+        "Sync On", "Sync", ["Off", "On"], 1,
+        "Switches the clock sync of the voices on note values on or off. Off, they run free as on Off: no "
+        "restarts on the grid, and their FM glides to its own value in half a second. Voices on Man still "
+        "restart from MIDI. The note values and the Sync Length stay; Sync Length is drawn dimmed while it is off."),
+        gen="syncon", extra={"mode": 1, "text": "Power", "texton": "Power"}))
     # ---- reverb panel (gui.md §3.4) ----
     for var, long, short, lo, hi, init, us, units, gen, scale, info, rect in REVERB:
         cls = "live.dial" if rect[3] == DIAL_H else "live.numbox"
         C.append(Ctl(cls, var, r(*rect), flt(long, short, lo, hi, init, info, unitstyle=us, units=units),
                      gen=gen, scale=scale, extra={"tricolor": list(BYPASS_OFF)}))
-    # Reverb On (r2c decision R1 `rvon`; r3: a power glyph at the panel's top left, in front of Size's box)
+    # Reverb On (r2c decision R1 `rvon`; r3: a power glyph at the panel's top left, in front of Size's box: build()
+    # lists it before Size)
     C.append(Ctl("live.text", "reverb_on", r(652, 4, 15, 15), enm(
         "Reverb On", "Reverb", ["Off", "On"], 1,
         "Switches the reverb after the voices on or off. Off bypasses it with a short fade: the tail is cut, "
@@ -356,14 +369,16 @@ def controls() -> list[Ctl]:
         unitstyle=U_MS, exponent=6.0), gen="damping"))
     C.append(Ctl("live.dial", "output", r(770, 58, 52, DIAL_H), flt(
         "Output", "Output", -48.0, 0.0, -6.0, "Output level of the device.", unitstyle=U_DB), gen="outdb"))
-    # r3: AA in place of Run (gen~ `aa`; Run's `on` stays at its default 1)
-    C.append(Ctl("live.text", "aa", r(770, 128, 52, LINE_H), enm(
-        "Anti-Aliasing", "AA", ["Off", "On"], 0,
-        "Runs the voices at twice the sample rate and filters the result back down: less fold-back and a finer "
-        "sound, like the original with 2x oversampling. The voices keep playing when you switch. Costs about "
-        "twice the voices' CPU; has no effect above 96 kHz."),
-        gen="aa", extra={"mode": 1, "text": "AA", "texton": "AA"}))
-    C.append(Ctl("live.text", "dc", r(770, 147, 52, LINE_H), enm(
+    # r3: AA in place of Run (gen~ `aa`; Run's `on` stays at its default 1). r4 (user 2026-12-01): three steps,
+    # default 2x, an enum number box on the number row (y 147) with the name in each item; DC above it
+    C.append(Ctl("live.numbox", "aa", r(770, 147, 52, LINE_H), enm(
+        "Anti-Aliasing", "AA", AA_STEPS, 1,
+        "Runs the voices at a higher rate inside the device and filters the result back down: less fold-back "
+        "and a finer sound. 2× is like the original with 2x oversampling; 4× goes further and costs about twice "
+        "as much CPU again. The voices keep playing when you switch. 4× works up to 48 kHz (above it acts as "
+        "2×), 2× up to 96 kHz."),
+        gen="aa"))
+    C.append(Ctl("live.text", "dc", r(770, 128, 52, LINE_H), enm(
         "DC Block", "DC", ["Off", "On"], 1, "Removes any DC offset from the output."),
         gen="dcblock", extra={"mode": 1, "text": "DC", "texton": "DC"}))
     return C
@@ -398,7 +413,7 @@ def labels(by_var: dict[str, Ctl]) -> list[Label]:
         Label("Value", r(8, 103, 38, LABEL_H), "lbl_value", 0, value),
         Label("Level", r(8, 125, 38, LABEL_H), "lbl_level", 0, level),
         Label("Sync", r(8, 146, 38, LABEL_H), "lbl_sync", 0, sync),
-        Label("Sync Length", r(538, 128, 52, LABEL_H), "lbl_synclen", 1, ctl_tip("synclen")),
+        Label("Sync Length", r(538, 128, 52, LABEL_H), "lbl_synclen", 1, ctl_tip("synclen"), caption=True),  # r4: dims
         Label("Phase", r(592, 128, 52, LABEL_H), "lbl_syncphase", 1, ctl_tip("syncphase")),
         Label("Lo Cut", r(654, 128, 52, LABEL_H), "lbl_locut", 1, ctl_tip("rv_locut"), caption=True),
         Label("Hi Cut", r(708, 128, 52, LABEL_H), "lbl_hicut", 1, ctl_tip("rv_hicut"), caption=True),
@@ -410,7 +425,7 @@ def banks() -> list[tuple[str, list[str], list[str]]]:
     per = lambda fmt: [fmt.format(k=k) for k in range(1, NV + 1)]  # noqa: E731
     return [
         ("Main", ["Damping", "Output", "Macro X", "Macro Y", "FM Curve", "Read Curve", "Sync Length", "Sync Phase"],
-         ["Anti-Aliasing", "DC Block"]),
+         ["Sync On", "Anti-Aliasing", "DC Block"]),  # r4: Sync On; AA (3 steps) on a button [open: Push]
         ("Reverb", ["Reverb Size", "Reverb Decay", "Reverb Mod", "Reverb Mix", "Reverb Lo Cut", "Reverb Hi Cut",
                     "Damping", "Output"], ["Reverb On"]),
         ("FM", per("{k} FM"), []),
@@ -487,7 +502,11 @@ def build(template: dict) -> dict:
 
     # ---- face controls ------------------------------------------------------------------------------------
     ids: dict[str, str] = {}
-    for c in C:
+    # the first box is the frontmost (.claude/rules/max-patch.md): the power glyph overlaps Size's box, so it goes
+    # right before Size (fix F1, Live 2026-12-01: emitted after Size, it lay behind it and Size took its clicks)
+    order = [c for c in C if c.var != "reverb_on"]
+    order.insert(next(k for k, c in enumerate(order) if c.var == "rv_size"), by_var["reverb_on"])
+    for c in order:
         box: dict = {"maxclass": c.cls, "varname": c.var, "fontname": FONT, "fontsize": FS,
                      "numinlets": 1, "numoutlets": len(OUTS[c.cls]), "outlettype": OUTS[c.cls],
                      "parameter_enable": 1}
@@ -538,7 +557,17 @@ def build(template: dict) -> dict:
 
     # ---- labels, each with its hover zone right before it (in front) --------------------------------------
     label_ids: dict[str, str] = {}
+    resets = {RESET_LABEL[row[0]]: row for row in RESETS}
     for lb in labels(by_var):
+        if lb.var in resets:
+            # r3: the row's reset in front of the label's hover zone (fix F2, Live 2026-12-01: emitted after the
+            # zones, it lay behind them and the zone took its clicks)
+            var, rect, _msg, title, info = resets[lb.var]
+            ids[var] = p.add(annotate({
+                "maxclass": "live.text", "varname": var, "fontname": FONT, "fontsize": FS, "numinlets": 1,
+                "numoutlets": len(OUTS["live.text"]), "outlettype": OUTS["live.text"], "parameter_enable": 0,
+                "mode": 0, "text": "Reset", "texton": "Reset", "patching_rect": prect(rect), "presentation": 1,
+                "presentation_rect": r(*rect), "jspainterfile": PAINTER["live.text"]}, title, info))
         p.add(annotate({"maxclass": "ubutton", "varname": lb.var + "_tip", "handoff": "", "hilite": 0,
                         "numinlets": 1, "numoutlets": 4, "outlettype": ["bang", "bang", "", "int"],
                         "parameter_enable": 0, "patching_rect": prect(lb.rect), "presentation": 1,
@@ -557,13 +586,6 @@ def build(template: dict) -> dict:
             "maxclass": "live.comment", "text": lb.text, "numinlets": 1, "numoutlets": 0,
             "patching_rect": prect(lb.rect), "presentation": 1, "presentation_rect": list(lb.rect),
             "fontname": FONT, "fontsize": FS, "textjustification": lb.just, "varname": lb.var})
-    # r3: the row resets, after the labels (in front of their hover zones)
-    for var, rect, _msg, title, info in RESETS:
-        ids[var] = p.add(annotate({
-            "maxclass": "live.text", "varname": var, "fontname": FONT, "fontsize": FS, "numinlets": 1,
-            "numoutlets": len(OUTS["live.text"]), "outlettype": OUTS["live.text"], "parameter_enable": 0,
-            "mode": 0, "text": "Reset", "texton": "Reset", "patching_rect": prect(rect), "presentation": 1,
-            "presentation_rect": r(*rect), "jspainterfile": PAINTER["live.text"]}, title, info))
 
     # ---- engine -------------------------------------------------------------------------------------------
     p.boxes.append({"box": {**plugout, "id": "obj-plugout", "patching_rect": [40.0, 1000.0, 120.0, 22.0]}})
@@ -682,6 +704,15 @@ def build(template: dict) -> dict:
     p.wire(ids["reverb_on"], 0, act, 0)
     for var in ("lbl_locut", "lbl_hicut"):
         p.wire(act, 0, label_ids[var], 0)
+    # r4 (F5): Sync On -> Sync Length's inactive look (tricolor) and its caption's active state, as the reverb's
+    sinv = p.obj("!- 1.", 1700.0, 1540.0, 2, ["float"], w=50.0)
+    p.wire(ids["sync_on"], 0, sinv, 0)
+    stri = p.msg("tricolor 0. 1. 1. $1", 1700.0, 1570.0, w=130.0)
+    p.wire(sinv, 0, stri, 0)
+    p.wire(stri, 0, ids["synclen"], 0)
+    sact = p.msg("active $1", 1850.0, 1570.0, w=70.0)
+    p.wire(ids["sync_on"], 0, sact, 0)
+    p.wire(sact, 0, label_ids["lbl_synclen"], 0)
     p.wire(voices, 2, scope, 0)
     p.wire(scope, 2, voices, 0)
     # outlet 3: `flash k 0|1` only (with `xyinside 1` the script draws the X/Y factor itself and sends no `xy`)
@@ -693,6 +724,12 @@ def build(template: dict) -> dict:
         m = p.msg("tricolor 1. 0. 1. $1", 900.0 + 130.0 * k, 500.0, w=125.0)
         p.wire(fk, k, m, 0)
         p.wire(m, 0, ids[f"sync_{k + 1}"], 0)
+    # r4 (F3): `dicesync 0|1` -> the Sync die's active state (inactive while every voice is on Man)
+    dsr = p.obj("route dicesync", 900.0, 530.0, 2, ["", ""], w=95.0)
+    p.wire(fx, 1, dsr, 0)
+    dsa = p.msg("active $1", 900.0, 560.0, w=70.0)
+    p.wire(dsr, 0, dsa, 0)
+    p.wire(dsa, 0, ids["dice_sync"], 0)
     mroute = p.obj("route macx macy", 1120.0, 440.0, 3, ["", "", ""], w=110.0)
     p.wire(scope, 0, mroute, 0)
     p.wire(mroute, 0, ids["macx"], 0)

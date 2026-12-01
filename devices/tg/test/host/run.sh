@@ -33,9 +33,10 @@ clang -O2 -w -c "$EXP/gen_dsp/json.c" -o "$OUT/json.o"
 clang -O2 -w -c "$EXP/gen_dsp/json_builder.c" -o "$OUT/json_builder.o"
 clang++ -std=c++17 -O2 -w -I"$EXP" -I"$EXP/gen_dsp" "$HERE/render.cpp" "$EXP/gen_dsp/genlib.cpp" \
   "$OUT/json.o" "$OUT/json_builder.o" -o "$OUT/render"
-# R: the engine dry (the reverb still runs, its Mix is 0 and Boost is off); RV: the device's defaults
-R="$OUT/render --set rvmix=0 --set boost=0"
-RV="$OUT/render"
+# R: the engine dry (the reverb still runs, its Mix is 0 and Boost is off); RV: the device's defaults.
+# r4: AA's default is 2x now; R and RV keep AA off (aa=0), so every earlier scenario renders as before
+R="$OUT/render --set aa=0 --set rvmix=0 --set boost=0"
+RV="$OUT/render --set aa=0"
 
 # Per-voice value sets (channel values 0..1)
 voices() { local ch=$1; shift; local v=1; for x in "$@"; do printf -- '--set %s%d=%s ' "$ch" "$v" "$x"; v=$((v + 1)); done; }
@@ -264,6 +265,38 @@ $R "$OUT/aa_sw.wav" --seconds 6 $TONE --at 2.0 aa=1 --at 4.0 aa=0 --tap "$OUT/aa
 #    c the L/R ring with tg A's buffer sizes: the same sound, and the ring holds the output
 $R "$OUT/tone_lr.wav" --seconds 6 $TONE --lr --state "$OUT/tone_lr.state.f32" --scope "$OUT/tone_lr.scope.f32"
 
+# 22 r4 (user, Live 2026-12-01): AA 4x, Sync On, the FM glide off the grid (check_aa.py)
+#    a AA 4x: the default state, rhythm, tone (dry), the defaults with the reverb; at 44.1 kHz; at 96 kHz 4x acts
+#      as 2x (aa4_init96 = aa_init96); the device's defaults as shipped (AA 2x, no --set aa)
+$R "$OUT/aa4_init.wav" --seconds 10 --set aa=2
+$R "$OUT/aa4_rhythm.wav" --seconds 20 $RHYTHM --set aa=2
+$R "$OUT/aa4_tone.wav" --seconds 6 $TONE --set aa=2
+$RV "$OUT/aa4_rv.wav" --seconds 10 --set aa=2
+$R "$OUT/aa4_init44.wav" --sr 44100 --seconds 4 --set aa=2
+$R "$OUT/aa4_init96.wav" --sr 96000 --seconds 4 --set aa=2
+$OUT/render "$OUT/def_rv.wav" --seconds 10
+#    a2 load = Run's reset with AA on (Gemini's review: before the fix a load dipped the voices for 10 ms, a reset
+#       did not): Off at 1 s, On at 2 s -> 2 .. 3 s equals 0 .. 1 s exactly; the shipped defaults (2x) and 4x
+$OUT/render "$OUT/aa_retrig.wav" --seconds 3 --at 1.0 on=0 --at 2.0 on=1
+$OUT/render "$OUT/aa4_retrig.wav" --seconds 3 --set aa=2 --at 1.0 on=0 --at 2.0 on=1
+#    b the switch 2x -> 4x at 2 s, 4x -> Off at 4 s
+$R "$OUT/aa4_sw.wav" --seconds 6 $TONE --set aa=1 --at 2.0 aa=2 --at 4.0 aa=0 --tap "$OUT/aa4_sw.tap.wav"
+#    c Sync On off from the start = every note-value voice on Off (voice 8 on Man keeps its MIDI restarts)
+$R "$OUT/syncon0.wav" --seconds 8 $RHYTHM $SYNCV --set syncon=0 --bpm 120 --play 0.5 0 --at 3.0 trg8=1 \
+  --pulses "$OUT/syncon0.pulses.txt"
+$R "$OUT/syncon0_ref.wav" --seconds 8 $RHYTHM $(voices sync 20 20 20 20 20 20 20 21) --bpm 120 --play 0.5 0 \
+  --at 3.0 trg8=1 --pulses "$OUT/syncon0_ref.pulses.txt"
+#    d Sync On off at 2 s, on at 4 s, every voice on 1/4 at 120 BPM (FM 1.95 Hz -> its own value, gliding); and
+#      voice 1's menu from 1/1 to Off at 2 s with all levels 0 (the FM glide in the state log)
+$R "$OUT/syncon_sw.wav" --seconds 6 $SFM --at 2.0 syncon=0 --at 4.0 syncon=1 --pulses "$OUT/syncon_sw.pulses.txt"
+$R "$OUT/fmglide.wav" --seconds 4 $(voices lvl 0 0 0 0 0 0 0 0) --set sync1=11 --set fm1=0.8 --bpm 120 --play 0.5 0 \
+  --at 2.0 sync1=20 --statelog "$OUT/fmglide.statelog.f32"
+#    e cost: 60 s of tone with the device's reverb at AA Off, 2x and 4x (wall-clock seconds)
+for A_ in 0 1 2; do
+  /usr/bin/time -p $OUT/render "$OUT/cpu_aa$A_.wav" --seconds 60 $TONE --set aa=$A_ 2> "$OUT/cpu_aa$A_.time"
+  echo "cpu: 60 s render, AA step $A_: $(awk '/^real/ {print $2}' "$OUT/cpu_aa$A_.time") s"
+done
+
 echo "== m4l-analyze"
 cd "$ROOT/tools"
 export UV_CACHE_DIR="${UV_CACHE_DIR:-$ROOT/.uv-cache}"
@@ -277,7 +310,9 @@ REF=()
 [ -d "$ROOT/build/tg/host-v01-ref" ] && REF=(--ref "$ROOT/build/tg/host-v01-ref")
 [ -d "$ROOT/build/tg/host-r1-ref" ] && REF+=(--prev "$ROOT/build/tg/host-r1-ref")
 uv run python "$HERE/check_renders.py" "$OUT" ${REF[@]+"${REF[@]}"}
-# face r3: AA off = the r2 engine (build/tg/host-r2-ref: that engine's renders, kept before r3), AA on, L/R ring
+# face r3: AA off = the r2 engine (build/tg/host-r2-ref: that engine's renders, kept before r3), AA on, L/R ring;
+# r4: every r3 render (build/tg/host-r3-ref) equal sample for sample (AA Off and 2x unchanged), AA 4x, Sync On
 PREV2=()
 [ -d "$ROOT/build/tg/host-r2-ref" ] && PREV2=(--prev2 "$ROOT/build/tg/host-r2-ref")
+[ -d "$ROOT/build/tg/host-r3-ref" ] && PREV2+=(--prev3 "$ROOT/build/tg/host-r3-ref")
 uv run python "$HERE/check_aa.py" "$OUT" ${PREV2[@]+"${PREV2[@]}"}

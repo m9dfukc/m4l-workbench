@@ -44,8 +44,9 @@ Status).
   moves the other bars by random amounts up or down. A double-click sets a bar to 0.5.
 - **The dice.** A die sits at the right end of the Value, Level and Sync rows. A click rolls that row
   once: the Value die sets the eight values of the shown channel at random, the Level die the eight
-  levels, the Sync die a random note value (1/32T … 1/1D) for every voice that is on a note value (voices
-  on Off or Man stay as they are). The rolled values are written into the parameters the way a bar drag
+  levels, the Sync die a random note value (1/32T … 1/1D) or Off for every voice not on Man (about one
+  voice in four goes Off; voices on Man stay as they are, and with all eight on Man the die is drawn
+  inactive). The rolled values are written into the parameters the way a bar drag
   writes them; the dice themselves are not parameters (nothing to automate or map).
 - **What the display shows.** Above the bars: each voice's raw oscillator as a stepped line, and a thin
   band with the table's eight slots, in which each voice's read positions are marked (freq reads blue,
@@ -74,7 +75,11 @@ Status).
   nothing. **Sync
   Phase** sets where in its cycle the oscillator starts again. On every restart the outline of the
   voice's Sync menu flashes. With the transport
-  stopped there are no grid restarts; synced voices keep their tempo-derived rate.
+  stopped there are no grid restarts; synced voices keep their tempo-derived rate. **Sync On** (the
+  power glyph above Sync Length) switches the clock sync off for a moment: every voice on a note value
+  then runs as on Off (no grid restarts, its FM glides to its own value in half a second), voices on Man
+  still restart from MIDI, and the note values and Sync Length stay for when it comes back on. Leaving the
+  grid glides the same way when a single voice's menu goes from a note value to Off or Man.
 - **Reverb.** A stereo reverb sits between the voices and the output: three allpass diffusers and a
   delay per side in one loop through both channels. **Size** scales every delay time (+12 doubles them;
   turning it bends the tail's pitch for a moment, and low values give a short, metallic resonator).
@@ -91,11 +96,11 @@ Status).
   below full scale, so peaks never quite reach it. **Damping** sets the release of each voice's
   normaliser (time to −20 dB, 2.3 ms … 23 s). Short times pull every voice straight back to full
   level (dense and hard), long times let a loud moment hold a voice down for a while.
-- **AA (Anti-Aliasing).** Runs the voices at twice the sample rate and filters the result back down, as
-  the original does with 2× oversampling: less fold-back, and the voices' one- and two-sample loops get
-  half as long, so the sound changes character, not only its top end. The voices keep playing when you
-  switch (the sum dips for about 20 ms). It costs about twice the voices' CPU and does nothing above
-  96 kHz. Off by default.
+- **AA (Anti-Aliasing).** Runs the voices at a higher rate and filters the result back down: **2×** (the
+  default) as the original does with 2× oversampling, **4×** further still. Less fold-back, and the voices'
+  one- and two-sample loops get shorter, so the sound changes character, not only its top end. The voices
+  keep playing when you switch (the sum dips for about 20 ms). 2× costs about twice the voices' CPU of
+  **AA Off**, 4× about twice that again; 4× works up to 48 kHz (above, it acts as 2×), 2× up to 96 kHz.
 
 ### Quick start
 
@@ -135,13 +140,14 @@ One face, 852 px wide, in five panels from left to right:
   beside its label (back to the defaults: values 0.5, levels full, syncs Off).
 - **Scope:** the scope or network view (SCOPE · NET in its header, Center at the right); the scope draws
   each voice as a fading line over the last 20 ms.
-- **Perform:** X, Y, FM Curve ("FM"), Read Curve ("Read"); Sync Length and Phase on the bottom line.
+- **Perform:** X, Y, FM Curve ("FM"), Read Curve ("Read"); the Sync On power glyph; Sync Length and
+  Phase on the bottom line.
 - **Reverb:** the Reverb On power glyph at the top left; Size, Decay, Mod, Mix; Lo Cut and Hi Cut on the
   bottom line.
-- **Out:** Damping (its arc in the theme's accent colour), Output, AA, DC and the meter.
+- **Out:** Damping (its arc in the theme's accent colour), Output, DC, AA on the bottom line, and the meter.
 
 Push gets eight parameter banks: Main (Damping, Output, X, Y, FM Curve, Read Curve, Sync Length, Sync
-Phase; buttons Anti-Aliasing, DC Block), Reverb (the six reverb dials, Damping, Output; button Reverb On), FM,
+Phase; buttons Sync On, Anti-Aliasing, DC Block), Reverb (the six reverb dials, Damping, Output; button Reverb On), FM,
 Freq Read, Amp Read, Band, Level and Sync. They are defined in the device but not yet seen on a Push.
 The dice, the row resets and the network view's rewiring are mouse gestures on the face, not parameters, so Push has no
 control for them.
@@ -252,13 +258,14 @@ note, e.g. "Man C"). The Level die and the Sync die at the right end of the rows
 At the X/Y centre (0.354, 0.354) every channel factor is exactly 1. Corners: X 0 / Y 0 → Freq Read
 × 1.5, X 0 / Y 0.7 → Amp Read, X 0.7 / Y 0.7 → FM, X 0.7 / Y 0 → Band (each about × 1.49 there).
 
-<!-- params: Macro X, Macro Y, FM Curve, Read Curve, Sync Length, Sync Phase -->
+<!-- params: Macro X, Macro Y, FM Curve, Read Curve, Sync On, Sync Length, Sync Phase -->
 | Parameter | Range | Default | What it does |
 |---|---|---|---|
 | Macro X | 0 … 0.7 | 0.354 | Moves the X/Y point that scales all four channels of every voice at once; at the centre nothing changes. Drag in the scope to move X and Y together. |
 | Macro Y | 0 … 0.7 | 0.354 | Moves the X/Y point that scales all four channels of every voice at once; at the centre nothing changes. Drag in the scope to move X and Y together. |
 | FM Curve | 0 … 1 | 0.504 | Bends the response of all FM values: how much of each FM bar lies in rhythm and how much in tone. |
 | Read Curve | 0 … 1 | 0.504 | Bends the response of all Freq Read and Amp Read values: how they spread across the table's slots. |
+| Sync On | Off · On | On | Switches the clock sync of the voices on note values on or off. Off, they run free as on Off: no restarts on the grid, and their FM glides to its own value in half a second. Voices on Man still restart from MIDI. The note values and the Sync Length stay; Sync Length is drawn dimmed while it is off. |
 | Sync Length | ×8 · ×4 · ×2 · ×1 · ×½ · ×¼ · ×⅛ | ×1 | Scales the tempo-derived FM rate of every voice that syncs to a note value; the restarts keep their note value. |
 | Sync Phase | −1 … +1 | 0 | Where in its cycle an oscillator starts again on a restart: 0 is the rising zero crossing, ±1 a whole cycle away. |
 <!-- /params -->
@@ -292,7 +299,7 @@ its travel. Live shows it in seconds from 1 s on.
 |---|---|---|---|
 | Damping | 2.303 ms … 23025.85 ms | 2302.585 ms | Release of each voice's peak normaliser (time to −20 dB). Short times pull every voice straight back to full level, dense and hard; long times let a loud moment hold a voice down for a while. |
 | Output | −48 dB … 0 dB | −6 dB | Output level of the device. |
-| Anti-Aliasing | Off · On | Off | Runs the voices at twice the sample rate and filters the result back down: less fold-back and a finer sound, like the original with 2x oversampling. The voices keep playing when you switch. Costs about twice the voices' CPU; has no effect above 96 kHz. |
+| Anti-Aliasing | AA Off · AA 2× · AA 4× | AA 2× | Runs the voices at a higher rate inside the device and filters the result back down: less fold-back and a finer sound. 2× is like the original with 2x oversampling; 4× goes further and costs about twice as much CPU again. The voices keep playing when you switch. 4× works up to 48 kHz (above it acts as 2×), 2× up to 96 kHz. |
 | DC Block | Off · On | On | Removes any DC offset from the output. |
 <!-- /params -->
 

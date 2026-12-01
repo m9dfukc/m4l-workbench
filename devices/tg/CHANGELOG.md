@@ -2,7 +2,26 @@
 
 SemVer per device; tags `tg-v<version>` (monorepo). Nothing has been released yet.
 
-## Unreleased — v0.1, face revision 3 (in development, branch `tg-overnight`)
+## Unreleased — v0.1, face revision 4 (in development, branch `tg-overnight`)
+
+The user's first findings with face revision 3 in Live (2026-12-01), fixed and extended; drawn at 1× before
+building, decisions F1–F7 in `docs/face-r4-2026-12-01.md`, the face `docs/gui.md` G34–G38. Checked offline,
+by the host test (AA Off and 2× equal the previous engine) and a smoke test in
+standalone Max; not yet run in Live, nobody has heard it.
+
+- **Fixed: Reverb On and the row resets could not be clicked.** The boxes lay behind Size's box and behind
+  the labels' hover zones; now they lie in front.
+- **The Sync die** now rolls every voice that is not on Man, Off included (about one voice in four goes
+  Off), so it always does something; with every voice on Man it is drawn inactive.
+- **Scope:** the line of the trail and of the L/R view is quieter again; the network keeps its contrast.
+- **Sync On:** a power glyph above Sync Length switches the clock sync off for a moment: the voices on
+  note values run free (their FM glides to its own value in half a second), Man still follows MIDI, the
+  note values and Sync Length stay. A voice whose menu leaves a note value glides the same way (it jumped).
+- **AA** in three steps: **AA Off · AA 2× · AA 4×**, **2× by default**; 4× runs the voices at four times
+  the rate (up to 48 kHz) and costs about twice as much CPU as 2×. AA now sits on the bottom line, DC above it.
+- Push: Sync On joins the Main bank's buttons.
+
+## Face revision 3 (in development)
 
 Face revision 3 of **tg A** with the user (2026-12-01), drawn at 1× before it was built; decisions S1–S10
 in `docs/face-r3-2026-12-01.md`, the face `docs/gui.md` G28–G33. Checked offline and by the host test

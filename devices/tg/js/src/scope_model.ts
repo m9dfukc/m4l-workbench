@@ -150,6 +150,16 @@ export function dotLevelHi(age: number): number {
 	return 0.5 + 0.5 * clamp(age, 0, 1);
 }
 
+/**
+ * The line of the trail and the L/R view (`contrast 1`), quieter than the dots (user, Live 2026-12-01, F4: the
+ * line drawn at dotLevelHi was "almost too intrusive"): from TRAIL_LO (oldest) to TRAIL_HI (newest).
+ */
+export const TRAIL_LO = 0.35;
+export const TRAIL_HI = 0.85;
+export function trailLevel(age: number): number {
+	return TRAIL_LO + (TRAIL_HI - TRAIL_LO) * clamp(age, 0, 1);
+}
+
 /** Bucket of an age for batching the dots into a few fills per voice. */
 export const AGE_BUCKETS = 6;
 export function ageBucket(age: number): number {

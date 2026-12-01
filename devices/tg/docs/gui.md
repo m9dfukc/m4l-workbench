@@ -19,6 +19,12 @@ is the source of truth and this file is updated from it.
 > (no label; off dims the panel, the controls stay editable), AA in place of Run, the scope with more
 > contrast, a 20-ms line trail and an L/R view.
 
+> **Face revision 4 (r4), 2026-12-01.** The user's first findings in Live after r3 (F1–F7 in
+> `face-r4-2026-12-01.md`, drawn at 1×, mock-up `build/tg/design/r4/`, local), marked **r4:** in place and
+> as G34–G38 in §9.3: the power glyph and the row resets in front in the box order (they were behind and
+> could not be clicked), the Sync die rolls Off too, the scope's line quieter, **Sync On** (a power glyph
+> above Sync Length), **AA** in three steps (Off · 2× · 4×, default 2×) on the bottom line with DC above.
+
 > **Built 2026-12-01.** The shell was generated from this spec in the overnight run as `tg A.amxd`
 > (decision N1; `scripts/bootstrap_shell.py`, `shell.md`) and loaded in Live on its bundled Max 9.1.5
 > (`live-test-2026-12-01.md`). The spec below is left as decided. Where the built device deviates:
@@ -48,7 +54,7 @@ unless marked; **[open]** items are checks in Max/Live (§10). Markers as in `AG
 | Panels (rounded 4, theme surface) | Voices 4 4 358 161 · Scope 366 4 164 161 · Perform 534 4 112 161 · Reverb 650 4 112 161 · Out 766 4 78 161; 4-px gutters (**r2:** v0.1 370 wide, then 378 / 546 / 662 / 778) |
 | Page column | x 340, 18 px wide, right of the voices display: Edit Mode tab on top, a die at each of the Value, Level and Sync rows (§3.1) |
 | Measures (house, aliasing v0.3b+) | `live.dial` 48-px boxes with name and value inside; single-line controls 15 px; Ableton Sans Medium 9.5 pt; whole-pixel rects; few titles (**r2:** none: the "Reverb" title became the Reverb On toggle) |
-| Grid | Voice columns x = 48 + 36·k (k = 0 … 7), 34 px wide. Dial columns at a 54-px pitch inside each panel (perform 538 / 592, reverb 654 / 708, out 770). Shared lines across the face: dial row 1 y 6, dial row 2 y 58, label line y 128, **bottom line y 147** (Sync menus, Sync die, Sync Length, Phase, Lo Cut, Hi Cut, DC) |
+| Grid | Voice columns x = 48 + 36·k (k = 0 … 7), 34 px wide. Dial columns at a 54-px pitch inside each panel (perform 538 / 592, reverb 654 / 708, out 770). Shared lines across the face: dial row 1 y 6, dial row 2 y 58, label line y 128, **bottom line y 147** (Sync menus, Sync die, Sync Length, Phase, Lo Cut, Hi Cut, DC; **r4:** AA in DC's place, DC on the label line y 128) |
 | Themes | Live dynamic colours on every `live.*` object; displays on `live_lcd_bg`-style surfaces; light and dark both checked in the mock-up |
 
 ## 2. Colours (Q9)
@@ -83,7 +89,7 @@ are [open] (§10, check 17) and may move by a pixel.
 | Edit mode | `live.tab`, vertical, 3 icon rows: pencil, fold, **r2:** up/down arrows for Rand (the die now means "roll this row"); icons 10 × 11 px on whole pixels | Edit Mode | Draw · Morph · Rand | S | **340 7 18 49** (v0.1 340 7 30 45) |
 | **Value die** (r2, R6) | `live.text` button, `parameter_enable 0`, label `Dice2`, drawn by `tg_paint_toggle.js` as a frameless 12 × 12 die with 2 pips | — | rolls the selected channel's eight values (§5) | — | 340 104 18 15 |
 | **Level die** (r2) | the same, label `Dice3` (3 pips) | — | rolls the eight levels | — | 340 125 18 15 |
-| **Sync die** (r2) | the same, label `Dice4` (4 pips) | — | rolls a note value for each voice on a note value | — | 340 147 18 15 |
+| **Sync die** (r2) | the same, label `Dice4` (4 pips) | — | rolls a note value for each voice on a note value. **r4:** every voice not on Man gets a note value or Off (Off 6 / 26); inactive (`active 0`) while all eight are on Man (G35) | — | 340 147 18 15 |
 | ~~"XY" and the page's X/Y factor (Q3a)~~ | **r2: removed.** The factor is drawn inside the voices display (§4.1, variant c) | | | | (v0.1 340 54 30 13, 340 68 30 13) |
 | ~~Trig~~ | **r2: removed** (button, parameter, Push button); MIDI note A still fires every voice on Man (§7) | | | | (v0.1 340 147 30 15) |
 
@@ -102,7 +108,8 @@ are [open] (§10, check 17) and may move by a pixel.
 | Y | `live.dial` 48 | Macro Y / Y | 0 … 0.7, default 0.35355 | A | 592 6 52 48 |
 | FM (the original's POWER, captioned "LET AURO") | `live.dial` 48 | FM Curve / FM | 0 … 1, default 0.504 | A | 538 58 52 48 |
 | Read (the original's ALT, captioned "GOOTCH") | `live.dial` 48 | Read Curve / Read | 0 … 1, default 0.504 | A | 592 58 52 48 |
-| "Sync Length", "Phase" | `live.comment`, centred | | | — | 538 128 52 13, 592 128 52 13 |
+| "Sync Length", "Phase" | `live.comment`, centred. **r4:** "Sync Length" a painter caption as the reverb's ("~Sync Length"), inactive while Sync On is off | | | — | 538 128 52 13, 592 128 52 13 |
+| **Sync On** (**r4**, G37) | `live.text` toggle (mouse-up), label "Power": the reverb's power glyph, 2 px from the panel's left edge as the reverb's | Sync On / Sync | Off · On, default On; off = every voice on a note value runs as on Off (no grid restarts, its FM glides to its own value over 500 ms), Man keeps its MIDI restarts (gen~ `syncon`); Sync Length drawn inactive while off | A | 536 112 15 15 |
 | Sync Length | `live.numbox` LCD, enum | Sync Length / Sync Len | ×8 ×4 ×2 ×1 ×½ ×¼ ×⅛, default ×1 | A | 538 147 52 15 |
 | Sync Phase | `live.numbox` LCD, Float | Sync Phase / Phase | −1 … 1, default 0 | A | 592 147 52 15 |
 
@@ -128,17 +135,17 @@ until then.
 |---|---|---|---|---|---|
 | **Damping** (G15) | `live.dial` 48, its arc in the theme accent (§2) | Damping / Damping | 2.3 ms … 23 s (time to −20 dB), exponential, default 2.3 s | A | 770 6 52 48 |
 | Output | `live.dial` 48 | Output | −48 … 0 dB, default −6 dB | A | 770 58 52 48 |
-| **AA** (**r3**, G31; replaces Run) | `live.text` toggle (mouse-up), a pill as DC | Anti-Aliasing / AA | Off · On, default Off; the voices at 2 × the rate inside gen~ (`aa`, `port-decisions.md` §5); a switch dips the voice sum for 20 ms, the voices keep their state | A | 770 128 52 15 |
-| DC | `live.text` toggle (mouse-up) | DC Block / DC | Off · On, default On | A | 770 147 52 15 |
+| **AA** (**r3**, G31; replaces Run. **r4**, G38: three steps) | **r4:** `live.numbox` LCD, enum, the name in each item (r3: a `live.text` toggle) | Anti-Aliasing / AA | **r4:** AA Off · AA 2× · AA 4×, default AA 2× (r3: Off · On, default Off); the voices at 2 × or 4 × the rate inside gen~ (`aa`, `port-decisions.md` §5); a switch dips the voice sum for 20 ms, the voices keep their state | A | **r4:** 770 147 52 15 (r3: 770 128) |
+| DC | `live.text` toggle (mouse-up) | DC Block / DC | Off · On, default On | A | **r4:** 770 128 52 15 (r3: 770 147) |
 | Meter | `live.meter~`, stereo, graphite colours | | | — | 826 8 14 153 |
 
 Damping is a regular dial; only its accent arc sets it apart from the other dials.
 
 **Count (r2):** 65 automatable parameters (48 per voice, Macro X, Macro Y, FM Curve, Read Curve, Sync
 Length, Sync Phase, Damping, 6 reverb, Reverb On, Output, Run, DC Block; **r3:** Anti-Aliasing in place of
-Run) + 3 stored-only UI states
+Run; **r4:** + Sync On) + 3 stored-only UI states
 (Edit Channel, Edit Mode, Display View). Trig went out and Reverb On came in, so the count stays 65;
-the three dice are not parameters. **No Mult parameters** (Q3a, §6).
+the three dice are not parameters. **r4:** Sync On came in: 66 automatable + 3 stored-only. **No Mult parameters** (Q3a, §6).
 
 ## 4. Displays
 
@@ -313,7 +320,7 @@ shares the FreqTable's data, `inventory.md` §5); r2 keeps one band of 5 px and 
 
 | Bank | Encoders 1–8 | Buttons |
 |---|---|---|
-| Main | Damping, Output, Macro X, Macro Y, FM Curve, Read Curve, Sync Length, Sync Phase | Run, DC Block (**r2:** Trig gone) |
+| Main | Damping, Output, Macro X, Macro Y, FM Curve, Read Curve, Sync Length, Sync Phase | Run, DC Block (**r2:** Trig gone; **r3:** Anti-Aliasing for Run; **r4:** Sync On, Anti-Aliasing, DC Block) |
 | Reverb | Reverb Size, Decay, Mod, Mix, Lo Cut, Hi Cut, Damping, Output | **r2:** Reverb On |
 | FM | 1 FM … 8 FM | |
 | Freq Read | 1 Freq Read … 8 Freq Read | |
@@ -324,7 +331,9 @@ shares the FreqTable's data, `inventory.md` §5); r2 keeps one band of 5 px and 
 
 What Push shows of a Short Name and how it truncates bank names is [open] (research, push note).
 **r2:** Reverb On is the Reverb bank's button (`live.banks` "buttons"), next to the dials it switches;
-the dice are not parameters and have no Push control.
+the dice are not parameters and have no Push control. **r4:** what a Push button does with the three-step
+AA (steps through, or only Off / on) is [open]. The user wants to revisit Push as a whole: not every
+parameter needs a place there (2026-12-01).
 
 ## 9. Decisions (user, 2026-11-30)
 
@@ -378,6 +387,19 @@ Drawn at 1× before building; details, Gemini's points and tests in `face-r3-202
 | G31 | **AA replaces Run** (770 128): Anti-Aliasing / AA, default Off; Main bank button. Run's reset stays off the face. Changes G17 | user (S5, S6) |
 | G32 | **Scope: more contrast and a 20-ms 1-px line trail** per voice instead of dots (tg A only) | user (S7, S8) |
 | G33 | **Scope L/R view:** a slide-switch glyph at the scope view's bottom right toggles x freq read / y amp read ↔ x left / y right, the footer's hint changes with it; Display View Scope · Net · L/R | user (S9) |
+
+### 9.3 Face revision 4 (user, 2026-12-01)
+
+The user's first findings in Live after r3; drawn at 1× before building; details, Gemini's points and
+tests in `face-r4-2026-12-01.md` (F1–F7).
+
+| # | Decision | From |
+|---|---|---|
+| G34 | **Overlays in front:** the Reverb On glyph is listed before Size's box, each row reset before its label's hover zone (the first box is the frontmost; r3 had them behind, and the boxes behind took the clicks) | user: "Reverb On cannot be clicked", "the resets do nothing" (F1, F2) |
+| G35 | **The Sync die** rolls every voice not on Man to a note value or Off (Off weighted 6 / 26, as a fourth family beside the 6 triplets, 8 straight, 6 dotted); a roll always changes something; inactive while all eight voices are on Man | user, Gemini's weight (F3) |
+| G36 | **The scope's line quieter:** the trail and the L/R trace at 0.35 → 0.85 of the text tone (r3: the dots' 0.5 → 1); the network's dots keep S7's contrast | user: variant a of four (F4) |
+| G37 | **Sync On:** a power glyph at 536 112 above Sync Length; off = the note-value voices run free (no grid restarts, FM glides over 500 ms to its own value), Man keeps MIDI; Sync Length dims; Main bank button | user: a switch rather than "Off" in Sync Length, glyph alone, as far left as the reverb's and lower (F5) |
+| G38 | **AA in three steps** (AA Off · AA 2× · AA 4×, default 2×) as an enum number box on the bottom line (770 147), **DC above it** (770 128) | user (F6) |
 
 Scope changes against `port-decisions.md`: §6's working names and the four Mult parameters are
 replaced by §3 here; D3 records sync, X/Y and the reverb as v0.1.

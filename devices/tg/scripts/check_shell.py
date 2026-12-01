@@ -6,7 +6,7 @@ imported from the generator (except the reverb's working ranges, which bootstrap
 on purpose). The v0.1 checker is frozen in _legacy/scripts/check_shell_v01.py for tg B (decision R2).
 
 - device: an instrument .amxd, 852 px wide, openinpresentation 1, a description
-- parameters: exactly the 65 automatable + 3 stored-only of gui.md §3, each with its class, Long / Short
+- parameters: exactly the 66 automatable (r4: Sync On) + 3 stored-only of gui.md §3, each with its class, Long / Short
   name, type, range or items, default, visibility and rect; unique scripting and long names; info texts in
   all four places, user-facing (no decision IDs); live.text values named (automation / automationon);
   toggles on mouse-up; vertical tabs with multiline 1; 48-px dials with name and value, Tiny Level dials
@@ -23,7 +23,7 @@ on purpose). The v0.1 checker is frozen in _legacy/scripts/check_shell_v01.py fo
   voices display, the three dice (no parameter, painter, `dice <n>` into the voices display), the Sync menus'
   tricolor saved as 1 0 1 0, Damping's scripting name
 - face r3 (docs/face-r3-2026-12-01.md): the dice 1 px lower; three row resets (no parameter, painter "Reset",
-  `reset <n>` into the voices display) in front of their labels; Reverb On as the "Power" glyph at 652 4 15 15;
+  `reset <n>` into the voices display) in front of (listed before) their labels' hover zones; Reverb On as the "Power" glyph at 652 4 15 15;
   the six reverb controls with tricolor saved as 0 1 1 0 and Reverb On -> !- 1. -> tricolor 0. 1. 1. $1 into
   each; the captions Lo Cut / Hi Cut as painter live.texts ("~Lo Cut", ignoreclick, active 1) fed by
   Reverb On -> active $1; AA (gen~ `aa`) in place of Run; `contrast 1`, `trail 1`, `lrswitch 1` into the scope
@@ -83,6 +83,7 @@ EXPECT["Read Curve"] = ("live.dial", "Read", F, (0, 1), 0.504, A, [592, 58, 52, 
 EXPECT["Sync Length"] = ("live.numbox", "Sync Len", E, ["×8", "×4", "×2", "×1", "×½", "×¼", "×⅛"], 3, A,
                          [538, 147, 52, 15], "synclen")
 EXPECT["Sync Phase"] = ("live.numbox", "Phase", F, (-1, 1), 0, A, [592, 147, 52, 15], "syncphase")
+EXPECT["Sync On"] = ("live.text", "Sync", E, ["Off", "On"], 1, A, [536, 112, 15, 15], "syncon")  # r4 (F5): power glyph
 # reverb: names and rects from gui.md §3.4, ranges = the original's (gui.md), defaults = decision N13
 # (reverb.md §10 RV14); unit styles: Size / Decay / Mod plain (Float), Mix %, the cuts dB
 for _var, long, short, lo, hi, _init, _us, _u, gen, _sc, _info, rect in REVERB:
@@ -99,8 +100,9 @@ EXPECT["Reverb On"] = ("live.text", "Reverb", E, ["Off", "On"], 1, A, [652, 4, 1
 DEV_SWITCHES = {"boost": (1, [0, 1]), "xsyncfm": (2, [0, 1, 2])}
 EXPECT["Damping"] = ("live.dial", "Damping", F, (2.302585, 23025.85), 2302.585, A, [770, 6, 52, 48], "damping")
 EXPECT["Output"] = ("live.dial", "Output", F, (-48, 0), -6, A, [770, 58, 52, 48], "outdb")
-EXPECT["Anti-Aliasing"] = ("live.text", "AA", E, ["Off", "On"], 0, A, [770, 128, 52, 15], "aa")  # r3: Run's place
-EXPECT["DC Block"] = ("live.text", "DC", E, ["Off", "On"], 1, A, [770, 147, 52, 15], "dcblock")
+# r3: AA in Run's place; r4 (user 2026-12-01): three steps, default 2x, a number box on the number row, DC above it
+EXPECT["Anti-Aliasing"] = ("live.numbox", "AA", E, ["AA Off", "AA 2×", "AA 4×"], 1, A, [770, 147, 52, 15], "aa")
+EXPECT["DC Block"] = ("live.text", "DC", E, ["Off", "On"], 1, A, [770, 128, 52, 15], "dcblock")
 
 # face r2c (r2c-rects.md §1): the page column 18 px, everything right of the Voices panel 12 px to the left
 PANELS = {"panel_voices": [4, 4, 358, 161], "panel_scope": [366, 4, 164, 161], "panel_perform": [534, 4, 112, 161],
@@ -111,11 +113,15 @@ METER_AREA = [826, 8, 14, 153]
 # the "XY" label, the factor comment (variant c: drawn inside the voices display) and the "Reverb" label (now the
 # Reverb On toggle) are gone
 LABELS = {"Osc": [8, 4, 38, 13], "Table": [8, 16, 38, 13], "Value": [8, 103, 38, 13], "Level": [8, 125, 38, 13],
-          "Sync": [8, 146, 38, 13], "Sync Length": [538, 128, 52, 13], "Phase": [592, 128, 52, 13],
+          "Sync": [8, 146, 38, 13], "Phase": [592, 128, 52, 13],
           }
 # r3: the reverb's captions, painter live.texts the shell can draw inactive (label "~<text>")
-CAPTIONS = {"lbl_locut": ("Lo Cut", [654, 128, 52, 13]), "lbl_hicut": ("Hi Cut", [708, 128, 52, 13])}
+CAPTIONS = {"lbl_locut": ("Lo Cut", [654, 128, 52, 13]), "lbl_hicut": ("Hi Cut", [708, 128, 52, 13]),
+            "lbl_synclen": ("Sync Length", [538, 128, 52, 13])}  # r4: Sync Length's caption dims with Sync On
 REVERB_DIM = ["rv_size", "rv_decay", "rv_mod", "rv_mix", "rv_locut", "rv_hicut"]
+# the power glyphs and what each draws inactive while off: (controls through tricolor, captions through active)
+DIM_GROUPS = {"reverb_on": (REVERB_DIM, ["lbl_locut", "lbl_hicut"]),
+              "sync_on": (["synclen"], ["lbl_synclen"])}  # r4 (F5)
 BYPASS_OFF = [0.0, 1.0, 1.0, 0.0]
 # r3: the row resets: scripting name -> (rect, message to the voices display, the label it sits in front of)
 RESETS = {"reset_value": ([36, 104, 11, 15], "reset 0", "lbl_value"), "reset_level": ([36, 125, 11, 15], "reset 1", "lbl_level"),
@@ -125,7 +131,7 @@ DICE = {"dice_value": ("Dice2", [340, 105, 18, 15], "dice 0"), "dice_level": ("D
         "dice_sync": ("Dice4", [340, 148, 18, 15], "dice 2")}  # r3: 1 px lower (on the rows' axis)
 BANKS = [
     ("Main", ["Damping", "Output", "Macro X", "Macro Y", "FM Curve", "Read Curve", "Sync Length", "Sync Phase"],
-     ["Anti-Aliasing", "DC Block"]),
+     ["Sync On", "Anti-Aliasing", "DC Block"]),  # r4: Sync On
     ("Reverb", ["Reverb Size", "Reverb Decay", "Reverb Mod", "Reverb Mix", "Reverb Lo Cut", "Reverb Hi Cut", "Damping",
                 "Output"], ["Reverb On"]),
 ] + [(name, [f"{k} {long}" for k in range(1, NV + 1)], []) for name, long in
@@ -216,7 +222,7 @@ def check(amxd: Path) -> int:
             if not ln_ or not vo.get("parameter_shortname"):
                 err(f"parameter without long/short name: {b.get('varname')}")
 
-    # ---- parameter list (gui.md §3: 65 automatable + 3 stored-only) ----
+    # ---- parameter list (gui.md §3: 66 automatable (r4: Sync On) + 3 stored-only) ----
     for n in sorted(set(params) - set(EXPECT)):
         err(f"parameter not in gui.md §3: {n}")
     for n in sorted(set(EXPECT) - set(params)):
@@ -225,8 +231,8 @@ def check(amxd: Path) -> int:
                  if not b["saved_attribute_attributes"]["valueof"].get("parameter_invisible"))
     n_stored = sum(1 for b in params.values()
                    if b["saved_attribute_attributes"]["valueof"].get("parameter_invisible") == 1)
-    if (n_auto, n_stored) != (65, 3) or len(params) != 68:
-        err(f"{n_auto} automatable + {n_stored} stored-only of {len(params)} parameters (want 65 + 3)")
+    if (n_auto, n_stored) != (66, 3) or len(params) != 69:
+        err(f"{n_auto} automatable + {n_stored} stored-only of {len(params)} parameters (want 66 + 3)")
     for n, (cls, short, ptype, rng, init, vis, rect, _gen) in EXPECT.items():
         b = params.get(n)
         if b is None:
@@ -336,25 +342,36 @@ def check(amxd: Path) -> int:
             err(f"reset {var}: jspainterfile must be tg_paint_toggle.js")
         if not rect_eq(b.get("presentation_rect"), rect) or not b.get("presentation"):
             err(f"reset {var}: rect {b.get('presentation_rect')}, r3 says {rect}")
-        lb = var_id.get(lbl)
-        if lb is None or order.index(b) < order.index(boxes[lb]):
-            err(f"reset {var}: must come after (in front of) its label {lbl}")
+        # the first box is the frontmost (.claude/rules/max-patch.md): the reset lies in front of the label's hover
+        # zone only when listed before it (Live 2026-12-01, F2: listed after, the zone took its clicks)
+        tip = var_id.get(lbl + "_tip")
+        if tip is None or order.index(b) > order.index(boxes[tip]):
+            err(f"reset {var}: must come before (in front of) its label's hover zone {lbl}_tip")
     ron = var_id.get("reverb_on", "")
-    for var in REVERB_DIM:
-        b = boxes.get(var_id.get(var, ""))
-        if b is None:
-            continue
-        if b.get("tricolor") != BYPASS_OFF:
-            err(f"{var}: tricolor must be saved as 0 1 1 0 (the painters' inactive signature, off)")
-        sa = b.get("saved_attribute_attributes") or {}
-        if "tricolor" not in sa:
-            err(f"{var}: tricolor not in saved_attribute_attributes")
-    inv = [d for d, _ in dests(ron, 0) if text(d) == "!- 1."]
-    tri = [m for i_ in inv for m, _ in dests(i_, 0) if text(m) == "tricolor 0. 1. 1. $1"]
-    for var in REVERB_DIM:
-        if not tri or not feeds(tri[0], 0, var_id.get(var, ""), 0):
-            err(f"Reverb On -> !- 1. -> tricolor 0. 1. 1. $1 -> {var} missing")
-    act = [m for m, _ in dests(ron, 0) if text(m) == "active $1"]
+    # the power glyph overlaps Size's box: in front only when listed before it (Live 2026-12-01, F1)
+    if ron and var_id.get("rv_size") and order.index(boxes[ron]) > order.index(boxes[var_id["rv_size"]]):
+        err("reverb_on: must come before (in front of) rv_size, whose box it overlaps")
+    for glyph, (ctls, caps) in DIM_GROUPS.items():
+        gid = var_id.get(glyph, "")
+        for var in ctls:
+            b = boxes.get(var_id.get(var, ""))
+            if b is None:
+                continue
+            if b.get("tricolor") != BYPASS_OFF:
+                err(f"{var}: tricolor must be saved as 0 1 1 0 (the painters' inactive signature, off)")
+            sa = b.get("saved_attribute_attributes") or {}
+            if "tricolor" not in sa:
+                err(f"{var}: tricolor not in saved_attribute_attributes")
+        inv = [d for d, _ in dests(gid, 0) if text(d) == "!- 1."] if gid else []
+        tri = [m for i_ in inv for m, _ in dests(i_, 0) if text(m) == "tricolor 0. 1. 1. $1"]
+        for var in ctls:
+            if not tri or not feeds(tri[0], 0, var_id.get(var, ""), 0):
+                err(f"{glyph} -> !- 1. -> tricolor 0. 1. 1. $1 -> {var} missing")
+        act = [m for m, _ in dests(gid, 0) if text(m) == "active $1"] if gid else []
+        for var in caps:
+            b = boxes.get(var_id.get(var, ""))
+            if b is not None and (not act or not feeds(act[0], 0, b["id"], 0)):
+                err(f"{glyph} -> active $1 -> caption {var} missing")
     for var, (label, rect) in CAPTIONS.items():
         b = boxes.get(var_id.get(var, ""))
         if b is None or b["maxclass"] != "live.text":
@@ -368,8 +385,6 @@ def check(amxd: Path) -> int:
         prv = order[order.index(b) - 1]
         if not (prv.get("maxclass") == "ubutton" and prv.get("varname") == var + "_tip"):
             err(f"caption {var}: no hover zone {var}_tip right before it")
-        if not act or not feeds(act[0], 0, b["id"], 0):
-            err(f"Reverb On -> active $1 -> caption {var} missing")
 
     # ---- info texts ----
     for k, b in enumerate(order):
@@ -705,6 +720,11 @@ def check(amxd: Path) -> int:
                                       and feeds(m, 0, menu, 0) for m, _ in dests(fk[0], k))
                 if not ok:
                     err(f"sync flash of voice {k + 1}: route -> tricolor message -> Sync menu missing")
+            # r4 (F3): route flash's reject -> route dicesync -> active $1 -> the Sync die
+            ds = [d for d, _ in dests(fx[0], 1) if text(d) == "route dicesync"]
+            da = [m for m, _ in dests(ds[0], 0) if text(m) == "active $1"] if ds else []
+            if not da or not feeds(da[0], 0, var_id.get("dice_sync", ""), 0):
+                err("voices outlet 3 -> route flash (reject) -> route dicesync -> active $1 -> dice_sync missing")
             if any(str(b.get("text", "")).startswith("×") for b in comments):
                 err("X/Y factor: a factor comment is on the face (variant c draws it inside the voices display)")
         mr = [d for d, _ in dests(sc, 0) if text(d) == "route macx macy"]

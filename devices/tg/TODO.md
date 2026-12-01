@@ -38,6 +38,11 @@ checks in Max/Live, then the done log. Evidence markers as in `AGENTS.md`.
   **AA** (the voices at 2× inside gen~) in Run's place, the scope with more contrast, a 20-ms line trail
   and an L/R view. Tested offline (host test: AA off = r2 in 118 / 118 renders), in standalone Max (smoke)
   and in Live through the harness (console clean, 65 / 65 parameters, takes finite with AA on and off).
+- **Face revision 4 (2026-12-01, with the user, `docs/face-r4-2026-12-01.md` F1–F7):** the user's first
+  findings with r3 in Live: Reverb On and the row resets lay behind other boxes (now in front); the Sync die
+  rolls Off too; the scope's line quieter; **Sync On** (a power glyph above Sync Length); **AA Off · 2× · 4×,
+  default 2×**, on the bottom line with DC above. Checked offline, by the host test (Off and 2× = r3 in
+  118 / 118 renders; CPU Off / 2× / 4× 1.54 / 2.54 / 4.38 s per 60 s) and a smoke test; Live open.
 - **Renamed (user, 2026-12-01):** the instrument is **Tangled Geometry**, the file `tg.amxd` (was `tg A.amxd`);
   tg B and tg D rest frozen and loadable in `_legacy/` (smoke tests OK there).
 - **Next:** the face's look in Live and the user's
@@ -46,6 +51,14 @@ checks in Max/Live, then the done log. Evidence markers as in `AGENTS.md`.
 
 ## Next
 
+- [ ] **r4 in Live:** (export, host test and smoke test: done, `docs/face-r4-2026-12-01.md` "Tests") a harness
+      round; then the user: the power glyph and resets clickable, the Sync die, Sync On, AA 2× / 4× by ear
+      (`docs/face-r4-2026-12-01.md` "Open").
+- [ ] **Presets with AA 2× by default:** the 307 converted presets store no AA, so they now play with 2×;
+      their levels were matched with AA off (−20 dBFS rms). Measure the shift; re-match if it matters.
+- [ ] **Push, revisited (user, 2026-12-01):** not every parameter belongs on Push; decide with the user
+      which banks stay (today 8 banks, every automatable parameter). Also open: what a Push button does
+      with the three-step AA.
 - [ ] **r3 in Live, the rest:** (smoke tests of tg, legacy B, D and a harness round: done, `testlog/tg/2026-12-01.md`)
       the face at 1× in both themes,
       the reset and power glyphs, the dimmed reverb panel (Push and automation still move it), the scope's

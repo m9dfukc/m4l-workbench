@@ -179,7 +179,11 @@ switch can come later if the A/B asks for it. **r3 (user, 2026-12-01): AA** (`aa
 place): steps A–C run twice per host sample at `esr = 2 sr`, a 47-tap half-band FIR brings the voice sum
 back to the host rate; pulses, transport, X/Y, Boost, reverb and the output stage stay at the host rate;
 a switch keeps the voices' state and dips the voice sum over 10 ms each way; up to 96 kHz; AA off is the
-r2 engine bit for bit [measured: host test, `face-r3-2026-12-01.md` S6].
+r2 engine bit for bit [measured: host test, `face-r3-2026-12-01.md` S6]. **r4 (user, 2026-12-01): AA in three steps,
+default 2×** (`aa` 0 Off, 1 2×, 2 4×): at 4× the voices run four sub-steps per host sample; a 23-tap half-band
+stage brings them to 2×, then the 47-tap stage to the host rate. 4× goes beyond the original's options (its
+2× is the reference); it is offered because the user heard AA make a large difference. 4× up to 48 kHz
+(above it acts as 2×). Off and 2× stay r3's engine bit for bit [measured: host test, 118 / 118 r3 renders equal, `face-r4-2026-12-01.md`].
 
 ## 6. Parameters (v0.1)
 

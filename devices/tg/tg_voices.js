@@ -908,11 +908,21 @@ function rollUnit(rng = Math.random) {
   for (let k = 0; k < NV; k++) out[k] = Math.round(clamp2(rng(), 0, 1) * 1e5) / 1e5;
   return out;
 }
+var SYNC_DIE_FACES = 26;
 function rollSync(cur, rng = Math.random) {
-  return cur.map((s) => {
-    if (!(s >= 0 && s < SYNC_NOTES)) return s;
-    return Math.min(SYNC_NOTES - 1, Math.floor(rng() * SYNC_NOTES));
-  });
+  let out = cur.slice();
+  for (let t = 0; t < 16; t++) {
+    out = cur.map((s) => {
+      if (s === SYNC_MAN) return s;
+      const f = Math.min(SYNC_DIE_FACES - 1, Math.floor(clamp2(rng(), 0, 1) * SYNC_DIE_FACES));
+      return f < SYNC_NOTES ? f : SYNC_OFF;
+    });
+    if (out.some((s, k) => s !== cur[k])) break;
+  }
+  return out;
+}
+function syncDieActive(cur) {
+  return cur.some((s) => s !== SYNC_MAN);
 }
 var RESET_VALUE = 0.5;
 var RESET_LEVEL = 1;
@@ -968,6 +978,13 @@ var lastXyQ = Number.NaN;
 var values = [0, 1, 2, 3].map(() => new Array(NV).fill(0.5));
 var levels = new Array(NV).fill(1);
 var syncs = new Array(NV).fill(SYNC_OFF);
+var diceSyncOn = 1;
+function syncsChanged() {
+  const on = syncDieActive(syncs) ? 1 : 0;
+  if (on === diceSyncOn) return;
+  diceSyncOn = on;
+  outlet(3, "dicesync", on);
+}
 var curves = { power: 0.504, alt: 0.504 };
 var chan = 0;
 var editMode = 0;
@@ -1091,6 +1108,7 @@ function setRow(row, next) {
     prev = syncs.slice();
     names = next.map((_, k) => `sync${k + 1}`);
     for (let k = 0; k < NV; k++) syncs[k] = next[k];
+    syncsChanged();
   }
   const ks = changed(prev, next);
   for (const k of ks) outlet(0, names[k], next[k]);
@@ -1125,6 +1143,7 @@ function anything(...args) {
   const sv = parseSyncName(name);
   if (sv >= 0) {
     syncs[sv] = Math.round(n);
+    syncsChanged();
     return;
   }
   if (name === "power" || name === "alt") {

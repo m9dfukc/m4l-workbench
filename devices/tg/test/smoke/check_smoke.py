@@ -203,8 +203,8 @@ def check_load_and_bang(rep: Report, probe: dict, exp: dict) -> None:
             + (f"; silent: {' '.join(silent)}" if silent else "")
             + (f"; more than once: {' '.join(multi)}" if multi else ""),
             {k: ba[k] for k in sorted(ba)})
-    # a bang that toggles a live.text would be a finding (Run / DC Block / Reverb On)
-    for v in ("aa", "dc", "reverb_on"):
+    # a bang that toggles a live.text would be a finding (DC Block / Reverb On / r4 Sync On; AA is a number box since r4)
+    for v in ("aa", "dc", "reverb_on", "sync_on"):
         before = [e["args"][1:] for e in events_in(probe, "out") if e["args"][0] == v and e["step"] != "bangall"]
         prev = before[-1] if before else None
         after = ba.get(v)
@@ -362,13 +362,15 @@ def check_boxes(rep: Report, probe: dict, exp: dict) -> None:
     # Reverb On as the power glyph at the panel's top left, the row resets)
     sizes = {"dice_value": [340, 105, 18, 15], "dice_level": [340, 126, 18, 15], "dice_sync": [340, 148, 18, 15],
              "edit_mode": [340, 7, 18, 49], "reverb_on": [652, 4, 15, 15],
-             "reset_value": [36, 104, 11, 15], "reset_level": [36, 125, 11, 15], "reset_sync": [36, 147, 11, 15]}
+             "reset_value": [36, 104, 11, 15], "reset_level": [36, 125, 11, 15], "reset_sync": [36, 147, 11, 15],
+             # r4: Sync On's glyph; AA a number box on the bottom line, DC above it
+             "sync_on": [536, 112, 15, 15], "aa": [770, 147, 52, 15], "dc": [770, 128, 52, 15]}
     got = {v: (b.get("painted") or {}).get(v) for v in sizes}
     bad = {v: g for v, g in got.items() if not g or [round(float(x)) for x in (g.get("rect") or [])] != sizes[v]}
     rep.add("painters.sizes", "PASS" if not bad else "FAIL",
             "painted boxes as loaded: " + "; ".join(f"{v} {g.get('rect') if g else None} ({g.get('file') if g else '-'})"
                                                      for v, g in got.items())
-            + (f"; differ from r3: {sorted(bad)}" if bad else ""), got)
+            + (f"; differ from r4: {sorted(bad)}" if bad else ""), got)
 
 
 def check_cords(rep: Report, probe: dict, exp: dict) -> None:
@@ -483,7 +485,7 @@ def check_r2c(rep: Report, probe: dict, exp: dict, out: Path) -> None:
     channel = ["fm", "fr", "ar", "bd"][0]  # the timeline left Edit Channel on 0 (FM)
     rows = {"dice_value": [f"{channel}{k}" for k in range(1, NV + 1)],
             "dice_level": [f"lvl{k}" for k in range(1, NV + 1)],
-            "dice_sync": ["sync1"]}  # only voice 1 is on a note value (dotted); 2..8 are on Man and stay
+            "dice_sync": ["sync1"]}  # only voice 1 is not on Man (dotted); 2..8 are on Man and stay. r4: it may go Off
     target = {"fm": lambda k: f"v_fm_{k}", "lv": lambda k: f"lvl_{k}", "sy": lambda k: f"sync_{k}"}
     for die, names in rows.items():
         clicked = outputs(probe, die).get(die, [])
@@ -493,7 +495,7 @@ def check_r2c(rep: Report, probe: dict, exp: dict, out: Path) -> None:
         objs = {n: outs.get(target[n[:2]](int(n[-1])), []) for n in names}
         not_out = [n for n, v in objs.items() if not v or abs(v[-1][0] - o1[n][-1]) > 1e-4] if not miss else names
         extra = sorted(set(o1) - set(names))
-        bad_range = [n for n in names if o1.get(n) and not (0 <= o1[n][-1] <= (19 if n.startswith("sync") else 1))]
+        bad_range = [n for n in names if o1.get(n) and not (0 <= o1[n][-1] <= (20 if n.startswith("sync") else 1))]
         ok = clicked and not miss and not not_out and not extra and not bad_range
         rep.add(f"dice.{die[5:]}", "PASS" if ok else "FAIL",
                 f"{die} got `bang`: its output {clicked}; voices outlet 0 / 1 wrote {len(o0)} / {len(o1)} names "

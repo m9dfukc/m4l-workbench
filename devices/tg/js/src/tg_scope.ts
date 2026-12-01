@@ -110,6 +110,7 @@ import {
 	dashes,
 	dotLevel,
 	dotLevelHi,
+	trailLevel,
 	scopePoint,
 	LR_FRAMES,
 	LR_GLYPH,
@@ -678,7 +679,7 @@ function drawScope(p: Palette, f: number): void {
  * segment takes the bucket of its older end), oldest faint, newest bright; the focus voice in the accent.
  */
 function drawTrail(p: Palette, f: number): void {
-	const lv = contrastHi ? dotLevelHi : dotLevel;
+	const lv = contrastHi ? trailLevel : dotLevel;
 	mgraphics.set_line_cap("round");
 	mgraphics.set_line_join("round");
 	for (let g = 0; g < DOT_GROUPS; g++) {
@@ -717,7 +718,7 @@ function drawTrail(p: Palette, f: number): void {
 
 /** r3: the output as one 1-px line, x = L, y = R, faded by age in AGE_BUCKETS steps (as the voices' trail). */
 function drawLR(p: Palette): void {
-	const lv = contrastHi ? dotLevelHi : dotLevel;
+	const lv = contrastHi ? trailLevel : dotLevel;
 	mgraphics.set_line_cap("round");
 	mgraphics.set_line_join("round");
 	mgraphics.set_line_width(1);

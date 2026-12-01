@@ -454,10 +454,11 @@ test("voices display: dice roll a row, each changed parameter once to gen~ and o
 	d.call("dice", 1);
 	assert.deepEqual(d.out.filter((m) => m[0] === 0).map((m) => m[1]), ["lvl1", "lvl2", "lvl3", "lvl4", "lvl5", "lvl6", "lvl7", "lvl8"]);
 	assert.equal(d.out.filter((m) => m[0] === 1).length, 8);
-	// Sync die: before any sync message every voice counts as Off: nothing moves
+	// Sync die (r4, F3): before any sync message every voice counts as Off, and a roll moves them
 	d.out.length = 0;
 	d.call("dice", 2);
-	assert.equal(d.out.length, 0);
+	assert.ok(d.out.filter((m) => m[0] === 0).length > 0, "voices on Off are rolled too");
+	for (const m of d.out.filter((m) => m[0] === 1)) d.msg(String(m[1]), m[2]);
 	// voices 5 Off, 6 Man, the others on note values
 	const cur = [9, 9, 9, 9, 20, 21, 9, 9];
 	cur.forEach((v, k) => d.msg(`sync${k + 1}`, v));
@@ -466,13 +467,24 @@ test("voices display: dice roll a row, each changed parameter once to gen~ and o
 		d.call("dice", 2);
 		const g = d.out.filter((m) => m[0] === 0);
 		const o = d.out.filter((m) => m[0] === 1);
+		assert.ok(g.length > 0, "a roll always changes something");
 		assert.deepEqual(o, g.map((m) => [1, m[1], m[2]]));
 		for (const m of g) {
-			assert.ok(m[1] !== "sync5" && m[1] !== "sync6", "Off and Man stay");
-			assert.ok(Number.isInteger(m[2]) && (m[2] as number) >= 0 && (m[2] as number) <= 19);
+			assert.ok(m[1] !== "sync6", "Man stays");
+			assert.ok(Number.isInteger(m[2]) && (m[2] as number) >= 0 && (m[2] as number) <= 20);
 		}
 		for (const m of o) d.msg(String(m[1]), m[2]); // the menus echo
 	}
+	assert.equal(d.out.filter((m) => m[0] === 3).length, 0, "the die stays active: no dicesync");
+	// every voice on Man: `dicesync 0` once, the die rolls nothing; one voice back: `dicesync 1`
+	d.out.length = 0;
+	for (let k = 1; k <= 8; k++) d.msg(`sync${k}`, 21);
+	assert.deepEqual(d.out, [[3, "dicesync", 0]]);
+	d.out.length = 0;
+	d.call("dice", 2);
+	assert.equal(d.out.length, 0);
+	d.msg("sync3", 4);
+	assert.deepEqual(d.out, [[3, "dicesync", 1]]);
 	// unknown rows do nothing
 	d.out.length = 0;
 	d.call("dice", 3);
@@ -509,12 +521,13 @@ test("voices display: reset sets a row to its defaults, each changed parameter o
 	d.call("reset", 2);
 	assert.deepEqual(d.out.filter((m) => m[0] === 0), [[0, "sync1", 20], [0, "sync3", 20], [0, "sync4", 20]]);
 	assert.equal(d.out.filter((m) => m[0] === 1).length, 3);
-	// after a reset the Sync die is inert (every voice Off)
+	// after a reset (every voice Off) the Sync die rolls them (r4, F3; before r4 it was inert)
 	for (const m of d.out.filter((m) => m[0] === 1)) d.msg(String(m[1]), m[2]);
 	d.out.length = 0;
 	d.call("dice", 2);
-	assert.equal(d.out.length, 0);
+	assert.ok(d.out.filter((m) => m[0] === 0).length > 0);
 	// unknown rows do nothing
+	d.out.length = 0;
 	d.call("reset", 3);
 	d.call("reset", -1);
 	assert.equal(d.out.length, 0);

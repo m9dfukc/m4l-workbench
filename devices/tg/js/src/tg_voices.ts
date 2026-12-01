@@ -15,8 +15,8 @@
 // routes it to gen~); at mouse-up each changed value goes out once on outlet 1 (the shell routes it to
 // that parameter's live.numbox twin).
 // Dice (r2, R6): `dice 0|1|2` rolls the Value row (the selected channel), the eight levels or the Sync
-// choices of the voices on a note value (Off and Man untouched); each changed parameter goes out once on
-// outlet 0 and once on outlet 1, as at a mouse-up. tg B's shell never sends `dice`.
+// choices (r4, F3: every voice not on Man, among the 20 note values and Off); each changed parameter goes out
+// once on outlet 0 and once on outlet 1, as at a mouse-up. tg B's shell never sends `dice`.
 // Row reset (r3): `reset 0|1|2` sets the same row to its defaults (Value 0.5 for the selected channel,
 // Level 1, Sync Off for every voice, Man included), through the same path as a die. tg A only.
 //
@@ -44,6 +44,8 @@
 //                              die also lvl1..8 (Level dials) and sync1..8 (Sync menus)
 //   2  hover <0..8>, select <0..8>   to the scope
 //   3  flash <1..8> <0|1>      sync flash of a voice's Sync menu (on at a reset, off after >= 80 ms);
+//      dicesync <0|1>          r4 (F3): whether the Sync die has anything to roll (0 = every voice on Man);
+//                              sent when it changes (the shell sets the die's `active`)
 //      xy <text>               the selected channel's X/Y factor ("×1.12") for the page column comment
 //                              (only while xyinside is 0)
 //
@@ -104,6 +106,7 @@ import {
 	parseSyncName,
 	resetRow,
 	rollSync,
+	syncDieActive,
 	rollUnit,
 	SYNC_OFF,
 	inBars,
@@ -133,8 +136,16 @@ let lastXyQ = Number.NaN;
 /** values[channel][voice], channel order FM, Freq, Amp, Band; default 0.5 (N2) */
 const values: number[][] = [0, 1, 2, 3].map(() => new Array<number>(NV).fill(0.5));
 const levels: number[] = new Array<number>(NV).fill(1);
-/** The Sync menus' indices (sync1..8 messages, tg A only); Off until heard, so the Sync die is inert. */
+/** The Sync menus' indices (sync1..8 messages, tg A only); Off until heard. */
 const syncs: number[] = new Array<number>(NV).fill(SYNC_OFF);
+/** r4 (F3): the Sync die's last sent state (the shell's die starts active). */
+let diceSyncOn = 1;
+function syncsChanged(): void {
+	const on = syncDieActive(syncs) ? 1 : 0;
+	if (on === diceSyncOn) return;
+	diceSyncOn = on;
+	outlet(3, "dicesync", on);
+}
 const curves = { power: 0.504, alt: 0.504 };
 let chan = 0;
 let editMode = 0;
@@ -288,6 +299,7 @@ function setRow(row: number, next: number[]): void {
 		prev = syncs.slice();
 		names = next.map((_, k) => `sync${k + 1}`);
 		for (let k = 0; k < NV; k++) syncs[k] = next[k];
+		syncsChanged();
 	}
 	const ks = changed(prev, next);
 	for (const k of ks) outlet(0, names[k], next[k]);
@@ -328,6 +340,7 @@ function anything(...args: unknown[]): void {
 	const sv = parseSyncName(name);
 	if (sv >= 0) {
 		syncs[sv] = Math.round(n);
+		syncsChanged();
 		return; // not drawn here (the Sync die reads it)
 	}
 	if (name === "power" || name === "alt") {

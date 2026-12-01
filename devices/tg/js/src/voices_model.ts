@@ -304,14 +304,32 @@ export function rollUnit(rng: () => number = Math.random): number[] {
 }
 
 /**
- * The Sync die: every voice on a note value (0 .. 19) gets a uniform pick among the 20 note values;
- * voices on Off (20) or Man (21), and any value outside 0 .. 19, stay as they are.
+ * r4 (user, Live 2026-12-01, F3): the Sync die's faces: the 20 note values and Off weighted as a fourth family of
+ * six (6 triplets, 8 straight, 6 dotted, 6 Off), so Off comes up with 6/26 (about two free voices per roll).
+ */
+export const SYNC_DIE_FACES = 26;
+
+/**
+ * The Sync die (r4, F3): every voice not on Man gets a pick among the 20 note values and Off (SYNC_DIE_FACES);
+ * voices on Man stay. A roll that would change nothing is rolled again (at most 16 times), so a click always
+ * does something while any voice is not on Man.
  */
 export function rollSync(cur: number[], rng: () => number = Math.random): number[] {
-	return cur.map((s) => {
-		if (!(s >= 0 && s < SYNC_NOTES)) return s;
-		return Math.min(SYNC_NOTES - 1, Math.floor(rng() * SYNC_NOTES));
-	});
+	let out = cur.slice();
+	for (let t = 0; t < 16; t++) {
+		out = cur.map((s) => {
+			if (s === SYNC_MAN) return s;
+			const f = Math.min(SYNC_DIE_FACES - 1, Math.floor(clamp(rng(), 0, 1) * SYNC_DIE_FACES));
+			return f < SYNC_NOTES ? f : SYNC_OFF;
+		});
+		if (out.some((s, k) => s !== cur[k])) break;
+	}
+	return out;
+}
+
+/** r4 (F3): the Sync die has something to roll unless every voice is on Man (the shell draws it inactive then). */
+export function syncDieActive(cur: number[]): boolean {
+	return cur.some((s) => s !== SYNC_MAN);
 }
 
 /** The defaults a row reset (r3, gui.md §5) writes: Value 0.5 (N2), Level 1, Sync Off. */

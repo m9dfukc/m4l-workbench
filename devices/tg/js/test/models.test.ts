@@ -209,7 +209,7 @@ test("one table band: both reads' heads, split where they share a column, focus 
 	assert.deepEqual(cellsAt(cells, x3).map((c) => c.kind), [0]);
 });
 
-test("dice: Value and Level uniform over 0 .. 1, Sync among the 20 note values, Off and Man untouched", () => {
+test("dice: Value and Level uniform over 0 .. 1; Sync (r4) among the 20 note values and Off, Man untouched", () => {
 	assert.equal(V.SYNC_OFF, 20);
 	assert.equal(V.SYNC_MAN, 21);
 	assert.equal(V.parseSyncName("sync1"), 0);
@@ -233,19 +233,38 @@ test("dice: Value and Level uniform over 0 .. 1, Sync among the 20 note values, 
 	assert.deepEqual(V.rollUnit(() => 0.999999), new Array(8).fill(1));
 	const cur = [0, 5, 13, 19, 20, 21, 20, 7];
 	const seen = new Set<number>();
-	for (let i = 0; i < 400; i++) {
+	let offs = 0;
+	let n = 0;
+	for (let i = 0; i < 2000; i++) {
 		const r = V.rollSync(cur);
-		assert.equal(r[4], 20); // Off stays
 		assert.equal(r[5], 21); // Man stays
-		assert.equal(r[6], 20);
-		for (const k of [0, 1, 2, 3, 7]) {
-			assert.ok(Number.isInteger(r[k]) && r[k] >= 0 && r[k] <= 19);
+		assert.ok(r.some((s, k) => s !== cur[k]), "a roll always changes something");
+		for (const k of [0, 1, 2, 3, 4, 6, 7]) {
+			assert.ok(Number.isInteger(r[k]) && r[k] >= 0 && r[k] <= 20);
 			seen.add(r[k]);
+			offs += r[k] === 20 ? 1 : 0;
+			n++;
 		}
 	}
-	assert.equal(seen.size, 20, "every note value can come up, Off and Man never");
-	assert.deepEqual(V.rollSync(cur, () => 0.999999), [19, 19, 19, 19, 20, 21, 20, 19]);
-	assert.deepEqual(V.rollSync(new Array(8).fill(20)), new Array(8).fill(20));
+	assert.equal(seen.size, 21, "every note value and Off can come up, Man never");
+	const pOff = offs / n;
+	assert.ok(Math.abs(pOff - 6 / V.SYNC_DIE_FACES) < 0.03, `Off about 6/26 (got ${pOff.toFixed(3)})`);
+	// the faces: 0 .. 19 the note values, 20 .. 25 Off
+	assert.deepEqual(V.rollSync(cur, () => 0), [0, 0, 0, 0, 0, 21, 0, 0]);
+	assert.deepEqual(V.rollSync(cur, () => 0.999999), [20, 20, 20, 20, 20, 21, 20, 20]);
+	assert.deepEqual(V.rollSync(cur, () => 19.5 / 26), [19, 19, 19, 19, 19, 21, 19, 19]);
+	// every voice Off (the default): the die now rolls them too
+	assert.ok(V.rollSync(new Array(8).fill(20)).some((s) => s !== 20));
+	// a roll that would change nothing is rolled again; with a fixed rng that cannot change it, it gives up
+	assert.deepEqual(V.rollSync(new Array(8).fill(20), () => 0.999999), new Array(8).fill(20));
+	let calls = 0;
+	const seq = () => (calls++ < 8 ? 0.999999 : 0); // first roll all Off (no change), the second all 1/32T
+	assert.deepEqual(V.rollSync(new Array(8).fill(20), seq), new Array(8).fill(0));
+	// all on Man: nothing to roll, the die is inactive
+	assert.deepEqual(V.rollSync(new Array(8).fill(21)), new Array(8).fill(21));
+	assert.equal(V.syncDieActive(new Array(8).fill(21)), false);
+	assert.equal(V.syncDieActive([21, 21, 21, 21, 21, 21, 21, 20]), true);
+	assert.equal(V.syncDieActive(new Array(8).fill(20)), true);
 });
 
 test("X/Y factor readout: the chip only when the factor is not 1.00 or bar 8 reaches into it", () => {
@@ -462,6 +481,11 @@ test("network: ring angles, node hit-testing, arrows", () => {
 	assert.equal(S.ageBucket(1), S.AGE_BUCKETS - 1);
 	assert.equal(S.ageBucket(0), 0);
 	near(S.dotLevel(1), 0.85);
+	// F4: the line (trail, L/R) has its own levels, quieter than the dots at S7's contrast
+	near(S.trailLevel(0), S.TRAIL_LO);
+	near(S.trailLevel(1), S.TRAIL_HI);
+	near(S.trailLevel(2), S.TRAIL_HI);
+	for (const a of [0, 0.5, 1]) assert.ok(S.trailLevel(a) < S.dotLevelHi(a));
 });
 
 // ---- kit ----------------------------------------------------------------------------------------

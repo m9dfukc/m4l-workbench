@@ -10,8 +10,13 @@ and the L/R ring (tgscope channels 2, 3). Never plays audio.
 4. The L/R ring: a render with tg A's buffer sizes (--lr) sounds as one without (tone_lr = tone), and the
    ring's newest frames are the output's samples every 2 samples at 48 kHz.
 5. Info: the share of energy in 4-12, 12-20 and 20-24 kHz with AA off and on (the measure for "brilliance").
+6. r4 (user, Live 2026-12-01): every render in --prev3 (the r3 engine's renders) equals the render of the same name
+   now (AA Off and 2x unchanged; R and RV set aa=0, since AA's default is 2x now); AA 4x finite, not silent, other
+   than 2x, at 96 kHz the same as 2x; the switch 2x -> 4x -> Off dips and comes back; the defaults as shipped are
+   AA 2x; Sync On off = every note-value voice on Off, sample for sample; the Sync On switch and the FM glide
+   finite; CPU of AA Off / 2x / 4x (info).
 
-Usage: uv run python check_aa.py BUILD_HOST_DIR [--prev2 R2_RENDER_DIR]
+Usage: uv run python check_aa.py BUILD_HOST_DIR [--prev2 R2_RENDER_DIR] [--prev3 R3_RENDER_DIR]
 Exit 0 when every check passes.
 """
 
@@ -30,6 +35,7 @@ def main(argv: list[str]) -> int:
         return 0 if argv else 2
     d = Path(argv[0])
     prev2 = Path(argv[argv.index("--prev2") + 1]) if "--prev2" in argv else None
+    prev3 = Path(argv[argv.index("--prev3") + 1]) if "--prev3" in argv else None
     fails: list[str] = []
 
     def wav(name: str, folder: Path = d) -> tuple[np.ndarray, int]:
@@ -115,6 +121,81 @@ def main(argv: list[str]) -> int:
             parts = ", ".join(f"{lo / 1000:.0f}-{hi_ / 1000:.0f} kHz {10 * np.log10(max(spec[(fr >= lo) & (fr < hi_)].sum() / tot, 1e-30)):.1f} dB"
                               for lo, hi_ in bands)
             print(f"info {n}: energy share {parts}")
+    # 6 r4
+    if prev3 and prev3.is_dir():
+        # the renders with AA on from the start differ by design (r4, Gemini's review: a load no longer dips the
+        # voice sum for 10 ms; load = reset); every other r3 render must be equal
+        load_dip = {"aa_init.wav", "aa_rhythm.wav", "aa_tone.wav", "aa_rv.wav", "aa_init96.wav"}
+        names = sorted(p.name for p in prev3.glob("*.wav") if not p.name.startswith("cpu_") and p.name not in load_dip)
+        diff = []
+        for n in names:
+            if not (d / n).exists():
+                diff.append(f"{n} (missing)")
+                continue
+            a, _ = wav(n, prev3)
+            b, _ = wav(n)
+            if a.shape != b.shape or not np.array_equal(a, b):
+                diff.append(n)
+        ok(not diff, f"r4: {len(names) - len(diff)} / {len(names)} renders of the r3 engine equal sample for sample"
+           + (f"; differ: {', '.join(diff[:8])}" if diff else ""))
+    else:
+        print("info no --prev3 folder: the comparison with the r3 engine is skipped")
+    for n in ("aa4_init.wav", "aa4_tone.wav", "aa4_rhythm.wav", "aa4_rv.wav", "aa4_init44.wav", "aa4_sw.wav", "def_rv.wav",
+              "syncon_sw.wav", "fmglide.wav"):
+        x, _ = wav(n)
+        fin = bool(np.isfinite(x).all())
+        pk = float(np.max(np.abs(x))) if fin else float("nan")
+        rms = float(np.sqrt(np.mean(x.astype(np.float64) ** 2))) if fin else float("nan")
+        quiet_ok = n == "fmglide.wav"  # every level 0: the voices are not heard
+        ok(fin and pk <= 1.0 and (quiet_ok or rms > 1e-4), f"{n}: finite, peak {pk:.4f}, rms {20 * np.log10(max(rms, 1e-12)):.1f} dBFS")
+    for a_, b_ in (("aa4_tone.wav", "aa_tone.wav"), ("aa4_init.wav", "aa_init.wav")):
+        a, _ = wav(a_)
+        b, _ = wav(b_)
+        ok(a.shape == b.shape and not np.array_equal(a, b), f"AA 4x acts: {a_} differs from {b_}")
+    a, _ = wav("aa4_init96.wav")
+    b, _ = wav("aa_init96.wav")
+    ok(a.shape == b.shape and np.array_equal(a, b), "96 kHz: AA 4x acts as 2x (aa4_init96 = aa_init96)")
+    a, _ = wav("def_rv.wav")
+    b, _ = wav("aa_rv.wav")
+    ok(a.shape == b.shape and np.array_equal(a, b), "the defaults as shipped are AA 2x (def_rv = aa_rv)")
+    t, sr = wav("aa4_sw.tap.wav")
+    t = t[:, 0]
+    for at in (2.0, 4.0):
+        i0 = int(at * sr)
+        win = np.abs(t[i0: i0 + int(0.03 * sr)])
+        j = int(np.argmin(win))
+        ok(float(win[j]) < 1e-6 and j < int(0.012 * sr) + 64,
+           f"AA 4x switch at {at} s: the voice sum dips to {win[j]:.2e} after {1000 * j / sr:.1f} ms")
+        after = np.abs(t[i0 + int(0.05 * sr): i0 + int(0.25 * sr)])
+        ok(float(after.max()) > 1e-3, f"AA 4x switch at {at} s: the voice sum is back after 50 ms (max {after.max():.3f})")
+    for n in ("aa_retrig.wav", "aa4_retrig.wav"):
+        x, sr = wav(n)
+        first, last = x[: int(sr)], x[2 * int(sr): 3 * int(sr)]
+        ok(first.shape == last.shape and np.array_equal(first, last), f"{n}: load = Run's reset (2 .. 3 s equals 0 .. 1 s)")
+    for n in ("aa_init.wav", "aa4_init.wav"):
+        x, sr = wav(n)
+        head = float(np.max(np.abs(x[:16])))
+        ok(head > 0 or float(np.max(np.abs(x[: int(0.02 * sr)]))) > 1e-3, f"{n}: no 10-ms dip at load (first 16 samples peak {head:.2e})")
+    a, _ = wav("syncon0.wav")
+    b, _ = wav("syncon0_ref.wav")
+    ok(a.shape == b.shape and np.array_equal(a, b), "Sync On off = every note-value voice on Off (syncon0 = syncon0_ref)")
+    pa = (d / "syncon0.pulses.txt").read_text() if (d / "syncon0.pulses.txt").exists() else None
+    pb = (d / "syncon0_ref.pulses.txt").read_text() if (d / "syncon0_ref.pulses.txt").exists() else None
+    ok(pa is not None and pa == pb, "Sync On off: the same pulses as with the voices on Off (Man's restart only)")
+    for n in ("tone", "rhythm", "init"):
+        x, sr = wav(f"aa4_{n}.wav")
+        m = x.mean(axis=1).astype(np.float64)[int(sr):]
+        spec = np.abs(np.fft.rfft(m * np.hanning(len(m)))) ** 2
+        fr = np.fft.rfftfreq(len(m), 1 / sr)
+        tot = max(spec.sum(), 1e-300)
+        parts = ", ".join(f"{lo / 1000:.0f}-{hi_ / 1000:.0f} kHz {10 * np.log10(max(spec[(fr >= lo) & (fr < hi_)].sum() / tot, 1e-30)):.1f} dB"
+                          for lo, hi_ in [(4000, 12000), (12000, 20000), (20000, sr / 2)])
+        print(f"info aa4_{n}.wav: energy share {parts}")
+    for k, label in ((0, "Off"), (1, "2x"), (2, "4x")):
+        f = d / f"cpu_aa{k}.time"
+        if f.exists():
+            real = [ln.split()[1] for ln in f.read_text().splitlines() if ln.startswith("real")]
+            print(f"info cpu: 60 s of tone with the reverb, AA {label}: {real[0] if real else '?'} s")
     print("check_aa: OK" if not fails else f"check_aa: {len(fails)} problems")
     return 1 if fails else 0
 

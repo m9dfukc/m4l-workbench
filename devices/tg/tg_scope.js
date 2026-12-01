@@ -812,6 +812,11 @@ function dotLevel(age) {
 function dotLevelHi(age) {
   return 0.5 + 0.5 * clamp2(age, 0, 1);
 }
+var TRAIL_LO = 0.35;
+var TRAIL_HI = 0.85;
+function trailLevel(age) {
+  return TRAIL_LO + (TRAIL_HI - TRAIL_LO) * clamp2(age, 0, 1);
+}
 var AGE_BUCKETS = 6;
 function ageBucket(age) {
   return Math.min(AGE_BUCKETS - 1, Math.floor(clamp2(age, 0, 1) * AGE_BUCKETS));
@@ -1483,7 +1488,7 @@ function drawScope(p, f) {
   mgraphics.stroke();
 }
 function drawTrail(p, f) {
-  const lv = contrastHi ? dotLevelHi : dotLevel;
+  const lv = contrastHi ? trailLevel : dotLevel;
   mgraphics.set_line_cap("round");
   mgraphics.set_line_join("round");
   for (let g = 0; g < DOT_GROUPS; g++) {
@@ -1520,7 +1525,7 @@ function drawTrail(p, f) {
   }
 }
 function drawLR(p) {
-  const lv = contrastHi ? dotLevelHi : dotLevel;
+  const lv = contrastHi ? trailLevel : dotLevel;
   mgraphics.set_line_cap("round");
   mgraphics.set_line_join("round");
   mgraphics.set_line_width(1);
