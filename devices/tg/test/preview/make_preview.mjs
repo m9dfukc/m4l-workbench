@@ -286,10 +286,10 @@ function faceBoxes(sc) {
 	b.push(numbox(550, 147, 52, 3, { _parameter_type: 2, _parameter_range: ["×8", "×4", "×2", "×1", "×½", "×¼", "×⅛"] }, "synclen"));
 	b.push(numbox(604, 147, 52, 0, { _parameter_range: [-1, 1] }, "syncphase"));
 	// reverb panel (working ranges)
-	b.push(dial(666, 6, "Size", "rvsize", -48, 60, 40, { unitstyle: 0 }), dial(720, 6, "Decay", "rvdecay", 0, 120, 72, { unitstyle: 0 }));
-	b.push(dial(666, 58, "Mod", "rvmod", 0, 2, 0.6), dial(720, 58, "Mix", "rvmix", 0, 100, 35, { unitstyle: 5 }));
+	b.push(dial(666, 6, "Size", "rvsize", -48, 60, 12, { unitstyle: 0 }), dial(720, 6, "Decay", "rvdecay", 0, 120, 36, { unitstyle: 0 }));
+	b.push(dial(666, 58, "Mod", "rvmod", 0, 2, 0.5), dial(720, 58, "Mix", "rvmix", 0, 100, 30, { unitstyle: 5 }));
 	b.push(comment(666, 109, 52, "Reverb"), comment(666, 128, 52, "Lo Cut", { center: true }), comment(720, 128, 52, "Hi Cut", { center: true }));
-	b.push(numbox(666, 147, 52, 6, { _parameter_range: [0, 30] }, "rvlocut"), numbox(720, 147, 52, 12, { _parameter_range: [0, 30] }, "rvhicut"));
+	b.push(numbox(666, 147, 52, 0, { _parameter_range: [0, 30] }, "rvlocut"), numbox(720, 147, 52, 6, { _parameter_range: [0, 30] }, "rvhicut"));
 	// out panel
 	b.push(dial(782, 6, "Damping", "damping", 2.302585, 23025.85, 2302.585, { unitstyle: 2, exponent: 3, varname: "damping" }));
 	b.push(dial(782, 58, "Output", "outdb", -48, 0, -6, { unitstyle: 4 }));
