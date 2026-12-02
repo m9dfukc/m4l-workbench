@@ -423,7 +423,6 @@ var expo = 0;
 var dg = null;
 var polls = 0;
 var seen = 0;
-var told = false;
 var errors = 0;
 var req = REQ0;
 var tool = 0;
@@ -496,21 +495,17 @@ function palette(n) {
   dirtyImage = true;
   mgraphics.redraw();
 }
-function waiting(h) {
+function waiting() {
   polls++;
   if (polls % 5 === 0) outlet(0, "pubreq", nextReq());
   if (polls % 15 === 0) bind();
-  if (polls === 45 && !told) {
-    told = true;
-    post("automata_picture: no picture after 3 s. header " + (h ? h.join(" ") : "not readable") + " frames " + pubBuf.framecount() + " " + headBuf.framecount() + "\n");
-  }
 }
 function poll() {
   if (!pubBuf || !headBuf || errors > 100) return;
   try {
     const h = headBuf.peek(1, 0, 16);
     if (!h || h.length < 16) {
-      if (!classes) waiting(null);
+      if (!classes) waiting();
       return;
     }
     let redraw = false;
@@ -523,7 +518,7 @@ function poll() {
         redraw = true;
       }
     }
-    if (!classes) waiting(h);
+    if (!classes) waiting();
     else if (seen < 30) {
       seen++;
       if (seen % 10 === 0) {

@@ -60,7 +60,7 @@ PATTERNS = ["Grid", "Grid Even", "Lines", "Lines Even"]
 CELLS = ["1", "2", "4", "8"]
 OFFON = ["Off", "On"]
 
-DEVICE_INFO = ("A drone instrument on a cellular automaton. The picture is a field of 160 × 160 cells that changes step "
+DEVICE_INFO = ("A drone instrument on a cellular automaton. The picture is a field of cells, at most 160 × 160, that changes step "
                "by step; the cells inside the orange window are read row by row as a waveform. Drag the window to "
                "change the sound, or draw into the picture. Rate sets how fast the picture changes. It sounds without "
                "notes; a MIDI note sets the pitch and, with Rate on Notes, moves the picture on by one step.")
@@ -154,8 +154,8 @@ def controls() -> list[Ctl]:
         C.append(Ctl("live.dial", var, r(x, y, 52, 48), vo, painter, gen, scale, dict(DIAL), view, hidden))
     # ---- text column, 16-px rows ----
     row = lambda k: r(176, 4 + 16 * k, 52, 15)  # noqa: E731
-    pos = "How far the window's {} edge lies from the {} side of the picture, in cells."
-    size = "The window's {}, in cells. With Pitch Mode on Size it sets the pitch too (smaller = higher); with Key it only changes the timbre."
+    pos = "How far the window's {} edge lies from the {} side of the picture, in pixels. The window always stays inside the picture."
+    size = "The window's {}, in pixels. With Pitch Mode on Size it sets the pitch too (smaller = higher); with Key it only changes the timbre."
     C.append(Ctl("live.tab", "tool", row(0), enm(
         "Tool", "Tool", ["Win", "Draw"], 0, "What the mouse does in the picture. Win: move and resize the window. Draw: draw "
         "and erase cells.", invisible=HIDDEN), "tool", extra=dict(TAB)))
@@ -166,7 +166,7 @@ def controls() -> list[Ctl]:
             ("winh", "Window H", "H", 1, 160, 16, size.format("height"))]):
         C.append(Ctl("live.numbox", var, row(k + 1), num(long, short, lo, hi, init, info), "row", var, view="win"))
     C.append(Ctl("live.numbox", "brush", row(1), num(
-        "Brush", "Brush", 1, 48, 4, "The side of the square brush, in cells. In the picture: hold Cmd and move the mouse, or draw with Cmd held.", invisible=STORED_ONLY), "row", "brush",
+        "Brush", "Brush", 1, 48, 4, "The side of the square brush, in pixels. In the picture: hold Cmd and move the mouse, or draw with Cmd held.", invisible=STORED_ONLY), "row", "brush",
         view="draw", hidden=True))
     C.append(Ctl("live.numbox", "seed", row(5), flt(
         "Seed", "Seed", 1, 999, 1, "The number of the start picture. The same number always gives the same picture. "
@@ -174,7 +174,8 @@ def controls() -> list[Ctl]:
         "row", "seed"))
     C.append(Ctl("live.numbox", "pattern", row(6), enm(
         "Pattern", "Pattern", PATTERNS, 0, "The lines of the start picture: a grid, or only horizontal lines. Even: all "
-        "gaps are equal, and Seed shifts the lines. A change takes a dropped image away."), "row", "pattern"))
+        "gaps are equal, and Seed shifts the lines. A change takes a dropped image away. It starts the automaton again, unless On Seed is off "
+        "in the settings."), "row", "pattern"))
     C.append(Ctl("live.text", "reseed", r(176, 116, 38, 15), onoff(
         "Reseed", "Reseed", "Starts the automaton again from its start picture (Seed, Gap, Pattern, or a dropped image).",
         button="Trigger"), "word", extra={**BUTTON, **label("Reseed")}))
@@ -203,7 +204,7 @@ def controls() -> list[Ctl]:
         "Direction", "Dir", DIRS, 0, "The neighbour that each cell looks at when it decides to live or die. Click one "
         "of the eight cells, or drag on the name to turn it clockwise."), "dir", painter="dir")
     dial("gap", 244, 70, num(
-        "Gap", "Gap", 2, 100, 27, "The distance between the lines of the start picture, in cells (with uneven gaps: their "
+        "Gap", "Gap", 2, 100, 27, "The distance between the lines of the start picture, in pixels (with uneven gaps: their "
         "mean). A new value takes a dropped image away. It starts the automaton again, unless On Seed is off in the settings."), "gap")
     dial("survival", 298, 70, flt(
         "Survival", "Surv", 5, 8, 6, "How many of its 8 neighbours must be alive for a living cell to stay alive. "
@@ -214,21 +215,22 @@ def controls() -> list[Ctl]:
         "Free: steps per second. Notes: one step per MIDI note."), "tab", "ratemode", extra=dict(TAB), view="main"))
     # ---- sound panel ----
     dial("pitch", 360, 10, num(
-        "Pitch", "Pitch", 12, 96, 36, "Key: the pitch of the sound. Size: transposes it in semitones; C1 = untransposed (one cell "
+        "Pitch", "Pitch", 12, 96, 36, "Key: the pitch of the sound. Size: transposes it in semitones; C1 = untransposed (one pixel "
         "per audio sample). A MIDI note does the same without moving the dial; the last of the two counts.",
         unitstyle=U_MIDI), "pitch")
     dial("age", 414, 10, num(
         "Age", "Age", 1, 32, 1, "How many steps a cell needs to reach its full loudness after it came alive. Higher "
         "values sound softer. 1 = off.", unitstyle=U_CUSTOM, units="%d gen"), "age")
     dial("smooth", 360, 70, flt(
-        "Smooth", "Smooth", 0, 100, 100, "How the wave goes from cell to cell: 0 % in hard steps, 100 % in straight "
+        "Smooth", "Smooth", 0, 100, 100, "How the wave goes from pixel to pixel: 0 % in hard steps, 100 % in straight "
         "lines. With Pitch Mode on Size and Pitch on C1 it has no effect.", unitstyle=U_PCT), "smooth", 0.01)
     dial("exposure", 414, 70, num(
-        "Exposure", "Expo", 0, 16, 0, "How many steps a cell must lie inside the window before it sounds in full. A jump to a "
-        "new place then fades in. 0 = off."), "expo")
+        "Exposure", "Expo", 0, 16, 0, "How many updates of the sound a cell must lie inside the window before it sounds in full. A jump to a "
+        "new place then fades in. The sound is updated at every step of the picture, but at most 6 times per beat (Sync) or "
+        "12 times a second (Free), also while Hold is on. 0 = off."), "expo")
     C.append(Ctl("live.tab", "pitch_mode", r(360, 147, 52, 15), enm(
         "Pitch Mode", "Key", ["Key", "Size"], 0, "Key: Pitch and MIDI notes set the pitch. Size: the window's size sets "
-        "the pitch (small = high), one cell per audio sample; Pitch and MIDI notes transpose it (C1 = untransposed)."), "tab", "pmode", extra=dict(TAB), view="main"))
+        "the pitch (small = high), one pixel per audio sample; Pitch and MIDI notes transpose it (C1 = untransposed)."), "tab", "pmode", extra=dict(TAB), view="main"))
     # ---- output panel ----
     dial("width", 476, 10, flt(
         "Width", "Width", 0, 100, 0, "How far the left and the right side are apart. Stereo in the settings chooses how.",
@@ -246,7 +248,7 @@ def controls() -> list[Ctl]:
     C.append(Ctl("live.numbox", "out", r(506, 147, 66, 15), flt(
         "Out", "Out", -70, 0, 0, "Output level after the limiter. It can only turn down.", unitstyle=U_DB), "row", "outdb"))
     C.append(Ctl("live.text", "settings", r(476, 147, 24, 18), None, "glyph", extra={**BUTTON, **label("Settings")},
-                 title="Settings", info="Opens or closes the settings: palette, keeping the picture, restart."))
+                 title="Settings", info="Opens or closes the settings: palette, cell size, stereo, keeping the picture, restart."))
     # ---- settings view (240 .. 468) ----
     def word(var, rect, text, title, info, **kw):
         C.append(Ctl("live.text", var, rect, None, "settings", extra={**BUTTON, **label(text)}, view="settings",
@@ -261,7 +263,7 @@ def controls() -> list[Ctl]:
     word("set_cell", r(252, 41, 50, 15), "~ Cell", "Cell Size", "How large one cell is, in pixels.")
     C.append(Ctl("live.tab", "cell", r(303, 41, 153, 15), enm(
         "Cell Size", "Cell", CELLS, 0, "How large one cell is, in pixels. Larger cells are fewer: a coarser picture and a darker "
-        "sound. The window, Gap and Brush stay in pixels. A window smaller than about two cells is often silent. A change starts "
+        "sound. The window, Gap and Brush stay in pixels (Gap and Brush rounded to whole cells). A window smaller than about two cells is often silent. A change starts "
         "the automaton again.", invisible=STORED_ONLY), "settings", "cell", extra=dict(TAB), view="settings", hidden=True))
     word("set_h_sound", r(252, 59, 204, 17), "# Sound", "Sound", "How the sound is made.")
     word("set_stereo", r(252, 76, 50, 15), "~ Stereo", "Stereo", "What the Width dial does.")
@@ -272,10 +274,10 @@ def controls() -> list[Ctl]:
         "right move the sound to that side, up = much drift, down = little.", invisible=STORED_ONLY), "settings",
         "stereo", extra=dict(TAB), view="settings", hidden=True))
     word("set_h_state", r(252, 94, 204, 17), "# State in the Set", "State in the Set",
-         "Whether the picture itself is saved, not only its Seed.")
+         "Whether the running picture itself is saved, not only its start picture.")
     C.append(Ctl("live.text", "keep_state", r(252, 111, 100, 15), enm(
         "Keep State", "Keep", OFFON, 1, "Saves the picture with the Set when you switch Hold on, stop Live or click Keep "
-        "Now. Not available in this version: the picture starts from its Seed.", invisible=STORED_ONLY), "settings",
+        "Now. Not available in this version: after loading, the automaton starts from its start picture.", invisible=STORED_ONLY), "settings",
         extra={**TOGGLE, **label("Keep State"), "active": 0}, view="settings", hidden=True))
     C.append(Ctl("live.text", "keep_now", r(372, 111, 84, 15), None, "settings",
                  extra={**BUTTON, **label("> Keep Now"), "active": 0}, view="settings", hidden=True, title="Keep Now",
@@ -286,8 +288,8 @@ def controls() -> list[Ctl]:
         "waits for the next Reseed.", invisible=STORED_ONLY),
         "settings", "autoseed", extra={**TOGGLE, **label("On Seed")}, view="settings", hidden=True))
     C.append(Ctl("live.text", "restart", r(356, 146, 100, 15), enm(
-        "Restart on Play", "On Play", OFFON, 0, "Starts the automaton again from its Seed when Live starts to play and at "
-        "every loop pass, so a loop sounds the same each time. Not while Hold is on.", invisible=STORED_ONLY),
+        "Restart on Play", "On Play", OFFON, 0, "Starts the automaton again from its start picture when Live starts to play and at "
+        "every loop pass, so the picture runs the same each time. Not while Hold is on.", invisible=STORED_ONLY),
         "settings", "replay", extra={**TOGGLE, **label("On Play")}, view="settings", hidden=True))
     return C
 
@@ -304,7 +306,7 @@ DEV_SWITCHES = [
      "5 or 20: to be decided by ear."),
     ("colour", "0", ["0", "1"], "colour: 1 = soft saturation (tanh) before the limiter. To be decided by ear."),
     ("limatt", "0.", ["0.", "0.3", "1."], "limatt: the limiter's attack in ms. 0 = at once, so peaks stay below the "
-     "ceiling; with more they can clip."),
+     "ceiling; with more, the limiter of Boom catches the peaks."),
     ("keepenable", "0", ["0", "1"], "keepenable: 1 switches Keep State and Keep Now on. Leave at 0 until the checks in "
      "Live (undo, reload) have passed."),
 ]
@@ -417,7 +419,7 @@ def build(template: dict) -> dict:
         "maxclass": "v8ui", "filename": "automata_dir.js", "embed": 0, "border": 0, "numinlets": 1, "numoutlets": 1,
         "outlettype": [""], "parameter_enable": 0, "patching_rect": prect(r(310, 26, 28, 28)), "presentation": 1,
         "presentation_rect": r(310, 26, 28, 28), "varname": "dir_click",
-        "textfile": {"filename": "automata_dir.js", "flags": 0, "embed": 0, "autowatch": 1}},
+        "textfile": {"filename": "automata_dir.js", "flags": 0, "embed": 0, "autowatch": 0}},
         "Direction", "The neighbour that each cell looks at when it decides to live or die. Click one of the eight "
         "cells. The middle cell does nothing."))
     p.boxes.insert(next(i for i, b in enumerate(p.boxes) if b["box"].get("varname") == "direction"), p.boxes.pop())
@@ -428,7 +430,7 @@ def build(template: dict) -> dict:
         "maxclass": "v8ui", "filename": "automata_picture.js", "embed": 0, "border": 0, "numinlets": 1,
         "numoutlets": 2, "outlettype": ["", ""], "parameter_enable": 0, "patching_rect": prect(PICTURE_RECT),
         "presentation": 1, "presentation_rect": list(PICTURE_RECT), "varname": "picture",
-        "textfile": {"filename": "automata_picture.js", "flags": 0, "embed": 0, "autowatch": 1}},
+        "textfile": {"filename": "automata_picture.js", "flags": 0, "embed": 0, "autowatch": 0}},
         "Picture", PICTURE_INFO))
     # an image file dropped on the picture: an invisible live.drop of the picture's own size directly behind it (aliasing D50,
     # Ableton's pattern). Stored Only: Live keeps the file in the Set and gives its path again at load.
@@ -466,7 +468,7 @@ def build(template: dict) -> dict:
     # ---- state ------------------------------------------------------------------------------------------------
     state = p.obj("v8 automata_state.js", 900.0, 700.0, 1, ["", ""], w=160.0,
                   saved_object_attributes={"embed": 0, "parameter_enable": 0},
-                  textfile={"filename": "automata_state.js", "flags": 0, "embed": 0, "autowatch": 1})
+                  textfile={"filename": "automata_state.js", "flags": 0, "embed": 0, "autowatch": 0})
     tdict = p.add(annotate({
         "maxclass": "newobj", "text": "dict ---castate", "numinlets": 2, "numoutlets": 5,
         "outlettype": ["dictionary", "", "", "", ""], "patching_rect": [1000.0, 760.0, 110.0, 22.0],
@@ -481,7 +483,7 @@ def build(template: dict) -> dict:
     p.wire(tdict, 0, state, 0)     # recall
     image = p.obj("v8 automata_image.js", 900.0, 800.0, 1, ["", ""], w=160.0,
                   saved_object_attributes={"embed": 0, "parameter_enable": 0},
-                  textfile={"filename": "automata_image.js", "flags": 0, "embed": 0, "autowatch": 1})
+                  textfile={"filename": "automata_image.js", "flags": 0, "embed": 0, "autowatch": 0})
     dpath = p.obj("prepend droppath", 1000.0, 830.0, 1, [""], w=110.0)
     p.wire(idrop, 0, dpath, 0)
     p.wire(dpath, 0, image, 0)

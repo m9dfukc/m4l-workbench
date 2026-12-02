@@ -45,7 +45,6 @@ let expo = 0;
 let dg: Drag | null = null;
 let polls = 0;
 let seen = 0;      // polls since the first picture
-let told = false;
 let errors = 0;
 let req = REQ0;
 let tool = 0;
@@ -135,16 +134,12 @@ function palette(n: number): void {
 	mgraphics.redraw();
 }
 
-/** No picture yet: ask for one three times a second, look the buffers up again, and say once in the console what the
- *  engine reports (Live test t2: a white picture while the sound was heard; cause not found yet). */
-function waiting(h: number[] | null): void {
+/** No picture yet: ask for one three times a second and look the buffers up again (Live test t2: a white picture while
+ *  the sound was heard; cause not found). */
+function waiting(): void {
 	polls++;
 	if (polls % 5 === 0) outlet(0, "pubreq", nextReq());
 	if (polls % 15 === 0) bind();
-	if (polls === 45 && !told) {
-		told = true;
-		post("automata_picture: no picture after 3 s. header " + (h ? h.join(" ") : "not readable") + " frames " + pubBuf.framecount() + " " + headBuf.framecount() + "\n");
-	}
 }
 
 function poll(): void {
@@ -152,7 +147,7 @@ function poll(): void {
 	try {
 		const h = headBuf.peek(1, 0, 16);
 		if (!h || h.length < 16) {
-			if (!classes) waiting(null);
+			if (!classes) waiting();
 			return;
 		}
 		let redraw = false;
@@ -167,7 +162,7 @@ function poll(): void {
 				redraw = true;
 			}
 		}
-		if (!classes) waiting(h);
+		if (!classes) waiting();
 		else if (seen < 30) {
 			// the first image is built a few times: it may have been built before the box could be seen
 			seen++;

@@ -4,14 +4,22 @@ SemVer per device; tags `automata-v<version>` (monorepo).
 
 ## 0.1.0 (in development)
 
-First version of **Automata 10**, the classical face. Loaded in Live twice (2026-12-02); the changes after the second
-test are not tested in Live yet.
+First version of **Automata 10**, the classical face. Tested in Live 12.4.16 nine times on 2026-12-02, round by round;
+the last test, with everything below except the first list, ended with "everything works" (user). Not tested: the processor load, Push.
+
+Before the freeze (after the ninth test, not loaded in Live yet):
+
+- The console line "no picture after 3 s" is gone; the picture still asks until it has one.
+- Reseed In now starts Pump and Boom, as the Reseed button does.
+- Images read through the second way (`importmovie`) are held to the size limit too.
+- Info texts: the window, Gap and Brush count in pixels, not in cells; Restart on Play starts from the start picture; Exposure counts
+  updates of the sound, not steps.
 
 After the second test in Live:
 
 - Draw into the automaton; the window up to the whole field; Shift = square, Cmd = one direction; sides can be dragged.
 - The start picture: Gap, Pattern (grid or lines, equal or unequal gaps). A new Seed, Gap or Pattern restarts (setting).
-- Rate Mode Notes: one step per MIDI note. The Sample clock is gone: the sound follows every step.
+- Rate Mode Notes: one step per MIDI note. The Sample clock is gone: the sound follows every step (a fast one is thinned out).
 - Palettes Black (default), White, Blue; the blue-black-white one is gone.
 - Reseed, Hold and Step are whole numbers 0 / 1, so that Live's LFO can be mapped to them (to be tested).
 - The picture asks for its first image until it comes (white picture with the transport stopped, cause still open).
@@ -31,7 +39,7 @@ After the fourth test in Live (it runs on Live's own Max 9.1.5):
 - Rate starts at 1/2T.
 - Stereo: Drift is the default; new model Place (the window's place in the picture); Columns is now called Cross.
 
-After the fifth test in Live (not tested in Live yet):
+After the fifth test in Live:
 
 - New name: Automata 10 (device file `Automata 10.amxd`).
 - Pitch and MIDI notes transpose in Size (C1 = untransposed); Pitch and Smooth are no longer grey there.
@@ -50,5 +58,5 @@ First build:
 
 - The engine: the automaton on 160 × 160 cells, the window as a waveform, Rate clock, Age, Exposure, Width, Drive with a
   limiter, Out.
-- The device file: 22 automatable parameters, 3 settings, the kept picture (switched off), Push banks, info texts.
+- The device file: the automatable parameters, the settings, the kept picture (switched off), Push banks, info texts.
 - The face, 588 px wide: picture, text column without boxes, three panels, settings view.

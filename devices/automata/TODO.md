@@ -4,13 +4,13 @@ Start here for work on this device. The workbench's own items are in the root
 [`TODO.md`](../../TODO.md). Status first, then open items, then open checks in Max/Live, then the done
 log. Evidence markers as in `AGENTS.md`.
 
-## Status (2026-12-02)
+## Status (2026-12-03)
 
 - **The plan is fixed:** [`docs/automata-design.md`](docs/automata-design.md) (checked by Gemini, confirmed by
   the user). What the user decided is in [`docs/evaluation-2026-12-02.md`](docs/evaluation-2026-12-02.md)
-  (U, V, G1–G72), and it wins over older documents.
+  (U, V, G1–G75), and it wins over older documents.
 - **Built:** the engine (`gen/automata.genexpr`), the scripts for the picture and for keeping the picture in the
-  Set. 317 engine checks pass on the translated text and on the C++ that standalone Max 9.2.1 exports [measured:
+  Set. 317 engine checks (t9) pass on the translated text and on the C++ that standalone Max 9.2.1 exports [measured:
   `test/host/check_engine.py`, with and without `--export`, 2026-12-02].
 - **Also built:** the patch `Automata 10.amxd`, its painters, its generator and its check. The smoke test in standalone
   Max 9.2.1 passes, image as start picture included: no console errors, the automaton runs, Hold / Step / Reseed / Seed / window / Settings work
@@ -24,7 +24,7 @@ log. Evidence markers as in `AGENTS.md`.
 - **t5 (2026-12-02):** all fine so far (user). Wishes: G67–G70, G72.
 - **Round after t5 (2026-12-02):** all five items are built (0d–0h): Pitch in Size, the name Automata 10, an image as start
   picture, presets, Pump and Boom. `tools/check.sh automata` is green, and it runs in
-  standalone Max 9.2.1. Nothing of it has run in Live, or on Max 9.1.5.
+  standalone Max 9.2.1.
 - **t6 (2026-12-02, Live on Max 9.1.5):** all fine (user). Wish: Pump and Boom only when something is heard and the sound
   changes (G73). Built.
 - **t8 (2026-12-02; G73 and G74: hits only on a change that is heard, Rate 1/16):** Pump and Boom "much better now" (user). The items of
@@ -32,11 +32,17 @@ log. Evidence markers as in `AGENTS.md`.
 - **Standalone Max 9.2.1 on the t8 state (2026-12-02):** 268 checks on the exported C++ and the smoke test pass.
 - **After t8 (2026-12-02):** Cell Size 1, 2, 4, 8 (G75) is built; 317 engine checks, 38 script tests. t9 in Live: "läuft alles"
   (user); the smoke test in standalone Max 9.2.1 passes.
-- **Next:** the CPU reading, and the items of t7 one by one (user); then the release from `main` (G71).
+- **Before the freeze (2026-12-03):** merged to `main`. The "no picture" console line removed, `autowatch` 0 on the four
+  script boxes, info texts corrected, README images made by `test/preview/`. A fresh review found that Reseed In never started
+  Pump and Boom (fixed) and many stale passages (README, design; corrected). 320 engine checks pass on the translated text;
+  `tools/check.sh automata` is green. This state has not run in Max or Live, and its C++ export is not checked.
+- **Next:** the freeze (user), the presets (a template from the frozen device), the fresh-set test of the frozen device;
+  then the release (G71), on the user's word. The user has no time for the CPU reading and the open items of t7 before
+  it, so the release notes must not claim them.
 
 ## Next
 
-- [x] **0. Feedback after t2** (user, 2026-12-02), built the same day, G48–G58. Not tested in Live yet.
+- [x] **0. Feedback after t2** (user, 2026-12-02), built the same day, G48–G58; in Live since t3.
 - [x] **0a. t5 in Live:** all fine so far (user). Not reported: CPU, Max version.
 - [x] **0d. G67:** Pitch and Smooth no longer grey in Size; info texts, README, design.
 - [x] **0e. G68:** renamed to Automata 10 (V7, G10 and G36 keep the old name as history).
@@ -45,8 +51,8 @@ log. Evidence markers as in `AGENTS.md`.
 - [x] **0g. G70:** presets Init and `10010110` in `presets/10/`. The `.adv` files come with the release (a template that the
       user saves from the frozen device).
 - [x] **0h. G72:** Pump and Boom (design §5b), checked by Gemini. Out is now a number (drawing shown to the user). Tune by ear in t6.
-- [ ] **0b. White picture with the transport stopped (t2): cause open.** The script asks for a picture until it comes and
-      writes one console line after 3 s ("automata_picture: no picture after 3 s …"). Remove that line before a release.
+- [ ] **0b. White picture with the transport stopped (t2): cause open.** The script asks for a picture until it comes
+      (not seen again since t2; its console line is removed for the release).
 - [ ] **0i. Smoke test:** the recording is full (18 s of audio) before the timeline moves the controls, so its sound checks cover
       the defaults only. Record later, or longer.
 - [ ] **0c. Surv, Age, Expo:** stay for now; perhaps they go (G56).

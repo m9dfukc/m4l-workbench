@@ -1177,6 +1177,14 @@ def t_triggers():
         e.run(48)
         n += e.gen < c0
     ok(n <= 6, "a very fast LFO on Reseed In: at most 25 restarts a second", n)
+    # a restart is a hit for Pump and Boom, from the button and from the trigger input alike (design 5b); the clock's own
+    # ticks are 4 s apart here
+    for what, kw in (("Reseed", dict(reseed=1)), ("Reseed In", dict(reseedin=1)), ("nothing", {})):
+        e = Eng(1, ratehz=0.25, boom=1)
+        e.run(int(SR * 9.5))
+        e.set(**kw)
+        e.run(2000)
+        ok((LIB.eng_hit(e.e) < 2000) == bool(kw), f"{what}: {'a' if kw else 'no'} hit", LIB.eng_hit(e.e))
 
 
 def t_gemini():

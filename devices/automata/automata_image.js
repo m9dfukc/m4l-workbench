@@ -227,7 +227,7 @@ function readImage(p) {
       const d = mat.dim;
       w = d[0] | 0;
       h = d[1] | 0;
-      if (w < 2 || h < 2) return null;
+      if (w < 2 || h < 2 || w * h > MAX_PIXELS) return null;
     }
     const a = new Uint8Array(w * h * 4);
     mat.copymatrixtoarray(a);

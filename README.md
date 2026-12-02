@@ -17,6 +17,7 @@ Each device keeps its sound and logic in text files that diff and review well:
 |---|---|---|
 | [`aliasing`](devices/aliasing/) | **0.4.0-beta.1** (two devices, Aliasing Anti and Aliasing Rungler; [releases](https://github.com/m9dfukc/m4l-workbench/releases)) | original design, inspired by the Reaktor User Library ensemble *aliasing Synth* by D. Pank |
 | [`tg`](devices/tg/) | **0.1.0-beta.1** (*Tangled Geometry*, an eight-voice feedback drone instrument with 310 presets; [releases](https://github.com/m9dfukc/m4l-workbench/releases)) | original design, inspired by the Reaktor User Library ensemble *TG-1S* |
+| [`automata`](devices/automata/) | in development (*Automata 10*, a drone instrument that plays a moving picture; no release yet) | original design on the author's own cellular automaton |
 
 ## Layout
 

@@ -9,14 +9,13 @@
 //   3 step       at a Rate tick (or Step): one whole generation in this sample
 //   4 snapshot   at a snapshot tick: note which channel the sound reads (no copy), count the window's exposure
 //   5 table      the window's cells of the snapshot -> the silent one of two tables, then a 5-ms fade
-//   6 read       two heads (Width), Key (pitch) or Size (one cell per sample), Smooth
+//   6 read       two heads (Width), Key (pitch) or Size (one pixel per sample), Smooth
 //   7 out        DC blocker, trim, Drive, limiter, Pump, Boom and its own limiter (from the hits), Out, safety stage
 //   8 publish    colour classes for the picture, at most 20 times a second
 //
 // Words: field = the 160 x 160 pixels, n x n cells (Cell Size 1, 2, 4, 8 pixels: n = 160, 80, 40, 20). Window, Gap and Brush
 // count in pixels. The cells lie in the corner of the 160 x 160 arrays, row stride 160, so cell (cx, cy) is cy * 160 + cx.
-// Words: field = the 160 x 160 cells, generation = one step, snapshot = the copy the sound reads,
-// window = the rectangle that is heard.
+// generation = one step, snapshot = the generation the sound reads (a channel, no copy), window = the rectangle that is heard.
 //
 // Inlets   in1 beat ramp 0..1 (plugphasor~), in2 song position in beats, in3 playing 0/1, in4 samples per
 //          beat (plugsync~ -> sig~), as in devices/tg/docs/engine-interface.md 2
@@ -27,7 +26,7 @@
 //          capub   76800 frames: three pictures of 25600 classes (0 white, 1 black, 2 blue)
 //          cahead  16 frames: 0 picture slot, 1 generation, 2 publish count, 4..7 window x y w h,
 //                  8 mean exposure 0..1, 9 Hold, 10 snapshot count, 11 playing, 12 a picture is waiting,
-//                  13..15 for a console line when no picture comes: in4, in2, Rate ticks so far
+//                  13..15 for debugging: in4, in2, Rate ticks so far
 //
 // House rules used here: every if condition is a comparison (.claude/rules/gen.md); every History is read
 // once at the top and written once at the end; a variable that a block assigns gets a value first.
@@ -42,13 +41,13 @@ Param imgreq(0, min = 0, max = 1000000);   // any change = the image is the star
 Param replay(0, min = 0, max = 1);         // Restart on Play
 Param hold(0, min = 0, max = 1);
 Param stepreq(0, min = 0, max = 1000000);  // any change while Hold is on = one generation
-Param gap(27, min = 2, max = 100);         // mean distance of the seed lines, cells
+Param gap(27, min = 2, max = 100);         // mean distance of the seed lines, pixels
 Param cell(0, min = 0, max = 3);            // Cell Size: 0 = 1 pixel, 1 = 2, 2 = 4, 3 = 8; a change restarts
 Param pattern(0, min = 0, max = 3);        // 0 Grid, 1 Grid Even, 2 Lines (rows only), 3 Lines Even
 Param autoseed(1, min = 0, max = 1);       // 1 = a new Seed, Gap or Pattern restarts at once
-Param drawa(0, min = 0, max = 25599);      // a drawn stroke: the cell where it starts and where it ends (y * 160 + x)
+Param drawa(0, min = 0, max = 25599);      // a drawn stroke: the pixel where it starts and where it ends (y * 160 + x)
 Param drawb(0, min = 0, max = 25599);
-Param brush(4, min = 1, max = 48);         // side of the square brush, cells
+Param brush(4, min = 1, max = 48);         // side of the square brush, pixels
 Param drawval(0, min = 0, max = 1);        // 1 = draw, 0 = erase
 Param drawreq(0, min = 0, max = 1000000);  // any change = do this stroke now (sent last)
 Param pubreq(0, min = 0, max = 1000000);   // any change = publish the picture again
@@ -391,6 +390,7 @@ useimg = max(chimg, 1 - started) > 0.5 ? imgreq > 0.5 : (keynew > 0.5 ? 0 : usei
 ich = floor(imgreq + 0.5) % 2;
 okimg = useimg * (peek(caimg, 0, ich, interp = "none", boundmode = "ignore") > 0.5);
 wauto = pend * (guard > sr * 0.04);
+rinhit = started * (srs > srs_h) * (guard > sr * 0.04);  // Reseed In restarts now (a hit, 7); guard is set to 0 below
 wcell = started * (cell != lcell_h);
 wnew = max(max(max(max(wseed, wplay), wauto), wimg), wcell);
 fresh0 = max(max(wguard, wload), wnew);
@@ -798,7 +798,7 @@ ous = ous_h + (og - ous_h) * k20;
 //   stands   the wave differs from the one of the last hit by less than a quarter (root mean square), at the same window
 //            size and the same pitch: no hit. The measure lies between two heaps: a change is about 0 or above 0.5
 //   else     a hit
-armed = max(harm_h, validnow * max(max(htick, wstep), max(max(wseed, wplay), max(wimg, started * (srs > srs_h) * (guard > sr * 0.04)))) * (hs1 > sr * 0.06));
+armed = max(harm_h, validnow * max(max(htick, wstep), max(max(wseed, wplay), max(wimg, rinhit))) * (hs1 > sr * 0.06));
 same = (reflen_h == tw * th) * (refw_h == tw) * (dif2 < 0.0625 * var2) * (abs(log2(fpitch / max(refp_h, 0.001))) < 0.02);
 hit = armed * build * live * (1 - same);
 stands = armed * build * (1 - hit);
