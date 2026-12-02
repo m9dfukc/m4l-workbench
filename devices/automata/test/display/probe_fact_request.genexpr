@@ -1,0 +1,31 @@
+// probe_fact_request.genexpr - test-only gen~ of automaton's display probe (docs/display-probe.md section 7).
+// One fact about gen~ semantics per box, written into its own buffer: gen~ @gen probe_fact_request @fb ad_f5
+// (buffer~ ad_f5 @samps 32 1). Frame 0 = samples computed (positive control). ad_probe.js reads the
+// frames after the engine check and posts one verdict line ("ad_fact").
+// Fact 5: a counter Param as a trigger (the engine sketch's S9). The controller sends `req 1`, `req 1`
+// again, then `req 2`, all after DSP is on. Frame 1: how often `req != served` fired (expected 2);
+// frame 2: the sample of the first firing; frame 3: req now.
+Buffer fb("ad_f_unbound");
+Param req(0, min = 0, max = 1000000);
+History n_h(0);
+History served_h(0);
+History cnt_h(0);
+History first_h(-1);
+n = n_h + 1;
+served = served_h;
+cnt = cnt_h;
+first = first_h;
+if (req != served) {
+	cnt = cnt + 1;
+	first = first < 0 ? n : first;
+}
+served = req;
+poke(fb, n, 0, 0, 0);
+poke(fb, cnt, 1, 0, 0);
+poke(fb, first, 2, 0, 0);
+poke(fb, req, 3, 0, 0);
+served_h = served;
+cnt_h = cnt;
+first_h = first;
+n_h = n;
+out1 = n;

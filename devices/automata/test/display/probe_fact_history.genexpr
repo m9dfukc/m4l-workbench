@@ -1,0 +1,23 @@
+// probe_fact_history.genexpr - test-only gen~ of automaton's display probe (docs/display-probe.md section 7).
+// One fact about gen~ semantics per box, written into its own buffer: gen~ @gen probe_fact_history @fb ad_f1
+// (buffer~ ad_f1 @samps 32 1). Frame 0 = samples computed (positive control). ad_probe.js reads the
+// frames after the engine check and posts one verdict line ("ad_fact").
+// Fact 1: what a History reads on the first samples when it is only ever written with a constant
+// (`h = 1`, as the engine's `started_h = 1`), and the same for a History written with a run-time value.
+// Frames 1..4: the constant-written History on samples 1..4; frames 5..8: the run-time-written one.
+Buffer fb("ad_f_unbound");
+History n_h(0);
+History hc(0);
+History hr(0);
+n = n_h + 1;
+rc = hc;
+rr = hr;
+if (n < 4.5) {
+	poke(fb, rc, n, 0, 0);
+	poke(fb, rr, n + 4, 0, 0);
+}
+poke(fb, n, 0, 0, 0);
+hc = 1;
+hr = min(n, 1);
+n_h = n;
+out1 = n;

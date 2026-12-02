@@ -1,0 +1,101 @@
+{
+ "patcher": {
+  "fileversion": 1,
+  "appversion": {
+   "major": 9,
+   "minor": 1,
+   "revision": 4,
+   "architecture": "x64",
+   "modernui": 1
+  },
+  "classnamespace": "dsp.gen",
+  "rect": [
+   100.0,
+   100.0,
+   660.0,
+   540.0
+  ],
+  "boxes": [
+   {
+    "box": {
+     "code": "// probe_bis_s4.genexpr - test-only gen~ of automaton's display probe, r7 bisection box 7\r\n// (docs/display-probe.md section 7). r7 tests the r6 finding: a bare `if (v)` on a variable that was first set\r\n// to a constant at the top runs with that constant. Reports into its own buffer:\r\n//   gen~ @gen probe_bis_s4 @fb ad_b7       buffer~ ad_b7 @samps 32 1\r\n// frame 0 samples computed, 1 times the block ran, 2 cells written by its loop, 3 a cell read back later.\r\n// s1 with the constant first kept, but the condition written as a comparison `if (tick > 0.5)`\r\nBuffer fb(\"ad_b_unbound\");\r\nHistory n_h(0);\r\nHistory ran_h(0);\r\nHistory it_h(0);\r\nParam frate(1000, min = 0.1, max = 1000);\r\nHistory gph_h(0);\r\nHistory cur_h(0);\r\nHistory started_h(0);\r\nHistory served_h(0);\r\nData d(25600, 2);\r\nn = n_h + 1;\r\nran = ran_h;\r\nit = it_h;\r\nj = 0;\r\nx = 0;\r\ny = 0;\r\nv = 0;\r\nrb = 0;\r\ncur = cur_h;\r\nstarted = started_h;\r\nserved = served_h;\r\nwa = 0;\r\nwb = 0;\r\nrl = 0;\r\ncl = 0;\r\nring = 0;\r\ngph = gph_h;\r\nw = 0;\r\ns = 0;\r\ngnew = 0;\r\nctick = 0;\r\ntick = 0;\r\ngnew = gph + started * frate / samplerate;\r\nctick = gnew >= 1;\r\ngnew = gnew - floor(gnew);\r\ngph = gnew;\r\ntick = ctick;\r\nif (tick > 0.5) {\r\n\tran = ran + 1;\r\n\tw = 1 - cur;\r\n\tfor (y = 2; y < 158; y += 1) {\r\n\t\tfor (x = 2; x < 158; x += 1) {\r\n\t\t\ts = peek(d, (y - 1) * 160 + x, cur, interp = \"none\", boundmode = \"ignore\") + peek(d, (y + 1) * 160 + x, cur, interp = \"none\", boundmode = \"ignore\");\r\n\t\t\tpoke(d, s < 0.5, y * 160 + x, w, 0);\r\n\t\t\tit = it + 1;\r\n\t\t}\r\n\t}\r\n\tcur = w;\r\n}\r\nrb = cur;\r\npoke(fb, n, 0, 0, 0);\r\npoke(fb, ran, 1, 0, 0);\r\npoke(fb, it, 2, 0, 0);\r\npoke(fb, rb, 3, 0, 0);\r\nn_h = n;\r\ncur_h = cur;\r\nstarted_h = 1;\r\nserved_h = served;\r\ngph_h = gph;\r\nran_h = ran;\r\nit_h = it;\r\nout1 = n;",
+     "fontface": 0,
+     "fontname": "<Monospaced>",
+     "fontsize": 12.0,
+     "id": "obj-code",
+     "maxclass": "codebox",
+     "numinlets": 1,
+     "numoutlets": 1,
+     "outlettype": [
+      ""
+     ],
+     "patching_rect": [
+      20.0,
+      60.0,
+      600.0,
+      400.0
+     ]
+    }
+   },
+   {
+    "box": {
+     "id": "obj-in1",
+     "maxclass": "newobj",
+     "numinlets": 0,
+     "numoutlets": 1,
+     "outlettype": [
+      ""
+     ],
+     "patching_rect": [
+      20.0,
+      20.0,
+      40.0,
+      22.0
+     ],
+     "text": "in 1"
+    }
+   },
+   {
+    "box": {
+     "id": "obj-out1",
+     "maxclass": "newobj",
+     "numinlets": 1,
+     "numoutlets": 0,
+     "patching_rect": [
+      20.0,
+      480.0,
+      45.0,
+      22.0
+     ],
+     "text": "out 1"
+    }
+   }
+  ],
+  "lines": [
+   {
+    "patchline": {
+     "destination": [
+      "obj-code",
+      0
+     ],
+     "source": [
+      "obj-in1",
+      0
+     ]
+    }
+   },
+   {
+    "patchline": {
+     "destination": [
+      "obj-out1",
+      0
+     ],
+     "source": [
+      "obj-code",
+      0
+     ]
+    }
+   }
+  ]
+ }
+}

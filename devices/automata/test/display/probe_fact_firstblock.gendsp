@@ -1,0 +1,101 @@
+{
+ "patcher": {
+  "fileversion": 1,
+  "appversion": {
+   "major": 9,
+   "minor": 1,
+   "revision": 4,
+   "architecture": "x64",
+   "modernui": 1
+  },
+  "classnamespace": "dsp.gen",
+  "rect": [
+   100.0,
+   100.0,
+   660.0,
+   540.0
+  ],
+  "boxes": [
+   {
+    "box": {
+     "code": "// probe_fact_firstblock.genexpr - test-only gen~ of automaton's display probe (docs/display-probe.md section 7).\r\n// One fact about gen~ semantics per box, written into its own buffer: gen~ @gen probe_fact_firstblock @fb ad_f2\r\n// (buffer~ ad_f2 @samps 32 1). Frame 0 = samples computed (positive control). ad_probe.js reads the\r\n// frames after the engine check and posts one verdict line (\"ad_fact\").\r\n// Fact 2: does a block whose condition is true on the FIRST sample only take effect (the engine's\r\n// seed block)? Frame 1: a counter incremented in `if (st < 0.5)` (st = a History written with the\r\n// constant 1); frame 2: the same with the condition `n < 1.5` (a run-time sample counter); frame 3: a\r\n// Data cell written by a for loop in the first kind of block, read on later samples; frame 4: the same\r\n// in the second kind; frame 5: a counter incremented in a block true on samples 1..64 (n < 64.5).\r\nBuffer fb(\"ad_f_unbound\");\r\nData d(64, 2);\r\nHistory n_h(0);\r\nHistory st(0);\r\nHistory c1_h(0);\r\nHistory c2_h(0);\r\nHistory c5_h(0);\r\nn = n_h + 1;\r\ns0 = st;\r\nc1 = c1_h;\r\nc2 = c2_h;\r\nc5 = c5_h;\r\nj = 0;\r\nif (s0 < 0.5) {\r\n\tc1 = c1 + 1;\r\n\tfor (j = 0; j < 64; j += 1) {\r\n\t\tpoke(d, 1, j, 0, 0);\r\n\t}\r\n}\r\nif (n < 1.5) {\r\n\tc2 = c2 + 1;\r\n\tfor (j = 0; j < 64; j += 1) {\r\n\t\tpoke(d, 1, j, 1, 0);\r\n\t}\r\n}\r\nif (n < 64.5) {\r\n\tc5 = c5 + 1;\r\n}\r\npoke(fb, n, 0, 0, 0);\r\npoke(fb, c1, 1, 0, 0);\r\npoke(fb, c2, 2, 0, 0);\r\npoke(fb, peek(d, 63, 0, interp = \"none\", boundmode = \"ignore\"), 3, 0, 0);\r\npoke(fb, peek(d, 63, 1, interp = \"none\", boundmode = \"ignore\"), 4, 0, 0);\r\npoke(fb, c5, 5, 0, 0);\r\nst = 1;\r\nc1_h = c1;\r\nc2_h = c2;\r\nc5_h = c5;\r\nn_h = n;\r\nout1 = n;",
+     "fontface": 0,
+     "fontname": "<Monospaced>",
+     "fontsize": 12.0,
+     "id": "obj-code",
+     "maxclass": "codebox",
+     "numinlets": 1,
+     "numoutlets": 1,
+     "outlettype": [
+      ""
+     ],
+     "patching_rect": [
+      20.0,
+      60.0,
+      600.0,
+      400.0
+     ]
+    }
+   },
+   {
+    "box": {
+     "id": "obj-in1",
+     "maxclass": "newobj",
+     "numinlets": 0,
+     "numoutlets": 1,
+     "outlettype": [
+      ""
+     ],
+     "patching_rect": [
+      20.0,
+      20.0,
+      40.0,
+      22.0
+     ],
+     "text": "in 1"
+    }
+   },
+   {
+    "box": {
+     "id": "obj-out1",
+     "maxclass": "newobj",
+     "numinlets": 1,
+     "numoutlets": 0,
+     "patching_rect": [
+      20.0,
+      480.0,
+      45.0,
+      22.0
+     ],
+     "text": "out 1"
+    }
+   }
+  ],
+  "lines": [
+   {
+    "patchline": {
+     "destination": [
+      "obj-code",
+      0
+     ],
+     "source": [
+      "obj-in1",
+      0
+     ]
+    }
+   },
+   {
+    "patchline": {
+     "destination": [
+      "obj-out1",
+      0
+     ],
+     "source": [
+      "obj-code",
+      0
+     ]
+    }
+   }
+  ]
+ }
+}

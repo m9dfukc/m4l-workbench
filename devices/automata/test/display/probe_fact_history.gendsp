@@ -1,0 +1,101 @@
+{
+ "patcher": {
+  "fileversion": 1,
+  "appversion": {
+   "major": 9,
+   "minor": 1,
+   "revision": 4,
+   "architecture": "x64",
+   "modernui": 1
+  },
+  "classnamespace": "dsp.gen",
+  "rect": [
+   100.0,
+   100.0,
+   660.0,
+   540.0
+  ],
+  "boxes": [
+   {
+    "box": {
+     "code": "// probe_fact_history.genexpr - test-only gen~ of automaton's display probe (docs/display-probe.md section 7).\r\n// One fact about gen~ semantics per box, written into its own buffer: gen~ @gen probe_fact_history @fb ad_f1\r\n// (buffer~ ad_f1 @samps 32 1). Frame 0 = samples computed (positive control). ad_probe.js reads the\r\n// frames after the engine check and posts one verdict line (\"ad_fact\").\r\n// Fact 1: what a History reads on the first samples when it is only ever written with a constant\r\n// (`h = 1`, as the engine's `started_h = 1`), and the same for a History written with a run-time value.\r\n// Frames 1..4: the constant-written History on samples 1..4; frames 5..8: the run-time-written one.\r\nBuffer fb(\"ad_f_unbound\");\r\nHistory n_h(0);\r\nHistory hc(0);\r\nHistory hr(0);\r\nn = n_h + 1;\r\nrc = hc;\r\nrr = hr;\r\nif (n < 4.5) {\r\n\tpoke(fb, rc, n, 0, 0);\r\n\tpoke(fb, rr, n + 4, 0, 0);\r\n}\r\npoke(fb, n, 0, 0, 0);\r\nhc = 1;\r\nhr = min(n, 1);\r\nn_h = n;\r\nout1 = n;",
+     "fontface": 0,
+     "fontname": "<Monospaced>",
+     "fontsize": 12.0,
+     "id": "obj-code",
+     "maxclass": "codebox",
+     "numinlets": 1,
+     "numoutlets": 1,
+     "outlettype": [
+      ""
+     ],
+     "patching_rect": [
+      20.0,
+      60.0,
+      600.0,
+      400.0
+     ]
+    }
+   },
+   {
+    "box": {
+     "id": "obj-in1",
+     "maxclass": "newobj",
+     "numinlets": 0,
+     "numoutlets": 1,
+     "outlettype": [
+      ""
+     ],
+     "patching_rect": [
+      20.0,
+      20.0,
+      40.0,
+      22.0
+     ],
+     "text": "in 1"
+    }
+   },
+   {
+    "box": {
+     "id": "obj-out1",
+     "maxclass": "newobj",
+     "numinlets": 1,
+     "numoutlets": 0,
+     "patching_rect": [
+      20.0,
+      480.0,
+      45.0,
+      22.0
+     ],
+     "text": "out 1"
+    }
+   }
+  ],
+  "lines": [
+   {
+    "patchline": {
+     "destination": [
+      "obj-code",
+      0
+     ],
+     "source": [
+      "obj-in1",
+      0
+     ]
+    }
+   },
+   {
+    "patchline": {
+     "destination": [
+      "obj-out1",
+      0
+     ],
+     "source": [
+      "obj-code",
+      0
+     ]
+    }
+   }
+  ]
+ }
+}

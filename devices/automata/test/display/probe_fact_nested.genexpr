@@ -1,0 +1,49 @@
+// probe_fact_nested.genexpr - test-only gen~ of automaton's display probe (docs/display-probe.md section 7).
+// One fact about gen~ semantics per box, written into its own buffer: gen~ @gen probe_fact_nested @fb ad_f6
+// (buffer~ ad_f6 @samps 32 1). Frame 0 = samples computed (positive control). ad_probe.js reads the
+// frames after the engine check and posts one verdict line ("ad_fact").
+// Fact 6: an if nested inside a block that is true on every sample (the shape of r4's spread block,
+// which never counted a generation). Frame 1: samples on which the outer block ran; frame 2: a counter
+// in a nested `if (n % 10 < 0.5)` (expected samples / 10); frames 3..5: counts of the branches of a
+// nested if / else if / else on n % 3 (expected a third each).
+Buffer fb("ad_f_unbound");
+History n_h(0);
+History o_h(0);
+History t_h(0);
+History b0_h(0);
+History b1_h(0);
+History b2_h(0);
+n = n_h + 1;
+on = n > 0;
+o = o_h;
+t = t_h;
+b0 = b0_h;
+b1 = b1_h;
+b2 = b2_h;
+r = n % 3;
+if (on) {
+	o = o + 1;
+	if (n % 10 < 0.5) {
+		t = t + 1;
+	}
+	if (r < 0.5) {
+		b0 = b0 + 1;
+	} else if (r < 1.5) {
+		b1 = b1 + 1;
+	} else {
+		b2 = b2 + 1;
+	}
+}
+poke(fb, n, 0, 0, 0);
+poke(fb, o, 1, 0, 0);
+poke(fb, t, 2, 0, 0);
+poke(fb, b0, 3, 0, 0);
+poke(fb, b1, 4, 0, 0);
+poke(fb, b2, 5, 0, 0);
+o_h = o;
+t_h = t;
+b0_h = b0;
+b1_h = b1;
+b2_h = b2;
+n_h = n;
+out1 = n;

@@ -90,6 +90,12 @@ checks in Max/Live, then the done log. Evidence markers as in `AGENTS.md`.
       whose snapshot stores no sync (also Sync Length / Sync Phase / Level by the same rule), regenerate,
       re-match levels, new `.adv`; note that a voice on Man without MIDI runs free, as on Off, until a note
       C … G (A for all) restarts it.
+- [ ] **Meter bars in one colour (user, 2026-12-02):** the two output meters still show Live's coloured
+      bars, because `scripts/bootstrap_shell.py` sets no meter colours. Make them monochrome like the
+      rest of the face; aliasing already does this with a script that sets the graphite colours (its
+      decision D39). Decide first whether the device needs its own meter at all: the user asks this,
+      since Live shows a level meter at the right edge of every device and its own instruments, such as
+      Operator, have none. If the meter goes, this item goes with it.
 - [ ] **Push, revisited (user, 2026-12-01, F7):** not every parameter belongs on Push; decide with the
       user which banks stay (today 8 banks, every automatable parameter); what a Push button does with
       the three-step AA.

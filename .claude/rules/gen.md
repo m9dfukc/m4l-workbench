@@ -50,6 +50,21 @@ reference; use it when a gen~ goes silent or errors.
   Reaktor-style table writes). What `poke` does with a fractional index is [open].
 - Same-sample write and read of one table: the **statement order** in GenExpr is the order
   (a visual gen patcher cannot set it) [sourced: forum, G. Wakefield] — comment it.
+- **Write every `if` condition as a comparison** (`if (tick > 0.5)`, never a bare `if (tick)`). A
+  variable first set to a constant (`tick = 0;`) and later reassigned at the top level, used bare
+  as a condition, is compiled as that constant: gen~ emits `if (((int)0))` and drops the block,
+  with no console message, and gencheck passes [measured: Max 9.2.1, 2026-12-02, exported C++ and
+  bisection, `devices/automata/docs/display-probe.md` §7; on Live's 9.1.5 [open]]. Either the
+  comparison or leaving out the constant first cures it; do both.
+- **No whole number above 2147483647.** gen~ writes a whole-number constant as `((int)…)`, so
+  `4294967296` becomes 0 and `x % 4294967296` is always 0, with no message; gencheck passes
+  [measured: Max 9.2.1, 2026-12-02, exported C++ of `automata.genexpr`]. For random numbers use
+  `s * 48271` modulo 2147483647. And `%` is not exact from twice the divisor on (it divides and
+  multiplies back): for an exact remainder write `s - floor(s / m) * m`.
+- **Max 9.1.5: do not read a variable only deep inside blocks.** "variable … is not defined" came for exactly two variables
+  of one engine, both read only five blocks deep (`if` / `else` / `for` / `for` / `if`) [measured: Live on Max 9.1.5,
+  automata t1 and t3, 2026-12-02]; 9.2.1 compiled both, and gencheck passed both. The exact limit is [open]. Write blocks
+  flat: several top-level `if`s, and `?:` instead of an inner `if`. `devices/automata/scripts/check_depth.py` checks it.
 - `History` gives exactly one sample of delay; feedback paths without it do not compile.
 - Parameters change at message rate; smooth them (`slide`, `mix` toward target) where the
   original smooths, and do **not** smooth where the original jumps (zipper/aliasing may be part

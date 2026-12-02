@@ -1,0 +1,67 @@
+// probe_bis_s3.genexpr - test-only gen~ of automaton's display probe, r7 bisection box 6
+// (docs/display-probe.md section 7). r7 tests the r6 finding: a bare `if (v)` on a variable that was first set
+// to a constant at the top runs with that constant. Reports into its own buffer:
+//   gen~ @gen probe_bis_s3 @fb ad_b6       buffer~ ad_b6 @samps 32 1
+// frame 0 samples computed, 1 times the block ran, 2 cells written by its loop, 3 a cell read back later.
+// s1 without the constant first (`tick = 0;` removed), still a bare `if (tick)`
+Buffer fb("ad_b_unbound");
+History n_h(0);
+History ran_h(0);
+History it_h(0);
+Param frate(1000, min = 0.1, max = 1000);
+History gph_h(0);
+History cur_h(0);
+History started_h(0);
+History served_h(0);
+Data d(25600, 2);
+n = n_h + 1;
+ran = ran_h;
+it = it_h;
+j = 0;
+x = 0;
+y = 0;
+v = 0;
+rb = 0;
+cur = cur_h;
+started = started_h;
+served = served_h;
+wa = 0;
+wb = 0;
+rl = 0;
+cl = 0;
+ring = 0;
+gph = gph_h;
+w = 0;
+s = 0;
+gnew = 0;
+ctick = 0;
+gnew = gph + started * frate / samplerate;
+ctick = gnew >= 1;
+gnew = gnew - floor(gnew);
+gph = gnew;
+tick = ctick;
+if (tick) {
+	ran = ran + 1;
+	w = 1 - cur;
+	for (y = 2; y < 158; y += 1) {
+		for (x = 2; x < 158; x += 1) {
+			s = peek(d, (y - 1) * 160 + x, cur, interp = "none", boundmode = "ignore") + peek(d, (y + 1) * 160 + x, cur, interp = "none", boundmode = "ignore");
+			poke(d, s < 0.5, y * 160 + x, w, 0);
+			it = it + 1;
+		}
+	}
+	cur = w;
+}
+rb = cur;
+poke(fb, n, 0, 0, 0);
+poke(fb, ran, 1, 0, 0);
+poke(fb, it, 2, 0, 0);
+poke(fb, rb, 3, 0, 0);
+n_h = n;
+cur_h = cur;
+started_h = 1;
+served_h = served;
+gph_h = gph;
+ran_h = ran;
+it_h = it;
+out1 = n;

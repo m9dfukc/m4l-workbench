@@ -1,0 +1,258 @@
+// probe_engine.genexpr - test-only gen~ of automaton's display probe (devices/automata/test/display/,
+// never shipped; docs/display-probe.md). The user's rule on a 160 x 160 field with a ring of 2 held
+// alive cells (round 3b `fixA2`), stepped one-shot on a free clock, every generation published as
+// colour classes into a buffer~.
+//
+//   gen~ @gen probe_engine_v<k> @seedl ad_seed @pub ad_eng<k> @head ad_eh<k>
+//   buffer~ ad_seed @samps 160 2               seed lines (1 = a dead line): ch 0 rows, ch 1 columns
+//   buffer~ ad_eng<k> @samps <slots * 25600> 1 published generations, slot k at frame k * 25600
+//   buffer~ ad_eh<k> @samps 16 1               header and diagnostics, see section 5
+//
+// The probe runs four copies side by side; make_display_probe.py writes one .gendsp per copy by changing
+// the defaults of the three seed triggers (tstart, tcount, treq).
+//
+// Why (r2..r4): the seed block never took effect. r4's header showed it plainly in all four copies:
+// on the first sample `started` read 0 (the sentinel did not count that sample), so `seed` was true,
+// yet the block's own counter (nseed), its loop counter and its readbacks never changed. The blocks
+// that do work (the step at each tick, the publish loop) run on many samples; the seed block ran on
+// the first sample only. Since r5 the seed can be triggered three ways, each on its own copy:
+//   tstart  the History `started` reads 0 (the first sample; r2..r4's trigger)
+//   tcount  a run-time sample counter equals 1 (nsamp = nsamp_h + 1, never folded to a constant)
+//   treq    the Param `seedreq` differs from the last one served (the controller sends `seedreq 1`
+//           by message after DSP is on; the counter-Param trigger the engine sketch calls S9)
+// and the seed block has the exact shape of the step block that works: plain assignments, then a
+// for-for loop with pokes into channels taken from variables (no nested if, no literal channels).
+// The fact boxes (probe_fact_*.genexpr) test the gen~ semantics behind this one fact each.
+// Spread stepping was dropped in r5: it never completed a generation in r4, it is not needed in a
+// NonRealTime run, and its purpose (the real-time peak) can only be judged in Live (docs section 7).
+//
+// Rule (proto r3_ca / round3b): next = cur ? (sum >= surv || ref) : !ref, ref = the neighbour in
+// direction dir (0 NW 1 N 2 NE 3 W 4 E 5 SW 6 S 7 SE). Ring: the outermost 2 rows and columns are
+// alive from the seed on and never change.
+// Seed: cell = ring ? 1 : !(row line or column line), lines from ad_seed.
+// Colour classes: 0 white = dead, 1 black = alive with its left neighbour dead or a ring cell,
+// 2 blue = alive with its left neighbour alive. Generation n lands in slot (n - warm) % slots.
+// out1 = the newest generation, out2 = samples computed (the positive control: gen~ runs).
+Buffer seedl("ad_seed_unbound");
+Buffer pub("ad_eng_unbound");
+Buffer head("ad_eh_unbound");
+Data g(25600, 2);                          // two generations (0/1), ping-pong by cur
+Param dir(0, min = 0, max = 7);
+Param surv(6, min = 1, max = 8);
+Param frate(1000, min = 0.1, max = 1000);  // generations per second of audio time
+Param slots(65, min = 1, max = 1000);
+Param maxgen(64, min = 0, max = 1000000);
+Param warm(0, min = 0, max = 1000000);     // first generation that is published
+Param tstart(1, min = 0, max = 1);         // seed when the History `started` reads 0
+Param tcount(0, min = 0, max = 1);         // seed when the sample counter is 1
+Param treq(0, min = 0, max = 1);           // seed when seedreq differs from the last one served
+Param seedreq(0, min = 0, max = 1000000);  // the request counter (sent by message after DSP is on)
+History started_h(0);
+History gph_h(0);
+History cur_h(0);
+History gcount_h(0);
+History served_h(0);                       // the last seedreq served
+History nsamp_h(0);                        // samples computed (positive control)
+History nseed_h(0);                        // seeds done
+History nlost_h(0);                        // samples on which ring cell 0 read dead
+History iters_h(0);                        // seed-loop iterations of the last seed
+History rb0_h(-1);                         // readbacks right after the last seed: cell 0, channel 0
+History rb1_h(-1);                         //   cell 0, channel 1
+History rbcur_h(-1);                       //   cell 0, channel cur
+History rbin_h(-1);                        //   cell (20, 20) (alive in the seed), channel cur
+History nextg0_h(-1);                      // cell 0, channel cur, on the sample after the seed
+History fresh1_h(0);                       // 1 on the sample after a seed
+History seedat_h(-1);                      // sample number of the last seed
+
+// ---- read the state; every block variable gets a value first -----------------------------------
+// GenExpr rule (r6, from the exported C++): a variable first set to a constant at the top (`seed = 0;`)
+// and later set at the top level to a run-time value is compiled as that constant when it stands alone
+// as an if condition: `if (seed)` became `if (((int)0))`, the block was dropped without any message.
+// So: variables that are only ever set at the top level (seed, tick, ctick, gnew, inc, pubnow) get no
+// constant first, and every if condition is a comparison (`if (seed > 0.5)`). Variables assigned inside
+// a block still get a value at the top first (gen-pitfalls).
+started = started_h;
+gph = gph_h;
+cur = cur_h;
+gcount = gcount_h;
+served = served_h;
+nsamp = nsamp_h + 1;
+nseed = nseed_h;
+nlost = nlost_h;
+iters = iters_h;
+rb0 = rb0_h;
+rb1 = rb1_h;
+rbcur = rbcur_h;
+rbin = rbin_h;
+nextg0 = nextg0_h;
+seedat = seedat_h;
+N = 160;
+RW = 2;
+NI = 158;
+dr = floor(clamp(dir, 0, 7));
+sv = floor(surv);
+nslot = max(1, floor(slots));
+w = 0;
+wa = 0;
+wb = 0;
+x = 0;
+y = 0;
+v = 0;
+rl = 0;
+cl = 0;
+ring = 0;
+oT = 0;
+oM = 0;
+oB = 0;
+tl = 0;
+tc = 0;
+tr = 0;
+ml = 0;
+mc = 0;
+mr = 0;
+bl = 0;
+bc = 0;
+br = 0;
+s = 0;
+ref = 0;
+nx = 0;
+slot = 0;
+base = 0;
+left = 0;
+cls = 0;
+
+// ---- 0. the sentinel (report only): ring cell 0 must read alive once a seed was done --------------
+if (fresh1_h > 0.5) {
+	nextg0 = peek(g, 0, cur, interp = "none", boundmode = "ignore");
+}
+nlost = nlost + (peek(g, 0, cur, interp = "none", boundmode = "ignore") < 0.5);
+
+// ---- 1. seed triggers and the clock ---------------------------------------------------------------
+seed = ((tstart > 0.5) && (started < 0.5)) || ((tcount > 0.5) && (nsamp < 1.5))
+	|| ((treq > 0.5) && (seedreq != served));
+served = seedreq;
+inc = frate / samplerate;
+gnew = gph + started * inc;
+ctick = gnew >= 1;
+gnew = gnew - floor(gnew);
+gph = gnew;
+tick = ctick && (seed < 0.5) && (gcount < maxgen);
+
+// ---- 2. seed: generation 0 into both channels (the step block's shape) ------------------------------
+if (seed > 0.5) {
+	nseed = nseed + 1;
+	seedat = nsamp;
+	cur = 0;
+	gcount = 0;
+	gph = 0;
+	iters = 0;
+	wa = cur;
+	wb = 1 - cur;
+	for (y = 0; y < N; y += 1) {
+		rl = peek(seedl, y, 0, interp = "none", boundmode = "ignore");
+		for (x = 0; x < N; x += 1) {
+			cl = peek(seedl, x, 1, interp = "none", boundmode = "ignore");
+			ring = (x < RW) || (y < RW) || (x >= NI) || (y >= NI);
+			v = ring ? 1 : ((rl > 0.5 || cl > 0.5) ? 0 : 1);
+			poke(g, v, y * N + x, wa, 0);
+			poke(g, v, y * N + x, wb, 0);
+			iters = iters + 1;
+		}
+	}
+	rb0 = peek(g, 0, 0, interp = "none", boundmode = "ignore");
+	rb1 = peek(g, 0, 1, interp = "none", boundmode = "ignore");
+	rbcur = peek(g, 0, cur, interp = "none", boundmode = "ignore");
+	rbin = peek(g, 20 * N + 20, cur, interp = "none", boundmode = "ignore");
+}
+
+// ---- 3. one-shot step: the whole interior in the tick's sample ------------------------------------
+if (tick > 0.5) {
+	w = 1 - cur;
+	for (y = RW; y < NI; y += 1) {
+		oT = (y - 1) * N;
+		oM = y * N;
+		oB = (y + 1) * N;
+		tl = peek(g, oT + RW - 1, cur, interp = "none", boundmode = "ignore");
+		tc = peek(g, oT + RW, cur, interp = "none", boundmode = "ignore");
+		ml = peek(g, oM + RW - 1, cur, interp = "none", boundmode = "ignore");
+		mc = peek(g, oM + RW, cur, interp = "none", boundmode = "ignore");
+		bl = peek(g, oB + RW - 1, cur, interp = "none", boundmode = "ignore");
+		bc = peek(g, oB + RW, cur, interp = "none", boundmode = "ignore");
+		for (x = RW; x < NI; x += 1) {
+			tr = peek(g, oT + x + 1, cur, interp = "none", boundmode = "ignore");
+			mr = peek(g, oM + x + 1, cur, interp = "none", boundmode = "ignore");
+			br = peek(g, oB + x + 1, cur, interp = "none", boundmode = "ignore");
+			s = tl + tc + tr + ml + mr + bl + bc + br;
+			ref = selector(dr + 1, tl, tc, tr, ml, mr, bl, bc, br);
+			nx = mc > 0.5 ? ((s >= sv) || (ref > 0.5)) : (ref < 0.5);
+			poke(g, nx, oM + x, w, 0);
+			tl = tc;
+			tc = tr;
+			ml = mc;
+			mc = mr;
+			bl = bc;
+			bc = br;
+		}
+	}
+	cur = w;
+	gcount = gcount + 1;
+}
+
+// ---- 4. publish: classes of generation gcount (after a seed or a step), then the slot ----------------
+pubnow = (seed || tick) && (gcount >= warm);
+if (pubnow > 0.5) {
+	base = ((gcount - warm) % nslot) * 25600;
+	for (y = 0; y < N; y += 1) {
+		left = 1;
+		for (x = 0; x < N; x += 1) {
+			v = peek(g, y * N + x, cur, interp = "none", boundmode = "ignore");
+			ring = (x < RW) || (y < RW) || (x >= NI) || (y >= NI);
+			cls = ring ? 1 : (v > 0.5 ? (left > 0.5 ? 2 : 1) : 0);
+			poke(pub, cls, base + y * N + x, 0, 0);
+			left = v;
+		}
+	}
+	slot = (gcount - warm) % nslot;
+	poke(head, slot, 0, 0, 0);
+}
+
+// ---- 5. header and diagnostics, every sample ---------------------------------------------------------
+// 0 newest slot, 1 newest generation, 2 N, 3 slots, 4 triggers (tstart + 2 tcount + 4 treq), 5 seeds done,
+// 6 samples with ring cell 0 dead, 7 samples computed, 8 seed-loop iterations, 9..12 readbacks after the
+// seed (cell 0 ch 0, cell 0 ch 1, cell 0 ch cur, cell (20, 20) ch cur), 13 cell 0 on the next sample,
+// 14 sample number of the last seed, 15 the last seedreq served. (The buffer holds float32: counts above
+// 16 777 216 are rounded.)
+poke(head, gcount, 1, 0, 0);
+poke(head, N, 2, 0, 0);
+poke(head, nslot, 3, 0, 0);
+poke(head, (tstart > 0.5) + 2 * (tcount > 0.5) + 4 * (treq > 0.5), 4, 0, 0);
+poke(head, nseed, 5, 0, 0);
+poke(head, nlost, 6, 0, 0);
+poke(head, nsamp, 7, 0, 0);
+poke(head, iters, 8, 0, 0);
+poke(head, rb0, 9, 0, 0);
+poke(head, rb1, 10, 0, 0);
+poke(head, rbcur, 11, 0, 0);
+poke(head, rbin, 12, 0, 0);
+poke(head, nextg0, 13, 0, 0);
+poke(head, seedat, 14, 0, 0);
+poke(head, served, 15, 0, 0);
+
+started_h = 1;
+gph_h = gph;
+cur_h = cur;
+gcount_h = gcount;
+served_h = served;
+nsamp_h = nsamp;
+nseed_h = nseed;
+nlost_h = nlost;
+iters_h = iters;
+rb0_h = rb0;
+rb1_h = rb1;
+rbcur_h = rbcur;
+rbin_h = rbin;
+nextg0_h = nextg0;
+fresh1_h = seed;
+seedat_h = seedat;
+out1 = gcount;
+out2 = nsamp;

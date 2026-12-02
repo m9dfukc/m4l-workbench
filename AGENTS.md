@@ -19,7 +19,12 @@ are **ports of Native Instruments Reaktor ensembles**; others are original desig
    source is copied; library macros may be studied and their behaviour re-derived (Reaktor community
    practice). User, 2026-12-01: the instrument is named "Tangled Geometry" in documents and releases;
    folder and file names keep `tg`; the earlier variants B and D rest frozen in `devices/tg/_legacy/`.
-4. Further devices later, each in its own `devices/<name>/` folder.
+4. **Third device: *Automata 10*** (`devices/automata/`), an **original design on the user's own
+   cellular automaton** (the web artwork `cellular-automaton-generator`; "10" is the tenth Processing
+   sketch, on which its algorithm is based). User, 2026-12-02: two devices on one engine are planned,
+   a classical face (`Automata 10.amxd`) and a radical text face (`Automata 10 T.amxd`); visual
+   quality is a requirement of its own; the decisions are in `devices/automata/docs/evaluation-2026-12-02.md`.
+5. Further devices later, each in its own `devices/<name>/` folder.
 
 ## Agents in this repo
 

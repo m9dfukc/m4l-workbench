@@ -13,7 +13,10 @@
     "build:tg": "pnpm run --silent typecheck:tg && pnpm run --silent test:tg && node tools/js-build.mjs tg",
     "typecheck:hocket": "tsc -p devices/hocket/js/tsconfig.json && tsc -p devices/hocket/js/tsconfig.test.json",
     "test:hocket": "node --test \"devices/hocket/js/test/*.test.ts\"",
-    "build:hocket": "pnpm run --silent typecheck:hocket && pnpm run --silent test:hocket && node tools/js-build.mjs hocket"
+    "build:hocket": "pnpm run --silent typecheck:hocket && pnpm run --silent test:hocket && node tools/js-build.mjs hocket",
+    "typecheck:automata": "tsc -p devices/automata/js/tsconfig.json && tsc -p devices/automata/js/tsconfig.test.json",
+    "test:automata": "node --test \"devices/automata/js/test/*.test.ts\"",
+    "build:automata": "pnpm run --silent typecheck:automata && pnpm run --silent test:automata && node tools/js-build.mjs automata"
   },
   "devDependencies": {
     "@types/maxmsp": "1.0.16",
