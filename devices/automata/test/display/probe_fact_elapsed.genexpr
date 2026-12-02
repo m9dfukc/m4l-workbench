@@ -1,0 +1,14 @@
+// probe_fact_elapsed.genexpr - test-only gen~ of automaton's display probe (docs/display-probe.md section 7).
+// One fact about gen~ semantics per box, written into its own buffer: gen~ @gen probe_fact_elapsed @fb ad_f4
+// (buffer~ ad_f4 @samps 32 1). Frame 0 = samples computed (positive control). ad_probe.js reads the
+// frames after the engine check and posts one verdict line ("ad_fact").
+// Fact 4: `elapsed` on the first computed samples. Frames 1..4: elapsed on samples 1..4.
+Buffer fb("ad_f_unbound");
+History n_h(0);
+n = n_h + 1;
+if (n < 4.5) {
+	poke(fb, elapsed, n, 0, 0);
+}
+poke(fb, n, 0, 0, 0);
+n_h = n;
+out1 = n;

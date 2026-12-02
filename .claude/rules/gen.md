@@ -50,6 +50,12 @@ reference; use it when a gen~ goes silent or errors.
   Reaktor-style table writes). What `poke` does with a fractional index is [open].
 - Same-sample write and read of one table: the **statement order** in GenExpr is the order
   (a visual gen patcher cannot set it) [sourced: forum, G. Wakefield] — comment it.
+- **Write every `if` condition as a comparison** (`if (tick > 0.5)`, never a bare `if (tick)`). A
+  variable first set to a constant (`tick = 0;`) and later reassigned at the top level, used bare
+  as a condition, is compiled as that constant: gen~ emits `if (((int)0))` and drops the block,
+  with no console message, and gencheck passes [measured: Max 9.2.1, 2026-12-02, exported C++ and
+  bisection, `devices/automaton/docs/display-probe.md` §7; on Live's 9.1.5 [open]]. Either the
+  comparison or leaving out the constant first cures it; do both.
 - `History` gives exactly one sample of delay; feedback paths without it do not compile.
 - Parameters change at message rate; smooth them (`slide`, `mix` toward target) where the
   original smooths, and do **not** smooth where the original jumps (zipper/aliasing may be part

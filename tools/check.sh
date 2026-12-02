@@ -9,7 +9,8 @@
 #      writes their text into the .gendsp of the file that requires them, so the .gendsp is
 #      self-contained and Max needs no library file at run time)
 #   3. TypeScript layer, if the device has one (js/src/ + a "build:<name>" script)
-#   4. every .amxd/.maxpat of the device must parse with maxdiff; prints a short summary
+#   4. every .amxd/.maxpat of the device (its folder, test/ and test/*/) must parse with maxdiff;
+#      prints a short summary
 #   5. device checks: every devices/<name>/scripts/check_*.py (python3, exit 0 = pass)
 #   6. README parameter reference: tools/readme_params.py fills (or, with --no-write, checks) the
 #      parameter blocks of devices/<name>/README.md from the .amxd shells (skipped while the
@@ -120,7 +121,7 @@ fi
 
 # --- 4: patches ------------------------------------------------------------------
 step "patches (maxdiff)"
-PATCHES=("$DIR"/*.amxd "$DIR"/*.maxpat "$DIR"/test/*.maxpat)
+PATCHES=("$DIR"/*.amxd "$DIR"/*.maxpat "$DIR"/test/*.maxpat "$DIR"/test/*/*.maxpat)
 if [ ${#PATCHES[@]} -eq 0 ]; then
   echo "no .amxd/.maxpat files"
 else

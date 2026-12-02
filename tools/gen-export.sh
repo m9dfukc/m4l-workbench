@@ -19,7 +19,8 @@ Usage: tools/gen-export.sh DEVICE [STEM]
 
 DEVICE  folder name under devices/ (e.g. aliasing)
 STEM    gendsp file stem (default: DEVICE)
-Env:    MAX_APP (default /Applications/Max.app), EXPORT_TIMEOUT seconds (default 90)
+Env:    MAX_APP (default /Applications/Max.app), EXPORT_TIMEOUT seconds (default 90),
+        GENDSP_FILE (a .gendsp elsewhere in the repo, e.g. a test patcher; default devices/DEVICE/STEM.gendsp)
 EOF
 }
 
@@ -28,7 +29,7 @@ case "$1" in -h|--help) usage; exit 0 ;; esac
 DEVICE="$1"
 STEM="${2:-$1}"
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-GENDSP="$ROOT/devices/$DEVICE/$STEM.gendsp"
+GENDSP="${GENDSP_FILE:-$ROOT/devices/$DEVICE/$STEM.gendsp}"
 [ -f "$GENDSP" ] || { echo "gen-export: no $GENDSP (run tools/check.sh $DEVICE first)" >&2; exit 2; }
 MAX_APP="${MAX_APP:-/Applications/Max.app}"
 MAX_BIN="$MAX_APP/Contents/MacOS/Max"

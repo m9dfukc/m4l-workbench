@@ -1,0 +1,101 @@
+{
+ "patcher": {
+  "fileversion": 1,
+  "appversion": {
+   "major": 9,
+   "minor": 1,
+   "revision": 4,
+   "architecture": "x64",
+   "modernui": 1
+  },
+  "classnamespace": "dsp.gen",
+  "rect": [
+   100.0,
+   100.0,
+   660.0,
+   540.0
+  ],
+  "boxes": [
+   {
+    "box": {
+     "code": "// probe_fact_request.genexpr - test-only gen~ of automaton's display probe (docs/display-probe.md section 7).\r\n// One fact about gen~ semantics per box, written into its own buffer: gen~ @gen probe_fact_request @fb ad_f5\r\n// (buffer~ ad_f5 @samps 32 1). Frame 0 = samples computed (positive control). ad_probe.js reads the\r\n// frames after the engine check and posts one verdict line (\"ad_fact\").\r\n// Fact 5: a counter Param as a trigger (the engine sketch's S9). The controller sends `req 1`, `req 1`\r\n// again, then `req 2`, all after DSP is on. Frame 1: how often `req != served` fired (expected 2);\r\n// frame 2: the sample of the first firing; frame 3: req now.\r\nBuffer fb(\"ad_f_unbound\");\r\nParam req(0, min = 0, max = 1000000);\r\nHistory n_h(0);\r\nHistory served_h(0);\r\nHistory cnt_h(0);\r\nHistory first_h(-1);\r\nn = n_h + 1;\r\nserved = served_h;\r\ncnt = cnt_h;\r\nfirst = first_h;\r\nif (req != served) {\r\n\tcnt = cnt + 1;\r\n\tfirst = first < 0 ? n : first;\r\n}\r\nserved = req;\r\npoke(fb, n, 0, 0, 0);\r\npoke(fb, cnt, 1, 0, 0);\r\npoke(fb, first, 2, 0, 0);\r\npoke(fb, req, 3, 0, 0);\r\nserved_h = served;\r\ncnt_h = cnt;\r\nfirst_h = first;\r\nn_h = n;\r\nout1 = n;",
+     "fontface": 0,
+     "fontname": "<Monospaced>",
+     "fontsize": 12.0,
+     "id": "obj-code",
+     "maxclass": "codebox",
+     "numinlets": 1,
+     "numoutlets": 1,
+     "outlettype": [
+      ""
+     ],
+     "patching_rect": [
+      20.0,
+      60.0,
+      600.0,
+      400.0
+     ]
+    }
+   },
+   {
+    "box": {
+     "id": "obj-in1",
+     "maxclass": "newobj",
+     "numinlets": 0,
+     "numoutlets": 1,
+     "outlettype": [
+      ""
+     ],
+     "patching_rect": [
+      20.0,
+      20.0,
+      40.0,
+      22.0
+     ],
+     "text": "in 1"
+    }
+   },
+   {
+    "box": {
+     "id": "obj-out1",
+     "maxclass": "newobj",
+     "numinlets": 1,
+     "numoutlets": 0,
+     "patching_rect": [
+      20.0,
+      480.0,
+      45.0,
+      22.0
+     ],
+     "text": "out 1"
+    }
+   }
+  ],
+  "lines": [
+   {
+    "patchline": {
+     "destination": [
+      "obj-code",
+      0
+     ],
+     "source": [
+      "obj-in1",
+      0
+     ]
+    }
+   },
+   {
+    "patchline": {
+     "destination": [
+      "obj-out1",
+      0
+     ],
+     "source": [
+      "obj-code",
+      0
+     ]
+    }
+   }
+  ]
+ }
+}

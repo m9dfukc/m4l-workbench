@@ -1,0 +1,31 @@
+// probe_fact_param.genexpr - test-only gen~ of automaton's display probe (docs/display-probe.md section 7).
+// One fact about gen~ semantics per box, written into its own buffer: gen~ @gen probe_fact_param @fb ad_f3
+// (buffer~ ad_f3 @samps 32 1). Frame 0 = samples computed (positive control). ad_probe.js reads the
+// frames after the engine check and posts one verdict line ("ad_fact").
+// Fact 3: when a Param set by message becomes visible. The controller sends `p 7` before `dsp start`
+// and `p 9` once DSP is on. Frames 1, 2, 3: p on samples 1, 2, 64; frame 4: p now; frame 5: the first
+// sample on which p was 9.
+Buffer fb("ad_f_unbound");
+Param p(0, min = 0, max = 100);
+History n_h(0);
+History at9_h(-1);
+n = n_h + 1;
+at9 = at9_h;
+if ((at9 < 0) && (p > 8.5)) {
+	at9 = n;
+}
+if (n < 1.5) {
+	poke(fb, p, 1, 0, 0);
+}
+if ((n > 1.5) && (n < 2.5)) {
+	poke(fb, p, 2, 0, 0);
+}
+if ((n > 63.5) && (n < 64.5)) {
+	poke(fb, p, 3, 0, 0);
+}
+poke(fb, n, 0, 0, 0);
+poke(fb, p, 4, 0, 0);
+poke(fb, at9, 5, 0, 0);
+at9_h = at9;
+n_h = n;
+out1 = n;

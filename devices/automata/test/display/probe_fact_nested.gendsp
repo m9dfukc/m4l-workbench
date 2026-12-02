@@ -1,0 +1,101 @@
+{
+ "patcher": {
+  "fileversion": 1,
+  "appversion": {
+   "major": 9,
+   "minor": 1,
+   "revision": 4,
+   "architecture": "x64",
+   "modernui": 1
+  },
+  "classnamespace": "dsp.gen",
+  "rect": [
+   100.0,
+   100.0,
+   660.0,
+   540.0
+  ],
+  "boxes": [
+   {
+    "box": {
+     "code": "// probe_fact_nested.genexpr - test-only gen~ of automaton's display probe (docs/display-probe.md section 7).\r\n// One fact about gen~ semantics per box, written into its own buffer: gen~ @gen probe_fact_nested @fb ad_f6\r\n// (buffer~ ad_f6 @samps 32 1). Frame 0 = samples computed (positive control). ad_probe.js reads the\r\n// frames after the engine check and posts one verdict line (\"ad_fact\").\r\n// Fact 6: an if nested inside a block that is true on every sample (the shape of r4's spread block,\r\n// which never counted a generation). Frame 1: samples on which the outer block ran; frame 2: a counter\r\n// in a nested `if (n % 10 < 0.5)` (expected samples / 10); frames 3..5: counts of the branches of a\r\n// nested if / else if / else on n % 3 (expected a third each).\r\nBuffer fb(\"ad_f_unbound\");\r\nHistory n_h(0);\r\nHistory o_h(0);\r\nHistory t_h(0);\r\nHistory b0_h(0);\r\nHistory b1_h(0);\r\nHistory b2_h(0);\r\nn = n_h + 1;\r\non = n > 0;\r\no = o_h;\r\nt = t_h;\r\nb0 = b0_h;\r\nb1 = b1_h;\r\nb2 = b2_h;\r\nr = n % 3;\r\nif (on) {\r\n\to = o + 1;\r\n\tif (n % 10 < 0.5) {\r\n\t\tt = t + 1;\r\n\t}\r\n\tif (r < 0.5) {\r\n\t\tb0 = b0 + 1;\r\n\t} else if (r < 1.5) {\r\n\t\tb1 = b1 + 1;\r\n\t} else {\r\n\t\tb2 = b2 + 1;\r\n\t}\r\n}\r\npoke(fb, n, 0, 0, 0);\r\npoke(fb, o, 1, 0, 0);\r\npoke(fb, t, 2, 0, 0);\r\npoke(fb, b0, 3, 0, 0);\r\npoke(fb, b1, 4, 0, 0);\r\npoke(fb, b2, 5, 0, 0);\r\no_h = o;\r\nt_h = t;\r\nb0_h = b0;\r\nb1_h = b1;\r\nb2_h = b2;\r\nn_h = n;\r\nout1 = n;",
+     "fontface": 0,
+     "fontname": "<Monospaced>",
+     "fontsize": 12.0,
+     "id": "obj-code",
+     "maxclass": "codebox",
+     "numinlets": 1,
+     "numoutlets": 1,
+     "outlettype": [
+      ""
+     ],
+     "patching_rect": [
+      20.0,
+      60.0,
+      600.0,
+      400.0
+     ]
+    }
+   },
+   {
+    "box": {
+     "id": "obj-in1",
+     "maxclass": "newobj",
+     "numinlets": 0,
+     "numoutlets": 1,
+     "outlettype": [
+      ""
+     ],
+     "patching_rect": [
+      20.0,
+      20.0,
+      40.0,
+      22.0
+     ],
+     "text": "in 1"
+    }
+   },
+   {
+    "box": {
+     "id": "obj-out1",
+     "maxclass": "newobj",
+     "numinlets": 1,
+     "numoutlets": 0,
+     "patching_rect": [
+      20.0,
+      480.0,
+      45.0,
+      22.0
+     ],
+     "text": "out 1"
+    }
+   }
+  ],
+  "lines": [
+   {
+    "patchline": {
+     "destination": [
+      "obj-code",
+      0
+     ],
+     "source": [
+      "obj-in1",
+      0
+     ]
+    }
+   },
+   {
+    "patchline": {
+     "destination": [
+      "obj-out1",
+      0
+     ],
+     "source": [
+      "obj-code",
+      0
+     ]
+    }
+   }
+  ]
+ }
+}
