@@ -8,7 +8,7 @@
 // source (esbuild --bundle --format=cjs --platform=neutral --target=es2020). Tree shaking is
 // off so that the message handlers - top-level function declarations that nothing in the code
 // calls - survive; the script then checks that every top-level function of the entry is still a
-// top-level `function NAME(` in the bundle (Max calls handlers by message name; whether
+// top-level `function NAME(` in its part of the bundle (Max calls handlers by message name; whether
 // handlers attached via globalThis are found is an open check, so they are not used).
 // Type checking (tsc --noEmit) and the Node tests run before this, from package.json.
 //
@@ -87,7 +87,10 @@ for (const file of entries) {
 	const code = result.outputFiles[0].text.replace(/^"use strict";\n/m, "");
 
 	const handlers = [...readFileSync(entry, "utf8").matchAll(/^function\s+([A-Za-z_$][\w$]*)\s*\(/gm)].map((m) => m[1]);
-	const missing = handlers.filter((h) => !new RegExp(`^function ${h.replace(/\$/g, "\\$")}\\(`, "m").test(code));
+	// Look only at the entry's own part of the bundle (it comes last): a module with a function of the same name makes
+	// esbuild rename the handler (palette -> palette2), and Max then calls the module's function (automata t4).
+	const own = code.slice(Math.max(code.lastIndexOf(`// devices/${device}/js/src/${file}`), 0));
+	const missing = handlers.filter((h) => !new RegExp(`^function ${h.replace(/\$/g, "\\$")}\\(`, "m").test(own));
 	if (/^export\s|^import\s/m.test(code)) {
 		console.error(`js-build: ${name}.js still contains ESM syntax`);
 		failed = true;

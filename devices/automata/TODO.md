@@ -1,4 +1,4 @@
-# TODO — automaton
+# TODO — Automata 10
 
 Start here for work on this device. The workbench's own items are in the root
 [`TODO.md`](../../TODO.md). Status first, then open items, then open checks in Max/Live, then the done
@@ -6,45 +6,72 @@ log. Evidence markers as in `AGENTS.md`.
 
 ## Status (2026-12-02)
 
-- **Research only; no device yet.** An instrument built on the user's cellular automaton (the web
-  artwork `cellular-automaton-generator`): a square window with the simulation, sound from a readout
-  window that the player drags and resizes, and a grid of slots to jump between. The overnight run
-  of 2026-12-01 produced research notes, twelve concepts, offline models of nine engines (106
-  renders, local), face mock-ups and a first GenExpr sketch. Nothing is committed, nothing ran in
-  Max or Live, nobody has listened.
-- **Name: "Automata Ten"** (user, 2026-12-02), licence MIT like the other devices. The folder is
-  still `devices/automata/` (the branch's name); folder and file names are an open question.
-- **Read:** [`docs/research-report.md`](docs/research-report.md) (the consolidated report), then
-  [`docs/overnight-2026-12-01.md`](docs/overnight-2026-12-01.md) (decisions taken without the user,
-  recommendations, questions Q1–Q14).
-- **Evaluation started (2026-12-02):** [`docs/evaluation-2026-12-02.md`](docs/evaluation-2026-12-02.md)
-  holds the user's reactions (U1–U12) and decisions (V1–V6): the first sketch is the **raw** readout
-  on the user's own rule, the picture always square and at full resolution (160×160 cells, 1 px
-  each), no grey levels, palettes blue/black/white, black/white or blue/white, a limiter at the
-  output, mapping after Ableton's standard. On it: model rounds 3 and 3b
-  (`docs/prototypes-round3.md`) and face round r1 (`docs/face-r1-2026-12-02.md`).
-- **Next:** the user's choice between the framed and the borderless field and among the r1 faces,
-  then the remaining questions (Q4, Q5, Q7–Q12, Q14).
+- **The plan is fixed:** [`docs/automata-design.md`](docs/automata-design.md) (checked by Gemini, confirmed by
+  the user). What the user decided is in [`docs/evaluation-2026-12-02.md`](docs/evaluation-2026-12-02.md)
+  (U, V, G1–G72), and it wins over older documents.
+- **Built:** the engine (`gen/automata.genexpr`), the scripts for the picture and for keeping the picture in the
+  Set. 317 engine checks pass on the translated text and on the C++ that standalone Max 9.2.1 exports [measured:
+  `test/host/check_engine.py`, with and without `--export`, 2026-12-02].
+- **Also built:** the patch `Automata 10.amxd`, its painters, its generator and its check. The smoke test in standalone
+  Max 9.2.1 passes, image as start picture included: no console errors, the automaton runs, Hold / Step / Reseed / Seed / window / Settings work
+  [measured: `test/smoke/run_smoke.sh`, 2026-12-02].
+- **Tests in Live (t1, t2; 2026-12-02, Live 12.4.16, Max 9.1.5; `testlog/automata/2026-12-02.md`):** t1: the engine did
+  not compile. t2: picture, sound, window boxes, Settings and Dir work. The user's list after t2 is built (G48–G58).
+- **t3 (2026-12-02):** sounds much better on Max 9.2.1; does not compile on Live's own 9.1.5. Fix, Stereo models and trigger
+  inputs (G59, G60) are written and checked offline.
+- **t4 (2026-12-02, Live on Max 9.1.5):** compiles on 9.1.5; everything worked except the palette (a name clash in the bundle,
+  fixed; `tools/js-build.mjs` now finds such clashes). New wish: brush size with the mouse (G64), built.
+- **t5 (2026-12-02):** all fine so far (user). Wishes: G67–G70, G72.
+- **Round after t5 (2026-12-02):** all five items are built (0d–0h): Pitch in Size, the name Automata 10, an image as start
+  picture, presets, Pump and Boom. `tools/check.sh automata` is green, and it runs in
+  standalone Max 9.2.1. Nothing of it has run in Live, or on Max 9.1.5.
+- **t6 (2026-12-02, Live on Max 9.1.5):** all fine (user). Wish: Pump and Boom only when something is heard and the sound
+  changes (G73). Built.
+- **t8 (2026-12-02; G73 and G74: hits only on a change that is heard, Rate 1/16):** Pump and Boom "much better now" (user). The items of
+  t7 were not reported one by one.
+- **Standalone Max 9.2.1 on the t8 state (2026-12-02):** 268 checks on the exported C++ and the smoke test pass.
+- **After t8 (2026-12-02):** Cell Size 1, 2, 4, 8 (G75) is built; 317 engine checks, 38 script tests. t9 in Live: "läuft alles"
+  (user); the smoke test in standalone Max 9.2.1 passes.
+- **Next:** the CPU reading, and the items of t7 one by one (user); then the release from `main` (G71).
 
 ## Next
 
-- [ ] **1. Evaluation with the user** (Q1–Q14 in `docs/overnight-2026-12-01.md`): the first version
-      (recommended: a lean "Weaver" — raw readout and struck resonator bank on one window, a Gate,
-      4×4 slots), the rule family, the name, the licence, the face.
-- [ ] **2. Decide by ear** what the models cannot: whether four strikes per generation, the Gate's
-      law and the raw / struck balance are right; whether the read/write race stays as a noise
-      option; whether the periodic foreign rules deserve a device of their own.
-- [ ] **3. A chassis probe in Live** before the engine is built out: the 160-px square with a 32×32
-      grid, the window drag, the automaton kernel in gen~, slot recall by note (the checks C1–C10 of
-      `docs/research/notes/m4l-cellular-automaton-engine-and-display-2026-12-01.md` and S1–S11 of
-      `docs/engine-sketch.md`; they get check numbers when this starts).
-- [ ] **4. A design document** (`docs/automaton-design.md`) once 1–3 are answered; Gemini checks the
-      DSP and face directions before they are written down (`.claude/rules/counterparts.md`).
+- [x] **0. Feedback after t2** (user, 2026-12-02), built the same day, G48–G58. Not tested in Live yet.
+- [x] **0a. t5 in Live:** all fine so far (user). Not reported: CPU, Max version.
+- [x] **0d. G67:** Pitch and Smooth no longer grey in Size; info texts, README, design.
+- [x] **0e. G68:** renamed to Automata 10 (V7, G10 and G36 keep the old name as history).
+- [x] **0f. G69:** image as start picture (design §9b). [open] in Live: does a drop reach the `live.drop` through the `v8ui`, which
+      image types arrive, does the Set remember the file, does undo of a drop work.
+- [x] **0g. G70:** presets Init and `10010110` in `presets/10/`. The `.adv` files come with the release (a template that the
+      user saves from the frozen device).
+- [x] **0h. G72:** Pump and Boom (design §5b), checked by Gemini. Out is now a number (drawing shown to the user). Tune by ear in t6.
+- [ ] **0b. White picture with the transport stopped (t2): cause open.** The script asks for a picture until it comes and
+      writes one console line after 3 s ("automata_picture: no picture after 3 s …"). Remove that line before a release.
+- [ ] **0i. Smoke test:** the recording is full (18 s of audio) before the timeline moves the controls, so its sound checks cover
+      the defaults only. Record later, or longer.
+- [ ] **0c. Surv, Age, Expo:** stay for now; perhaps they go (G56).
+
+- [x] **1. The shell**, README, CHANGELOG.
+- [x] **2. Smoke test** of the patch in standalone Max.
+- [ ] **3. `live-test` handover:** loads, sounds, gestures, clock, both themes; the display's cost in Live (the
+      follow-up probe in `docs/display-probe.md` §13); the state checks P1–P3 before Keep State is switched on.
+- [ ] **3b. Keep State, before it is switched on** (found by reading the code, not yet seen because the flag is off):
+      the last `reseed` at load overwrites a restored picture (now also a Seed, Gap or Pattern that arrives late); the script drops the restore while the flag is 0 and does
+      not read the dict again; each capture is loaded straight back (the dict answers with its own name); a Set saved
+      with Hold on captures again at load.
+- [ ] **4. Listening, with a limiter after the device:** Expo, the snapshot fade 5 or 20 ms (switch `fadems`),
+      the limiter's attack and colour, Drive's range.
+- [ ] **5. GL probe** (G42), later and as its own step.
+- [ ] **6. Later, in the user's order (G24):** slot grid, resonator bank, strip with history, zones, modulator
+      device. Then the text device `Automata 10 T.amxd` (its meter stays, G44).
 
 ## Open checks in Max/Live
 
-None numbered yet (decision D12 in `docs/overnight-2026-12-01.md`).
+None numbered yet (the image and the dynamics are in 0f and 0h). They get numbers with the first `live-test` handover.
 
 ## Done
+
+- 2026-12-02: design document, Gemini's check, engine, scripts for picture and state, host test; the face H1 without
+  meter chosen (G43, G44).
 
 - 2026-12-01/02: the overnight research run (`docs/overnight-2026-12-01.md`, run log).

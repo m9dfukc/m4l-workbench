@@ -1,6 +1,6 @@
-# How generative Live devices keep (or drop) their evolving state, and what that means for Automata Ten
+# How generative Live devices keep (or drop) their evolving state, and what that means for Automata 10
 
-Date: 2026-12-02 · Scope: Live 12.4.16 (bundled Max 9.1.5), Max 9.2.1 · Context: *Automata Ten*
+Date: 2026-12-02 · Scope: Live 12.4.16 (bundled Max 9.1.5), Max 9.2.1 · Context: *Automata 10*
 (`devices/automata/`), 25,600 evolving cells; the user (2026-12-02) wants the Set to keep the state
 "approximately", and asked how other randomness-driven devices such as a Turing Machine handle it. Builds on
 `m4l-state-persistence-and-settings-menu-2026-12-02.md` (mechanisms M1 to M9, open checks P1 to P4), not repeated.
@@ -123,7 +123,7 @@ sentence in the device description.
   on a timer [observed: absence in the files named above; no `metro`/`qmetro` writes into a `live.*` or blob parameter
   in the stored-state paths I looked at, not an exhaustive trace].
 
-## What this means for Automata Ten
+## What this means for Automata 10
 
 **Common practice, in one paragraph.** Devices with evolving randomness keep the *recipe*, not the *state*: a seed, a
 lock or loop amount and ranges are ordinary parameters, while the running register or physics state is rebuilt

@@ -1,0 +1,18 @@
+{
+  "name": "10010110",
+  "info": "one / and nothing / and nothing / one / then one again / nothing moves / and the small light comes / one / and nothing / and back",
+  "values": {
+    "Rate": "1/2T",
+    "Gap": 2,
+    "Survival": 8,
+    "Pitch Mode": "Size",
+    "Age": 2,
+    "Smooth": 3.9,
+    "Width": 50,
+    "Window X": 41,
+    "Window Y": 51,
+    "Window W": 87,
+    "Window H": 48,
+    "Seed": 49
+  }
+}

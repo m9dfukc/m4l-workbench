@@ -1,4 +1,4 @@
-# Automata Ten — a design system for the radical face (design study r2, 2026-12-02)
+# Automata 10 — a design system for the radical face (design study r2, 2026-12-02)
 
 The user on r1's radical faces B1–B3 (`evaluation-2026-12-02.md`, V4): the picture + text face is not
 discarded, but it "needs a good grid, good typography and one consistent design system". So this study

@@ -98,7 +98,7 @@ clocks, Width, the limiter; `prototypes-round4.md`), the radical design study
 | G30 | A preset the user saves carries the captured picture when "keep the state" is on. Accepted |
 | G31 | **The settings view replaces the control panel** on a word toggle "Settings" (as Meld's and Echo's tabs do); the picture stays visible, the device keeps its width |
 | G32 | **The settings view follows Ableton's convention**: a near-black surface in Live's display colour, flat text-led entries (word + value or check mark), no dials |
-| G33 | **The settings view is a workbench convention from now on**, first used in Automata Ten; the other devices get it only when the user asks |
+| G33 | **The settings view is a workbench convention from now on**, first used in Automata 10; the other devices get it only when the user asks |
 | G34 | **Two devices, not two faces in one device**: a classical one and a radical text one on the same engine, to feel which suits the automaton better — or to keep both. The design system of the study is "already better"; it may become a little more **playful**, with icons or a few small graphic elements |
 | G35 | **The display probe also tests a number box drawn by a painter script**, to learn early whether the text face can be built as drawn |
 
@@ -106,6 +106,57 @@ clocks, Width, the limiter; `prototypes-round4.md`), the radical design study
 | G37 | **Playfulness on the radical face: not from the automaton's own pixel language** — rather a counterpoint: sharp vectors as symbols, no pixel graphics; possibly from a free icon library, which must meet high design standards (no bread-and-butter icon pack). The user is not sure the face needs icons at all, and asks how Tonemata does it. A drawing round compares no icons, two libraries and an own set (`design-radical-icons.md`) |
 | G38 | **"Restart on Play" in the settings view, off by default**: switched on, the automaton restarts from its seed at every transport start, so that a loop sounds the same each time |
 | G39 | **Radical face: version V5 of the icon study** (no icon library; an own arrow for the direction, the window bracket in grey, the Sample ruler static) **plus the settings symbol of V3** (the small sliders glyph instead of "…"). The user's further idea for playfulness: behind the dB value a minimal **level dot** that shows the deflection and passes through green, yellow and red (clipping) in its brightness — "or is that a bad idea?". Claude's view: a good idea if the dot replaces the two meter bars (one cue per signal) and yellow means "the limiter is working"; drawn as variants in the next radical round |
+| G40 | **No level dot** (user, same day): the meter bars stay, monochrome; they may turn red when the output clips, nothing else is coloured |
+| G41 | **The user asks whether the displays of all three devices** (the table in `aliasing`, the scope in `tg`, the automaton here) **should be drawn in a Jitter GL context**, with a fallback for Push — where, as the user understands it, the displays are not drawn anyway, only the parameters. Open; Claude proposes a probe before deciding |
+| G42 | **G41 settled (user, same day):** the first sketch keeps gen~ as the single source of truth and the measured CPU display. A **GL probe** follows as its own step, with two variants: (1) the display only through a GL context, the field staying in gen~; (2) the automaton in a shader with a read-back of the window only, measured for latency and jitter against Live's grid. The user decides on the numbers. The user also asked about WebGL without Jitter (only through `jweb`, unverified) and about taking the shader from the web version (the audio branch computes on the CPU per `source-analysis.md`; other branches unchecked) |
+| G43 | **Face of the classical device (user, same day, on drawings): variant H1 without a meter.** Face A was crowded in its three bottom rows; redrawn. Beside the picture stands a text column without boxes (X, Y, W, H, Seed, and the words Reseed, Hold, Step), then three panels (automaton, sound, output) with two dial rows and at most one switch per column on the bottom line. The small sliders glyph of the radical study (G39) is the settings entry. **588 px wide; replaces the "about 420 px" of G13.** Drawing: `build/automata/design/r5-classic/png/H1c-*.png` (local) |
+| G44 | **No output meter on the classical device** (the user's question; Live shows the level beside every device, and its own instruments, Operator for one, have none). **On the text device the meter stays** (G40 unchanged there) |
+| G45 | Other devices, from the same round: the meters of tg and Hocket become monochrome, or go (their TODO files); for Aliasing Rungler, a research topic: the value drawn inside the dial, as Operator does (its TODO file) |
+| G46 | **Restart on Play also restarts at every loop pass** (a backwards jump of the song position), not only at transport start: otherwise a loop would not sound the same each time (amends G38) |
+| G47 | **After Gemini's check (`automata-design.md` §11), confirmed by the user:** Expo is off at first; Dir is a dial drawn as the 3 × 3 glyph, clockwise; the base level is 6 dB higher and Drive starts at 0 (same loudness at first, the limiter works earlier) |
+
+## Question round 5 (user, 2026-12-02, after the second test in Live)
+
+The user's list is in the test log (t2) and in the handoff `2026-12-02-automata-ten-after-first-live-tests.md`. "The web
+version is more fun" was, in the user's words, undifferentiated: **nothing is taken over from it that the user did not
+name.**
+
+| # | Settled |
+|---|---|
+| G48 | **A new Seed restarts the automaton: a setting** in the settings view. One setting for Seed, Gap and Pattern, on by default; off = they wait for the next Reseed (amends G23) |
+| G49 | **Start picture:** Gap (distance of the lines), grid or lines, **and equal or unequal gaps** |
+| G50 | **Drawing into the automaton:** a Draw mode and a brush of 1–48 cells. A stroke that begins on a living cell erases, any other draws. The user: the number of controls grows, so the face needs a good order |
+| G51 | **Window:** up to the whole field. Shift = square, Cmd = only horizontal or vertical, the sides can be dragged; "keep the ratio" goes (amends G14) |
+| G52 | **The Sample clock goes; Rate Mode gets Notes:** each note makes one step and sets the pitch. The sound follows every step, only a very fast clock is thinned out (replaces G12) |
+| G53 | **Sync stays the default**, with the start picture in view (not Free). The white picture is a fault to be found |
+| G54 | **Palettes:** Black (living cells black on white) is the default, White (living cells white on black) and Blue in the settings; blue / black / white goes (replaces G2 and the default of V3). The user first chose White as the default and turned it round after seeing it drawn |
+| G55 | **Settings are remembered through Live's "Save as Default Preset"**, no preference file |
+| G56 | **Surv, Age, Expo stay for now**, perhaps they go later |
+| G57 | **Face F4** (`build/automata/design/r6-controls/`, local): a switch Win / Draw at the top of the text column swaps X Y W H for Brush; Seed, Pattern, Reseed, Hold, Step stay in view; Gap is a dial in the place of Sample; still 588 px. Gemini's idea |
+| G58 | **Hold stops only the picture:** in Rate Mode Notes a note still sets the pitch, so a melody can be played on a standing sound |
+
+After the third test in Live (t3, Max 9.2.1; "sounds much better"; the device did not compile on 9.1.5):
+
+| # | Settled |
+|---|---|
+| G59 | **Stereo models in the settings, at least three.** Built: Shift, Mirror, Drift, Columns (later called Cross) (the one heard in t3: better image, the right side much higher, "perhaps too drastic"). Default Shift: Claude's choice, not heard yet |
+| G60 | **Schmitt triggers on Reseed, Hold and Step** for Live's LFO, rising edge. Built as three small inputs beside the words (on from 0.6, off from 0.4); Hold In is a gate, not a toggle (Claude's reading; Gemini agrees) |
+
+| G61 | **Win / Draw** as a chip broke the column's grid: now two words on its edges, the chosen one in the full tone |
+| G62 | **The window tie of the radical study** (a bracket around X Y W H and a line to the window that moves with it) is on the classical face too; not in Draw |
+| G63 | **Survival is continuous, with holds at the whole numbers.** Between them each generation takes the lower or the upper number by a chance that Seed decides. From 5 to 6 the chance is bent, because the picture wakes up only close to 6 [measured: model, 160², flips per generation 0.06 at a chance of 0.5, 0.11 at 0.8, 0.20 at 0.9, 0.29 at 6] |
+| G64 | After t4: **the brush size is also set with the mouse**, Cmd in Draw (right or up = larger). After trying it: the brush must follow the pointer and draw at the same time; moving with Cmd but without a button changes only the size |
+| G65 | **Stereo: Drift is the default** (the user's favourite), and one more model reacts to the window's place in the picture (Place: built as Drift led by the window, shown to the user after Gemini's check; after t5 the user said "all fine so far") |
+| G66 | **Rate starts at 1/2T** (before: 1/16) |
+| G67 | After t5: **in Size the Pitch dial transposes** (and so do MIDI notes); C1 = the speed until now |
+| G68 | **New name: "Automata 10"** (replaces V7 and the file names of G36): device file, documents, README. The text device accordingly `Automata 10 T.amxd` |
+| G69 | **An image dropped on the device is the start picture** and restarts the automaton. It is scaled to the whole field. Dark = living, light = dead. It stays the start picture (Reseed too) until Seed, Gap or Pattern changes. The Set remembers the file; if it is missing, the Seed counts |
+| G70 | **Presets:** Init, then the user's screenshot of t5 (below). Names are binary codes with eight digits; the first is `10010110`. Values: Rate 1/2T, Sync, Dir NW, Gap 2, Surv 8, Size, **Pitch C1** (F#0 on the screenshot, where it had no effect), Age 2, Smooth 3.9 %, Expo 0, Width 50 %, Drive 0, Out 0, X 41, Y 51, W 87, H 48, Seed 49, Pattern Grid, Palette Black, Stereo Drift |
+| G71 | **No release yet:** later, from `main`. No commit and no push before that without a new word from the user |
+| G72 | **More dynamics** (user): the sound has hardly any. Something like a transient shaper before the limiter that makes it pump, and that can add sub-bass, roughly like Ableton's Drum Buss, **with one or two dials at most** |
+| G73 | After t6 ("passt alles"): **Pump and Boom only when something is heard and the sound changes** (user). Nothing in the window, or cells that Age, Expo or Smooth keep silent: no Boom and no Pump. A standing tone gets no Pump either ("ist die Frage, was ein stehender Ton ist"). Built by Claude: stands = the wave differs from the one of the last hit by less than a quarter, same window size, same pitch (design §5b) |
+| G74 | During t7: **Rate starts at 1/16 again** (replaces G66; the user had probably been in Notes mode). The preset `10010110` keeps its 1/2T |
+| G75 | After t8: **a setting for the size of a cell: 1, 2, 4, 8 pixels, 1 stays the default**. Claude's proposal, confirmed by the user: window, Gap and Brush stay in pixels, so nothing collides; the border is one cell thick from 2 pixels on |
 
 Display probe, runs r3–r7 (standalone Max 9.2.1, 2026-12-02) [measured:
 `build/automata/display-probe/r3/summary.md`, `…/r7/summary.md`; `display-probe.md`]: drawing the

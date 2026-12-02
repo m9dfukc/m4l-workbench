@@ -1,4 +1,4 @@
-# Automata Ten, radical face: icons or not? (design study r3, 2026-12-02)
+# Automata 10, radical face: icons or not? (design study r3, 2026-12-02)
 
 The user on r2 (`design-system-radical.md`): "already better. Perhaps a little more **playfulness**, e.g. through
 icons or a few smaller graphic elements." Asked whether these should come from the automaton's own pixel look:

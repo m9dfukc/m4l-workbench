@@ -1,6 +1,6 @@
 # Keeping a 160 × 160 cell state with the Live Set, and a settings menu in a Max for Live device
 
-Date: 2026-12-02 · Scope: Live 12.4.16 (bundled Max 9.1.5), standalone Max 9.2.1 · Context: *Automata Ten*
+Date: 2026-12-02 · Scope: Live 12.4.16 (bundled Max 9.1.5), standalone Max 9.2.1 · Context: *Automata 10*
 (`devices/automata/`, decisions V1–V8 and G1–G11 in `devices/automata/docs/evaluation-2026-12-02.md`). The user
 said (2026-12-02) that besides the settings and a seed number **the automaton's current state should be kept
 with the Live Set**, and that a **settings menu** "to switch such things on and off" might make sense, since no
@@ -214,7 +214,7 @@ It is a useful **fallback**: store seed + rule + generation count (about 60 byte
 and replay up to a cap (say 2,000 generations) when the bit blob is missing; **[hypothesis]** and not needed while
 the 4.3 kB blob is cheap.
 
-## 1.5 Recommendation for Automata Ten
+## 1.5 Recommendation for Automata 10
 
 - **Mechanism: M1**, one `dict` Blob parameter "State" (Stored Only, `@embed 0`, a fixed name without `---`
   random suffix) next to ordinary parameters: Seed (Float, integer unit style), Keep State (Stored Only toggle),
@@ -357,7 +357,7 @@ corner, not a gear** (no Ableton device uses a gear). Sketch scale: 1 character 
 pixel sizes are in the text. All three need a "Settings" label, not an icon alone, because a bare icon is no
 convention here.
 
-Automata Ten face as known: the 160 × 160 picture at x 5, y 4; main controls in a column to its right (about
+Automata 10 face as known: the 160 × 160 picture at x 5, y 4; main controls in a column to its right (about
 190 px); settings known: palette (3), Keep State (on/off), later MIDI mode and frame thickness.
 
 ### A. Dark fold-out column (`setwidth`), like MPE Control and Envelope Follower  -- **pick**
@@ -427,7 +427,7 @@ the 160 x 160 picture:                   after the corner icon (15 x 15, top rig
   not `live.*` (parameters would still need `live.*` twins off the face; Stored Only). Medium risk.
 - Checks: the click in the corner does not toggle a cell or the window; `v8ui` redraw under the list.
 
-**Pick:** **A** for Automata Ten (width is free, the picture and the main column stay untouched, the entry control
+**Pick:** **A** for Automata 10 (width is free, the picture and the main column stay untouched, the entry control
 is a word + arrow like Ableton's own fold-outs), **B** as the workbench default where the face is already wide, and C only if
 the user wants the settings without any width change. Floating windows stay discouraged [sourced: guidelines].
 All three follow the dark-panel rule; the **palette setting itself** (blue/black/white · black/white · blue/white)

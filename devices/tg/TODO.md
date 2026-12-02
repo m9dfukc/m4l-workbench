@@ -53,6 +53,12 @@ checks in Max/Live, then the done log. Evidence markers as in `AGENTS.md`.
       brought into certain pitches or a key (Root, Scale, a Key amount; a third Perform column was the
       earlier sketch). Research first (note in `docs/research/notes/`), then Gemini, then the user
       (`grilling`). Prior work: `docs/variant-b.md` (tg B's `quant`), `devices/hocket/`.
+- [ ] **Meter bars in one colour (user, 2026-12-02):** the two output meters still show Live's coloured
+      bars, because `scripts/bootstrap_shell.py` sets no meter colours. Make them monochrome like the
+      rest of the face; aliasing already does this with a script that sets the graphite colours (its
+      decision D39). Decide first whether the device needs its own meter at all: the user asks this,
+      since Live shows a level meter at the right edge of every device and its own instruments, such as
+      Operator, have none. If the meter goes, this item goes with it.
 - [ ] **Push, revisited (user, 2026-12-01, F7):** not every parameter belongs on Push; decide with the
       user which banks stay (today 8 banks, every automatable parameter); what a Push button does with
       the three-step AA.

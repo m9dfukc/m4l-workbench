@@ -37,6 +37,10 @@ log. Evidence markers as in `AGENTS.md`.
       survives changed defaults). Still to do when the device is built: map the Long Names that step 1
       or items 3–6 change (Step, the Sync choices), a preset manifest, the name, the level and the
       info text (`preset-import` skill §3). A copy of the `.adv` lies in `dist/backup/` (local).
+- [ ] **Meter bars in one colour (user, 2026-12-02):** the two output meters show Live's coloured bars,
+      as in tg, because the shell generator (`scripts/shell_v01.py`) sets no meter colours. Make them
+      monochrome. Decide first whether the device needs its own meter at all (the same question as in
+      `devices/tg/TODO.md`).
 - [ ] **3. Step is the instrument** (user): no Step amount, always fully stepped; drop the blend with
       the free-running drone and everything that only serves it. Decide what happens to the neutral
       setting's null test against tg A (it goes with the blend).

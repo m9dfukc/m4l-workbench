@@ -1,4 +1,4 @@
-# automaton ("Automata Ten") — offline prototypes, round 4 (2026-12-02)
+# automaton ("Automata 10") — offline prototypes, round 4 (2026-12-02)
 
 Round 4 tests the user's two-clock idea (2026-12-02) and prepares two more parts of the first sketch: the Width control
 and the output limiter.

@@ -70,6 +70,15 @@ Max/Live, then the done log. Evidence markers as in `AGENTS.md`.
       To decide: the rule for 2–4 and for more than 5 files (repeat, spread, take the first five), the
       order (drop order or file name), FIT / 1:1 per file, and the header text. Depends on the real-drag
       check t6 (`live.drop` behind the v8ui).
+- [ ] **aliasing research topic (user, 2026-12-02, Aliasing Rungler, not planned):** **the value inside
+      the dial, as Live's own instruments draw it.** In Operator the number overlaps the lower right of
+      the dial ring instead of sitting on its own line below it (user's screenshot: LFO Rate "100.00",
+      Filter Freq "12.0 kHz", Volume "-18 dB"). The goal: shorter dial rows, so that a future version can
+      give the table at the top more height. To find out: how tall such a dial is and how many pixels
+      one row saves; whether a `live.dial` can be set up this way or needs the painter
+      (`aliasing_paint_dial`); whether long values ("12.0 kHz") stay readable in the 48-px columns, in
+      both themes; whether the typed-in value field still works. Open, for the same version: does
+      Rungler keep its output meter (user: not sure)?
 - [x] **aliasing UI grid (D76–D82), built on `rungler` 2026-11-29, t15 passed (user, 2026-11-30):** a fresh
       agent's review (report `docs/reviews/2026-11-29-aliasing-ui-grid.md`, G1–G14), decided in grilling
       Q1–Q8: Anti's pages on three 102-px columns (34 / 51-px dials), first line y 27; Rungler's side pages on
