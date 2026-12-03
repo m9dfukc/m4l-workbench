@@ -157,6 +157,7 @@ After the third test in Live (t3, Max 9.2.1; "sounds much better"; the device di
 | G73 | After t6 ("passt alles"): **Pump and Boom only when something is heard and the sound changes** (user). Nothing in the window, or cells that Age, Expo or Smooth keep silent: no Boom and no Pump. A standing tone gets no Pump either ("ist die Frage, was ein stehender Ton ist"). Built by Claude: stands = the wave differs from the one of the last hit by less than a quarter, same window size, same pitch (design §5b) |
 | G74 | During t7: **Rate starts at 1/16 again** (replaces G66; the user had probably been in Notes mode). The preset `10010110` keeps its 1/2T |
 | G75 | After t8: **a setting for the size of a cell: 1, 2, 4, 8 pixels, 1 stays the default**. Claude's proposal, confirmed by the user: window, Gap and Brush stay in pixels, so nothing collides; the border is one cell thick from 2 pixels on |
+| G76 | 2026-12-03, after listening: **of Claude's 20 presets the user drops eight; twelve stay** (`11101000`, `10101010`, `01100110`, `11110000`, `01111110`, `10000001`, `11111111`, `01011010`, `11010010`, `01000001`, `00111100`, `10100011`), with new rates: `10101010` 1/32, `01100110` 1/8. **The preset `10010110` gets 1/4T** (replaces the 1/2T of G70 and G74) |
 
 Display probe, runs r3–r7 (standalone Max 9.2.1, 2026-12-02) [measured:
 `build/automata/display-probe/r3/summary.md`, `…/r7/summary.md`; `display-probe.md`]: drawing the

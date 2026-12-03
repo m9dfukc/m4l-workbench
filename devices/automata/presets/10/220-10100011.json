@@ -1,0 +1,20 @@
+{
+  "name": "10100011",
+  "info": "A bass in Size that changes twice a second, with a little Boom.",
+  "values": {
+    "Rate Free": 2,
+    "Rate Mode": "Free",
+    "Direction": "S",
+    "Gap": 9,
+    "Pitch": 24,
+    "Pitch Mode": "Size",
+    "Width": 40,
+    "Boom": 50,
+    "Out": -1.1,
+    "Window X": 84,
+    "Window Y": 87,
+    "Window W": 12,
+    "Window H": 28,
+    "Seed": 132
+  }
+}

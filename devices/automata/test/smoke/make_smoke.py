@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Smoke-test patch for standalone Max: the boxes of `Automata 10.amxd` with plugout~ replaced by a recorder, a
+"""Smoke-test patch for standalone Max: the boxes of `automata.amxd` with plugout~ replaced by a recorder, a
 probe (automata_smoke_probe.js) and a timeline driven by the audio clock, after tg's test/smoke (the NonRealTime
 driver blocks Max's main thread while it renders). No sound; Max quits itself. See run_smoke.sh.
 

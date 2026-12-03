@@ -1,0 +1,22 @@
+{
+  "name": "01011010",
+  "info": "A wide window, 12 steps a second. Age and Exposure make the cells fade in: a soft, moving cloud.",
+  "values": {
+    "Rate Free": 12,
+    "Rate Mode": "Free",
+    "Direction": "SW",
+    "Gap": 24,
+    "Survival": 7,
+    "Pitch": 45,
+    "Age": 24,
+    "Exposure": 16,
+    "Width": 100,
+    "Drive": 18,
+    "Out": -5.1,
+    "Window X": 37,
+    "Window Y": 117,
+    "Window W": 121,
+    "Window H": 18,
+    "Seed": 764
+  }
+}

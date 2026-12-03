@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Bootstrap of the shell of Automata 10, `Automata 10.amxd`: an instrument (MIDI in, stereo out) on the gen~ engine
+"""Bootstrap of the shell of Automata 10, `automata.amxd`: an instrument (MIDI in, stereo out) on the gen~ engine
 `automata`, with the face of docs/automata-design.md 7 and the parameters of 8.
 
 Starts from Live's own template (Max Instrument.amxd), keeps its patcher settings and plugout~, and builds
@@ -34,7 +34,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 DEVICE = HERE.parent
 TEMPLATE = Path("/Applications/Ableton Live 12 Suite.app/Contents/App-Resources/Misc/Max Devices/Max Instrument.amxd")
-OUT_FILE = "Automata 10.amxd"
+OUT_FILE = "automata.amxd"
 TITLE = "Automata 10"
 
 WIDTH = 588.0

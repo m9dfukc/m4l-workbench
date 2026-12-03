@@ -1,0 +1,22 @@
+{
+  "name": "11010010",
+  "info": "30 steps a second in Size, two octaves down. Crackle.",
+  "values": {
+    "Rate Free": 30,
+    "Rate Mode": "Free",
+    "Direction": "W",
+    "Gap": 16,
+    "Survival": 7.8,
+    "Pitch": 12,
+    "Pitch Mode": "Size",
+    "Smooth": 0,
+    "Exposure": 2,
+    "Width": 90,
+    "Out": -2.9,
+    "Window X": 47,
+    "Window Y": 52,
+    "Window W": 22,
+    "Window H": 13,
+    "Seed": 386
+  }
+}

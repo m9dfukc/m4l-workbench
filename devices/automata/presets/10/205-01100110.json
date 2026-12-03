@@ -1,0 +1,20 @@
+{
+  "name": "01100110",
+  "info": "A bass with a hit on every step: Pump and Boom up, Drive full.",
+  "values": {
+    "Rate": "1/8",
+    "Direction": "SE",
+    "Gap": 8,
+    "Survival": 6.5,
+    "Pitch": 27,
+    "Drive": 24,
+    "Pump": 70,
+    "Boom": 70,
+    "Out": -0.5,
+    "Window X": 26,
+    "Window Y": 20,
+    "Window W": 20,
+    "Window H": 6,
+    "Seed": 267
+  }
+}

@@ -12,7 +12,7 @@ log. Evidence markers as in `AGENTS.md`.
 - **Built:** the engine (`gen/automata.genexpr`), the scripts for the picture and for keeping the picture in the
   Set. 317 engine checks (t9) pass on the translated text and on the C++ that standalone Max 9.2.1 exports [measured:
   `test/host/check_engine.py`, with and without `--export`, 2026-12-02].
-- **Also built:** the patch `Automata 10.amxd`, its painters, its generator and its check. The smoke test in standalone
+- **Also built:** the patch `automata.amxd`, its painters, its generator and its check. The smoke test in standalone
   Max 9.2.1 passes, image as start picture included: no console errors, the automaton runs, Hold / Step / Reseed / Seed / window / Settings work
   [measured: `test/smoke/run_smoke.sh`, 2026-12-02].
 - **Tests in Live (t1, t2; 2026-12-02, Live 12.4.16, Max 9.1.5; `testlog/automata/2026-12-02.md`):** t1: the engine did
@@ -36,9 +36,12 @@ log. Evidence markers as in `AGENTS.md`.
   script boxes, info texts corrected, README images made by `test/preview/`. A fresh review found that Reseed In never started
   Pump and Boom (fixed) and many stale passages (README, design; corrected). 320 engine checks pass on the translated text;
   `tools/check.sh automata` is green. This state has not run in Max or Live, and its C++ export is not checked.
-- **Next:** the freeze (user), the presets (a template from the frozen device), the fresh-set test of the frozen device;
-  then the release (G71), on the user's word. The user has no time for the CPU reading and the open items of t7 before
-  it, so the release notes must not claim them.
+- **2026-12-03, release work:** device file renamed to `automata.amxd` (the device and the release stay Automata 10); frozen by the user
+  with Max 9.1.5, the 14 runtime files in it equal to the repository; 14 presets (G76) and their template.
+- **0.1.0-alpha.1 released (2026-12-03, user: "passt alles"):** GitHub pre-release, tag `automata-v0.1.0-alpha.1`. The frozen device and its presets ran in Live
+  12.4.16 on Max 9.1.5; reported as a whole.
+- **Next:** not tested or not reported: CPU, t7's items (silence, Hold, same note), Reseed In with Pump and Boom, saving and
+  reopening a Set, the C++ export of this state, Live's own screenshots (1.0).
 
 ## Next
 
@@ -55,6 +58,9 @@ log. Evidence markers as in `AGENTS.md`.
       (not seen again since t2; its console line is removed for the release).
 - [ ] **0i. Smoke test:** the recording is full (18 s of audio) before the timeline moves the controls, so its sound checks cover
       the defaults only. Record later, or longer.
+- [ ] **0j. Sync waits for the transport** (user, 2026-12-03; later, not for the first release): in Rate Mode Sync the automaton
+      should only start to run when Live's clock is started. Today it runs on at the last tempo while Live is stopped (design §3
+      "Transport stopped", README "The clock", engine check "the synced clock runs on at the last tempo"): all of them change then.
 - [ ] **0c. Surv, Age, Expo:** stay for now; perhaps they go (G56).
 
 - [x] **1. The shell**, README, CHANGELOG.

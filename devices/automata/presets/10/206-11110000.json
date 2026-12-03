@@ -1,0 +1,21 @@
+{
+  "name": "11110000",
+  "info": "The level dips at every step and swells back (Pump to the left).",
+  "values": {
+    "Rate": "1/2D",
+    "Direction": "SW",
+    "Gap": 15,
+    "Survival": 7.5,
+    "Pitch": 50,
+    "Age": 4,
+    "Width": 60,
+    "Drive": 11,
+    "Pump": -100,
+    "Out": -7.6,
+    "Window X": 97,
+    "Window Y": 60,
+    "Window W": 24,
+    "Window H": 21,
+    "Seed": 26
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "name": "01111110",
+  "info": "Every note moves the picture on and plays a plucked bass tone (Rate Mode Notes).",
+  "values": {
+    "Rate Mode": "Notes",
+    "Direction": "N",
+    "Gap": 10,
+    "Pitch": 48,
+    "Drive": 24,
+    "Pump": 80,
+    "Window X": 125,
+    "Window Y": 62,
+    "Window W": 5,
+    "Window H": 2,
+    "Seed": 541
+  }
+}

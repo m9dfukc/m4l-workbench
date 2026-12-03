@@ -1,0 +1,21 @@
+{
+  "name": "00111100",
+  "info": "The lowest pitch, about 16 Hz: single pulses instead of a tone.",
+  "values": {
+    "Rate": "1/8",
+    "Direction": "SW",
+    "Gap": 20,
+    "Survival": 5.5,
+    "Pitch": 12,
+    "Smooth": 0,
+    "Width": 30,
+    "Drive": 6,
+    "Out": -2.4,
+    "Window X": 49,
+    "Window Y": 32,
+    "Window W": 24,
+    "Window H": 8,
+    "Seed": 473,
+    "Pattern": "Lines Even"
+  }
+}

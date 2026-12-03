@@ -1,0 +1,21 @@
+{
+  "name": "01000001",
+  "info": "Every eighth note a hit that dies away: a gated tone.",
+  "values": {
+    "Rate": "1/8",
+    "Direction": "S",
+    "Gap": 8,
+    "Survival": 5.5,
+    "Pitch": 53,
+    "Smooth": 15,
+    "Drive": 24,
+    "Pump": 100,
+    "Out": -0.2,
+    "Window X": 63,
+    "Window Y": 68,
+    "Window W": 3,
+    "Window H": 45,
+    "Seed": 347,
+    "Pattern": "Lines"
+  }
+}

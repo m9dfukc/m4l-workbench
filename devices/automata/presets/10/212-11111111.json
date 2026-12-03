@@ -1,0 +1,17 @@
+{
+  "name": "11111111",
+  "info": "A few pixels in hard steps, on a clock. A plain, hollow tone.",
+  "values": {
+    "Direction": "W",
+    "Gap": 8,
+    "Survival": 5.5,
+    "Pitch": 64,
+    "Smooth": 0,
+    "Out": -4.0,
+    "Window X": 76,
+    "Window Y": 76,
+    "Window W": 5,
+    "Window H": 3,
+    "Seed": 959
+  }
+}

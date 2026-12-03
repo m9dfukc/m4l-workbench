@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Structural checks of the shell `Automata 10.amxd` without Max, against docs/automata-design.md 3 and 6-9. The
+"""Structural checks of the shell `automata.amxd` without Max, against docs/automata-design.md 3 and 6-9. The
 expectations below are written out here, not imported from the generator.
 
 Checked: device type and size; every parameter (class, names, type, range or items, default, unit, modulation,
@@ -8,7 +8,7 @@ the boxes without a parameter; panels, picture, what is shown in each of the thr
 overlaps in any of them; gen~, buffers, tempo, MIDI, counters, greying, the picture's drags, the state script and its
 dict, the development switches; the load order; Push banks; the project list and that every file exists.
 
-Usage: python3 devices/automata/scripts/check_shell.py [AMXD ...]   (default: devices/automata/Automata 10.amxd)
+Usage: python3 devices/automata/scripts/check_shell.py [AMXD ...]   (default: devices/automata/automata.amxd)
 Exit 0 when all checks pass, 1 otherwise.
 """
 
@@ -561,7 +561,7 @@ def check(amxd: Path) -> int:
 
 
 def main(argv: list[str]) -> int:
-    return max(check(f) for f in ([Path(a) for a in argv] or [DEVICE / "Automata 10.amxd"]))
+    return max(check(f) for f in ([Path(a) for a in argv] or [DEVICE / "automata.amxd"]))
 
 
 if __name__ == "__main__":

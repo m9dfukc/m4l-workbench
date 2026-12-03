@@ -7,7 +7,7 @@
 <sub>Preview renders, not screenshots: drawn outside Max and Live by `test/preview/render_preview.py` from the device's own
 scripts, with the picture after 5 seconds of the default sound. Screenshots from Live replace them with version 1.0.</sub>
 
-> **In development.** It runs in Live 12.4.16; the last small changes have not run in Live yet, and there is no release (see Status).
+> **Alpha.** The first release is 0.1.0-alpha.1. It runs in Live 12.4.16; what was not tested is in Status.
 
 **Automata 10** is a drone instrument for Ableton Live (a Max for Live instrument). It plays a moving picture: a
 field of cells (160 × 160, or fewer and larger ones), each alive or dead, that changes step by step: a *cellular automaton*. The rule: a living cell stays alive if
@@ -59,8 +59,13 @@ cells inside an orange window are read row by row as a waveform. The picture is 
 
 ## Install and requirements
 
-There is no release yet. **Development version:** clone this repository, add `devices/automata/` to Live's Places and drag
-`Automata 10.amxd` onto a MIDI track; it loads its other files (`automata.gendsp`, `automata_*.js`) from the same folder.
+**Release:** [**0.1.0-alpha.1**](https://github.com/m9dfukc/m4l-workbench/releases/tag/automata-v0.1.0-alpha.1) (GitHub pre-release, tag `automata-v0.1.0-alpha.1`), asset
+`Automata-10-0.1.0-alpha.1.zip`. Unzip it anywhere, add the folder `Automata 10` to Live's Places (or copy it into your User Library), and
+drag `Automata 10.amxd` onto a MIDI track. The presets lie in `Presets/` next to it and find the device by its file name, so keep the
+folder as it is.
+
+**Development version:** clone this repository, add `devices/automata/` to Live's Places and drag
+`automata.amxd` onto a MIDI track; it loads its other files (`automata.gendsp`, `automata_*.js`) from the same folder.
 
 Built for Live 12 with Max 9.1.5 (the version inside Live) or newer. Tested on macOS only, in Live 12.4.16 with Max 9.1.5
 (see Status); on Windows, Ctrl should take the place of Cmd, untested.
@@ -154,7 +159,7 @@ the dropped Image (on the picture) and State (invisible). Defaults: Palette Blac
 Seed*) on, Restart on Play (*On Play*) off, Brush 4. Keep Now is a button, not a parameter. To keep a colour for every new device, use *Save as Default Preset* in the menu of Live's device title bar. **Keep State** and
 **Keep Now** are grey in this version: after loading, the automaton always starts from its start picture.
 
-<!-- params-hidden: Automata 10.amxd = 10 -->
+<!-- params-hidden: automata.amxd = 10 -->
 | Parameter | Values | Kind | What it does |
 |---|---|---|---|
 | Tool | Win · Draw | not stored | What the mouse does in the picture. Win: move and resize the window. Draw: draw and erase cells. |
@@ -171,7 +176,7 @@ Seed*) on, Restart on Play (*On Play*) off, Brush 4. Keep Now is a button, not a
 
 ## Status
 
-Version 0.1 (in development). Changes: [`CHANGELOG.md`](CHANGELOG.md).
+Version 0.1.0-alpha.1. Changes: [`CHANGELOG.md`](CHANGELOG.md).
 
 - **Tested:** the sound engine on its own, outside Live (`test/host/check_engine.py`); the structure of the device file
   (`tools/check.sh automata`).
@@ -179,14 +184,13 @@ Version 0.1 (in development). Changes: [`CHANGELOG.md`](CHANGELOG.md).
 - **Tested in Live 12.4.16, in nine rounds (2026-12-02):** the first and third did not compile on Max 9.1.5 and were fixed; from the
   fourth on it runs there. The last round, with Cell Size, ended with "everything works". The rounds were reported as a whole, not
   item by item.
-- **Not run in Live or Max yet:** the changes after the ninth round (info texts, a hit of Pump and Boom from Reseed In, a size limit
-  for images, a removed console line).
+- **The frozen device of this release** (frozen with Max 9.1.5, 2026-12-03) ran in Live 12.4.16 with Max 9.1.5, with its presets
+  (afterwards eight were dropped and three got a new Rate). The author found no fault and reported it as a whole. Not reported: Reseed In with Pump and Boom, saving a Set and opening it again.
 - **Not tested in Live:** the processor load, Push. **Not checked separately:** Pump and Boom on silence, in Hold and on a repeated
   note; dropping an image, its file types, undo of a drop and whether the Set remembers the file; mapping Live's LFO to the trigger
   inputs.
 - **Known:** once, in the second round, the picture stayed white while Live was stopped. The cause is unknown; it was not seen again.
-- **Missing:** keeping the picture in the Set (built, switched off); Live's preset files (two presets, Init and `10010110`, come with
-  the release); a release.
+- **Missing:** keeping the picture in the Set (built, switched off); screenshots from Live.
 
 ## Origin and credits
 
@@ -196,7 +200,8 @@ tenth Processing sketch, on which the rule is based. Licence: MIT ([`LICENSE`](.
 ## For developers
 
 - Sound: `gen/automata.genexpr` → `automata.gendsp`. Scripts: `js/src/*.ts` → `automata_*.js`. Never edit the results.
-- Presets: `presets/10/*.json`; Live's `.adv` files come with the release (`tools/m4l_presets.py`).
+- Presets: `presets/10/*.json`; Live's `.adv` files are made from them for the release (`tools/m4l_presets.py`). `test/host/measure_presets.py` renders
+  them without Live and measures level and difference.
 - Device file: `scripts/bootstrap_shell.py` made it and will not overwrite it without `--force`. Once it has been edited
   in Max, the `.amxd` is the source of truth. `scripts/check_shell.py` checks it.
 - All checks: `tools/check.sh automata`. Engine: `test/host/check_engine.py`.
@@ -207,7 +212,7 @@ tenth Processing sketch, on which the rule is based. Licence: MIT ([`LICENSE`](.
 
 ```
 devices/automata/
-├── Automata 10.amxd   # the device (unfrozen)
+├── automata.amxd   # the device (unfrozen)
 ├── presets/            # presets as JSON, one folder per face
 ├── automata.gendsp     # generated from gen/automata.genexpr
 ├── automata_sketch.gendsp  # an early sketch, not used by the device

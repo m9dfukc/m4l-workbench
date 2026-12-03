@@ -1,0 +1,18 @@
+{
+  "name": "11101000",
+  "info": "The whole picture as one long wave, read at one pixel per sample. Noise with a slow change.",
+  "values": {
+    "Rate": "1/2",
+    "Direction": "E",
+    "Gap": 5,
+    "Survival": 5,
+    "Pitch Mode": "Size",
+    "Width": 100,
+    "Out": -3.8,
+    "Window X": 0,
+    "Window Y": 0,
+    "Window W": 160,
+    "Window H": 160,
+    "Seed": 597
+  }
+}

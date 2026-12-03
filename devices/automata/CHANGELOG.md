@@ -2,12 +2,15 @@
 
 SemVer per device; tags `automata-v<version>` (monorepo).
 
-## 0.1.0 (in development)
+## 0.1.0-alpha.1 — 2026-12-03
+
+First release (GitHub pre-release, tag `automata-v0.1.0-alpha.1`). Frozen with Live's bundled Max 9.1.5. 14 presets: Init, `10010110` and twelve more.
+The sections below are the development history up to this release.
 
 First version of **Automata 10**, the classical face. Tested in Live 12.4.16 nine times on 2026-12-02, round by round;
-the last test, with everything below except the first list, ended with "everything works" (user). Not tested: the processor load, Push.
+the ninth test, with everything below except the first list, ended with "everything works" (user). Not tested: the processor load, Push.
 
-Before the freeze (after the ninth test, not loaded in Live yet):
+Before the freeze (after the ninth test):
 
 - The console line "no picture after 3 s" is gone; the picture still asks until it has one.
 - Reseed In now starts Pump and Boom, as the Reseed button does.
@@ -41,7 +44,7 @@ After the fourth test in Live (it runs on Live's own Max 9.1.5):
 
 After the fifth test in Live:
 
-- New name: Automata 10 (device file `Automata 10.amxd`).
+- New name: Automata 10 (device file in the repository: `automata.amxd`; the release: `Automata 10.amxd`).
 - Pitch and MIDI notes transpose in Size (C1 = untransposed); Pitch and Smooth are no longer grey there.
 - An image dropped on the picture becomes the start picture, also after Reseed, until Seed, Gap or Pattern changes. The Set
   remembers the file.
@@ -52,7 +55,7 @@ After the fifth test in Live:
 - Rate starts at 1/16 again (it was 1/2T since the fifth test).
 - Cell Size in the settings: 1, 2, 4 or 8 pixels per cell. The window, Gap and Brush stay in pixels, so the pitch does not change.
   A change restarts the picture. The border is two cells thick at 1, one cell from 2 on.
-- Presets: Init and `10010110` (as JSON; Live's `.adv` files come with the release).
+- Presets: Init and `10010110`.
 
 First build:
 

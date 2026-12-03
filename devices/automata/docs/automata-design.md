@@ -1,6 +1,6 @@
 # Automata 10 — design of the first sketch
 
-The plan for the first device, `Automata 10.amxd` (the classical one). What the user decided is in
+The plan for the first device, `automata.amxd` (the classical one). What the user decided is in
 `evaluation-2026-12-02.md` (U1–U12, V1–V8, G1–G75) and is not repeated here. This document settles the
 technical points that were left open.
 

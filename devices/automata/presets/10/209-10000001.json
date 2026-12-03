@@ -1,0 +1,21 @@
+{
+  "name": "10000001",
+  "info": "Every note moves the picture on; the window's size sets the pitch and notes transpose it. With Boom.",
+  "values": {
+    "Rate Mode": "Notes",
+    "Direction": "SE",
+    "Gap": 12,
+    "Survival": 8,
+    "Pitch": 17,
+    "Pitch Mode": "Size",
+    "Drive": 12,
+    "Pump": 70,
+    "Boom": 60,
+    "Out": -3.3,
+    "Window X": 10,
+    "Window Y": 136,
+    "Window W": 34,
+    "Window H": 7,
+    "Seed": 414
+  }
+}

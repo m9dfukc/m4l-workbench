@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Render the face of Automata 10 to PNG without Max, Live or a browser (README images until Live screenshots replace them).
 
-1. The boxes, their rects and the defaults are read from `Automata 10.amxd`; the picture is the engine's own, after
+1. The boxes, their rects and the defaults are read from `automata.amxd`; the picture is the engine's own, after
    --seconds of the default sound (test/host: the text of gen/automata.genexpr translated to C++).
 2. make_preview.mjs: the real painters and the real picture script draw into a recording mgraphics.
 3. Pillow rasterises the recording (tg's render_preview.py): shapes 4x supersampled, text at the output scale.
@@ -176,7 +176,7 @@ def picture(out: Path, seconds: float) -> tuple[list[float], list[float]]:
 
 def face() -> tuple[list[dict], dict[str, float], float]:
     """The boxes that are shown when the device has just been loaded, back to front."""
-    pat = read_amxd(DEVICE / "Automata 10.amxd")[1]["patcher"]
+    pat = read_amxd(DEVICE / "automata.amxd")[1]["patcher"]
     boxes, window = [], {}
     for b in (x["box"] for x in pat["boxes"]):
         if not b.get("presentation") or b.get("hidden"):

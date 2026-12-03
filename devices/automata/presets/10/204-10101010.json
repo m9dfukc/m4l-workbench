@@ -1,0 +1,21 @@
+{
+  "name": "10101010",
+  "info": "One column of pixels as the wave. A bright tone in the middle, the picture runs in 32nd notes.",
+  "values": {
+    "Rate": "1/32",
+    "Direction": "N",
+    "Gap": 33,
+    "Survival": 5.5,
+    "Pitch": 46,
+    "Smooth": 60,
+    "Width": 40,
+    "Drive": 12,
+    "Out": -7.1,
+    "Window X": 52,
+    "Window Y": 0,
+    "Window W": 1,
+    "Window H": 160,
+    "Seed": 117,
+    "Pattern": "Grid Even"
+  }
+}
