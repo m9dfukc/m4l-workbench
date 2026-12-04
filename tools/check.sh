@@ -12,6 +12,8 @@
 #   4. every .amxd/.maxpat of the device (its folder, test/ and test/*/) must parse with maxdiff;
 #      prints a short summary
 #   5. device checks: every devices/<name>/scripts/check_*.py (python3, exit 0 = pass)
+#   5b. face style: tools/check_face.py checks the .amxd faces against docs/style/tokens.json
+#      (errors fail; warnings are printed for review, deliberate ones are excepted in the tokens)
 #   6. README parameter reference: tools/readme_params.py fills (or, with --no-write, checks) the
 #      parameter blocks of devices/<name>/README.md from the .amxd shells (skipped while the
 #      device has no .amxd yet, e.g. during a port's analysis)
@@ -149,6 +151,15 @@ else
   for c in "${CHECKS[@]}"; do
     python3 -B "$c" || FAIL=1
   done
+fi
+
+# --- 5b: face style ---------------------------------------------------------------
+step "face style (docs/style)"
+FACES=("$DIR"/*.amxd)
+if [ ${#FACES[@]} -eq 0 ]; then
+  echo "no .amxd yet (skipped)"
+else
+  python3 -B "$ROOT/tools/check_face.py" "$DEVICE" || FAIL=1
 fi
 
 # --- 6: README parameter reference ------------------------------------------------

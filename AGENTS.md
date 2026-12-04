@@ -48,7 +48,7 @@ This file is shared by every agent. `CLAUDE.md` imports it and adds Claude Code'
   without those tools use the skill's content and skip those steps.
 - The rules in `.claude/rules/*.md` govern the files their `paths` frontmatter matches
   (`gen.md`: GenExpr, `max-patch.md`: patches and `.amxd`, `v8-js.md`: TypeScript/v8,
-  `device-readme.md`: device READMEs). Read the matching rule before you edit or review such a
+  `device-readme.md`: device READMEs, `face.md`: device faces). Read the matching rule before you edit or review such a
   file; deliberate conventions there are not defects.
 
 ## Environment (checked 2026-11-24, Max version 2026-11-26)
@@ -160,6 +160,16 @@ Every device has a user-facing `devices/<name>/README.md` with a fixed structure
 it does, install, faces, generated parameter blocks, status, credits, developer part). The
 convention is the rule `.claude/rules/device-readme.md`.
 
+### Faces
+
+Every face meets the workbench style guide `docs/style/style-guide.md`: a design bar (the user is a
+designer; every device must meet high design standards), one vocabulary in two registers (instrument
+and type) that a face may combine, room for experiment within guardrails, and a review checklist.
+The guide sets the target, not the status quo (user, 2026-12-04: every device is before 1.0 and its
+UI can still improve); its section 13 lists the gap per device for their face reviews.
+Its measurable half `docs/style/tokens.json` is checked by `tools/check_face.py`. The rule is
+`.claude/rules/face.md`.
+
 ## Evidence markers (all docs)
 
 - **[sourced]**: an external source exists (docs, repo, forum), linked.
@@ -198,16 +208,17 @@ at its top (port documents: `[observed: parser]`, `[observed: <screenshot>]`).
 | `TODO.md` | The workbench's TODO: status (the devices, the next step), open points, open checks in Max/Live shared by every device, done log — **start here**, then the device's `TODO.md` ("Status and TODO files") |
 | `devices/<name>/` | One device: `<Name>.amxd` + generated runtime files (flat), `README.md` (user-facing), `CHANGELOG.md`, `TODO.md` (the device's status, open points, open checks, done log), `gen/`, `js/src/`, `scripts/` (shell generator + checks), `test/`, `docs/` (`img/` = README images), `reference/` |
 | `docs/research/notes/` | Research reports with all URLs. **Search here before researching anew** |
+| `docs/style/` | Face style guide (`style-guide.md`) and its tokens (`tokens.json`); `tools/style_page.py` draws it as `build/style/style-guide.html` with every face rendered by its own painters (local only: embeds Ableton's fonts) |
 | `docs/handoffs/` | Session handoffs — local only, gitignored; newest is current, never delete |
 | `docs/reviews/` | Reports of the `fresh-review` skill — local only, gitignored |
-| `tools/check.sh <device>` | Offline check chain: gencheck (Max 9.1.5 + 9.2.0, strict) → regenerate `.gendsp` → TS build → maxdiff parse of every patch → device `scripts/check_*.py` → README parameter blocks (`tools/readme_params.py`). Must pass before every `live-test` handover and commit |
+| `tools/check.sh <device>` | Offline check chain: gencheck (Max 9.1.5 + 9.2.0, strict) → regenerate `.gendsp` → TS build → maxdiff parse of every patch → device `scripts/check_*.py` → face style (`tools/check_face.py`) → README parameter blocks (`tools/readme_params.py`). Must pass before every `live-test` handover and commit |
 | `tools/setup-git.sh` | Sets the maxdiff textconv drivers in `.git/config` (run once per clone) |
 | `tools/live/` | **Optional** Live automation (off by default): `harness.mjs`, `check-instrument.mjs` (output in `build/<device>/live/`), `README.md` = install; `local.json` = the switch (gitignored) |
 | `tools/` (uv project) | `m4l-analyze` (health check, Welch-PSD distance, `--null`), `m4l-boxref <class>` (real Max-saved box JSON from the local Max/Live installation — ground truth for patch JSON), py2max for test patches; `tools/vendor/` = pinned gencheck + maxdiff (`VENDOR.md`) |
 | `reference/` | `m4l-production-guidelines.md`, `patch-code-standard.md` (Ableton), `m4l.md` (compact `live.*` reference) |
 | `build/`, `dist/`, `testlog/` | gen~ exports and test output; frozen release builds; test logs of the `live-test` skill — all local only, gitignored |
 | `_tmp/` | User's scratch space; ignored, never delete |
-| `.claude/` | `rules/` (`gen.md`, `max-patch.md`, `v8-js.md`, `device-readme.md`, by path; `counterparts.md`, always), `skills/` (own: `live-test`, `live-harness`, `reaktor-port`, `m4l-release`, `fresh-review`, `preset-import`; from `mattpocock/skills` @ `5863806`: `grill-me`/`grilling`, `research`, `handoff` — the last adapted to save in `docs/handoffs/`), `agents/` (`fresh-reviewer.md`, `gemini-counterpart.md`) |
+| `.claude/` | `rules/` (`gen.md`, `max-patch.md`, `v8-js.md`, `device-readme.md`, `face.md`, by path; `counterparts.md`, always), `skills/` (own: `live-test`, `live-harness`, `reaktor-port`, `m4l-release`, `fresh-review`, `preset-import`; from `mattpocock/skills` @ `5863806`: `grill-me`/`grilling`, `research`, `handoff` — the last adapted to save in `docs/handoffs/`), `agents/` (`fresh-reviewer.md`, `gemini-counterpart.md`) |
 | `.agents/skills` | Symlink to `.claude/skills` for agents that read `.agents/` (Antigravity) |
 | `.mcp.json` | Project MCP servers: `gemini` (`m9dfukc/antigravity-mcp`, pinned commit) |
 
