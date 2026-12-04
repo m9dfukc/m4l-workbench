@@ -1,7 +1,7 @@
 // Pure page logic for aliasing_pages (v8): which objects are visible for a page / mode state, which are
 // greyed out, and the theme colours of panels, markers and meters. The two devices (D55): face "hybrid"
-// (Aliasing Anti, "Aliasing A": four pages, the 72-cell matrix on page Mod, two LFOs) and face "r"
-// (Aliasing Rungler, "Aliasing R": seven side pages, a modulation strip showing the eight cells of one of
+// (Aliasing Anti, `aliasing-a.amxd`: four pages, the 72-cell matrix on page Mod, two LFOs) and face "r"
+// (Aliasing Rungler, `aliasing-r.amxd`: seven side pages, a modulation strip showing the eight cells of one of
 // fourteen targets, one LFO and a Rungler). The former face "b" is gone.
 // Scripting names (set by scripts/bootstrap_shell.py) carry the rule:
 //   <area>_<rest>       area = a page of the face: hybrid lfo | mod | tone | out (LFO · Env, Mod, Tone,

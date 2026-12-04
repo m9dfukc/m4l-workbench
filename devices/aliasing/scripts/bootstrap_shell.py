@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Bootstrap of the two Aliasing shells, v0.4 (D55): Aliasing Anti (Aliasing A.amxd, the hybrid face, two
-LFOs) and Aliasing Rungler (Aliasing R.amxd, the former option (b) face, one LFO and a Rungler), both on the
+"""Bootstrap of the two Aliasing shells, v0.4 (D55): Aliasing Anti (aliasing-a.amxd, the hybrid face, two
+LFOs) and Aliasing Rungler (aliasing-r.amxd, the former option (b) face, one LFO and a Rungler), both on the
 same gen~ core, display, page script and painters.
 
 Starts from Live's own instrument template (Max Instrument.amxd), keeps its patcher settings and
@@ -61,7 +61,7 @@ FACES = ("hybrid", "r")
 STRIP_FACES = ("r",)  # faces with the modulation strip and side pages (layout_r)
 FACE_WIDTH = {"hybrid": 918.0, "r": 800.0}  # hybrid: 968 - 50 since the compact pointer rows (D47)
 # File names are short, the devices' names are spoken out in the texts and documents (user, 2026-11-29)
-FACE_FILE = {"hybrid": "Aliasing A.amxd", "r": "Aliasing R.amxd"}
+FACE_FILE = {"hybrid": "aliasing-a.amxd", "r": "aliasing-r.amxd"}
 FACE_TITLE = {"hybrid": "Aliasing A", "r": "Aliasing R"}
 FACE_NAME = {"hybrid": "Aliasing Anti", "r": "Aliasing Rungler"}  # the device's name in the info texts
 GEN = "aliasing"  # gen~ @gen <name>: both devices run gen/aliasing.genexpr (D55)
@@ -1578,7 +1578,7 @@ def layout_table(face: str) -> str:
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--face", choices=FACES, default="hybrid",
-                    help="hybrid (Aliasing A.amxd, Aliasing Anti) or r (Aliasing R.amxd, Aliasing Rungler)")
+                    help="hybrid (aliasing-a.amxd, Aliasing Anti) or r (aliasing-r.amxd, Aliasing Rungler)")
     ap.add_argument("--template", type=Path, default=TEMPLATE, help="Live's Max Instrument.amxd")
     ap.add_argument("--out", type=Path, default=None, help="output .amxd (default: the face's file in the device folder)")
     ap.add_argument("--force", action="store_true", help="overwrite an existing output (discards Max edits)")

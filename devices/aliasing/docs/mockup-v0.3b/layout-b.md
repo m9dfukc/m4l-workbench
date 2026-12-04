@@ -1,4 +1,4 @@
-# aliasing — face layout: Aliasing Rungler (`Aliasing R.amxd`, face r, formerly option (b); regenerated for v0.4)
+# aliasing — face layout: Aliasing Rungler (`aliasing-r.amxd`, face r, formerly option (b); regenerated for v0.4)
 
 **v0.4 (2026-11-29):** the table below is regenerated for v0.4; the grid rules D76–D80 of `../v0.4-design.md` (UI review 2026-11-29) override the rects quoted in the bullets where they differ.
 

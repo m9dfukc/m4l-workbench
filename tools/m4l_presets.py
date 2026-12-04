@@ -7,7 +7,7 @@ template that Live saved once from the frozen release device, so the presets can
 the device changes.
 
   presets/presets.json        manifest: one entry per shell ("faces"), e.g.
-                              {"faces": {"A": {"shell": "Aliasing A.amxd", "release": "Aliasing Anti"}},
+                              {"faces": {"A": {"shell": "aliasing-a.amxd", "release": "Aliasing Anti"}},
                                "ui_state": ["Page", ...]}
                               "release" is the file name of the frozen device (without .amxd);
                               "ui_state" names stored parameters that are no part of a sound: a

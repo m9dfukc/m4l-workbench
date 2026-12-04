@@ -27,7 +27,7 @@ DEVICE = HERE.parents[1]
 ROOT = DEVICE.parents[1]
 CHROME = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
 # face letter -> (shell, preview title of its default page)
-FACES = {"a": ("Aliasing A.amxd", "LFO · Env page"), "r": ("Aliasing R.amxd", "LFO page")}
+FACES = {"a": ("aliasing-a.amxd", "LFO · Env page"), "r": ("aliasing-r.amxd", "LFO page")}
 # Appended to the preview: after the painters ran, each canvas becomes a <pre> with its PNG data URL.
 HOOK = """<script>
 setTimeout(() => {

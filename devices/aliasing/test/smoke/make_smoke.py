@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Smoke-test patch for standalone Max: one face's own boxes (v0.4: hybrid = Aliasing A.amxd, r =
-Aliasing R.amxd, from scripts/bootstrap_shell.py) with plugout~ replaced by sfrecord~, plus a runner that
+"""Smoke-test patch for standalone Max: one face's own boxes (v0.4: hybrid = aliasing-a.amxd, r =
+aliasing-r.amxd, from scripts/bootstrap_shell.py) with plugout~ replaced by sfrecord~, plus a runner that
 switches to the NonRealTime driver, records a few seconds while it pages through the face, flips modes,
 write shapes and states, section switches, the strip target (face r) and a few matrix cells (Voice /
 Read Osc / Env feedback), drops a test file on the sample drop (D50-D54: hybrid FIT with drop_fit.wav, r 1:1

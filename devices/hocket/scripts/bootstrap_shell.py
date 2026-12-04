@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Bootstrap of Hocket's shell `Hocket.amxd` (devices/hocket), copied 2026-12-01 from tg's variant generator
+"""Bootstrap of Hocket's shell `hocket.amxd` (devices/hocket), copied 2026-12-01 from tg's variant generator
 devices/tg/_legacy/scripts/bootstrap_shell_b.py (tg B "Step", docs/variant-b.md) and so far unchanged in what it
 builds: tg A's v0.1 generator (shell_v01.py, a copy in this folder) with B's engine and face. Hocket's own names:
-the file Hocket.amxd, the engine `gen~ @gen hocket` (gen/hocket.genexpr -> hocket.gendsp), the scripts
+the file hocket.amxd, the engine `gen~ @gen hocket` (gen/hocket.genexpr -> hocket.gendsp), the scripts
 hocket_voices.js, hocket_scope.js and hocket_paint_*.js (renamed in build() below, so the runtime files never
 collide with tg's).
 
@@ -235,7 +235,7 @@ def rename_runtime(name: str) -> str:
 
 def install() -> None:
     """Point shell_v01's module globals at Hocket (its functions read them at call time)."""
-    A.OUT_FILE = "Hocket.amxd"
+    A.OUT_FILE = "hocket.amxd"
     A.TITLE = "Hocket"
     A.GEN = "hocket"
     A.WIDTH = WIDTH

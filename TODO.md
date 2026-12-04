@@ -143,7 +143,9 @@ new check takes the next free number (27).
   In, Step In) keep showing the modulated value: they exist to be modulated. All five shells load in Live with a
   clean console and every painted control found [measured: Live harness 2026-12-04, build/<device>/live/2026120420*];
   the look under an LFO: tg (a control whose short name equals its long name) and Automata 10 by the user. Max 9.1.5: open. Details:
-  `devices/tg/docs/shell-interface.md` §6.2.
+  `devices/tg/docs/shell-interface.md` §6.2. Live's LFO maps stepped parameters (enum: synced Rates, menus,
+  switches) only in Remote mode; Modulate refuses them ("does not support this operation") [measured: user,
+  2026-12-04, aliasing Write Rate]; the READMEs say so.
 - 2026-12-01: **`tools/m4l_presets.py` reads presets in subfolders** (tg's face-r2 run: one folder per
   converted snapshot bank): `preset_files()` lists the face folder recursively in path order, and `make`
   writes each `.adv` into the same subfolder, numbered within it, with one `../` more per folder level

@@ -10,9 +10,9 @@ are **ports of Native Instruments Reaktor ensembles**; others are original desig
    design inspired by** the Reaktor User Library ensemble **aliasing Synth** by D. Pank (user,
    2026-11-26: name the author only as "D. Pank"; no author contact before releases). An audio table
    is written and read at different ("careless") speeds; the resulting errors are the sound. 5 voices.
-   Since v0.4 two devices on one DSP and shared runtime files: *Aliasing Anti* = `Aliasing A.amxd`
-   (two LFOs) and *Aliasing Rungler* = `Aliasing R.amxd` (one LFO and a Rungler after Rob Hordijk).
-   File names use the short forms, documents the full names (user, 2026-11-29).
+   Since v0.4 two devices on one DSP and shared runtime files: *Aliasing Anti* = `aliasing-a.amxd`
+   (two LFOs) and *Aliasing Rungler* = `aliasing-r.amxd` (one LFO and a Rungler after Rob Hordijk).
+   File names use the short forms, documents the full names (user, 2026-11-29; naming rule below).
 3. **Second device: *Tangled Geometry*** (`devices/tg/`, file `tg.amxd`), an **original design inspired
    by** the Reaktor User Library ensemble **TG-1S** (one engine of TG-8H; sources in
    `devices/tg/reference/reaktor/README.md`). User, 2026-11-30: its authors are named loosely, no
@@ -124,6 +124,11 @@ This file is shared by every agent. `CLAUDE.md` imports it and adds Claude Code'
   get the original's material for it (ensemble files, screenshots) and the local parser, code
   and output (user, 2026-11-30). Stage 2 (Gemini builds
   modules as an Orca worker in its own worktree) only later, as a pilot.
+- **Names (user, 2026-12-04):** device files in the development folders are lowercase short forms with
+  hyphens (`tg.amxd`, `automata.amxd`, `hocket.amxd`, `aliasing-a.amxd`, `aliasing-r.amxd`, `fsm.amxd`),
+  as the folders; releases (`dist/`, zips, frozen files) and documents use the full names, capitalised and
+  without abbreviations (*Aliasing Anti*, *Tangled Geometry*, *Automata 10*). Exception: the panel is
+  called **FSM** in documents and releases, never "Finite State Machine"; its folder stays `fsm`.
 - **Languages/tools:** control logic in TypeScript, bundled by esbuild to CommonJS for `v8`
   (`tools/js-build.mjs`); Python tools (analysis, null tests, spectra) as a uv project in
   `tools/`. GenExpr is checked with the vendored gencheck (`tools/vendor/`).

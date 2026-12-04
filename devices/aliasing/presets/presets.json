@@ -1,7 +1,7 @@
 {
   "faces": {
-    "A": { "shell": "Aliasing A.amxd", "release": "Aliasing Anti" },
-    "R": { "shell": "Aliasing R.amxd", "release": "Aliasing Rungler" }
+    "A": { "shell": "aliasing-a.amxd", "release": "Aliasing Anti" },
+    "R": { "shell": "aliasing-r.amxd", "release": "Aliasing Rungler" }
   },
   "ui_state": ["Page", "Display Mode", "Drop Fit", "Mod Target"]
 }

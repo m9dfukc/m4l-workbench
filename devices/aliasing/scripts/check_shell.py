@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Structural checks of an Aliasing shell (Aliasing A.amxd = Aliasing Anti, the hybrid face; Aliasing R.amxd =
+"""Structural checks of an Aliasing shell (aliasing-a.amxd = Aliasing Anti, the hybrid face; aliasing-r.amxd =
 Aliasing Rungler, face r) without Max.
 
 - every patch cord connects existing boxes within their inlet/outlet counts
@@ -23,7 +23,7 @@ Aliasing Rungler, face r) without Max.
   live.tab has multiline 1 (D44)
 - every painted live.* object names an existing aliasing_paint_*.js; referenced JS files exist
 
-Usage: python3 devices/aliasing/scripts/check_shell.py [AMXD ...]   (default: every devices/aliasing/Aliasing*.amxd)
+Usage: python3 devices/aliasing/scripts/check_shell.py [AMXD ...]   (default: every devices/aliasing/aliasing-*.amxd)
 Exit 0 when all checks pass, 1 otherwise.
 """
 
@@ -85,7 +85,7 @@ def states_of(face: str) -> list[dict]:
 
 
 def main(argv: list[str]) -> int:
-    files = [Path(a) for a in argv] or sorted(DEVICE.glob("Aliasing*.amxd"))
+    files = [Path(a) for a in argv] or sorted(DEVICE.glob("aliasing-*.amxd"))
     return max(check(f) for f in files)
 
 

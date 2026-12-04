@@ -2,8 +2,8 @@
 
 | | Light theme | Dark theme |
 |---|---|---|
-| **Aliasing Anti** (`Aliasing A.amxd`) | ![Aliasing Anti, light theme](docs/img/aliasing-a-light.png) | ![Aliasing Anti, dark theme](docs/img/aliasing-a-dark.png) |
-| **Aliasing Rungler** (`Aliasing R.amxd`) | ![Aliasing Rungler, light theme](docs/img/aliasing-r-light.png) | ![Aliasing Rungler, dark theme](docs/img/aliasing-r-dark.png) |
+| **Aliasing Anti** (`aliasing-a.amxd`) | ![Aliasing Anti, light theme](docs/img/aliasing-a-light.png) | ![Aliasing Anti, dark theme](docs/img/aliasing-a-dark.png) |
+| **Aliasing Rungler** (`aliasing-r.amxd`) | ![Aliasing Rungler, light theme](docs/img/aliasing-r-light.png) | ![Aliasing Rungler, dark theme](docs/img/aliasing-r-dark.png) |
 
 <sub>Preview renders of the device files (default page), drawn outside Live by
 `test/preview/readme_images.py`; screenshots from Live replace them with version 1.0.</sub>
@@ -14,8 +14,8 @@ different, "careless" speeds; what the reader finds there was written at the wro
 mistakes are the sound: buzzing, stepped, glitching waveforms that change drastically with the
 smallest move of either speed. Filters, a resonator and a colouring limiter shape it from bizarre to
 atmospheric. It comes as two devices on the same sound engine: **Aliasing Anti** (the file
-`Aliasing A.amxd`, short "A"), the classic one with two LFOs and the whole mod matrix on one page, and
-**Aliasing Rungler** (`Aliasing R.amxd`, short "R"), where a Rungler driven by the two pointers takes
+`aliasing-a.amxd`, short "A"), the classic one with two LFOs and the whole mod matrix on one page, and
+**Aliasing Rungler** (`aliasing-r.amxd`, short "R"), where a Rungler driven by the two pointers takes
 the place of the second LFO. Each comes with its own presets.
 
 ## What it does
@@ -103,8 +103,8 @@ find it by its file name next to them. The device files carry no version in thei
 version replaces them in place and your Sets and presets keep working.
 
 Live Sets made with 0.3.0-beta.1 (`Aliasing.amxd`, `Aliasing B.amxd`) do not find these devices by
-themselves. Unfrozen, the devices load from a clone of this repository as `Aliasing A.amxd` and
-`Aliasing R.amxd` (add the folder to Live's Places).
+themselves. Unfrozen, the devices load from a clone of this repository as `aliasing-a.amxd` and
+`aliasing-r.amxd` (add the folder to Live's Places).
 
 **Requirements:** Ableton Live 12 with Max for Live (Suite, or Standard with the Max for Live add-on)
 and **Max 9**, which Live bundles since 12.2 (the device uses Max's `v8` JavaScript engine). Tested on
@@ -115,11 +115,11 @@ macOS with Live 12.4.16 and its bundled Max 9.1.5, and with Max 9.2.1. Not teste
 
 Both run the same DSP file; each uses its own part of it.
 
-- **Aliasing Anti** (`Aliasing A.amxd`, 918 px): two LFOs. The Write and Read rows on the left, the
+- **Aliasing Anti** (`aliasing-a.amxd`, 918 px): two LFOs. The Write and Read rows on the left, the
   table display with the Size slider in the middle, four pages on the right: *LFO · Env*, *Mod* (the
   whole 8 × 9 matrix, one row per target), *Tone* (Drive, Band, Resonator; the display shows the tone
   curve) and *Global*.
-- **Aliasing Rungler** (`Aliasing R.amxd`, 800 px): one LFO and the Rungler. A wider table display at
+- **Aliasing Rungler** (`aliasing-r.amxd`, 800 px): one LFO and the Rungler. A wider table display at
   the top with seven side pages (*LFO*, *Rungler*, *Env*, *Band*, *Res*, *Limit*, *Global*); below it a
   **modulation strip** that shows the eight depths of one of 17 targets, picked in the *Mod* menu (a dot
   marks every target that is modulated; *Clear* sets the shown target's depths to 0); at the bottom a
@@ -131,6 +131,11 @@ Every parameter Live can automate, with the name Live shows. The descriptions ar
 Info View. The tables between the `params` markers are generated from the device files by
 `tools/readme_params.py` (run by `tools/check.sh aliasing`); edit the sentences around them, not the
 tables.
+
+Live's LFO reaches every parameter in *Remote* mode; in *Modulate* mode Live refuses the stepped ones (the
+synced Rates, the shapes and modes, Slope: "The selected parameter does not support this operation"), so map
+those in Remote mode. Under the LFO in Modulate mode a dial keeps its pointer at your setting and shows the
+modulation as a ring in Live's modulation colour.
 
 ### Write (A: top left · R: bottom left)
 
@@ -391,7 +396,7 @@ Not automatable: they are either stored with the Live Set or not stored at all. 
 rows as they were written, drawn or dropped, so a Set reopens with the same table; *Sample Drop* is the
 invisible drop zone behind the display.
 
-<!-- params-hidden: Aliasing A.amxd = A, Aliasing R.amxd = R -->
+<!-- params-hidden: aliasing-a.amxd = A, aliasing-r.amxd = R -->
 | Parameter | Values | Kind | What it does |
 |---|---|---|---|
 | Sample Drop | file path | not stored | Drop an audio file onto the table display: it becomes the table of all five voices (FIT or 1:1, see Drop Fit). |
@@ -479,8 +484,8 @@ Offline checks: `tools/check.sh aliasing` from the repository root.
 
 ```
 devices/aliasing/
-├── Aliasing A.amxd        # unfrozen shell (Max Instrument): Aliasing Anti
-├── Aliasing R.amxd        # unfrozen shell: Aliasing Rungler (same runtime files, D55)
+├── aliasing-a.amxd        # unfrozen shell (Max Instrument): Aliasing Anti
+├── aliasing-r.amxd        # unfrozen shell: Aliasing Rungler (same runtime files, D55)
 ├── aliasing.gendsp        # generated from gen/aliasing.genexpr (one gen~, 5-voice loop, both devices)
 ├── aliasing_*.js          # bundled from js/src/*.ts (v8ui display incl. sample drop, v8 pages, painters)
 ├── gen/                   # GenExpr sources

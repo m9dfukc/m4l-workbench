@@ -5,6 +5,8 @@ never released; their decisions are in `docs/`.
 
 ## Unreleased
 
+- **Device files renamed** in the development folder (user, 2026-12-04): `Aliasing A.amxd` → `aliasing-a.amxd`,
+  `Aliasing R.amxd` → `aliasing-r.amxd`. The release names stay *Aliasing Anti* and *Aliasing Rungler*.
 - **Modulation ring** (G126): under Live's LFO in Modulate mode a dial's pointer, arc and value stay at the base value
   and the stretch of the ring between the base and the modulated value is drawn in Live's theme colour Modulation;
   the Size slider shows it as a thin line along its bottom edge; number fields and the matrix cells show the base.

@@ -1,7 +1,7 @@
 # TODO — aliasing
 
-Start here for work on this device (Aliasing Anti = `Aliasing A.amxd`, Aliasing Rungler =
-`Aliasing R.amxd`). The workbench's own items (toolchain, setup, open checks every device shares)
+Start here for work on this device (Aliasing Anti = `aliasing-a.amxd`, Aliasing Rungler =
+`aliasing-r.amxd`). The workbench's own items (toolchain, setup, open checks every device shares)
 are in the root [`TODO.md`](../../TODO.md). Status first, then open items, then open checks in
 Max/Live, then the done log. Evidence markers as in `AGENTS.md`.
 

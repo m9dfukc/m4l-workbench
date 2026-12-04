@@ -40,8 +40,10 @@ Hand over (like `live-test`):
    `dist/<Device Name>/<Device Name>.amxd` (`dist/` is gitignored), close without saving the
    unfrozen one. **No version in the file name:** presets and users' Sets find a device by its
    file name, so it stays the same across releases (the version goes into the zip name). The
-   release name may be longer than the repo's file name (aliasing: `Aliasing A.amxd` →
-   `Aliasing Anti.amxd`, D97). Several devices or faces: one folder and one frozen file each.
+   release name is the device's full name, capitalised and without abbreviations, while the repo's
+   file name is lowercase (aliasing: `aliasing-a.amxd` → `Aliasing Anti.amxd`, D97; tg: `tg.amxd` →
+   `Tangled Geometry.amxd`; user, 2026-12-04). Several devices or faces: one folder and one frozen
+   file each.
 2. In a **fresh Live set** (ideally with the workbench folder not on any search path, e.g.
    temporarily renamed), load the frozen device from `dist/`: console clean? parameters and
    presets restore after save/reload of the set? sound as in the last test?

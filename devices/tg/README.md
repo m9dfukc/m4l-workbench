@@ -168,6 +168,11 @@ Every parameter Live can automate, with the name Live shows. The descriptions ar
 Info View. The tables between the `params` markers are generated from the device file by
 `tools/readme_params.py` (run by `tools/check.sh tg`); edit the sentences around them, not the tables.
 
+Live's LFO reaches every parameter in *Remote* mode; in *Modulate* mode Live refuses the stepped ones (the
+Sync menus, Sync Length, AA, the switches: "The selected parameter does not support this operation"), so map
+those in Remote mode. Under the LFO in Modulate mode a dial keeps its pointer at your setting and shows the
+modulation as a ring in Live's modulation colour.
+
 ### Voice channels (Voices panel: the bars and the Value row)
 
 The bars and the Value row show one channel at a time (the tab on the left). All 32 values run from 0 to

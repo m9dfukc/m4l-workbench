@@ -75,6 +75,11 @@ Built for Live 12 with Max 9.1.5 (the version inside Live) or newer. Tested on m
 The tables are made from the device file by `tools/readme_params.py` (run by `tools/check.sh automata`). Edit the
 sentences around them, not the tables.
 
+Live's LFO reaches every parameter in *Remote* mode; in *Modulate* mode Live refuses the stepped ones (Rate in
+Sync mode, Rate Mode, Pattern, the switches: "The selected parameter does not support this operation"), so map
+those in Remote mode. Under the LFO in Modulate mode a dial keeps its pointer at your setting and shows the
+modulation as a ring in Live's modulation colour.
+
 ### Text column (right of the picture)
 
 *Win* and *Draw* at the top choose what the mouse does in the picture. Below them stand the window's numbers (Win) or the

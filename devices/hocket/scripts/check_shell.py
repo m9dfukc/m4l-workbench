@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Structural checks of Hocket's shell (`Hocket.amxd`) without Max: tg A's v0.1 checker (shellcheck_v01.py, a copy
+"""Structural checks of Hocket's shell (`hocket.amxd`) without Max: tg A's v0.1 checker (shellcheck_v01.py, a copy
 in this folder of devices/tg/_legacy/scripts/check_shell_v01.py) with tg B's face and Hocket's file names in place
 of tg A's, plus B's own wiring. Copied 2026-12-01 from devices/tg/_legacy/scripts/check_shell_b.py.
 
-Usage: python3 devices/hocket/scripts/check_shell.py [AMXD]   (default: devices/hocket/Hocket.amxd)
+Usage: python3 devices/hocket/scripts/check_shell.py [AMXD]   (default: devices/hocket/hocket.amxd)
 Exit 0 when all checks pass, 1 otherwise.
 """
 
@@ -14,7 +14,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 DEVICE = HERE.parent
-AMXD = DEVICE / "Hocket.amxd"
+AMXD = DEVICE / "hocket.amxd"
 
 # A's checker, with B's engine and counts in place of A's (each replacement must apply exactly once)
 SUBS = [

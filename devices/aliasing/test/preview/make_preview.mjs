@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Preview of an Aliasing face without Max (v0.4: Aliasing A.amxd = hybrid, Aliasing R.amxd = face r):
+// Preview of an Aliasing face without Max (v0.4: aliasing-a.amxd = hybrid, aliasing-r.amxd = face r):
 // renders the real painter and display bundles (devices/aliasing/aliasing_paint_*.js,
 // aliasing_display.js) into HTML canvases through a small mgraphics -> Canvas 2D adapter, with the
 // boxes, ranges and initial values of the shell and the table / display data of a host render
@@ -36,7 +36,7 @@ function readAmxd(path) {
 	return JSON.parse(buf.subarray(i + 8, i + 8 + n).toString("utf8").replace(/\0+$/, ""));
 }
 const painters = {};
-const shells = (args.length > 1 ? args.slice(1) : [join(dev, "Aliasing A.amxd")]).map((path) => {
+const shells = (args.length > 1 ? args.slice(1) : [join(dev, "aliasing-a.amxd")]).map((path) => {
 	const pat = readAmxd(path).patcher;
 	const all = pat.boxes.map((b) => b.box);
 	const pagesBox = all.find((b) => String(b.text || "").startsWith("v8 aliasing_pages.js"));

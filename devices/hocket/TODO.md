@@ -8,7 +8,7 @@ log. Evidence markers as in `AGENTS.md`.
 
 - **A device of its own, built offline (2026-12-01, user: "tg B is the basis for Hocket, copy the files
   over and adapt them").** The latest tg B "Step" (now frozen in `devices/tg/_legacy/`) under Hocket's own
-  names: `Hocket.amxd` (generated, 918 px, 68 + 3 parameters, B's face and defaults), `gen/hocket.genexpr`
+  names: `hocket.amxd` (generated, 918 px, 68 + 3 parameters, B's face and defaults), `gen/hocket.genexpr`
   → `hocket.gendsp` (tg B's engine, unchanged), the displays and painters `hocket_*.js` from Tangled
   Geometry's current sources (`js/src/hocket_*.ts`; tg A's newer features stay off, as in tg B), the
   generator `scripts/bootstrap_shell.py` on its own copy of tg A's v0.1 generator (`shell_v01.py`) and the
@@ -19,7 +19,7 @@ log. Evidence markers as in `AGENTS.md`.
   technique in which a line is shared out between voices that interlock — eight voices, each on its
   own note value, making one pattern.
 - **Next:** port the tests (smoke, host, preview: `test/` still holds tg B's copies with tg's names and
-  paths), load `Hocket.amxd` in standalone Max and Live, then items 2–7.
+  paths), load `hocket.amxd` in standalone Max and Live, then items 2–7.
 
 ## Next
 
@@ -27,7 +27,7 @@ log. Evidence markers as in `AGENTS.md`.
       `tools/check.sh hocket` green~~ (done 2026-12-01; tg B and its files moved to `devices/tg/_legacy/`
       the same day). Left: port `test/smoke/`, `test/smoke_b/`, `test/host/`, `test/preview/` to Hocket's
       names and paths (copies of tg B's, they still name `tg_*` files and `devices/tg/`), run the smoke
-      test in standalone Max and load `Hocket.amxd` in Live (harness). A Live Set that holds `tg B` can
+      test in standalone Max and load `hocket.amxd` in Live (harness). A Live Set that holds `tg B` can
       keep using `devices/tg/_legacy/tg B.amxd`.
 - [ ] **2. The user's preset** (2026-12-01): the settings of `tg B` in the user's Live Set, saved as
       "tg B - preset" and read from the `.adv` with the functions of `tools/m4l_presets.py` (tg has no
