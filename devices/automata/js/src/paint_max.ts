@@ -2,7 +2,7 @@
 // Adapted from tg's paint_max.ts. ES5 ONLY (see paint_model.ts). Every access to box / max is guarded:
 // a failing attribute read must never stop paint(), it falls back to a neutral value.
 
-import { enumLabelsFrom, firstNumber, lcdPalette, themePalette, type LcdPalette, type Palette, type RGBA } from "./paint_model.ts";
+import { type LcdPalette, type Palette, type RGBA, carrierAttr, colorOf, enumLabelsFrom, firstNumber, lcdPalette, modulationFallback, themePalette, travelOfCarrier, valueOfTravel } from "./paint_model.ts";
 
 export var FONT = "Ableton Sans Medium";
 
@@ -155,4 +155,40 @@ export function enableAutomationDots(): void {
 	try {
 		box.setattr("jspainterautomation", 1);
 	} catch (e) {}
+}
+
+// ---- the modulation ring (G126; paint_model.ts) ----------------------------------------------------------------------
+
+/** The base value automata_modbase.js carries for this box (Live's value without the LFO), or NaN before it has. */
+export function baseValue(info: ParamInfo): number {
+	var cls = "";
+	try {
+		cls = String((box as any).maxclass);
+	} catch (e) {}
+	var t = travelOfCarrier(attr(carrierAttr(cls)));
+	return isNaN(t) ? NaN : valueOfTravel(t, info.lo, info.hi, info.exponent);
+}
+
+/** The value a painter shows: the base once automata_modbase.js has carried it, else the box's value. */
+export function shownValue(info: ParamInfo): number {
+	var b = baseValue(info);
+	return isNaN(b) ? value() : b;
+}
+
+/** Live modulates the control (Modulate mode: `ismodulated` is not 0, Max 9.2; 32 measured on 9.2.1). */
+export function isModulated(): boolean {
+	var m = attrNum("ismodulated", 0);
+	return !isNaN(m) && m !== 0;
+}
+
+/** Live's theme colour for modulation. */
+export function modulationColor(p: Palette): RGBA {
+	var get = getcolorFn();
+	if (get) {
+		try {
+			var c = colorOf(get("live_modulation"));
+			if (c && c[3] > 0.05) return [c[0], c[1], c[2], 1];
+		} catch (e) {}
+	}
+	return modulationFallback(p.dark);
 }

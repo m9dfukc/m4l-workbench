@@ -7,7 +7,7 @@
 //   along the bottom edge in the target's accent (write graphite, read blue, D39) over a 1-px hairline.
 
 import { accentFor, baselineOf, clamp, FONT_SIZE, mixColor, roleOf } from "./paint_kit.ts";
-import { currentPalette, dim, enableAutomationDots, font, isActive, paramInfo, setColor, text, value, varnameOf } from "./paint_max.ts";
+import { currentPalette, dim, enableAutomationDots, font, isActive, paramInfo, setColor, shownValue, text, varnameOf } from "./paint_max.ts";
 
 enableAutomationDots();
 
@@ -17,7 +17,7 @@ function paint(): void {
 	var p = currentPalette();
 	var active = isActive();
 	var info = paramInfo();
-	var v = value();
+	var v = shownValue(info); // G126: the base value under Live's LFO
 	var span = Math.max(Math.abs(info.lo), Math.abs(info.hi), 1e-9);
 	var n = clamp(v / span, -1, 1);
 	var used = Math.abs(Math.round(v)) >= 1 || Math.abs(n) > 0.004;

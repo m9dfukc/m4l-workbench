@@ -768,6 +768,33 @@ function fitText(s, maxw, measure) {
   while (t.length > 1 && measure(t + ".") > maxw) t = t.substring(0, t.length - 1);
   return t + ".";
 }
+function colorOf(c) {
+  if (!c || typeof c !== "object" || c.length === void 0 || c.length < 3) return null;
+  var out = [Number(c[0]), Number(c[1]), Number(c[2]), c.length >= 4 ? Number(c[3]) : 1];
+  for (var i = 0; i < 4; i++) if (!isFinite(out[i])) return null;
+  return out;
+}
+var CARRIER_SIG1 = 0.25;
+var CARRIER_SIG2 = 0.75;
+function carrierAttr(maxclass) {
+  return maxclass === "live.slider" ? "tricolor" : "bordercolor";
+}
+function carrierOf(travel) {
+  return [clamp2(travel, 0, 1), CARRIER_SIG1, CARRIER_SIG2, 1];
+}
+function travelOfCarrier(c) {
+  var col = colorOf(c);
+  if (!col) return NaN;
+  if (Math.abs(col[1] - CARRIER_SIG1) > 2e-3 || Math.abs(col[2] - CARRIER_SIG2) > 2e-3 || col[3] < 0.999) return NaN;
+  return clamp2(col[0], 0, 1);
+}
+function valueOfTravel(t, lo, hi, exponent) {
+  var e = exponent > 0 ? exponent : 1;
+  return lo + (hi - lo) * Math.pow(clamp2(t, 0, 1), e);
+}
+function modulationFallback(dark) {
+  return dark ? hex("#009aac") : hex("#008cad");
+}
 
 // devices/aliasing/js/src/aliasing_display.ts
 inlets = 1;

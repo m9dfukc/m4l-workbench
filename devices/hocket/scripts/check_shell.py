@@ -90,11 +90,11 @@ def b_expectations(ns: dict) -> None:
     ex["Glide"] = ("live.numbox", "Glide", F, (0, 500), 15, A_, [658, 147, 52, 15], "stepglide")
     ns["EXPECT"] = ex
     ns["GUI_REVERB"] = {n: (s, r, [rect[0] + 54, *rect[1:]], d, u) for n, (s, r, rect, d, u) in ns["GUI_REVERB"].items()}
-    ns["WIDTH"] = 918.0
+    ns["WIDTH"] = 894.0
     ns["PANELS"] = {"panel_voices": [4, 4, 370, 161], "panel_scope": [378, 4, 164, 161],
                     "panel_perform": [546, 4, 166, 161], "panel_reverb": [716, 4, 112, 161],
-                    "panel_out": [832, 4, 78, 161]}
-    ns["METER_AREA"] = [892, 8, 14, 153]
+                    "panel_out": [832, 4, 58, 161]}
+    ns["METER_AREA"] = None  # 2026-12-04: no meter
     labels = {n: r for n, r in ns["LABELS"].items() if n not in ("Sync Length", "Phase")}
     labels = {n: ([r[0] + 54, *r[1:]] if r[0] >= 662 else r) for n, r in labels.items()}
     labels.update({"Scale": [550, 128, 52, 13], "Root": [604, 128, 52, 13], "Glide": [658, 128, 52, 13]})
@@ -131,6 +131,11 @@ def b_checks(amxd: Path, ns: dict) -> list[str]:
     mul = [d for (s, so), (d, di) in lines if s == step and boxes[d].get("text") == "* 0.01"]
     if not mul or not any(s == mul[0] and boxes[d].get("text") == "prepend stepamt" for (s, so), (d, di) in lines):
         errs.append("Step: live.dial -> * 0.01 -> prepend stepamt missing")
+    # G126: the modulation ring's carrier script, started by `ready` from the init's right outlet
+    mb = [i for i, b in boxes.items() if b.get("text") == "v8 hocket_modbase.js"]
+    ready = [d for (s, so), (d, di) in lines if init and s == init[0] and so == 1 and boxes[d].get("text") == "ready"]
+    if len(mb) != 1 or not any(((r, 0), (mb[0], 0)) in lines for r in ready):
+        errs.append("modulation ring: init -> ready -> v8 hocket_modbase.js missing")
     return errs
 
 

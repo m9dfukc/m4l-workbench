@@ -253,6 +253,33 @@ function fitText(s, maxw, measure2) {
   while (t.length > 1 && measure2(t + ".") > maxw) t = t.substring(0, t.length - 1);
   return t + ".";
 }
+function colorOf(c) {
+  if (!c || typeof c !== "object" || c.length === void 0 || c.length < 3) return null;
+  var out = [Number(c[0]), Number(c[1]), Number(c[2]), c.length >= 4 ? Number(c[3]) : 1];
+  for (var i = 0; i < 4; i++) if (!isFinite(out[i])) return null;
+  return out;
+}
+var CARRIER_SIG1 = 0.25;
+var CARRIER_SIG2 = 0.75;
+function carrierAttr(maxclass) {
+  return maxclass === "live.slider" ? "tricolor" : "bordercolor";
+}
+function carrierOf(travel) {
+  return [clamp(travel, 0, 1), CARRIER_SIG1, CARRIER_SIG2, 1];
+}
+function travelOfCarrier(c) {
+  var col = colorOf(c);
+  if (!col) return NaN;
+  if (Math.abs(col[1] - CARRIER_SIG1) > 2e-3 || Math.abs(col[2] - CARRIER_SIG2) > 2e-3 || col[3] < 0.999) return NaN;
+  return clamp(col[0], 0, 1);
+}
+function valueOfTravel(t, lo, hi, exponent) {
+  var e = exponent > 0 ? exponent : 1;
+  return lo + (hi - lo) * Math.pow(clamp(t, 0, 1), e);
+}
+function modulationFallback(dark) {
+  return dark ? hex("#009aac") : hex("#008cad");
+}
 
 // devices/aliasing/js/src/paint_max.ts
 var FONT = "Ableton Sans Medium";
@@ -373,6 +400,34 @@ function dim(c, active, p) {
   if (active) return c;
   return [c[0], c[1], c[2], c[3] * (p.dark ? 0.4 : 0.45)];
 }
+function baseValue(info) {
+  var cls = "";
+  try {
+    cls = String(box.maxclass);
+  } catch (e) {
+  }
+  var t = travelOfCarrier(attr(carrierAttr(cls)));
+  return isNaN(t) ? NaN : valueOfTravel(t, info.lo, info.hi, info.exponent);
+}
+function shownValue(info) {
+  var b = baseValue(info);
+  return isNaN(b) ? value() : b;
+}
+function isModulated() {
+  var m = attrNum("ismodulated", 0);
+  return !isNaN(m) && m !== 0;
+}
+function modulationColor(p) {
+  var get = getcolorFn();
+  if (get) {
+    try {
+      var c = colorOf(get("live_modulation"));
+      if (c && c[3] > 0.05) return [c[0], c[1], c[2], 1];
+    } catch (e) {
+    }
+  }
+  return modulationFallback(p.dark);
+}
 
 // devices/aliasing/js/src/aliasing_paint_dial.ts
 enableAutomationDots();
@@ -383,7 +438,10 @@ function paint() {
   var p = currentPalette();
   var active = isActive();
   var info = paramInfo();
-  var v = value();
+  var boxv = value();
+  var base = baseValue(info);
+  var v = isNaN(base) ? boxv : base;
+  var modulated = !isNaN(base) && isModulated();
   var name = varnameOf();
   var accent = dim(accentFor(roleOf(name), p), active, p);
   var tall = h >= 44;
@@ -418,6 +476,14 @@ function paint() {
     setColor(accent);
     mgraphics.arc(cx, cy, r, Math.min(ac, av), Math.max(ac, av));
     mgraphics.stroke();
+  }
+  if (modulated) {
+    var am = a0 + sweep * normOf(boxv, info.lo, info.hi, info.exponent);
+    if (Math.abs(am - av) > 0.01) {
+      setColor(dim(modulationColor(p), active, p));
+      mgraphics.arc(cx, cy, r, Math.min(av, am), Math.max(av, am));
+      mgraphics.stroke();
+    }
   }
   setColor(accent);
   mgraphics.set_line_width(1.5);

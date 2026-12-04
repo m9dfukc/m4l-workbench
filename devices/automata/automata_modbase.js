@@ -1,0 +1,319 @@
+// GENERATED from devices/automata/js/src/automata_modbase.ts by tools/js-build.mjs - do not edit.
+// Edit the TypeScript source and run tools/check.sh automata.
+
+// devices/automata/js/src/paint_model.ts
+function hex(h) {
+  var n = parseInt(h.replace("#", ""), 16);
+  return [(n >> 16 & 255) / 255, (n >> 8 & 255) / 255, (n & 255) / 255, 1];
+}
+function mixColor(a, b, t) {
+  return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t, a[3] + (b[3] - a[3]) * t];
+}
+function luminance(c) {
+  return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+}
+function facePalette(dark) {
+  if (dark) {
+    return {
+      dark: true,
+      bg: hex("#363636"),
+      panel: hex("#424242"),
+      text: hex("#d2d2d2"),
+      label: hex("#b0b0b0"),
+      track: hex("#5c5c5c"),
+      dialTrack: hex("#747474"),
+      dialArc: hex("#8fb0c4"),
+      sel: hex("#d6d6d6"),
+      selFg: hex("#1b1b1b")
+    };
+  }
+  return {
+    dark: false,
+    bg: hex("#a5a5a5"),
+    panel: hex("#989898"),
+    text: hex("#111111"),
+    label: hex("#262626"),
+    track: hex("#6e6e6e"),
+    dialTrack: hex("#5a5a5a"),
+    dialArc: hex("#2f5873"),
+    sel: hex("#1f1f1f"),
+    selFg: hex("#efefef")
+  };
+}
+function colorOf(c) {
+  if (!c || typeof c !== "object" || c.length === void 0 || c.length < 3) return null;
+  var out = [Number(c[0]), Number(c[1]), Number(c[2]), c.length >= 4 ? Number(c[3]) : 1];
+  for (var i = 0; i < 4; i++) if (!isFinite(out[i])) return null;
+  return out;
+}
+function themePalette(getcolor) {
+  var dark = true;
+  if (getcolor) {
+    try {
+      var fg = colorOf(getcolor("live_control_fg"));
+      if (fg) dark = luminance(fg) > 0.45;
+    } catch (e) {
+    }
+  }
+  return facePalette(dark);
+}
+function lcdPalette(getcolor) {
+  var p = { bg: hex("#1f232c"), head: hex("#c8cbd2"), label: hex("#8e929b"), value: hex("#ffb532"), sep: hex("#3a3f4a") };
+  if (!getcolor) return p;
+  try {
+    var bg = colorOf(getcolor("live_lcd_bg"));
+    if (bg && luminance(bg) < 0.25) p.bg = [bg[0], bg[1], bg[2], 1];
+    var v = colorOf(getcolor("live_lcd_control_fg"));
+    if (v && luminance(v) > 0.35) p.value = [v[0], v[1], v[2], 1];
+  } catch (e) {
+  }
+  return p;
+}
+var FONT_SIZE = 9.5;
+var BASELINE = 11;
+function clamp(x, lo, hi) {
+  return x < lo ? lo : x > hi ? hi : x;
+}
+function firstNumber(v) {
+  if (v === null || v === void 0) return NaN;
+  if (typeof v === "object" && v.length !== void 0) return v.length ? parseFloat(v[0]) : NaN;
+  return parseFloat(v);
+}
+function normOf(v, lo, hi, exponent) {
+  if (!(hi > lo)) return 0;
+  var n = clamp((v - lo) / (hi - lo), 0, 1);
+  return Math.pow(n, 1 / (exponent > 0 ? exponent : 1));
+}
+function fitText(s, maxw, measure) {
+  if (measure(s) <= maxw) return s;
+  var t = s;
+  while (t.length > 1 && measure(t + ".") > maxw) t = t.substring(0, t.length - 1);
+  return t + ".";
+}
+function noteName(n) {
+  var names = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
+  var k = Math.round(n);
+  return names[(k % 12 + 12) % 12] + String(Math.floor(k / 12) - 2);
+}
+function formatHz(f) {
+  if (f >= 100) return String(Math.round(f)) + " Hz";
+  if (f >= 10) return f.toFixed(1) + " Hz";
+  return f.toFixed(2) + " Hz";
+}
+function formatValue(v, unitstyle, units, labels) {
+  if (isNaN(v)) return "";
+  if (labels && labels.length) return String(labels[clamp(Math.round(v), 0, labels.length - 1)]);
+  if (unitstyle === 0) return String(Math.round(v));
+  if (unitstyle === 3) return formatHz(v);
+  if (unitstyle === 4) return (v <= -69.95 ? "-inf" : (Math.abs(v) < 0.05 ? 0 : v).toFixed(1)) + " dB";
+  if (unitstyle === 5) return v.toFixed(Math.abs(v) < 10 && Math.abs(v - Math.round(v)) > 0.05 ? 1 : 0) + " %";
+  if (unitstyle === 8) return noteName(v);
+  if (unitstyle === 9 && units) return units.replace("%d", String(Math.round(v)));
+  return Math.abs(v) >= 100 ? String(Math.round(v)) : v.toFixed(2);
+}
+function offText(short, v) {
+  if (short === "Age" && Math.round(v) <= 1) return "Off";
+  if (short === "Expo" && Math.round(v) <= 0) return "Off";
+  return "";
+}
+function survText(v) {
+  var n = Math.round(v);
+  return Math.abs(v - n) <= 0.1 + 1e-6 ? String(n) : v.toFixed(1);
+}
+function enumLabelsFrom(range, type) {
+  if (type !== 2 || !range || typeof range !== "object" || range.length === void 0) return null;
+  var out = [];
+  for (var i = 0; i < range.length; i++) out.push(String(range[i]));
+  return out.length ? out : null;
+}
+function dim(c, active, p) {
+  if (active) return c;
+  return [c[0], c[1], c[2], c[3] * (p.dark ? 0.4 : 0.45)];
+}
+function columnTone(p, kind) {
+  if (kind === "label") return mixColor(p.label, p.bg, 0.3);
+  if (kind === "off") return mixColor(p.label, p.bg, 0.62);
+  return p.text;
+}
+var DIR_CELLS = [[0, 0], [0, 1], [0, 2], [1, 2], [2, 2], [2, 1], [2, 0], [1, 0]];
+var DIR_X = 12;
+var DIR_Y = 16;
+function dirCells(index) {
+  var k = clamp(Math.round(index), 0, 7);
+  var out = [];
+  for (var r = 0; r < 3; r++) {
+    for (var c = 0; c < 3; c++) {
+      var kind = r === 1 && c === 1 ? 2 : DIR_CELLS[k][0] === r && DIR_CELLS[k][1] === c ? 1 : 0;
+      out.push([DIR_X + c * 10, DIR_Y + r * 10, kind]);
+    }
+  }
+  return out;
+}
+function sliderRects(w, h) {
+  var x = Math.round((w - 9) / 2);
+  var y = Math.floor((h - 7) / 2);
+  var knobs = [2, 6, 4];
+  var out = [];
+  for (var i = 0; i < 3; i++) {
+    out.push([x, y + i * 3, 9, 1]);
+    out.push([x + knobs[i], y + i * 3 - 1, 1, 3]);
+  }
+  return out;
+}
+function settingsEntry(label) {
+  var c = label.charAt(0);
+  if (c === "#") return ["head", label.substring(2)];
+  if (c === "~") return ["word", label.substring(2)];
+  if (c === ">") return ["button", label.substring(2)];
+  return ["check", label];
+}
+var CHECK_X = 86;
+var CHECK_Y = 3;
+var CARRIER_SIG1 = 0.25;
+var CARRIER_SIG2 = 0.75;
+function carrierAttr(maxclass) {
+  return maxclass === "live.slider" ? "tricolor" : "bordercolor";
+}
+function carrierOf(travel) {
+  return [clamp(travel, 0, 1), CARRIER_SIG1, CARRIER_SIG2, 1];
+}
+function travelOfCarrier(c) {
+  var col = colorOf(c);
+  if (!col) return NaN;
+  if (Math.abs(col[1] - CARRIER_SIG1) > 2e-3 || Math.abs(col[2] - CARRIER_SIG2) > 2e-3 || col[3] < 0.999) return NaN;
+  return clamp(col[0], 0, 1);
+}
+function valueOfTravel(t, lo, hi, exponent) {
+  var e = exponent > 0 ? exponent : 1;
+  return lo + (hi - lo) * Math.pow(clamp(t, 0, 1), e);
+}
+function modulationFallback(dark) {
+  return dark ? hex("#009aac") : hex("#008cad");
+}
+
+// devices/automata/js/src/modbase_model.ts
+var CARRIED_CLASSES = ["live.dial", "live.numbox", "live.slider"];
+function travelOf(value, min, max) {
+  if (!(max > min) || !isFinite(value)) return 0;
+  return Math.min(1, Math.max(0, (value - min) / (max - min)));
+}
+function matchParameters(liveNames, params) {
+  const visible = params.filter((p) => p.visible).sort((a, b) => a.long < b.long ? -1 : a.long > b.long ? 1 : 0);
+  const fits = (name, p) => !!p && (name === p.short || name === p.long || p.long.endsWith(name));
+  const offset = liveNames.length === visible.length + 1 ? 1 : 0;
+  if (liveNames.length === visible.length + offset && liveNames.every((n, i) => i < offset || fits(n, visible[i - offset]))) {
+    return liveNames.map((_, i) => i < offset ? "" : visible[i - offset].long);
+  }
+  return liveNames.map((n) => {
+    const hit = visible.filter((p) => p.short === n || p.long === n);
+    return hit.length === 1 ? hit[0].long : "";
+  });
+}
+var EPS = 1e-5;
+var Pending = class {
+  constructor() {
+    this.carried = /* @__PURE__ */ new Map();
+    this.wanted = /* @__PURE__ */ new Map();
+  }
+  set(key, travel) {
+    this.wanted.set(key, travel);
+  }
+  take() {
+    const out = [];
+    for (const [k, t] of this.wanted) {
+      const was = this.carried.get(k);
+      if (was === void 0 || Math.abs(was - t) > EPS) {
+        this.carried.set(k, t);
+        out.push([k, carrierOf(t)]);
+      }
+    }
+    this.wanted.clear();
+    return out;
+  }
+  size() {
+    return this.wanted.size;
+  }
+};
+
+// devices/automata/js/src/automata_modbase.ts
+inlets = 1;
+outlets = 0;
+autowatch = 0;
+var FLUSH_MS = 33;
+var SKIP_PAINTERS = ["automata_paint_jack.js"];
+var boxes = /* @__PURE__ */ new Map();
+var pending = new Pending();
+var observers = [];
+var task = null;
+function first(v) {
+  return Array.isArray(v) ? v[0] : v;
+}
+first.local = 1;
+function paintedBoxes() {
+  boxes.clear();
+  const params = [];
+  for (let b = patcher.firstobject; b; b = b.nextobject) {
+    let name = "";
+    let short = "";
+    let invisible = 0;
+    let painter = "";
+    try {
+      name = String(first(b.getattr("_parameter_longname")) ?? "");
+      if (!name || name === "null") continue;
+      short = String(first(b.getattr("_parameter_shortname")) ?? "");
+      invisible = Number(first(b.getattr("_parameter_invisible")) ?? 0);
+      painter = String(first(b.getattr("jspainterfile")) ?? "");
+    } catch (e) {
+      continue;
+    }
+    params.push({ long: name, short: short || name, visible: !invisible });
+    if (painter && !invisible && CARRIED_CLASSES.indexOf(String(b.maxclass)) >= 0 && SKIP_PAINTERS.indexOf(painter) < 0) boxes.set(name, b);
+  }
+  return params;
+}
+paintedBoxes.local = 1;
+function flush() {
+  for (const [name, color] of pending.take()) {
+    const b = boxes.get(name);
+    if (b) b.setattr(carrierAttr(String(b.maxclass)), color[0], color[1], color[2], color[3]);
+  }
+}
+flush.local = 1;
+function ready() {
+  const params = paintedBoxes();
+  while (observers.length) {
+    const o = observers.pop();
+    if (o) o.property = "";
+  }
+  const dev = new LiveAPI(null, "this_device");
+  const ids = dev.get("parameters");
+  const apis = [];
+  const names = [];
+  for (let k = 0; ids && k + 1 < ids.length; k += 2) {
+    if (ids[k] !== "id") continue;
+    const api = new LiveAPI(null, "id " + ids[k + 1]);
+    apis.push(api);
+    names.push(String(first(api.get("original_name"))));
+  }
+  const longs = matchParameters(names, params);
+  for (let i = 0; i < apis.length; i++) {
+    const name = longs[i];
+    if (!name || !boxes.has(name)) continue;
+    const api = apis[i];
+    const min = Number(first(api.get("min")));
+    const max = Number(first(api.get("max")));
+    const obs = new LiveAPI((args) => {
+      if (args && args[0] === "value") pending.set(name, travelOf(Number(args[1]), min, max));
+    }, "id " + api.id);
+    obs.property = "value";
+    observers.push(obs);
+    pending.set(name, travelOf(Number(first(api.get("value"))), min, max));
+  }
+  if (observers.length < boxes.size) post("automata_modbase: " + (boxes.size - observers.length) + " of " + boxes.size + " painted controls not found in Live's parameter list\n");
+  flush();
+  if (!task) {
+    task = new Task(flush);
+    task.interval = FLUSH_MS;
+    task.repeat();
+  }
+}

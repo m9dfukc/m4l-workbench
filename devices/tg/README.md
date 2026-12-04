@@ -6,7 +6,7 @@
 
 <sub>Preview renders of the face (face revision 5), not screenshots: drawn outside Max and Live by
 `test/preview/render_preview.py` from the device's own display and painter scripts, with demo values in
-the bars, the table, the Sync menus and the scope. Panels, labels and the meter are approximations;
+the bars, the table, the Sync menus and the scope. Panels and labels are approximations;
 screenshots from Live replace them with version 1.0.</sub>
 
 **Tangled Geometry** (folder and file name `tg`) is an eight-voice instrument for Ableton Live (a Max for Live instrument) in
@@ -142,7 +142,7 @@ onto a MIDI track; it loads its runtime files (`tg.gendsp`, `tg_*.js`) from the 
 
 ## The face
 
-One face, 852 px wide, in five panels from left to right:
+One face, 828 px wide, in five panels from left to right:
 
 - **Voices:** the channel tab, the display with the oscillator strip, the table band, the bars and the
   X/Y factor; right of it a narrow column with the edit modes on top and a die at each row below; under
@@ -154,7 +154,7 @@ One face, 852 px wide, in five panels from left to right:
   Hard Sync ("Hard") above Sync Length and Phase on the bottom line (Phase has no caption).
 - **Reverb:** Size, Decay, Mod, Mix; the Reverb On power glyph; Lo Cut and Hi Cut on the
   bottom line.
-- **Out:** Damping (its arc in the theme's accent colour), Output, DC, AA on the bottom line, and the meter.
+- **Out:** Damping (its arc in the theme's accent colour), Output, DC, AA on the bottom line. The output level shows in Live's device title bar.
 
 Push gets eight parameter banks: Main (Damping, Output, X, Y, FM Curve, Read Curve, Sync Length, Sync
 Phase; buttons Sync On, Hard Sync, Anti-Aliasing, DC Block), Reverb (the six reverb dials, Damping, Output; button Reverb On), FM,

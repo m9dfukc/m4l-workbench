@@ -3,6 +3,13 @@
 SemVer per device; tags `aliasing-v<version>` (monorepo). Earlier internal builds (v0.1–v0.3b) were
 never released; their decisions are in `docs/`.
 
+## Unreleased
+
+- **Modulation ring** (G126): under Live's LFO in Modulate mode a dial's pointer, arc and value stay at the base value
+  and the stretch of the ring between the base and the modulated value is drawn in Live's theme colour Modulation;
+  the Size slider shows it as a thin line along its bottom edge; number fields and the matrix cells show the base.
+  Before, the whole control moved with the LFO. A new script `aliasing_modbase.js` carries the base values from Live.
+
 ## 0.4.0-beta.1 — 2026-11-30
 
 Second public beta (GitHub pre-release, tag `aliasing-v0.4.0-beta.1`), now **two devices** with one

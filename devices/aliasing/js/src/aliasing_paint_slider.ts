@@ -5,7 +5,7 @@
 // mouse); bipolar: fill from the centre. Short name left, value right. ES5 ONLY (see paint_kit.ts).
 
 import { formatValue, normOf } from "./paint_kit.ts";
-import { attrStr, currentPalette, dim, enableAutomationDots, font, isActive, paramInfo, setColor, text, value } from "./paint_max.ts";
+import { attrStr, baseValue, currentPalette, dim, enableAutomationDots, font, isActive, isModulated, modulationColor, paramInfo, setColor, text, value } from "./paint_max.ts";
 
 enableAutomationDots();
 
@@ -15,7 +15,12 @@ function paint(): void {
 	var p = currentPalette();
 	var active = isActive();
 	var info = paramInfo();
-	var v = value();
+	// G126: the fill and the value at the base (Live's, without an LFO); under Live's LFO a 2-px line along the bottom
+	// edge from the base to the modulated value, in Live's modulation colour
+	var boxv = value();
+	var base = baseValue(info);
+	var v = isNaN(base) ? boxv : base;
+	var modulated = !isNaN(base) && isModulated();
 	var n = normOf(v, info.lo, info.hi, info.exponent);
 	var bipolar = info.lo < 0 && info.hi > 0;
 
@@ -39,6 +44,15 @@ function paint(): void {
 	} else if (n > 0) {
 		mgraphics.rectangle_rounded(0, 0, Math.max(n * w, 2), h, 4, 4);
 		mgraphics.fill();
+	}
+	if (modulated) {
+		var xm = normOf(boxv, info.lo, info.hi, info.exponent) * w;
+		var xb = n * w;
+		if (Math.abs(xm - xb) > 0.5) {
+			setColor(dim(modulationColor(p), active, p));
+			mgraphics.rectangle(Math.min(xb, xm), h - 2, Math.abs(xm - xb), 2);
+			mgraphics.fill();
+		}
 	}
 	font(8, false);
 	var name = attrStr("_parameter_shortname");

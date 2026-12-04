@@ -518,6 +518,9 @@ def check(amxd: Path) -> int:
     rdy = one("ready")
     if outs.get((init, 0)) != [(rdy, 0)] or not feeds(rdy, 0, img) or not any(d == drop for d, _ in outs.get((init, 2), [])):
         err("load: the image comes last: t b b b b -> live.drop with the values, then ready -> image script")
+    mb = one("v8 automata_modbase.js")
+    if not feeds(rdy, 0, mb):
+        err("modulation ring (G126): ready -> v8 automata_modbase.js missing")
     ov = one("outputvalue")
     want = {var[e[1]] for e in EXPECT.values() if e[0] != X and e[1] in var} | {ov}
     got = {d for d, _ in outs.get((init, 2), [])} - {drop}
@@ -541,7 +544,8 @@ def check(amxd: Path) -> int:
     if reg != set(params):
         err(f"patcher.parameters differs from the boxes: {sorted(reg ^ set(params))}")
     files = set(runtime_files([{"box": b} for b in order]))
-    want_files = {"automata.gendsp", "automata_picture.js", "automata_state.js", "automata_dir.js", "automata_image.js"} | {
+    want_files = {"automata.gendsp", "automata_picture.js", "automata_state.js", "automata_dir.js", "automata_image.js",
+                  "automata_modbase.js"} | {
         f"automata_paint_{n}.js" for n in ("dial", "dir", "glyph", "jack", "row", "settings", "tab", "tool", "word")}
     code = ((pat.get("project") or {}).get("contents") or {}).get("code") or {}
     if files != want_files or set(code) != want_files:

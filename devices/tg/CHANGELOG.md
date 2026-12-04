@@ -2,6 +2,15 @@
 
 SemVer per device; tags `tg-v<version>` (monorepo).
 
+## Unreleased
+
+- **Modulation ring** (G126): under Live's LFO in Modulate mode a dial's pointer, arc and value stay at the base value,
+  and the stretch of the ring between the base and the modulated value is drawn in Live's theme colour Modulation, as
+  Live's own controls draw it; number fields show the base value. Before, the whole control turned with the LFO. A new
+  script `tg_modbase.js` carries the base values from Live to the painters (`docs/shell-interface.md` §6.2).
+- **No meter** (gui.md G42): Live's device title bar already shows the output level. The Out panel is 20 px narrower,
+  the face 828 px wide, with 4-px margins all round.
+
 ## 0.1.0-beta.1 — 2026-12-01
 
 First public beta (GitHub pre-release, tag `tg-v0.1.0-beta.1`): **Tangled Geometry**, an eight-voice

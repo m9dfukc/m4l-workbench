@@ -2,7 +2,7 @@
 // Adapted from aliasing's paint_max.ts. ES5 ONLY (see kit.ts). Every access to box/max is guarded:
 // a failing attribute read must never stop paint(), it falls back to a neutral value instead.
 
-import { bypassOf, enumLabelsFrom, firstNumber, themePalette, type Palette, type RGBA } from "./kit.ts";
+import { type Palette, type RGBA, bypassOf, carrierAttr, colorOf, enumLabelsFrom, firstNumber, modulationFallback, themePalette, travelOfCarrier, valueOfTravel } from "./kit.ts";
 
 export var FONT = "Ableton Sans Medium";
 export var FONT_BOLD = "Ableton Sans Bold";
@@ -156,4 +156,34 @@ export function roundRect(x: number, y: number, w: number, h: number, r: number)
 export function dim(c: RGBA, active: boolean, p: Palette): RGBA {
 	if (active) return c;
 	return [c[0], c[1], c[2], c[3] * (p.dark ? 0.4 : 0.45)];
+}
+
+// ---- the modulation ring (G126; kit.ts) ----------------------------------------------------------------------
+
+/** The base value hocket_modbase.js carries for this box (Live's value without the LFO), or NaN before it has. */
+export function baseValue(info: ParamInfo): number {
+	var cls = "";
+	try {
+		cls = String((box as any).maxclass);
+	} catch (e) {}
+	var t = travelOfCarrier(attr(carrierAttr(cls)));
+	return isNaN(t) ? NaN : valueOfTravel(t, info.lo, info.hi, info.exponent);
+}
+
+/** Live modulates the control (Modulate mode: `ismodulated` is not 0, Max 9.2; 32 measured on 9.2.1). */
+export function isModulated(): boolean {
+	var m = attrNum("ismodulated", 0);
+	return !isNaN(m) && m !== 0;
+}
+
+/** Live's theme colour for modulation. */
+export function modulationColor(p: Palette): RGBA {
+	var get = getcolorFn();
+	if (get) {
+		try {
+			var c = colorOf(get("live_modulation"));
+			if (c && c[3] > 0.05) return [c[0], c[1], c[2], 1];
+		} catch (e) {}
+	}
+	return modulationFallback(p.dark);
 }

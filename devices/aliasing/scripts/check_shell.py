@@ -364,9 +364,19 @@ def check(amxd: Path) -> int:
         kind = "gendsp" if f.endswith(".gendsp") else "javascript"
         if (code.get(f) or {}).get("kind") != kind:
             errors.append(f"project: runtime file {f} not listed as {kind} in project.contents.code (Freeze would miss it)")
-    core = {f"{gen_name}.gendsp", "aliasing_display.js", "aliasing_pages.js"}
+    core = {f"{gen_name}.gendsp", "aliasing_display.js", "aliasing_pages.js", "aliasing_modbase.js"}
     if not core <= set(need) or not any(f.startswith("aliasing_paint_") for f in need):
         errors.append(f"project: runtime files incomplete ({need})")
+
+    # G126: the modulation ring's carrier script, started by `ready` from the init (live.thisdevice -> t b b b, left)
+    mb = [i for i, b in boxes.items() if b.get("text") == "v8 aliasing_modbase.js"]
+    td = [i for i, b in boxes.items() if b.get("text") == "live.thisdevice"]
+    init = [ln["destination"][0] for ln in lines if td and ln["source"] == [td[0], 0]
+            and boxes[ln["destination"][0]].get("text") == "t b b b"]
+    ready = [ln["destination"][0] for ln in lines if init and ln["source"] == [init[0], 0]
+             and boxes[ln["destination"][0]].get("text") == "ready"]
+    if len(mb) != 1 or not any(ln["source"] == [r, 0] and ln["destination"] == [mb[0], 0] for r in ready for ln in lines):
+        errors.append("modulation ring: live.thisdevice -> t b b b -> ready -> v8 aliasing_modbase.js missing")
 
     # files
     for b in boxes.values():

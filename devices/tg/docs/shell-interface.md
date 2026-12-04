@@ -27,6 +27,7 @@ project (`patcher.project.contents.code`, `{"kind": "javascript", "local": 1}`),
 |---|---|---|
 | `tg_voices.js` | `v8ui` script | the voices display, `v8ui` `@filename tg_voices.js`, presentation 48 7 288 94 |
 | `tg_scope.js` | `v8ui` script | the scope / network display, `v8ui` `@filename tg_scope.js`, presentation 368 6 160 157 |
+| `tg_modbase.js` | `v8` script | `v8 tg_modbase.js` in the patching view: at load `ready` (init, right outlet); carries each painted parameter's base value to its painter (§6.2) |
 | `tg_paint_dial.js` | `jspainterfile` | every `live.dial`: X, Y, FM Curve, Read Curve, Size, Decay, Mod, Mix, Damping, Output (48-px boxes) and the eight Level dials (Tiny, 25 × 23) |
 | `tg_paint_tab.js` | `jspainterfile` | the two vertical `live.tab`s: Edit Channel (FM · Freq · Amp · Band) and Edit Mode (Draw · Morph · Rand, drawn as icons: pencil, fold, up / down arrows; 18 × 49) |
 | `tg_paint_number.js` | `jspainterfile` | every LCD `live.numbox`: the 32 Value twins, Sync Length, Sync Phase, Reverb Lo Cut, Reverb Hi Cut, Anti-Aliasing (enum `AA Off · AA 2× · AA 4×`) |
@@ -202,6 +203,25 @@ The painter lights the menu's outline in the theme accent while `tricolor` is `1
 with strength a; any other `tricolor` (a theme colour) never lights it. Setting the attribute from the
 patch repaints the box [measured: Live harness 2026-12-01, `live-test-2026-12-01.md` §2.5 (v0.1, check 14)];
 no parameter changes, so no undo entries.
+
+### 6.2 The modulation ring (G126 in `../../automata/docs/evaluation-2026-12-02.md`)
+
+While Live's LFO modulates a control in Modulate mode, the box's value (`box.getvalueof()`) is the modulated value
+and a painter cannot ask Live for the base [measured: `testlog/fsm/2026-12-04.md` t24, local]. `tg_modbase.js`
+observes the `value` of every painted `live.dial`, `live.numbox` (and `live.slider`) parameter through Live's API
+and writes it, at most every 33 ms and only when it moved, into the box's **`bordercolor`** (`tricolor` on a
+`live.slider`, which has no `bordercolor`) as `travel, 0.25, 0.75, 1` (`kit.ts` `carrierOf`; the travel 0 … 1 is
+linear in Live's value, an exponent shapes only the shown value). Live's list (`this_device parameters`) names each
+parameter by its **short** name, Device On first, then the visible parameters in code-unit order of the long name;
+the script maps the list to the boxes by that order (`modbase_model.ts` `matchParameters`; a first build matched
+`original_name` against the long name and missed every control whose short name differs, e.g. "1 AmpRd"
+[measured: Live harness 2026-12-04, Hocket: 29 of 56 found]). Only that signature counts
+(`travelOfCarrier`), so a theme or saved colour never moves a pointer. The painters draw pointer, arc and number
+at that base; while `ismodulated` is not 0 (32 measured on Max 9.2.1), the dial draws the stretch of the ring
+between the base and the box's value in Live's theme colour `live_modulation`. Under a Remote LFO Live's value
+follows, so the whole control moves, as Live's own controls do. Before the script has carried a value the
+painters draw the box's value as before. [measured offline: the preview scenes `tg-<theme>-mod`; in Live 12.4.16
+on Max 9.2.1 under Live's LFO, Modulate and Remote: as described (user, 2026-12-04); Live's bundled Max 9.1.5: open]
 
 ## 7. Wiring summary (per display)
 

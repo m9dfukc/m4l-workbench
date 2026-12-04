@@ -130,6 +130,20 @@ new check takes the next free number (27).
 
 ## Done
 
+- 2026-12-04: **The modulation ring** (G126/G127, decided on branch `fsm` in
+  `devices/automata/docs/evaluation-2026-12-02.md` round 8; built on branch `mod-ring`) in all four devices: under
+  Live's LFO in Modulate mode a painter's `box.getvalueof()` is the modulated value and a painter cannot ask Live
+  for the base [measured: `testlog/fsm/2026-12-04.md` t24, local]. A v8 script per device (`<device>_modbase.js`,
+  `ready` from the init chain) observes every painted `live.dial` / `live.numbox` / `live.slider` parameter
+  through Live's API (Live's list gives short names in the long names' order; the script maps by that order) and
+  carries its base into the box's `bordercolor` (`tricolor` on a slider) under a fixed
+  signature; the painters draw pointer and value at the base and, while `ismodulated`, the stretch between base
+  and modulated value in Live's `live_modulation` colour (dials: on the ring; aliasing's Size slider: a 2-px line
+  along the bottom). Number fields and the matrix cells show the base. Automata's trigger inputs (Reseed In, Hold
+  In, Step In) keep showing the modulated value: they exist to be modulated. All five shells load in Live with a
+  clean console and every painted control found [measured: Live harness 2026-12-04, build/<device>/live/2026120420*];
+  the look under an LFO: tg (a control whose short name equals its long name) and Automata 10 by the user. Max 9.1.5: open. Details:
+  `devices/tg/docs/shell-interface.md` §6.2.
 - 2026-12-01: **`tools/m4l_presets.py` reads presets in subfolders** (tg's face-r2 run: one folder per
   converted snapshot bank): `preset_files()` lists the face folder recursively in path order, and `make`
   writes each `.adv` into the same subfolder, numbered within it, with one `../` more per folder level

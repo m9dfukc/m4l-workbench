@@ -3,7 +3,7 @@
 // A dark field with the value centred. ES5 ONLY (see paint_kit.ts).
 
 import { baselineOf, FONT_SIZE, fitText, formatValue } from "./paint_kit.ts";
-import { currentPalette, dim, enableAutomationDots, font, isActive, measure, paramInfo, setColor, text, value } from "./paint_max.ts";
+import { currentPalette, dim, enableAutomationDots, font, isActive, measure, paramInfo, setColor, shownValue, text } from "./paint_max.ts";
 
 enableAutomationDots();
 
@@ -13,7 +13,7 @@ function paint(): void {
 	var p = currentPalette();
 	var active = isActive();
 	var info = paramInfo();
-	var v = value();
+	var v = shownValue(info); // G126: the base value under Live's LFO
 
 	setColor(dim(p.field, active, p));
 	mgraphics.rectangle_rounded(0, 0, w, h, 6, 6);

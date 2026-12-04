@@ -1,9 +1,10 @@
 // automata_paint_dial: jspainter of every live.dial except Direction (docs/automata-design.md 7). A 48-px box:
 // the short name on top (baseline 10), a 270-degree ring r 12.5 around y 26, the value below (baseline 47).
-// Age 1 and Expo 0 read "Off". Bundled (ES5) by tools/js-build.mjs. ES5 ONLY (see paint_model.ts).
+// Age 1 and Expo 0 read "Off". Under Live's LFO (Modulate) the pointer stays at the base and the ring shows the
+// modulation (G126). Bundled (ES5) by tools/js-build.mjs. ES5 ONLY (see paint_model.ts).
 
 import { clamp, dim, fitText, FONT_SIZE, formatValue, normOf, offText, survText } from "./paint_model.ts";
-import { currentPalette, enableAutomationDots, font, isActive, measure, paramInfo, setColor, text, value } from "./paint_max.ts";
+import { baseValue, currentPalette, enableAutomationDots, font, isActive, isModulated, measure, modulationColor, paramInfo, setColor, text, value } from "./paint_max.ts";
 
 enableAutomationDots();
 
@@ -12,7 +13,11 @@ function paint(): void {
 	var p = currentPalette();
 	var active = isActive();
 	var info = paramInfo();
-	var v = value();
+	// G126: pointer, arc and value at the base (Live's, without an LFO) once automata_modbase.js has carried it
+	var boxv = value();
+	var base = baseValue(info);
+	var v = isNaN(base) ? boxv : base;
+	var modulated = !isNaN(base) && isModulated();
 	var cx = Math.round(w / 2);
 	var cy = 26;
 	var r = 12.5;
@@ -31,6 +36,15 @@ function paint(): void {
 	if (Math.abs(av - az) > 0.01) {
 		mgraphics.arc(cx, cy, r, Math.min(az, av), Math.max(az, av));
 		mgraphics.stroke();
+	}
+	if (modulated) {
+		var am = a0 + sweep * clamp(normOf(boxv, info.lo, info.hi, info.exponent), 0, 1);
+		if (Math.abs(am - av) > 0.01) {
+			setColor(dim(modulationColor(p), active, p));
+			mgraphics.arc(cx, cy, r, Math.min(av, am), Math.max(av, am));
+			mgraphics.stroke();
+			setColor(dim(p.dialArc, active, p));
+		}
 	}
 	mgraphics.set_line_width(1.5);
 	mgraphics.move_to(cx, cy);

@@ -340,9 +340,12 @@ def check(amxd: Path) -> int:
         if not (DEVICE / fname).is_file():
             err(f"display {var}: {fname} missing")
     meters = [b for b in order if b["maxclass"] == "live.meter~"]
-    if len(meters) != 2:
+    if METER_AREA is None:  # Hocket since 2026-12-04: no meter
+        if meters:
+            err(f"{len(meters)} live.meter~ on the face (want none)")
+    elif len(meters) != 2:
         err(f"{len(meters)} live.meter~ (want 2: L, R)")
-    for m in meters:
+    for m in meters if METER_AREA else []:
         x, y, w, h = m.get("presentation_rect", [0, 0, 0, 0])
         mx, my, mw, mh = METER_AREA
         if not (x >= mx and x + w <= mx + mw and close(y, my) and close(h, mh)):

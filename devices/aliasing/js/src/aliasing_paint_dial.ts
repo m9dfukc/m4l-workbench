@@ -9,11 +9,12 @@
 // - 36-px box (showname 0, face review §1.1): ring r = min(w/2 - 3.5, (h - 10)/2), centre r + 2, the
 //   value 9 pt in the ring's open end, baseline h - 1.
 // Values that are wider than the box are written compactly ("0.1ms", D43); names that do not fit
-// shrink to three letters ("Att"). Accent from the scripting name (paint_kit roleOf).
+// shrink to three letters ("Att"). Accent from the scripting name (paint_kit roleOf). Under Live's LFO
+// (Modulate) the pointer stays at the base and the ring shows the modulation (G126).
 // ES5 ONLY (see paint_kit.ts).
 
 import { accentFor, compactValue, FONT_SIZE, fitName, formatValue, normOf, roleOf } from "./paint_kit.ts";
-import { attrStr, currentPalette, dim, enableAutomationDots, font, isActive, measure, paramInfo, setColor, text, value, varnameOf } from "./paint_max.ts";
+import { attrStr, baseValue, currentPalette, dim, enableAutomationDots, font, isActive, isModulated, measure, modulationColor, paramInfo, setColor, text, value, varnameOf } from "./paint_max.ts";
 
 enableAutomationDots();
 
@@ -26,7 +27,11 @@ function paint(): void {
 	var p = currentPalette();
 	var active = isActive();
 	var info = paramInfo();
-	var v = value();
+	// G126: pointer, arc and value at the base (Live's, without an LFO) once aliasing_modbase.js has carried it
+	var boxv = value();
+	var base = baseValue(info);
+	var v = isNaN(base) ? boxv : base;
+	var modulated = !isNaN(base) && isModulated();
 	var name = varnameOf();
 	var accent = dim(accentFor(roleOf(name), p), active, p);
 	var tall = h >= 44;
@@ -62,6 +67,14 @@ function paint(): void {
 		setColor(accent);
 		mgraphics.arc(cx, cy, r, Math.min(ac, av), Math.max(ac, av));
 		mgraphics.stroke();
+	}
+	if (modulated) {
+		var am = a0 + sweep * normOf(boxv, info.lo, info.hi, info.exponent);
+		if (Math.abs(am - av) > 0.01) {
+			setColor(dim(modulationColor(p), active, p));
+			mgraphics.arc(cx, cy, r, Math.min(av, am), Math.max(av, am));
+			mgraphics.stroke();
+		}
 	}
 	setColor(accent);
 	mgraphics.set_line_width(1.5);

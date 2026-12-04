@@ -12,6 +12,8 @@ Starts from Live's own template (Max Instrument.amxd), keeps its patcher setting
 - MIDI: notein -> stripnote -> gen~ pitch, never to the Pitch dial, then one note tick (Rate Mode Notes);
 - an image dropped on the picture: a live.drop behind it (its file is kept in the Set) -> automata_image.js -> gen~;
 - automata_state.js and the dict parameter "State" (switched off by the development flag keepenable);
+- automata_modbase.js (G126): at load `ready`; it carries each painted control's base value to its painter, so a
+  control under Live's LFO keeps its pointer at the base and a dial shows the modulation as a ring;
 - the load order (live.thisdevice): buffers, then every control's value, then exactly one reseed, then the image;
 - development switches in the patching view only (fadems, colour, limatt, keepenable);
 - Push banks, and the device project that lists every runtime file.
@@ -659,6 +661,12 @@ def build(template: dict) -> dict:
     p.wire(init, 0, rdy, 0)    # the image comes last: the reseed and the restored values would take it away
     p.wire(rdy, 0, image, 0)
     p.wire(init, 1, counters["reseed"], 0)  # gen~ starts with Seed 1 and does not follow a changed Seed by itself
+    # G126 (docs/evaluation-2026-12-02.md): automata_modbase.js carries each painted control's base value (Live's,
+    # without an LFO) to its painter, so a control under Live's LFO keeps its pointer at the base
+    modbase = p.obj("v8 automata_modbase.js", 1100.0, 420.0, 1, [], w=150.0,
+                    saved_object_attributes={"embed": 0, "parameter_enable": 0},
+                    textfile={"filename": "automata_modbase.js", "flags": 0, "embed": 0, "autowatch": 0})
+    p.wire(rdy, 0, modbase, 0)  # the same `ready` as the image script's, last in the load order
 
     # ---- Push banks and the patcher -----------------------------------------------------------------------------
     p.obj("live.banks", 1100.0, 300.0, 1, [""], w=70.0)

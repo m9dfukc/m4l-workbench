@@ -17,6 +17,11 @@ Max/Live, then the done log. Evidence markers as in `AGENTS.md`.
 
 ## Next
 
+- [ ] **Later: a face review for consistency** (user, 2026-12-04): Anti's column grid (D76) does not hold
+      everywhere (the left column's dials stand at other spacings than the page columns), and dropping the
+      Global page's output meter (Live's title bar shows the level; done in tg and Hocket on branch
+      `mod-ring`) left a large gap at the right. Remove the meter only together with that review; until
+      then both devices keep their meters.
 - [ ] **Later: the voices as modulators for other devices, in a fold-out section** (user, 2026-12-01; shared
       with tg): root `TODO.md` "Feature for aliasing and tg".
 - [x] **aliasing presets + release 0.4.0-beta.1 (D97–D109, `devices/aliasing/docs/v0.4-design.md`):**

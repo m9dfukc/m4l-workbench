@@ -256,6 +256,27 @@ function settingsEntry(label) {
 }
 var CHECK_X = 86;
 var CHECK_Y = 3;
+var CARRIER_SIG1 = 0.25;
+var CARRIER_SIG2 = 0.75;
+function carrierAttr(maxclass) {
+  return maxclass === "live.slider" ? "tricolor" : "bordercolor";
+}
+function carrierOf(travel) {
+  return [clamp(travel, 0, 1), CARRIER_SIG1, CARRIER_SIG2, 1];
+}
+function travelOfCarrier(c) {
+  var col = colorOf(c);
+  if (!col) return NaN;
+  if (Math.abs(col[1] - CARRIER_SIG1) > 2e-3 || Math.abs(col[2] - CARRIER_SIG2) > 2e-3 || col[3] < 0.999) return NaN;
+  return clamp(col[0], 0, 1);
+}
+function valueOfTravel(t, lo, hi, exponent) {
+  var e = exponent > 0 ? exponent : 1;
+  return lo + (hi - lo) * Math.pow(clamp(t, 0, 1), e);
+}
+function modulationFallback(dark) {
+  return dark ? hex("#009aac") : hex("#008cad");
+}
 
 // devices/automata/js/src/window_model.ts
 var MAXSIDE = N;

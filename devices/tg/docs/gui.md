@@ -38,8 +38,8 @@ Max/Live (§10). Markers as in `AGENTS.md`.
 
 | Item | Value |
 |---|---|
-| Face | **852 × 169 px** presentation area, `openinpresentation 1`; no fold-out in v0.1 (Q7). **r2:** was 864; the page column right of the voices display shrank from 30 to 18 px and everything right of the Voices panel moved left by 12 px (R5) |
-| Panels (rounded 4, theme surface) | Voices 4 4 358 161 · Scope 366 4 164 161 · Perform 534 4 112 161 · Reverb 650 4 112 161 · Out 766 4 78 161; 4-px gutters (**r2:** v0.1 370 wide, then 378 / 546 / 662 / 778) |
+| Face | **828 × 169 px** presentation area, `openinpresentation 1`; no fold-out in v0.1 (Q7). **G42:** was 852 with the meter; **r2:** was 864; the page column right of the voices display shrank from 30 to 18 px and everything right of the Voices panel moved left by 12 px (R5) |
+| Panels (rounded 4, theme surface) | Voices 4 4 358 161 · Scope 366 4 164 161 · Perform 534 4 112 161 · Reverb 650 4 112 161 · Out 766 4 58 161 (**G42:** was 78, with the meter); 4-px gutters and 4-px outer margins (**r2:** v0.1 370 wide, then 378 / 546 / 662 / 778) |
 | Page column | x 340, 18 px wide, right of the voices display: Edit Mode tab on top, a die at each of the Value, Level and Sync rows (§3.1) |
 | Measures (house, aliasing v0.3b+) | `live.dial` 48-px boxes with name and value inside; single-line controls 15 px; Ableton Sans Medium 9.5 pt; whole-pixel rects; few titles (**r2:** none: the "Reverb" title became the Reverb On toggle) |
 | Grid | Voice columns x = 48 + 36·k (k = 0 … 7), 34 px wide. Dial columns at a 54-px pitch inside each panel (perform 538 / 592, reverb 654 / 708, out 770). Shared lines across the face: dial row 1 y 6, dial row 2 y 58, power-glyph row y 112 (Sync On, Reverb On), label line y 128 (the Sync Len, Lo Cut and Hi Cut captions, Hard Sync, DC), **bottom line y 147** (Sync menus, Sync die, Sync Length, Phase, Lo Cut, Hi Cut, AA) |
@@ -128,7 +128,6 @@ until then.
 | Output | `live.dial` 48 | Output | −48 … 0 dB, default −6 dB | A | 770 58 52 48 |
 | **AA** (G31, G38; in Run's former place) | `live.numbox` LCD, enum, the name in each item | Anti-Aliasing / AA | AA Off · AA 2× · AA 4×, default AA 2×; the voices at 2 × or 4 × the rate inside gen~ (`aa`, `port-decisions.md` §5; 4× up to 48 kHz, 2× up to 96 kHz); a switch dips the voice sum for 20 ms, the voices keep their state (r3: an Off · On toggle at 770 128, default Off) | A | 770 147 52 15 |
 | DC | `live.text` toggle (mouse-up) | DC Block / DC | Off · On, default On | A | 770 128 52 15 (until r3: 770 147) |
-| Meter | `live.meter~`, stereo, graphite colours | | | — | 826 8 14 153 |
 
 Damping is a regular dial; only its accent arc sets it apart from the other dials.
 
@@ -408,6 +407,12 @@ tests in `face-r4-2026-12-01.md` (F1–F10); G39–G41 came in r5.
 | G39 | **Reverb On's glyph at the Sync glyph's height** (652 112, 2 px from its panel's edge, above Lo Cut): both power glyphs on one row; it overlaps no other box any more. Changes G29 | user, lead's recommendation (F8) |
 | G40 | **Shift-click on the Value die rolls all four channels** (FM, Freq Read, Amp Read, Band: 32 values); Shift-click on the Value row's reset sets all four back to 0.5; a plain click acts on the shown channel as before. The click bangs `modifiers` (Shift into a cold `i`), so a Shift press alone does nothing. No double-click (a `live.text` reports none; the first click already rolls) | user, research note `m4l-dice-randomise-gestures-2026-12-01.md` (F9) |
 | G41 | **Hard Sync** ("Hard", 592 128 52 15, right above the Phase box, whose caption is gone, as DC above AA; "Sync Length"'s caption shortened to "Sync Len"; Off · On, default Off = `xsyncfm` 1: the grid as the original, MIDI triggers on Man heard; on = 2): the click at every grid pulse became an option; Main bank button | user by ear: 0 clearly better than 2; Gemini: 1, so Man stays audible; three places drawn, the user's own (c) taken (F10) |
+
+### 9.4 No meter (user, 2026-12-04)
+
+| # | Decision | From |
+|---|---|---|
+| G42 | **No meter on the face:** Live's device title bar already shows the output level. The Out panel shrinks to 766 4 58 161 (insets 4 left, 2 right, as Perform and Reverb), the face to **828 × 169**; every outer margin is 4 px. gen~ outs 1/2 go to `plugout~` only. Changes the Meter row of §3.5 and G22's width | user: "die output pegelanzeige kann weg", even paddings and margins |
 
 Scope changes against `port-decisions.md`: §6's working names and the four Mult parameters are
 replaced by §3 here; D3 records sync, X/Y and the reverb as v0.1.

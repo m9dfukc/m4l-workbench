@@ -9,7 +9,8 @@ collide with tg's).
 What tg B changed against tg A v0.1 (kept here):
 
 What differs from tg A v0.1 (bootstrap_shell_v01.py builds everything else exactly as for A):
-- the face, 918 x 169: the Perform panel three dial columns wide (X · Y · Step / FM · Read · Pluck; on the
+- the face, 894 x 169 (2026-12-04: no meter, Live's device title bar shows the output level; the Out panel 58
+  wide, 4-px margins all round): the Perform panel three dial columns wide (X · Y · Step / FM · Read · Pluck; on the
   bottom line Scale · Root · Glide), Sync Length and Sync Phase off the face and out of the parameters (the
   engine keeps them at their defaults: Sync Length only scales the tempo-derived FM value, which B's
   note-value voices do not use), Reverb and Out moved 54 px to the right;
@@ -38,7 +39,7 @@ import shell_v01 as A  # noqa: E402  (tg A's v0.1 generator, a copy in this fold
 
 DX = 54.0             # Reverb and Out move right by one dial column
 X_SHIFT_FROM = 662.0  # everything of A's face from the Reverb panel on
-WIDTH = 918.0
+WIDTH = 894.0  # 832 + 58 + 4 (2026-12-04: no meter; was 918 with an 8-px strip on the right)
 
 # ---- B's default state (variants-ideas.md §2 "Face"; check with test/host/run_b.sh BDEF) ----------------
 # per voice 1 .. 8; FM 0.62 .. 0.8 = about 50 .. 600 Hz at the default FM Curve (the top of each voice's
@@ -204,6 +205,18 @@ def build(template: dict) -> dict:
         assert by_id[bid]["maxclass"] != "live.text"
         if (bid, 0) not in have:
             pat["lines"].append({"patchline": {"source": [init, 0], "destination": [bid, 0]}})
+    # G126 (automata evaluation-2026-12-02.md, as tg): hocket_modbase.js carries each painted parameter's base value
+    # (Live's, without an LFO) to its painter; `ready` from the init's right outlet
+    n = max(int(b["id"][4:]) for b in boxes if b["id"][4:].isdigit())
+    mb, mr = f"obj-{n + 1}", f"obj-{n + 2}"
+    pat["boxes"].append({"box": {"id": mb, "maxclass": "newobj", "text": "v8 hocket_modbase.js", "numinlets": 1,
+                                 "numoutlets": 0, "outlettype": [], "patching_rect": [1550.0, 420.0, 130.0, 22.0],
+                                 "saved_object_attributes": {"embed": 0, "parameter_enable": 0},
+                                 "textfile": {"filename": "hocket_modbase.js", "flags": 0, "embed": 0, "autowatch": 0}}})
+    pat["boxes"].append({"box": {"id": mr, "maxclass": "message", "text": "ready", "numinlets": 2, "numoutlets": 1,
+                                 "outlettype": [""], "patching_rect": [1550.0, 390.0, 40.0, 22.0]}})
+    pat["lines"].append({"patchline": {"source": [init, 1], "destination": [mr, 0]}})
+    pat["lines"].append({"patchline": {"source": [mr, 0], "destination": [mb, 0]}})
     # Hocket's runtime file names (never tg's: same-named files of two devices collide in Live's search path)
     for b in boxes:
         for key in ("filename", "jspainterfile"):
@@ -231,8 +244,8 @@ def install() -> None:
     A.DEV_SWITCHES = [XSYNCFM_SWITCH if d[0] == "xsyncfm" else d for d in A.DEV_SWITCHES] + [STEPFM_SWITCH]
     A.PANELS = [(A.r(4, 4, 370, 161), "panel_voices"), (A.r(378, 4, 164, 161), "panel_scope"),
                 (A.r(546, 4, 166, 161), "panel_perform"), (A.r(716, 4, 112, 161), "panel_reverb"),
-                (A.r(832, 4, 78, 161), "panel_out")]
-    A.METERS = [(shifted(rect), var, outlet) for rect, var, outlet in A.METERS]
+                (A.r(832, 4, 58, 161), "panel_out")]
+    A.METERS = []  # 2026-12-04: no meter on the face (Live's device title bar shows the output level)
     A.controls = controls
     A.labels = labels
     A.banks = banks

@@ -10,9 +10,9 @@ r5 (face-r4-2026-12-01.md F1-F10).
 Starts from Live's own instrument template (Max Instrument.amxd), keeps its patcher settings and plugout~,
 and builds (box JSON after real Max-saved boxes, m4l-boxref; pattern of devices/aliasing/scripts/
 bootstrap_shell.py):
-- the face, 852 x 169: five theme panels, 67 automatable live.* parameters and 3 stored-only UI states (Edit
-  Channel, Edit Mode, Display View) with the Long / Short names, ranges, defaults and rects of gui.md §3, each
-  with an info text for users; the 4 x 8 Value row with only the selected channel's row visible (Edit Channel
+- the face, 828 x 169 (no meter, gui.md G42): five theme panels, 67 automatable live.* parameters and 3
+  stored-only UI states (Edit Channel, Edit Mode, Display View) with the Long / Short names, ranges, defaults
+  and rects of gui.md §3, each with an info text for users; the 4 x 8 Value row with only the selected channel's row visible (Edit Channel
   -> thispatcher script show / hide); five labels as live.comment and three captions (Sync Len, Lo Cut, Hi Cut)
   as painter live.texts, each with an invisible ubutton hover zone in front;
 - the switches on the face: Sync On and Reverb On as power glyphs (536 112, 652 112) that draw their group
@@ -28,13 +28,15 @@ bootstrap_shell.py):
 - the engine: `gen~ @gen tg @tgstate ---tgstate @tgscope ---tgscope` with its two buffer~s (49 frames, 4
   channels: room for the L/R ring), every parameter as a `prepend <Param>` message into the left inlet
   (docs/engine-interface.md §4), the tempo / transport signals into in1..in4 exactly as engine-interface.md §2
-  says, outs 1/2 -> plugout~ and the meters (out3 and out4 unconnected);
+  says, outs 1/2 -> plugout~ (out3 and out4 unconnected);
 - MIDI (gui.md §7): notein -> stripnote -> pitch class -> the trigger counters trg1..trg8 (C .. G one
   voice, A all voices);
 - the two v8ui displays and the painters wired as docs/shell-interface.md says (bar drags straight to
   gen~, the twins, Level dials and Sync menus at mouse-up or a die / reset click, the scope's X/Y pad into
   Macro X / Y, the Display View echo, the NET view's rewiring, the sync flash through the Sync menus'
   tricolor; at load `xyinside 1`, `rewire 1`, `contrast 1`, `trail 1`, `lrswitch 1`);
+- `v8 tg_modbase.js` (G126): at load `ready`; it carries each painted parameter's base value to its painter, so a
+  control under Live's LFO keeps its pointer at the base and shows the modulation as a ring;
 - one development switch in the patching view only (boost): a comment, a loadmess with the default and
   clickable message boxes into gen~, for A/B in the Max editor (no parameter);
 - live.banks for Push (gui.md §8) as the patcher's parameterbanks; the device project listing every
@@ -64,7 +66,7 @@ TITLE = "Tangled Geometry"
 GEN = "tg"
 VERSION = "r5"
 
-WIDTH = 852.0
+WIDTH = 828.0
 HEIGHT = 169.0
 FONT = "Ableton Sans Medium"
 FS = 9.5
@@ -206,9 +208,6 @@ SCOPE_INFO = ("SCOPE: every voice as a dot at its frequency read (x) and amplitu
               "to move X and Y; a double-click or Center returns them to the centre. NET: who reads whom. Click a "
               "voice to select it; drag a dot (where a voice reads) to another voice or to the empty slot to "
               "rewire it, with Cmd for in-between positions.")
-METER_INFO = [("Output Meter", "Output level, left channel."), ("Output Meter", "Output level, right channel.")]
-
-
 @dataclass
 class Ctl:
     cls: str
@@ -401,11 +400,9 @@ def controls() -> list[Ctl]:
 # face r2c (build/tg/design/r2/r2c-rects.md §1): the page column 18 px, everything right of the Voices panel -12
 PANELS = [(r(4, 4, 358, 161), "panel_voices"), (r(366, 4, 164, 161), "panel_scope"),
           (r(534, 4, 112, 161), "panel_perform"), (r(650, 4, 112, 161), "panel_reverb"),
-          (r(766, 4, 78, 161), "panel_out")]
+          (r(766, 4, 58, 161), "panel_out")]  # gui.md G42: no meter, the Out panel 58 wide (insets 4 / 2 as Perform)
 VOICES_RECT = r(48, 7, 288, 94)
 SCOPE_RECT = r(368, 6, 160, 157)
-# gui.md §3.5: one stereo meter at 826 8 14 153 -> two mono live.meter~ (L, R), 6 px each, 2 px apart
-METERS = [(r(826, 8, 6, 153), "meter_l", 0), (r(834, 8, 6, 153), "meter_r", 1)]
 
 
 def labels(by_var: dict[str, Ctl]) -> list[Label]:
@@ -562,14 +559,6 @@ def build(template: dict) -> dict:
     voices = v8ui("tg_voices.js", VOICES_RECT, "voices", 4, "Voices", VOICES_INFO)
     scope = v8ui("tg_scope.js", SCOPE_RECT, "scope", 3, "Scope", SCOPE_INFO)
 
-    # ---- meters ---------------------------------------------------------------------------------------------
-    meter_ids = []
-    for rect, var, outlet in METERS:
-        meter_ids.append((p.add(annotate({
-            "maxclass": "live.meter~", "numinlets": 1, "numoutlets": 2, "outlettype": ["float", "int"],
-            "patching_rect": prect(rect), "presentation": 1, "presentation_rect": rect, "varname": var},
-            *METER_INFO[outlet])), outlet))
-
     # ---- labels, each with its hover zone right before it (in front) --------------------------------------
     label_ids: dict[str, str] = {}
     resets = {RESET_LABEL[row[0]]: row for row in RESETS}
@@ -611,8 +600,6 @@ def build(template: dict) -> dict:
     p.obj("buffer~ ---tgscope @samps 2048 4", 440.0, 970.0, 1, ["float", "bang"], w=200.0)
     p.wire(gen, 0, "obj-plugout", 0)
     p.wire(gen, 1, "obj-plugout", 1)
-    for mid, outlet in meter_ids:
-        p.wire(gen, outlet, mid, 0)
 
     # tempo and transport (engine-interface.md §2), exactly:
     #   plugphasor~ -> in1; plugsync~ out6 -> sig~ -> in2; out0 -> sig~ -> in3; out5 -> sig~ -> in4
@@ -825,6 +812,13 @@ def build(template: dict) -> dict:
     lrs = p.msg("lrswitch 1", 1450.0, 390.0)
     p.wire(init, 1, lrs, 0)
     p.wire(lrs, 0, scope, 0)
+    # G126: tg_modbase.js carries each painted parameter's base value (Live's, without an LFO) to its painter
+    modbase = p.obj("v8 tg_modbase.js", 1550.0, 420.0, 1, [], w=110.0,
+                    saved_object_attributes={"embed": 0, "parameter_enable": 0},
+                    textfile={"filename": "tg_modbase.js", "flags": 0, "embed": 0, "autowatch": 0})
+    mready = p.msg("ready", 1550.0, 390.0)
+    p.wire(init, 1, mready, 0)
+    p.wire(mready, 0, modbase, 0)
     # then bang the controls whose values the displays draw; the recalled values reach gen~ again too,
     # which changes nothing. NEVER a live.text: a bang fires a button (the dice, the resets) and TOGGLES DC Block,
     # Reverb On, Sync On [measured: standalone smoke test, build/tg/smoke/summary.txt bang.dc / bang.reverb_on];

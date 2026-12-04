@@ -169,6 +169,27 @@ function settingsEntry(label) {
 }
 var CHECK_X = 86;
 var CHECK_Y = 3;
+var CARRIER_SIG1 = 0.25;
+var CARRIER_SIG2 = 0.75;
+function carrierAttr(maxclass2) {
+  return maxclass2 === "live.slider" ? "tricolor" : "bordercolor";
+}
+function carrierOf(travel) {
+  return [clamp(travel, 0, 1), CARRIER_SIG1, CARRIER_SIG2, 1];
+}
+function travelOfCarrier(c) {
+  var col = colorOf(c);
+  if (!col) return NaN;
+  if (Math.abs(col[1] - CARRIER_SIG1) > 2e-3 || Math.abs(col[2] - CARRIER_SIG2) > 2e-3 || col[3] < 0.999) return NaN;
+  return clamp(col[0], 0, 1);
+}
+function valueOfTravel(t, lo, hi, exponent) {
+  var e = exponent > 0 ? exponent : 1;
+  return lo + (hi - lo) * Math.pow(clamp(t, 0, 1), e);
+}
+function modulationFallback(dark) {
+  return dark ? hex("#009aac") : hex("#008cad");
+}
 
 // devices/automata/js/src/paint_max.ts
 var FONT = "Ableton Sans Medium";
@@ -290,6 +311,34 @@ function enableAutomationDots() {
   } catch (e) {
   }
 }
+function baseValue(info) {
+  var cls = "";
+  try {
+    cls = String(box.maxclass);
+  } catch (e) {
+  }
+  var t = travelOfCarrier(attr(carrierAttr(cls)));
+  return isNaN(t) ? NaN : valueOfTravel(t, info.lo, info.hi, info.exponent);
+}
+function shownValue(info) {
+  var b = baseValue(info);
+  return isNaN(b) ? value() : b;
+}
+function isModulated() {
+  var m = attrNum("ismodulated", 0);
+  return !isNaN(m) && m !== 0;
+}
+function modulationColor(p) {
+  var get = getcolorFn();
+  if (get) {
+    try {
+      var c = colorOf(get("live_modulation"));
+      if (c && c[3] > 0.05) return [c[0], c[1], c[2], 1];
+    } catch (e) {
+    }
+  }
+  return modulationFallback(p.dark);
+}
 
 // devices/automata/js/src/automata_paint_row.ts
 enableAutomationDots();
@@ -300,10 +349,10 @@ function paint() {
   var info = paramInfo();
   font(FONT_SIZE);
   if (info.labels) {
-    text(formatValue(value(), info.unitstyle, info.units, info.labels), 0, BASELINE, dim(columnTone(p, "value"), active, p), "left");
+    text(formatValue(shownValue(info), info.unitstyle, info.units, info.labels), 0, BASELINE, dim(columnTone(p, "value"), active, p), "left");
   } else {
     text(info.short, 0, BASELINE, dim(columnTone(p, "label"), active, p), "left");
-    text(formatValue(value(), info.unitstyle, info.units, info.labels), w, BASELINE, dim(columnTone(p, "value"), active, p), "right");
+    text(formatValue(shownValue(info), info.unitstyle, info.units, info.labels), w, BASELINE, dim(columnTone(p, "value"), active, p), "right");
   }
   if (hasFocus()) fillRect(0, BASELINE + 2, w, 1, columnTone(p, "label"));
 }

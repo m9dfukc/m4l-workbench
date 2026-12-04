@@ -266,6 +266,27 @@ function iconDots(label) {
   if (label === "Dice4") return [[a, a, r], [b, a, r], [a, b, r], [b, b, r]];
   return [];
 }
+var CARRIER_SIG1 = 0.25;
+var CARRIER_SIG2 = 0.75;
+function carrierAttr(maxclass) {
+  return maxclass === "live.slider" ? "tricolor" : "bordercolor";
+}
+function carrierOf(travel) {
+  return [clamp(travel, 0, 1), CARRIER_SIG1, CARRIER_SIG2, 1];
+}
+function travelOfCarrier(c) {
+  var col = colorOf(c);
+  if (!col) return NaN;
+  if (Math.abs(col[1] - CARRIER_SIG1) > 2e-3 || Math.abs(col[2] - CARRIER_SIG2) > 2e-3 || col[3] < 0.999) return NaN;
+  return clamp(col[0], 0, 1);
+}
+function valueOfTravel(t, lo, hi, exponent) {
+  var e = exponent > 0 ? exponent : 1;
+  return lo + (hi - lo) * Math.pow(clamp(t, 0, 1), e);
+}
+function modulationFallback(dark) {
+  return dark ? hex("#009aac") : hex("#008cad");
+}
 
 // devices/tg/js/src/paint_max.ts
 var FONT = "Ableton Sans Medium";
@@ -393,6 +414,30 @@ function dim(c, active, p) {
   if (active) return c;
   return [c[0], c[1], c[2], c[3] * (p.dark ? 0.4 : 0.45)];
 }
+function baseValue(info) {
+  var cls = "";
+  try {
+    cls = String(box.maxclass);
+  } catch (e) {
+  }
+  var t = travelOfCarrier(attr(carrierAttr(cls)));
+  return isNaN(t) ? NaN : valueOfTravel(t, info.lo, info.hi, info.exponent);
+}
+function isModulated() {
+  var m = attrNum("ismodulated", 0);
+  return !isNaN(m) && m !== 0;
+}
+function modulationColor(p) {
+  var get = getcolorFn();
+  if (get) {
+    try {
+      var c = colorOf(get("live_modulation"));
+      if (c && c[3] > 0.05) return [c[0], c[1], c[2], 1];
+    } catch (e) {
+    }
+  }
+  return modulationFallback(p.dark);
+}
 
 // devices/tg/js/src/tg_paint_dial.ts
 enableAutomationDots();
@@ -403,7 +448,10 @@ function paint() {
   var p = currentPalette();
   var active = isActive();
   var info = paramInfo();
-  var v = value();
+  var boxv = value();
+  var base = baseValue(info);
+  var v = isNaN(base) ? boxv : base;
+  var modulated = !isNaN(base) && isModulated();
   var accent = dim(ACCENT_DIALS.indexOf(varnameOf()) >= 0 ? p.accent : p.dialArc, active, p);
   var layout = h >= 44 ? "tall" : h >= 32 ? "mid" : "tiny";
   var cx = w / 2;
@@ -444,6 +492,14 @@ function paint() {
     setColor(accent);
     mgraphics.arc(cx, cy, r, Math.min(ac, av), Math.max(ac, av));
     mgraphics.stroke();
+  }
+  if (modulated) {
+    var am = a0 + sweep * normOf(boxv, info.lo, info.hi, info.exponent);
+    if (Math.abs(am - av) > 0.01) {
+      setColor(dim(modulationColor(p), active, p));
+      mgraphics.arc(cx, cy, r, Math.min(av, am), Math.max(av, am));
+      mgraphics.stroke();
+    }
   }
   setColor(accent);
   mgraphics.set_line_width(needle);

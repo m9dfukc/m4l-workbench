@@ -28,8 +28,8 @@ ROOT = DEVICE.parents[1]
 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--out", type=Path, default=ROOT / "build" / "tg" / "preview-b", help="output folder")
-    ap.add_argument("--amxd", type=Path, default=DEVICE / "tg B.amxd", help="the shell to draw")
+    ap.add_argument("--out", type=Path, default=ROOT / "build" / "hocket" / "preview", help="output folder")
+    ap.add_argument("--amxd", type=Path, default=DEVICE / "Hocket.amxd", help="the shell to draw")
     ap.add_argument("--host", type=Path, default=ROOT / "build" / "tg" / "host-b",
                     help="host renders with s_dev.state.f32 / s_dev.scope.f32 (else the displays get zeros)")
     ap.add_argument("--node", default="node", help="node binary")

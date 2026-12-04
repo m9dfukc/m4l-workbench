@@ -7,11 +7,12 @@
 // - 32..43 px (showname 0): ring r = min(w/2 - 3.5, (h - 10)/2), the value at the bottom.
 // - below 32 px (Tiny, no name, no value: the eight Level dials, 25 x 23): ring r = min(w, h)/2 - 3,
 //   2-px arc, needle; nothing else (the value shows in the scope footer, gui.md G3).
+// Under Live's LFO (Modulate) the pointer stays at the base and the ring shows the modulation (G126).
 // Arc colour: the dial accent of the mock-up; the dial with the scripting name "damping" takes Live's
 // theme accent (gui.md G15, §2).
 
 import { compactValue, FONT_SIZE, fitName, formatValue, normOf } from "./kit.ts";
-import { attrStr, currentPalette, dim, enableAutomationDots, font, isActive, measure, paramInfo, setColor, text, value, varnameOf } from "./paint_max.ts";
+import { attrStr, baseValue, currentPalette, dim, enableAutomationDots, font, isActive, isModulated, measure, modulationColor, paramInfo, setColor, text, value, varnameOf } from "./paint_max.ts";
 
 enableAutomationDots();
 
@@ -24,7 +25,12 @@ function paint(): void {
 	var p = currentPalette();
 	var active = isActive();
 	var info = paramInfo();
-	var v = value();
+	// G126: pointer, arc and number at the base value (Live's, without an LFO) once hocket_modbase.js has carried it;
+	// while Live modulates the control, the stretch of the ring between the base and the box's (modulated) value
+	var boxv = value();
+	var base = baseValue(info);
+	var v = isNaN(base) ? boxv : base;
+	var modulated = !isNaN(base) && isModulated();
 	var accent = dim(ACCENT_DIALS.indexOf(varnameOf()) >= 0 ? p.accent : p.dialArc, active, p);
 	var layout = h >= 44 ? "tall" : h >= 32 ? "mid" : "tiny";
 	var cx = w / 2;
@@ -66,6 +72,14 @@ function paint(): void {
 		setColor(accent);
 		mgraphics.arc(cx, cy, r, Math.min(ac, av), Math.max(ac, av));
 		mgraphics.stroke();
+	}
+	if (modulated) {
+		var am = a0 + sweep * normOf(boxv, info.lo, info.hi, info.exponent);
+		if (Math.abs(am - av) > 0.01) {
+			setColor(dim(modulationColor(p), active, p));
+			mgraphics.arc(cx, cy, r, Math.min(av, am), Math.max(av, am));
+			mgraphics.stroke();
+		}
 	}
 	setColor(accent);
 	mgraphics.set_line_width(needle);

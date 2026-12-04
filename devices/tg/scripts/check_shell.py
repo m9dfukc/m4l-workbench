@@ -6,13 +6,13 @@ generator (except the reverb's working ranges, which bootstrap_shell.REVERB hold
 are the built truth for the shell. The v0.1 checker of the legacy variants is frozen in
 _legacy/scripts/check_shell_v01.py.
 
-- device: an instrument .amxd, 852 px wide, openinpresentation 1, a description
+- device: an instrument .amxd, 828 px wide, openinpresentation 1, a description
 - parameters: exactly the 67 automatable + 3 stored-only (Edit Channel, Edit Mode, Display View: Scope / Net /
   L/R) of gui.md §3, each with its class, Long / Short name, type, range or items, default, visibility and
   rect; unique scripting and long names; info texts in all four places, user-facing (no decision IDs);
   live.text values named (automation / automationon); toggles on mouse-up; vertical tabs with multiline 1;
   48-px dials with name and value, Tiny Level dials; no Trig
-- face: panels, displays, meters, the five labels and the three captions (Sync Len, Lo Cut, Hi Cut: painter
+- face: panels, displays, no meter (gui.md G42), the five labels and the three captions (Sync Len, Lo Cut, Hi Cut: painter
   live.texts "~<text>", ignoreclick, active 1) at gui.md's rects; panels first in the box order; every face
   object inside the device and inside a panel; no overlaps in any Edit Channel state (only the selected
   channel's Value row visible); a label's or caption's hover zone (ubutton, hilite 0) right before it
@@ -23,7 +23,7 @@ _legacy/scripts/check_shell_v01.py.
   glyph -> active $1; Hard Sync (592 128) -> + 1. -> prepend xsyncfm; AA an enum number box at 770 147, DC at 770 128
 - engine: the gen~ box text and inlet count, the two buffer~s (tgstate 49 frames, tgscope 4 channels: the L/R
   ring), every gen~ Param driven (the boost development switch and DEV_PARAMS excepted), every prepend into gen~
-  names a Param, tempo / transport wired exactly as engine-interface.md §2, outs 1/2 to plugout~ and the meters;
+  names a Param, tempo / transport wired exactly as engine-interface.md §2, outs 1/2 to plugout~ only;
   the init chain bangs every Sync menu and never a live.text
 - MIDI: notein -> stripnote -> % 12 -> sel 0 1 2 3 4 5 6 7 9 -> counters -> prepend trg1..8 -> gen~; A fires
   all eight counters
@@ -51,7 +51,7 @@ DEVICE = HERE.parent
 sys.path.insert(0, str(HERE))
 from bootstrap_shell import REVERB, read_amxd, runtime_files  # noqa: E402
 
-WIDTH, HEIGHT = 852.0, 169.0
+WIDTH, HEIGHT = 828.0, 169.0
 NV = 8
 A, S = "A", "S"
 F, I, E = 0, 1, 2  # parameter types
@@ -112,10 +112,8 @@ EXPECT["DC Block"] = ("live.text", "DC", E, ["Off", "On"], 1, A, [770, 128, 52, 
 
 # face r2c (r2c-rects.md §1): the page column 18 px, everything right of the Voices panel 12 px to the left
 PANELS = {"panel_voices": [4, 4, 358, 161], "panel_scope": [366, 4, 164, 161], "panel_perform": [534, 4, 112, 161],
-          "panel_reverb": [650, 4, 112, 161], "panel_out": [766, 4, 78, 161]}
+          "panel_reverb": [650, 4, 112, 161], "panel_out": [766, 4, 58, 161]}
 DISPLAYS = {"voices": ("tg_voices.js", [48, 7, 288, 94], 4), "scope": ("tg_scope.js", [368, 6, 160, 157], 3)}
-# gui.md: one stereo meter at 826 8 14 153; the shell uses two mono live.meter~ in that rect
-METER_AREA = [826, 8, 14, 153]
 # the live.comment labels (r2c removed "XY", the factor comment and "Reverb"; r5 Phase's caption)
 LABELS = {"Osc": [8, 4, 38, 13], "Table": [8, 16, 38, 13], "Value": [8, 103, 38, 13], "Level": [8, 125, 38, 13],
           "Sync": [8, 146, 38, 13],  # r5: Phase's caption gone (Hard Sync sits there)
@@ -428,7 +426,7 @@ def check(amxd: Path) -> int:
         if cls == "ubutton" and b.get("hilite", 1) != 0:
             err(f"hover zone {who}: hilite must be 0")
 
-    # ---- face: panels, displays, meters, labels ----
+    # ---- face: panels, displays, labels ----
     for var, rect in PANELS.items():
         b = boxes.get(var_id.get(var, ""))
         if b is None or b["maxclass"] != "panel" or not rect_eq(b.get("presentation_rect"), rect):
@@ -453,13 +451,8 @@ def check(amxd: Path) -> int:
         if not (DEVICE / fname).is_file():
             err(f"display {var}: {fname} missing")
     meters = [b for b in order if b["maxclass"] == "live.meter~"]
-    if len(meters) != 2:
-        err(f"{len(meters)} live.meter~ (want 2: L, R)")
-    for m in meters:
-        x, y, w, h = m.get("presentation_rect", [0, 0, 0, 0])
-        mx, my, mw, mh = METER_AREA
-        if not (x >= mx and x + w <= mx + mw and close(y, my) and close(h, mh)):
-            err(f"meter {m.get('varname')}: {m.get('presentation_rect')} outside gui.md's meter rect {METER_AREA}")
+    if meters:
+        err(f"{len(meters)} live.meter~ on the face (gui.md G42: none; Live's title bar shows the level)")
     comments = [b for b in order if b["maxclass"] == "live.comment" and b.get("presentation")]
     for name, rect in LABELS.items():
         hit = [b for b in comments if rect_eq(b.get("presentation_rect"), rect) and b.get("text") == name]
@@ -645,9 +638,6 @@ def check(amxd: Path) -> int:
         po = by_text("plugout~")
         if len(po) != 1 or not (feeds(gen, 0, po[0], 0) and feeds(gen, 1, po[0], 1)):
             err("gen~ outs 1 / 2 -> plugout~ L / R missing")
-        for m, o in zip(meters, (0, 1)):
-            if not feeds(gen, o, m["id"], 0):
-                err(f"meter {m.get('varname')}: not fed by gen~ out {o + 1}")
         for o in (2, 3):
             if dests(gen, o):
                 err(f"gen~ out {o + 1} is a test tap and stays unconnected")
@@ -815,6 +805,13 @@ def check(amxd: Path) -> int:
         err(f"project: runtime files incomplete: missing {sorted(core - set(need))}")
     for f in sorted(set(code) - set(need)):
         err(f"project lists {f}, which no box loads")
+    # G126: the modulation ring's carrier script, started by `ready` from the init's right outlet
+    mb = by_text("v8 tg_modbase.js")
+    td = by_text("live.thisdevice")
+    init = [d for d, _ in dests(td[0], 0) if text(d) == "t b b"] if td else []
+    ready = [d for d, _ in dests(init[0], 1) if text(d) == "ready"] if init else []
+    if len(mb) != 1 or not any(feeds(r, 0, mb[0], 0) for r in ready):
+        err("modulation ring: live.thisdevice -> t b b -> ready -> v8 tg_modbase.js missing")
     if by_text("adc~") or by_text("dac~") or by_text("ezdac~") or by_text("loadbang"):
         err("adc~ / dac~ / ezdac~ / loadbang in a device")
 

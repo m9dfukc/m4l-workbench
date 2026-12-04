@@ -70,6 +70,10 @@ None of its own yet. The checks tg B shares with tg (13, 16–21) are in the roo
 
 ## Done
 
+- 2026-12-04: **No meter, the modulation ring** (branch `mod-ring`): the face 894 × 169 (the Out panel 58 wide, 4-px
+  margins; before, 918 with an 8-px empty strip on the right); `hocket_modbase.js` and the ring as in tg (root
+  `TODO.md` Done, 2026-12-04). `tools/check.sh hocket` OK; not loaded in Live. The preview scripts
+  (`test/preview/*_b.*`) draw Hocket's own files again.
 - 2026-12-01: **Seed created** from `devices/tg/` at `91f31ca` after the user's first listening of the
   four overnight devices (tg A kept as the main line, tg B to become this device, tg C dropped, tg D at
   rest). What tg B measured before the copy [measured: `devices/tg/docs/overnight-2026-12-01.md`

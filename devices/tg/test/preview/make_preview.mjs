@@ -2,13 +2,13 @@
 // Preview of tg's face without Max: runs the real bundles (devices/tg/tg_paint_*.js, tg_voices.js,
 // tg_scope.js) against a recording mgraphics and writes their drawing as flat ops (filled polygons,
 // stroked polylines, text) in face pixels, one scene per state, for render_preview.py to rasterise.
-// The face boxes are those of face revision 5 (852 px; docs/gui.md §3, the rects of
+// The face boxes are those of face revision 5 (828 px since G42, no meter; docs/gui.md §3, the rects of
 // scripts/check_shell.py EXPECT / PANELS / LABELS / CAPTIONS / RESETS / DICE; not read from the .amxd):
 // the row resets in front of Value / Level / Sync, the dice one px lower, Sync On as a power glyph
 // (536 112) that dims Sync Length and its "Sync Len" caption, Hard Sync above the Phase box (592 128, no
 // Phase caption), Reverb On as a power glyph on the same row (652 112) that dims the reverb's controls and
-// captions, DC above the three-step AA number box (770 128 / 770 147). Panels, label comments and the
-// meter are drawn here approximately, every painter and both displays by their own code. Demo state
+// captions, DC above the three-step AA number box (770 128 / 770 147). Panels and label comments
+// are drawn here approximately, every painter and both displays by their own code. Demo state
 // follows the approved mock-up (build/tg/design/make_v7.py): values, oscillators, table, sync menus; the
 // ring buffer holds Lissajous-like figures and a stereo figure for the L/R view. The displays are driven
 // through their real message interface (buffers, channel, onidle, onclick, tick) and their outlets are
@@ -32,7 +32,7 @@ if (!metricsPath || !outPath) {
 	process.exit(2);
 }
 const METRICS = JSON.parse(readFileSync(metricsPath, "utf8"));
-const W = 852; // r2c (gui.md §1, unchanged through r5): the page column 18 px, everything right of the Voices panel 12 px left
+const W = 828; // r2c (gui.md §1, unchanged through r5): the page column 18 px, everything right of the Voices panel 12 px left
 const H = 169;
 
 function textWidth(s, size, bold) {
@@ -229,8 +229,8 @@ const hex = (h, a = 1) => {
 };
 const mix = (a, b, t) => a.map((x, i) => x + (b[i] - x) * t);
 const SURR = {
-	dark: { bg: hex("#363636"), panel: hex("#424242"), label: hex("#b0b0b0"), field: hex("#262626"), meter: hex("#9a9a9a"), fg: [0.8, 0.8, 0.8, 1], accent: hex("#ffad56") },
-	light: { bg: hex("#a5a5a5"), panel: hex("#989898"), label: hex("#262626"), field: hex("#dedede"), meter: hex("#3c3c3c"), fg: [0.12, 0.12, 0.12, 1], accent: hex("#c47800") },
+	dark: { bg: hex("#363636"), panel: hex("#424242"), label: hex("#b0b0b0"), field: hex("#262626"), fg: [0.8, 0.8, 0.8, 1], accent: hex("#ffad56") },
+	light: { bg: hex("#a5a5a5"), panel: hex("#989898"), label: hex("#262626"), field: hex("#dedede"), fg: [0.12, 0.12, 0.12, 1], accent: hex("#c47800") },
 };
 
 // ---- the face (gui.md §3) ---------------------------------------------------------------------------
@@ -282,7 +282,7 @@ function faceBoxes(sc) {
 	const syncOff = !!sc.syncOff;
 	const rvOff = !!sc.reverbOff;
 	const b = [];
-	for (const r of [[4, 4, 370 + S, 161], [378 + S, 4, 164, 161], [546 + S, 4, 112, 161], [662 + S, 4, 112, 161], [778 + S, 4, 78, 161]]) b.push({ kind: "panel", rect: r });
+	for (const r of [[4, 4, 370 + S, 161], [378 + S, 4, 164, 161], [546 + S, 4, 112, 161], [662 + S, 4, 112, 161], [778 + S, 4, 58, 161]]) b.push({ kind: "panel", rect: r });
 	// voices panel
 	b.push(comment(8, 4, 38, "Osc"), comment(8, 16, 38, "Table"));
 	b.push({ kind: "painter", file: "tg_paint_tab.js", rect: [8, 35, 38, 60], value: sc.chan, varname: "edit_channel",
@@ -331,7 +331,6 @@ function faceBoxes(sc) {
 	b.push(dial(ox, 58, "Output", "outdb", -48, 0, -6, { unitstyle: 4 }));
 	b.push(textbox(ox, 128, 52, 15, "dcblock", 1, "DC"));
 	b.push(numbox(ox, 147, 52, sc.aaStep ?? 1, { _parameter_type: 2, _parameter_range: ["AA Off", "AA 2×", "AA 4×"] }, "aa"));
-	b.push({ kind: "meter", rect: [838 + S, 8, 14, 153] });
 	return b;
 }
 
@@ -525,6 +524,17 @@ function scene(name, theme, sc) {
 	for (const m of sout) if (m[0] === 2) voices.call(m[1], m[2]);
 	scope.tick(); // the scope regroups its dots for the focus voice on its next frame
 	const boxes = faceBoxes({ ...sc, flash });
+	// G126: controls under Live's LFO: sc.mod = { varname: [base, boxValue, modulated] }; the base as tg_modbase.js carries
+	// it (kit.ts carrierOf, in bordercolor), the box holding the modulated value, ismodulated 32 as measured (t24)
+	for (const b of boxes) {
+		const m = sc.mod?.[b.varname];
+		if (!m) continue;
+		const [lo, hi] = b.attrs._parameter_range;
+		const e = b.attrs._parameter_exponent ?? 1;
+		const travel = Math.pow(Math.min(1, Math.max(0, (m[0] - lo) / (hi - lo))), 1 / e);
+		b.value = m[1];
+		b.attrs = { ...b.attrs, bordercolor: [travel, 0.25, 0.75, 1], ismodulated: m[2] ? 32 : 0 };
+	}
 	ops.push({ t: "fill", c: s.bg, polys: [[[0, 0], [W, 0], [W, H], [0, H]]] });
 	for (const b of boxes) {
 		const [x, y, w, h] = b.rect;
@@ -537,17 +547,6 @@ function scene(name, theme, sc) {
 			const col = b.dim ? mix(s.panel, s.label, 0.7) : s.label;
 			const tw = textWidth(b.text, 9.5, false);
 			ops.push({ t: "text", c: col, s: b.text, x: b.center ? Math.round(x + w / 2 - tw / 2) : x + 4, y: y + 11, size: 9.5, bold: false });
-		} else if (b.kind === "meter") {
-			const mg = recorder(ops, x, y, w, h);
-			const bw = (w - 2) / 2;
-			[0.78, 0.72].forEach((v, i) => {
-				mg.set_source_rgba(s.field);
-				mg.rectangle(i * (bw + 2), 0, bw, h);
-				mg.fill();
-				mg.set_source_rgba(s.meter);
-				mg.rectangle(i * (bw + 2), h * (1 - v), bw, h * v);
-				mg.fill();
-			});
 		} else if (b.kind === "voices") {
 			voices.paint(ops);
 		} else if (b.kind === "scope") {
@@ -579,6 +578,11 @@ for (const theme of ["dark", "light"]) {
 	// r5: the switches away from their defaults: Sync On and Reverb On off (their groups dimmed), Hard Sync on,
 	// AA off, the Value row's reset pressed
 	SCENES.push(scene(`tg-${theme}-off-hard`, theme, { ...base, syncOff: true, reverbOff: true, hardOn: true, aaStep: 0, resetPressed: 0 }));
+	// G126: X ahead of its base, Decay behind, Damping (exponent 6) behind, Levels 1 and 3, Sync Phase (a number: its base);
+	// Mix after the LFO let go (the box kept 55, the base is 30, not modulated); Output under a Remote LFO (follows)
+	SCENES.push(scene(`tg-${theme}-mod`, theme, { ...base, flashVoices: [], mod: {
+		macx: [0.35355, 0.56, true], rvdecay: [36, 18, true], damping: [2302.585, 400, true], lvl1: [1, 0.55, true], lvl3: [0.4, 0.75, true],
+		syncphase: [0, 0.4, true], rvmix: [30, 55, false], outdb: [-20, -20, false] } }));
 }
 writeFileSync(outPath, JSON.stringify({ scenes: SCENES }));
 console.log(`wrote ${outPath}: ${SCENES.map((s) => `${s.name} (${s.ops.length} ops)`).join(", ")}`);

@@ -222,3 +222,42 @@ export function settingsEntry(label: string): string[] {
 /** The check box of a settings entry: 9 px, at x 86, y 3. */
 export var CHECK_X = 86;
 export var CHECK_Y = 3;
+
+// ---- the modulation ring (G126) -------------------------------------------------------------------------
+// A painter sees the modulated value in box.getvalueof() while Live's LFO modulates the control, and cannot ask Live
+// for the base [measured: testlog/fsm/2026-12-04.md t24 (local), in tg]. automata_modbase.js observes each painted parameter's value
+// through Live's API and carries the base into a colour attribute the painted control does not draw (CARRIER_ATTR;
+// live.slider has no bordercolor): [travel 0..1, CARRIER_SIG1, CARRIER_SIG2, 1]. Only that signature counts, so a
+// theme or default colour there never moves a pointer.
+
+export var CARRIER_SIG1 = 0.25;
+export var CARRIER_SIG2 = 0.75;
+
+/** The attribute that carries the base value for a box of this class. */
+export function carrierAttr(maxclass: string): string {
+	return maxclass === "live.slider" ? "tricolor" : "bordercolor";
+}
+
+/** The carrier colour for a travel 0..1. */
+export function carrierOf(travel: number): number[] {
+	return [clamp(travel, 0, 1), CARRIER_SIG1, CARRIER_SIG2, 1];
+}
+
+/** The travel 0..1 a carrier colour holds, or NaN when the attribute is not a carrier. */
+export function travelOfCarrier(c: any): number {
+	var col = colorOf(c);
+	if (!col) return NaN;
+	if (Math.abs(col[1] - CARRIER_SIG1) > 0.002 || Math.abs(col[2] - CARRIER_SIG2) > 0.002 || col[3] < 0.999) return NaN;
+	return clamp(col[0], 0, 1);
+}
+
+/** A parameter's value for a dial travel 0..1 (the inverse of normOf). */
+export function valueOfTravel(t: number, lo: number, hi: number, exponent: number): number {
+	var e = exponent > 0 ? exponent : 1;
+	return lo + (hi - lo) * Math.pow(clamp(t, 0, 1), e);
+}
+
+/** Live's theme colour "Modulation" when the theme gives none (Default Dark / Light, Neutral Medium). */
+export function modulationFallback(dark: boolean): RGBA {
+	return dark ? hex("#009aac") : hex("#008cad");
+}

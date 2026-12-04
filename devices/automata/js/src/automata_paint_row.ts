@@ -4,7 +4,7 @@
 // Bundled (ES5) by tools/js-build.mjs. ES5 ONLY (see paint_model.ts).
 
 import { BASELINE, columnTone, dim, FONT_SIZE, formatValue } from "./paint_model.ts";
-import { currentPalette, enableAutomationDots, fillRect, font, hasFocus, isActive, paramInfo, text, value } from "./paint_max.ts";
+import { currentPalette, enableAutomationDots, fillRect, font, hasFocus, isActive, paramInfo, shownValue, text } from "./paint_max.ts";
 
 enableAutomationDots();
 
@@ -15,10 +15,10 @@ function paint(): void {
 	var info = paramInfo();
 	font(FONT_SIZE);
 	if (info.labels) {
-		text(formatValue(value(), info.unitstyle, info.units, info.labels), 0, BASELINE, dim(columnTone(p, "value"), active, p), "left");
+		text(formatValue(shownValue(info), info.unitstyle, info.units, info.labels), 0, BASELINE, dim(columnTone(p, "value"), active, p), "left");
 	} else {
 		text(info.short, 0, BASELINE, dim(columnTone(p, "label"), active, p), "left");
-		text(formatValue(value(), info.unitstyle, info.units, info.labels), w, BASELINE, dim(columnTone(p, "value"), active, p), "right");
+		text(formatValue(shownValue(info), info.unitstyle, info.units, info.labels), w, BASELINE, dim(columnTone(p, "value"), active, p), "right");
 	}
 	if (hasFocus()) fillRect(0, BASELINE + 2, w, 1, columnTone(p, "label"));
 }

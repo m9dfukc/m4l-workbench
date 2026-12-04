@@ -2,6 +2,13 @@
 
 SemVer per device; tags `automata-v<version>` (monorepo).
 
+## Unreleased
+
+- **Modulation ring** (G126): under Live's LFO in Modulate mode a dial's pointer, arc and value stay at the base value
+  and the stretch of the ring between the base and the modulated value is drawn in Live's theme colour Modulation;
+  Direction and the text rows show the base. The trigger inputs (Reseed In, Hold In, Step In) still show the
+  modulated value. A new script `automata_modbase.js` carries the base values from Live.
+
 ## 0.1.0-alpha.1 — 2026-12-03
 
 First release (GitHub pre-release, tag `automata-v0.1.0-alpha.1`). Frozen with Live's bundled Max 9.1.5. 14 presets: Init, `10010110` and twelve more.

@@ -280,7 +280,7 @@ function faceBoxes(sc) {
 		else if (b.maxclass === "live.comment") {
 			const text = b.varname === "lbl_xyfactor" ? sc.xyText ?? b.text : b.text;
 			out.push({ kind: "comment", rect, text, center: b.textjustification === 1, dim: b.varname === "lbl_xy" });
-		} else if (b.maxclass === "v8ui") out.push({ kind: b.filename === "tg_voices.js" ? "voices" : "scope", rect });
+		} else if (b.maxclass === "v8ui") out.push({ kind: b.filename === "hocket_voices.js" ? "voices" : "scope", rect });
 		else if (b.maxclass === "live.meter~") out.push({ kind: "meter", rect, level: b.varname === "meter_l" ? 0.78 : 0.72 });
 		else if (b.jspainterfile) {
 			const attrs = painterAttrs(b);
@@ -320,7 +320,7 @@ const SCOPE = (() => {
 
 const code = (f) => readFileSync(join(dev, f), "utf8");
 const CODE = {};
-for (const f of new Set(BOXES.filter((b) => b.jspainterfile).map((b) => b.jspainterfile).concat(["tg_voices.js", "tg_scope.js"]))) CODE[f] = code(f);
+for (const f of new Set(BOXES.filter((b) => b.jspainterfile).map((b) => b.jspainterfile).concat(["hocket_voices.js", "hocket_scope.js"]))) CODE[f] = code(f);
 
 function maxFor(theme) {
 	const s = SURR[theme];
@@ -397,8 +397,8 @@ function scene(name, theme, sc) {
 	const buffers = { st: [state], sc: SCOPE };
 	const vout = [];
 	const sout = [];
-	const voices = loadDisplay("tg_voices.js", rectOf("tg_voices.js"), theme, buffers, vout);
-	const scope = loadDisplay("tg_scope.js", rectOf("tg_scope.js"), theme, buffers, sout);
+	const voices = loadDisplay("hocket_voices.js", rectOf("hocket_voices.js"), theme, buffers, vout);
+	const scope = loadDisplay("hocket_scope.js", rectOf("hocket_scope.js"), theme, buffers, sout);
 	for (const d of [voices, scope]) {
 		for (let c = 0; c < 4; c++) for (let k = 0; k < 8; k++) d.msg(`${CHANS[c]}${k + 1}`, ST[CHANS[c]][k]);
 		for (let k = 0; k < 8; k++) d.msg(`lvl${k + 1}`, ST.lv[k]);
