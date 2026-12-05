@@ -1,0 +1,1484 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hocket: _template</title>
+<style>
+:root { --back: #262626; --ink: #e2e2e2; --mute: #9b9b9b; --line: #3d3d3d; --field: #161616; --bar: #4a4a4a; --barfg: #d8d8d8; --sel: #d6d6d6; --selfg: #1b1b1b; --accent: #ffad56; --bad: #ff6b5e; color-scheme: dark; }
+:root[data-theme="light"] { --back: #c2c2c2; --ink: #161616; --mute: #4c4c4c; --line: #a3a3a3; --field: #e9e9e9; --bar: #8b8b8b; --barfg: #161616; --sel: #1f1f1f; --selfg: #efefef; --accent: #c47800; --bad: #b3261e; color-scheme: light; }
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--back); color: var(--ink); }
+body { font: 13px/20px "Ableton Sans", "Inter", "Helvetica Neue", Arial, sans-serif; font-variant-numeric: tabular-nums; -webkit-font-smoothing: antialiased; }
+canvas { display: block; touch-action: none; }
+body.faceonly { overflow: hidden; }
+body.faceonly main, body.faceonly header { display: none; }
+#only { display: none; }
+body.faceonly #only { display: block; }
+
+header { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; padding: 12px 40px; border-bottom: 1px solid var(--line); }
+header .grp { display: flex; align-items: center; gap: 6px; }
+header .end { margin-left: auto; }
+.lab { color: var(--mute); }
+button, select, input[type="number"], output { font: inherit; font-size: 12px; line-height: 16px; height: 24px; color: var(--ink); background: var(--field); border: 0; border-radius: 3px; padding: 4px 8px; margin: 0; }
+button { cursor: default; }
+button:focus-visible, select:focus-visible, input:focus-visible { outline: 1px solid var(--accent); outline-offset: 1px; }
+select { appearance: none; -webkit-appearance: none; padding-right: 18px; background-image: linear-gradient(45deg, transparent 50%, var(--mute) 50%), linear-gradient(135deg, var(--mute) 50%, transparent 50%); background-size: 4px 4px; background-position: right 9px top 10px, right 5px top 10px; background-repeat: no-repeat; }
+input[type="number"] { width: 52px; text-align: center; appearance: textfield; -moz-appearance: textfield; }
+input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; }
+output { min-width: 74px; text-align: center; }
+input[type="range"] { width: 96px; height: 24px; margin: 0; background: transparent; appearance: none; -webkit-appearance: none; }
+input[type="range"]::-webkit-slider-runnable-track { height: 3px; background: var(--bar); border-radius: 1.5px; }
+input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 9px; height: 15px; margin-top: -6px; border-radius: 2px; background: var(--barfg); }
+#play { width: 76px; display: flex; align-items: center; justify-content: center; gap: 7px; font-weight: 600; }
+#play svg { width: 10px; height: 10px; fill: currentColor; }
+#play.on { background: var(--sel); color: var(--selfg); }
+#sound { display: flex; align-items: center; gap: 6px; min-width: 92px; color: var(--mute); }
+#sound i { width: 8px; height: 8px; border-radius: 50%; border: 1px solid currentColor; }
+#sound.on { color: var(--ink); }
+#sound.on i { background: var(--accent); border-color: var(--accent); }
+#sound.bad { color: var(--bad); }
+#meter { width: 56px; height: 4px; background: var(--field); border-radius: 2px; overflow: hidden; }
+#meter i { display: block; height: 100%; width: 0; background: var(--barfg); }
+#meter.lim i { background: var(--accent); }
+
+main { padding: 28px 40px 48px; }
+h1 { font-size: 22px; line-height: 28px; font-weight: 600; letter-spacing: -0.01em; margin: 0; }
+.line { color: var(--mute); margin: 2px 0 24px; max-width: 70ch; }
+.row { display: flex; flex-wrap: wrap; gap: 28px 48px; align-items: flex-start; }
+.dev { --z: 1; display: inline-block; border-radius: calc(4px * var(--z)); overflow: hidden; }
+.dev .bar { height: calc(18px * var(--z)); display: flex; align-items: center; gap: calc(5px * var(--z)); padding: 0 calc(6px * var(--z)); background: var(--bar); color: var(--barfg); font-size: calc(10px * var(--z)); line-height: 1; font-weight: 600; }
+.dev .bar i { width: calc(8px * var(--z)); height: calc(8px * var(--z)); border-radius: 50%; background: var(--accent); }
+.info { height: 36px; margin-top: 8px; font-size: 12px; line-height: 18px; color: var(--mute); overflow: hidden; }
+.info b { color: var(--ink); font-weight: 600; margin-right: 8px; }
+.side { flex: 1 1 280px; max-width: 460px; }
+h2 { font-size: 13px; line-height: 20px; font-weight: 600; margin: 0 0 6px; }
+.side ol { margin: 0; padding: 0; list-style: none; counter-reset: n; }
+.side li { counter-increment: n; display: grid; grid-template-columns: 20px 1fr; margin-bottom: 4px; }
+.side li::before { content: counter(n); color: var(--mute); }
+.guard { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); }
+.guard .state { color: var(--mute); }
+.guard.bad .state { color: var(--bad); }
+.big { margin-top: 20px; overflow-x: auto; }
+.keys { margin-top: 24px; display: flex; align-items: flex-end; gap: 16px; }
+.keys[hidden] { display: none; }
+#piano { position: relative; height: 56px; }
+#piano div { position: absolute; top: 0; border-radius: 0 0 2px 2px; }
+#piano .w { height: 56px; background: #f1f1f1; }
+#piano .b { height: 34px; background: #1a1a1a; z-index: 1; }
+#piano .on { background: var(--accent); }
+</style>
+</head>
+<body>
+<canvas id="only"></canvas>
+<header>
+  <div class="grp"><button id="play" type="button" title="Space"></button><div id="sound" role="status"><i></i><span></span></div></div>
+  <div class="grp"><input id="bpm" type="number" min="40" max="240" step="1" aria-label="Tempo"><span class="lab">BPM</span></div>
+  <div class="grp"><output id="pos" aria-label="Position"></output><span class="lab" id="loop"></span></div>
+  <div class="grp"><select id="root" aria-label="Root"></select><select id="scale" aria-label="Scale"></select></div>
+  <div class="grp"><select id="scene" aria-label="Scene"></select></div>
+  <div class="grp end"><span class="lab">Volume</span><input id="vol" type="range" min="-40" max="0" step="0.5" value="-6" aria-label="Volume"><div id="meter" title="Output level; coloured while the limiter works"><i></i></div></div>
+  <button id="theme" type="button"></button>
+</header>
+<main>
+  <h1 id="title"></h1>
+  <p class="line" id="line"></p>
+  <div class="row">
+    <div>
+      <div class="dev" id="dev1"><div class="bar"><i></i><span></span></div><canvas id="face1"></canvas></div>
+      <div class="info" id="info"></div>
+    </div>
+    <div class="side">
+      <h2>How to play it</h2>
+      <ol id="how"></ol>
+      <div class="guard" id="guard"><div class="claim"></div><div class="state"></div></div>
+    </div>
+  </div>
+  <div class="big"><div class="dev" id="dev2" style="--z:2"><div class="bar"><i></i><span></span></div><canvas id="face2"></canvas></div></div>
+  <div class="keys" id="keys" hidden><div id="piano"></div><div><button id="hold" type="button">Hold</button><div class="lab">Click keys, or play A W S E D F … K. Hold keeps the chord.</div></div></div>
+</main>
+<script>(() => {
+  // devices/hocket/proto/_template/core.ts
+  var core = {
+    voices: 2,
+    host: { bpm: 108, root: 2, scaleName: "Dorian" },
+    params: [
+      { id: "turn", name: "Turn", def: 3, min: 1, max: 8, int: !0, info: "Number of steps one voice plays before the other takes over." },
+      { id: "rate", name: "Rate", labels: ["1/8", "1/16", "1/8T"], def: 1, info: "Length of one step." },
+      { id: "gate", name: "Gate", def: 0.8, min: 0.1, max: 1, unit: "%", info: "How much of its step a note fills. At 100 % the two voices touch but never overlap." },
+      { id: "decay", name: "Decay", def: 260, min: 40, max: 2e3, exp: 3, unit: "ms", info: "Time in which a note dies away." },
+      { id: "apart", name: "Apart", def: 1, min: 0, max: 2, unit: "oct", info: "Octaves between the two voices." }
+    ],
+    init: () => ({ line: [0, 2, 4, 6, 7, 4, 2, 1, 0, 3, 5, null, 8, 5, 3, -1] }),
+    compile(s, x) {
+      let n = s.line.length, turn = x.p.turn, len = n;
+      for (; len % (2 * turn) !== 0; ) len += n;
+      return { line: s.line, owner: Array.from({ length: len }, (_, k) => Math.floor(k / turn) % 2) };
+    },
+    grid: (_c, x) => [0.5, 0.25, 0.3333333333333333][x.p.rate],
+    loop(c, x) {
+      return c.owner.length * this.grid(c, x);
+    },
+    step(c, k, emit, x) {
+      let degree = c.line[k % c.line.length];
+      if (degree === null) return;
+      let voice = c.owner[k % c.owner.length], first = k % x.p.turn === 0;
+      emit({ voice, degree, octave: voice === 1 ? x.p.apart : 0, len: this.grid(c, x) * x.p.gate, vel: first ? 1 : 0.7 });
+    },
+    check(notes) {
+      let clash = 0;
+      for (let i = 1; i < notes.length; i++) notes[i].beat < notes[i - 1].beat + notes[i - 1].len - 1e-6 && clash++;
+      return [{ rule: "one voice at a time", ok: clash === 0, detail: `${clash} overlaps in ${notes.length} notes` }];
+    },
+    scenes: {
+      wide: { state: { line: [0, null, 7, 4, null, 9, 2, null, 11, 4, null, 7, -3, null, 5, 0] }, params: { turn: 2, apart: 2 }, host: { scaleName: "Minor Pentatonic", root: 9 }, t: 5.3 }
+    }
+  };
+
+  // devices/hocket/proto/frame/util.ts
+  var SCALES = {
+    Major: [0, 2, 4, 5, 7, 9, 11],
+    Minor: [0, 2, 3, 5, 7, 8, 10],
+    Dorian: [0, 2, 3, 5, 7, 9, 10],
+    Mixolydian: [0, 2, 4, 5, 7, 9, 10],
+    Lydian: [0, 2, 4, 6, 7, 9, 11],
+    Phrygian: [0, 1, 3, 5, 7, 8, 10],
+    Locrian: [0, 1, 3, 5, 6, 8, 10],
+    "Whole Tone": [0, 2, 4, 6, 8, 10],
+    "Minor Blues": [0, 3, 5, 6, 7, 10],
+    "Minor Pentatonic": [0, 3, 5, 7, 10],
+    "Major Pentatonic": [0, 2, 4, 7, 9],
+    "Harmonic Minor": [0, 2, 3, 5, 7, 8, 11],
+    "Melodic Minor": [0, 2, 3, 5, 7, 9, 11],
+    Hirajoshi: [0, 2, 3, 7, 8],
+    "In-Sen": [0, 1, 5, 7, 10],
+    Iwato: [0, 1, 5, 6, 10],
+    Kumoi: [0, 2, 3, 7, 9],
+    "Pelog Selisir": [0, 1, 3, 7, 8],
+    Chromatic: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
+  }, NOTE_NAMES = ["C", "C♯", "D", "D♯", "E", "F", "F♯", "G", "G♯", "A", "A♯", "B"], BASE_MIDI = 48;
+  function degreeToMidi(degree, octave, host) {
+    let n = host.scale.length, d = Math.round(degree), o = Math.floor(d / n);
+    return BASE_MIDI + host.root + host.scale[d - o * n] + 12 * (o + octave);
+  }
+  function inScale(midi, host) {
+    let pc = ((Math.round(midi) - host.root) % 12 + 12) % 12;
+    return host.scale.indexOf(pc) >= 0;
+  }
+  var clip = (x, lo, hi) => x < lo ? lo : x > hi ? hi : x;
+  var mtof = (m) => 440 * Math.pow(2, (m - 69) / 12), dbtoa = (d) => Math.pow(10, d / 20), wrap = (x, n) => x - n * Math.floor(x / n), fixdenorm = (x) => x < 1e-18 && x > -1e-18 ? 0 : x, t60 = (n) => Math.exp(-6.907755278982137 / Math.max(1, n)), smoothK = (ms, sr) => 1 - Math.exp(-1e3 / (Math.max(0.01, ms) * sr)), TWO_PI = 6.283185307179586, pMin = (d) => d.labels ? 0 : d.min ?? 0, pMax = (d) => d.labels ? d.labels.length - 1 : d.max ?? 1, pInt = (d) => !!(d.labels || d.int || d.unit === "int" || d.unit === "st" || d.unit === "oct");
+  function pClamp(d, v) {
+    let x = clip(Number.isFinite(v) ? v : d.def, pMin(d), pMax(d));
+    return pInt(d) ? Math.round(x) : x;
+  }
+  function pNorm(d, v) {
+    let lo = pMin(d), hi = pMax(d);
+    return hi > lo ? Math.pow(clip((v - lo) / (hi - lo), 0, 1), 1 / (d.exp ?? 1)) : 0;
+  }
+  function pDenorm(d, n) {
+    let lo = pMin(d);
+    return lo + (pMax(d) - lo) * Math.pow(clip(n, 0, 1), d.exp ?? 1);
+  }
+  function pDefaults(defs2) {
+    let p = {};
+    for (let d of defs2) p[d.id] = pClamp(d, d.def);
+    return p;
+  }
+  var signed = (v) => (v > 0 ? "+" : v < 0 ? "−" : "") + Math.abs(Math.round(v));
+  function pText(d, v) {
+    if (d.fmt) return d.fmt(v);
+    if (d.labels) return d.labels[clip(Math.round(v), 0, d.labels.length - 1)];
+    switch (d.unit) {
+      case "int":
+        return String(Math.round(v)).replace("-", "−");
+      case "%":
+        return Math.round(v * 100) + " %";
+      case "dB":
+        return (v <= -69.95 ? "−inf" : v.toFixed(1).replace("-", "−")) + " dB";
+      case "Hz":
+        return v >= 1e3 ? (v / 1e3).toFixed(v >= 1e4 ? 1 : 2) + " kHz" : v >= 100 ? Math.round(v) + " Hz" : v.toFixed(v >= 10 ? 1 : 2) + " Hz";
+      case "ms":
+        return v >= 1e3 ? (v / 1e3).toFixed(2) + " s" : v.toFixed(v < 10 ? 1 : 0) + " ms";
+      case "st":
+        return signed(v) + " st";
+      case "oct":
+        return signed(v);
+      default:
+        return d.int ? String(Math.round(v)).replace("-", "−") : v.toFixed(2).replace("-", "−");
+    }
+  }
+
+  // devices/hocket/proto/_template/dsp.ts
+  var dsp = {
+    displaySize: 2,
+    // level per voice
+    create(sr, p, voices) {
+      let phase = new Float64Array(voices), inc = new Float64Array(voices), env = new Float64Array(voices), amp = new Float64Array(voices), vel = new Float64Array(voices), left = new Float64Array(voices), kAmp = smoothK(1.5, sr);
+      return {
+        noteOn(n) {
+          inc[n.voice] = n.hz / sr, env[n.voice] = 1, vel[n.voice] = n.vel, left[n.voice] = n.samples;
+        },
+        stop() {
+          left.fill(0);
+        },
+        process(L, R, i0, i1) {
+          let decay = t60(p.decay * sr / 1e3);
+          for (let i = i0; i < i1; i++) {
+            let l = 0, r = 0;
+            for (let v = 0; v < voices; v++) {
+              let on = left[v] > 0 ? 1 : 0;
+              left[v] -= on, amp[v] = fixdenorm(amp[v] + (on * vel[v] - amp[v]) * kAmp), env[v] = fixdenorm(env[v] * decay), phase[v] += inc[v], phase[v] >= 1 && (phase[v] -= 1);
+              let y = Math.sin(phase[v] * TWO_PI) * env[v] * amp[v] * 0.7;
+              l += y * (v === 0 ? 0.8 : 0.45), r += y * (v === 0 ? 0.45 : 0.8);
+            }
+            L[i] = l, R[i] = r;
+          }
+        },
+        display(out) {
+          for (let v = 0; v < 2; v++) out[v] = env[v] * amp[v];
+        }
+      };
+    }
+  };
+
+  // devices/hocket/proto/_template/face.ts
+  var X = 8, Y = 8, CELL = 18, ROW = 9, LO = -3, ROWS = 16, rowY = (degree) => Y + 4 + (ROWS - 1 - (degree - LO)) * ROW;
+  function display(k, v) {
+    let t = k.t, n = v.s.line.length, w = n * CELL + 4, h = ROWS * ROW + 8;
+    k.well(X, Y, w, h), k.hline(X + 2, X + w - 2, rowY(0) + ROW, t.slot);
+    let now = v.step < 0 ? -1 : v.step % n, half = k.mix(t.disp, t.ink, 0.45), turn = v.p.turn;
+    for (let i = 0; i < n; i++) {
+      let d = v.s.line[i];
+      if (d === null) continue;
+      let rep = v.step < 0 ? 0 : v.step - now, owner = Math.floor(wrap(rep + i, v.c.owner.length) / turn) % 2, x = X + 3 + i * CELL, y = rowY(clip(d, LO, LO + ROWS - 1)), ink = i === now ? t.accent : half;
+      owner === 0 ? k.rect(x, y + 1, CELL - 2, ROW - 2, ink) : k.frame(x, y + 1, CELL - 2, ROW - 2, ink);
+    }
+    k.zone({
+      id: "line",
+      x: X,
+      y: Y,
+      w,
+      h,
+      title: "Line",
+      text: "Draw the notes. Press a note on its own step again to make it a rest. Filled: first voice. Outlined: second voice.",
+      down: (e) => paint(v, e.x, e.y, !0),
+      drag: (e) => paint(v, e.x, e.y, !1)
+    });
+  }
+  function paint(v, mx, my, first) {
+    let i = clip(Math.floor((mx - X - 2) / CELL), 0, v.s.line.length - 1), d = clip(LO + ROWS - 1 - Math.floor((my - Y - 4) / ROW), LO, LO + ROWS - 1);
+    !first && v.s.line[i] === d || v.edit((s) => {
+      s.line[i] = first && s.line[i] === d ? null : d;
+    });
+  }
+  var face = {
+    width: 424,
+    page: {
+      title: "Template",
+      line: "Two voices share one line and take turns.",
+      how: ["Draw the line in the large field. Press a note again to make it a rest.", "Turn sets how many steps one voice plays before the other takes over.", "Drag a control up or down. Hold Shift for fine steps, double-click to reset."],
+      guarantee: "never two voices at once, every note on the scale and on the grid."
+    },
+    draw(k, v) {
+      display(k, v), k.panel(308, 112), k.dial(311, 6, "turn"), k.dial(365, 6, "decay"), k.caption("Rate", 337, 78, "center"), k.menu(312, 84, 50, "rate"), k.caption("Gate", 391, 78, "center"), k.number(366, 84, 50, "gate"), k.caption("Apart", 312, 118, "left"), k.slider(312, 124, 104, "apart");
+      for (let i = 0; i < 2; i++)
+        k.rect(312, 150 + i * 6, 104, 3, k.mix(k.t.panel, k.t.track, 0.6)), k.rect(312, 150 + i * 6, Math.round(104 * clip(v.disp[i], 0, 1)), 3, k.t.meter);
+    }
+  };
+
+  // devices/hocket/proto/frame/engine.ts
+  var EPS = 1e-7;
+  function makeHost(core2, over) {
+    let o = { ...core2.host, ...over }, name = o.scaleName && SCALES[o.scaleName] ? o.scaleName : "Minor Pentatonic";
+    return { bpm: o.bpm ?? 120, root: o.root ?? 0, scaleName: name, scale: SCALES[name], held: [...o.held ?? []].sort((a, b) => a - b) };
+  }
+  function setupOf(core2, sceneName) {
+    let sc = sceneName && core2.scenes?.[sceneName] || {}, params = pDefaults(core2.params);
+    for (let d of core2.params) sc.params && d.id in sc.params && (params[d.id] = pClamp(d, sc.params[d.id]));
+    return { state: structuredClone(sc.state ?? core2.init()), params, host: makeHost(core2, sc.host) };
+  }
+  function resolve(n, k, grid, host) {
+    let octave = n.octave ?? 0, midi = n.midi ?? degreeToMidi(n.degree, octave, host);
+    return { voice: n.voice, degree: n.degree, octave, midi, hz: mtof(midi), beat: k * grid + (n.delay ?? 0), step: k, len: n.len, vel: n.vel, x: n.x ? n.x.slice() : [], samples: 0, at: 0 };
+  }
+  function enumerate(core2, c, x, beats) {
+    let out = [], grid = core2.grid(c, x), m = core2.memory ? core2.memory(c, x) : void 0, n = Math.min(2e4, Math.ceil(beats / grid - EPS));
+    for (let k = 0; k < n; k++) core2.step(c, k, (o) => out.push(resolve(o, k, grid, x.host)), x, m);
+    return out.filter((o) => o.beat < beats - EPS).sort((a, b) => a.beat - b.beat || a.voice - b.voice);
+  }
+  function runChecks(core2, c, x, notes, loopNotes = notes) {
+    let grid = core2.grid(c, x), own = x.host.held.map((m) => (m % 12 + 12) % 12), off = notes.filter((n) => !inScale(n.midi, x.host) && own.indexOf((n.midi % 12 + 12) % 12) < 0).length, frac = notes.filter((n) => Math.abs(n.beat / grid - Math.round(n.beat / grid)) > 1e-6).length, bad = notes.filter((n) => !(n.len > 0) || !(n.vel >= 0 && n.vel <= 1) || n.voice < 0 || n.voice >= core2.voices || !Number.isInteger(n.voice) || !Number.isFinite(n.hz)).length, r = [
+      { rule: "pitch on scale", ok: off === 0, detail: `${notes.length - off} of ${notes.length} notes on ${x.host.scaleName}${own.length ? " or held notes" : ""}` },
+      { rule: "onset on grid", ok: frac === 0, detail: `${notes.length - frac} of ${notes.length} onsets on the ${grid}-beat grid` },
+      { rule: "valid notes", ok: bad === 0, detail: `${bad} with bad length, velocity, voice or pitch` }
+    ];
+    return core2.check ? r.concat(core2.check(loopNotes, c, x)) : r;
+  }
+  var VW = 6, Engine = class {
+    core;
+    sr;
+    state;
+    p;
+    host;
+    c;
+    m;
+    dsp;
+    playing = !1;
+    beat = 0;
+    /** samples since play */
+    pos = 0;
+    grid = 0.25;
+    nextStep = 0;
+    voices;
+    disp;
+    /** notes started since the last takeNotes() */
+    fresh = [];
+    /** every note, when log is on (offline) */
+    log = null;
+    /** later notes of the current step (delay > 0), sorted by beat */
+    queue = [];
+    emit;
+    k = 0;
+    constructor(core2, dspDef, sr, setup) {
+      this.core = core2, this.sr = sr, this.state = setup.state, this.p = setup.params, this.host = setup.host, this.dsp = dspDef.create(sr, this.p, core2.voices), this.voices = new Float64Array(core2.voices * VW), this.disp = new Float32Array(dspDef.displaySize), this.emit = (o) => {
+        let n = resolve(o, this.k, this.grid, this.host);
+        n.beat <= this.beat + EPS ? this.fire(n) : this.queue.push(n);
+      }, this.compile(), this.reset();
+    }
+    get x() {
+      return { p: this.p, host: this.host };
+    }
+    compile() {
+      let x = this.x;
+      this.c = this.core.compile(this.state, x);
+      let g = Math.max(1 / 64, this.core.grid(this.c, x));
+      g !== this.grid && (this.grid = g, this.playing && (this.nextStep = Math.floor(this.beat / g + EPS) + 1));
+    }
+    setState(s) {
+      this.state = s, this.compile();
+    }
+    setParams(p) {
+      for (let id in p) this.p[id] = p[id];
+      this.compile();
+    }
+    setHost(h) {
+      this.host = h, this.compile();
+    }
+    reset() {
+      this.m = this.core.memory ? this.core.memory(this.c, this.x) : void 0, this.queue.length = 0, this.fresh.length = 0;
+      for (let v = 0; v < this.core.voices; v++) this.voices[v * VW + 3] = -1;
+    }
+    /** Start at a beat. Cores with memory are replayed silently up to it. */
+    play(from = 0) {
+      if (this.voices.fill(0), this.reset(), this.beat = from, this.pos = 0, this.nextStep = Math.max(0, Math.ceil(from / this.grid - EPS)), this.core.memory) {
+        let x = this.x, sink = () => {
+        };
+        for (let k = Math.max(0, this.nextStep - 8192); k < this.nextStep; k++) this.core.step(this.c, k, sink, x, this.m);
+      }
+      this.playing = !0;
+    }
+    stop() {
+      this.playing = !1, this.beat = 0, this.queue.length = 0, this.voices.fill(0);
+      for (let v = 0; v < this.core.voices; v++) this.voices[v * VW + 3] = -1;
+      this.dsp.stop();
+    }
+    fire(n) {
+      n.samples = Math.max(1, Math.round(n.len * 60 * this.sr / this.host.bpm)), n.at = this.pos;
+      let o = n.voice * VW;
+      this.voices[o] = 1, this.voices[o + 1] = n.degree, this.voices[o + 2] = n.midi, this.voices[o + 3] = n.beat, this.voices[o + 4] = n.len, this.voices[o + 5] = n.vel, this.dsp.noteOn(n), this.fresh.length < 256 && this.fresh.push(n), this.log && this.log.push(n);
+    }
+    /** Samples until a beat is reached (0 = now). */
+    until(b, inc) {
+      return Math.max(0, Math.ceil((b - this.beat - EPS) / inc));
+    }
+    /** Raw dsp output, no limiter. */
+    process(L, R, n) {
+      if (!this.playing) {
+        this.dsp.process(L, R, 0, n, this.beat, 0);
+        return;
+      }
+      let inc = this.host.bpm / 60 / this.sr, i = 0;
+      for (; i < n; ) {
+        for (; this.queue.length && this.until(this.queue[0].beat, inc) === 0; ) this.fire(this.queue.shift());
+        for (; this.until(this.nextStep * this.grid, inc) === 0; )
+          this.k = this.nextStep++, this.core.step(this.c, this.k, this.emit, this.x, this.m), this.queue.length > 1 && this.queue.sort((a, b) => a.beat - b.beat);
+        let m = Math.min(n - i, this.until(this.nextStep * this.grid, inc));
+        this.queue.length && (m = Math.min(m, Math.max(1, this.until(this.queue[0].beat, inc)))), this.dsp.process(L, R, i, i + m, this.beat, inc), this.beat += inc * m, this.pos += m, i += m;
+      }
+    }
+    /** Refresh `on` flags and the dsp's display floats. */
+    snapshot() {
+      for (let v = 0; v < this.core.voices; v++) {
+        let o = v * VW;
+        this.voices[o] && this.beat >= this.voices[o + 3] + this.voices[o + 4] && (this.voices[o] = 0);
+      }
+      this.dsp.display && this.dsp.display(this.disp);
+    }
+  }, Chain = class {
+    volume = 0.5;
+    peak = 0;
+    /** strongest gain reduction since the last read (1 = none) */
+    gr = 1;
+    /** number of non-finite samples seen */
+    bad = 0;
+    latency;
+    ceil = Math.pow(10, -3 / 20);
+    pre = Math.pow(10, -12 / 20);
+    N;
+    dl;
+    dr;
+    need;
+    avg;
+    dq;
+    h = 0;
+    t = 0;
+    w = 0;
+    sum;
+    rel = 1;
+    kRel;
+    vol = 0;
+    kVol;
+    fade = 0;
+    fadeInc = 0;
+    constructor(sr) {
+      let N = this.N = this.latency = Math.round(sr * 5e-3);
+      this.dl = new Float32Array(N), this.dr = new Float32Array(N), this.need = new Float32Array(N + 1).fill(1), this.avg = new Float32Array(N).fill(1), this.dq = new Int32Array(N + 2), this.sum = N, this.kRel = 1 - Math.exp(-1 / (0.08 * sr)), this.kVol = 1 - Math.exp(-1 / (0.02 * sr));
+    }
+    /** fade in from silence over this many samples */
+    start(samples) {
+      this.fade = 0, this.fadeInc = 1 / Math.max(1, samples);
+    }
+    process(L, R, n) {
+      let { N, dl, dr, need, avg, dq, ceil, pre } = this, W2 = N + 1, Q = N + 2;
+      for (let i = 0; i < n; i++) {
+        let l = L[i] * pre, r = R[i] * pre;
+        (l - l !== 0 || r - r !== 0) && (l = r = 0, this.bad++);
+        let a = Math.max(Math.abs(l), Math.abs(r)), g = a > ceil ? ceil / a : 1, w = this.w;
+        for (need[w % W2] = g; this.t !== this.h && need[dq[(this.t + Q - 1) % Q] % W2] >= g; ) this.t = (this.t + Q - 1) % Q;
+        dq[this.t] = w, this.t = (this.t + 1) % Q, dq[this.h] <= w - W2 && (this.h = (this.h + 1) % Q);
+        let lo = need[dq[this.h] % W2];
+        this.rel = lo < this.rel ? lo : this.rel + (lo - this.rel) * this.kRel;
+        let j = w % N;
+        this.sum += this.rel - avg[j], avg[j] = this.rel;
+        let gain = Math.min(1, this.sum / N);
+        gain < this.gr && (this.gr = gain);
+        let ol = dl[j], or = dr[j];
+        dl[j] = l, dr[j] = r, this.vol += (this.volume - this.vol) * this.kVol, this.fade < 1 && (this.fade = Math.min(1, this.fade + this.fadeInc));
+        let f = gain * this.vol * this.fade * this.fade, yl = Math.max(-1, Math.min(1, ol * f)), yr = Math.max(-1, Math.min(1, or * f));
+        L[i] = yl, R[i] = yr;
+        let pk = Math.max(Math.abs(yl), Math.abs(yr));
+        pk > this.peak && (this.peak = pk), this.w = w + 1, this.w >= 1073741823 - 1073741823 % (W2 * N) && this.rebase();
+      }
+    }
+    rebase() {
+      let d = this.w - this.w % (this.N * (this.N + 1)) - this.N * (this.N + 1);
+      this.w -= d;
+      for (let i = 0; i < this.dq.length; i++) this.dq[i] -= d;
+    }
+  };
+
+  // devices/hocket/proto/frame/kit.ts
+  var DARK = {
+    dark: !0,
+    bg: "#363636",
+    panel: "#424242",
+    text: "#d2d2d2",
+    label: "#b0b0b0",
+    inactive: "#707070",
+    track: "#5c5c5c",
+    dialTrack: "#747474",
+    dialArc: "#8fb0c4",
+    field: "#262626",
+    disp: "#161616",
+    sel: "#d6d6d6",
+    selFg: "#1b1b1b",
+    slot: "#393939",
+    meter: "#9a9a9a",
+    accent: "#ffad56",
+    blue: "#3cc6f0",
+    pink: "#ff5c8a",
+    ink: "#ffffff",
+    paper: "#000000"
+  }, LIGHT = {
+    dark: !1,
+    bg: "#a5a5a5",
+    panel: "#989898",
+    text: "#111111",
+    label: "#262626",
+    inactive: "#606060",
+    track: "#6e6e6e",
+    dialTrack: "#5a5a5a",
+    dialArc: "#2f5873",
+    field: "#dedede",
+    disp: "#ececec",
+    sel: "#1f1f1f",
+    selFg: "#efefef",
+    slot: "#8c8c8c",
+    meter: "#3c3c3c",
+    accent: "#c47800",
+    blue: "#1f78a0",
+    pink: "#c43060",
+    ink: "#000000",
+    paper: "#ffffff"
+  }, FONT = '"Ableton Sans", "Inter", "Helvetica Neue", Arial, sans-serif', HEIGHT = 169, baselineOf = (h) => Math.round(h) + 8 >> 1, newInter = () => ({ hover: null, active: null, popup: null, acc: 0 }), px = Math.round, bipolar = (d) => !d.labels && d.unit !== "dB" && pMin(d) < 0 && pMax(d) > 0, parse = (h) => parseInt(h.slice(1), 16);
+  function mixHex(a, b, t) {
+    let A = parse(a), B = parse(b), ch = (s) => px((A >> s & 255) + ((B >> s & 255) - (A >> s & 255)) * clip(t, 0, 1));
+    return "#" + (1 << 24 | ch(16) << 16 | ch(8) << 8 | ch(0)).toString(16).slice(1);
+  }
+  var Kit = class {
+    g;
+    v;
+    t = DARK;
+    w;
+    h = HEIGHT;
+    inter;
+    zones = [];
+    constructor(g, v, w, inter2) {
+      this.g = g, this.v = v, this.w = w, this.inter = inter2;
+    }
+    // ---- primitives -------------------------------------------------------------------------------------------
+    mix(a, b, t) {
+      return mixHex(a, b, t);
+    }
+    /** filled rectangle on whole pixels */
+    rect(x, y, w, h, color) {
+      let x0 = px(x), y0 = px(y);
+      this.g.fillStyle = color, this.g.fillRect(x0, y0, px(x + w) - x0, px(y + h) - y0);
+    }
+    /** many rectangles [x, y, w, h, x, y, w, h, ...] in one path (cheap in Max) */
+    rects(a, color) {
+      let g = this.g;
+      g.beginPath();
+      for (let i = 0; i + 3 < a.length; i += 4) g.rect(a[i], a[i + 1], a[i + 2], a[i + 3]);
+      g.fillStyle = color, g.fill();
+    }
+    /** horizontal 1-px line covering pixel row y */
+    hline(x0, x1, y, color, w = 1) {
+      this.rect(x0, px(y), x1 - x0, w, color);
+    }
+    /** vertical 1-px line covering pixel column x */
+    vline(x, y0, y1, color, w = 1) {
+      this.rect(px(x), y0, w, y1 - y0, color);
+    }
+    /** 1-px frame inside the box */
+    frame(x, y, w, h, color) {
+      this.hline(x, x + w, y, color), this.hline(x, x + w, y + h - 1, color), this.vline(x, y + 1, y + h - 1, color), this.vline(x + w - 1, y + 1, y + h - 1, color);
+    }
+    line(x0, y0, x1, y1, color, w = 1) {
+      this.poly([x0, y0, x1, y1], color, w);
+    }
+    /** open polyline [x, y, x, y, ...] */
+    poly(a, color, w = 1, close = !1) {
+      let g = this.g;
+      this.path(a), close && g.closePath(), g.strokeStyle = color, g.lineWidth = w, g.stroke();
+    }
+    fillPoly(a, color) {
+      this.path(a), this.g.closePath(), this.g.fillStyle = color, this.g.fill();
+    }
+    path(a) {
+      let g = this.g;
+      g.beginPath(), g.lineCap = "butt", g.lineJoin = "miter";
+      for (let i = 0; i + 1 < a.length; i += 2) i ? g.lineTo(a[i], a[i + 1]) : g.moveTo(a[0], a[1]);
+    }
+    circle(x, y, r, fill, stroke = null, w = 1) {
+      let g = this.g;
+      g.beginPath(), g.arc(x, y, r, 0, Math.PI * 2), fill && (g.fillStyle = fill, g.fill()), stroke && (g.strokeStyle = stroke, g.lineWidth = w, g.stroke());
+    }
+    arc(x, y, r, a0, a1, color, w = 1, cap = "butt") {
+      let g = this.g;
+      g.beginPath(), g.lineCap = cap, g.arc(x, y, r, a0, a1), g.strokeStyle = color, g.lineWidth = w, g.stroke();
+    }
+    rrect(x, y, w, h, r, fill, stroke = null) {
+      let g = this.g;
+      g.beginPath(), stroke && !fill ? g.roundRect(x + 0.5, y + 0.5, w - 1, h - 1, r) : g.roundRect(x, y, w, h, r), fill && (g.fillStyle = fill, g.fill()), stroke && (g.strokeStyle = stroke, g.lineWidth = 1, g.stroke());
+    }
+    setFont(size = 9.5, weight = 500) {
+      this.g.font = `${weight} ${size}px ${FONT}`;
+    }
+    measure(s, size = 9.5, weight = 500) {
+      return this.setFont(size, weight), this.g.measureText(s).width;
+    }
+    /** One line of text; x is the left edge, centre or right edge, y the baseline; both land on whole pixels. */
+    text(s, x, y, color = this.t.text, align = "left", size = 9.5, weight = 500) {
+      let g = this.g;
+      this.setFont(size, weight);
+      let w = align === "left" ? 0 : g.measureText(s).width;
+      g.textAlign = "left", g.textBaseline = "alphabetic", g.fillStyle = color, g.fillText(s, px(align === "left" ? x : align === "center" ? x - w / 2 : x - w), px(y));
+    }
+    /** text shortened with a final "." when it is too wide */
+    fit(s, maxw, size = 9.5, weight = 500) {
+      if (this.measure(s, size, weight) <= maxw) return s;
+      let t = s;
+      for (; t.length > 1 && this.measure(t + ".", size, weight) > maxw; ) t = t.slice(0, -1);
+      return t + ".";
+    }
+    /** value text that fits: first the space before the unit goes, then letters */
+    fitValue(s, maxw) {
+      return this.measure(s) <= maxw ? s : this.fit(s.replace(/(\d) (?=\D)/, "$1"), maxw);
+    }
+    // ---- surfaces ----------------------------------------------------------------------------------------------
+    /** device background; call it first (or fill your own) */
+    background(color = this.t.bg) {
+      this.rect(0, 0, this.w, this.h, color);
+    }
+    /** rounded panel; house geometry: x/gutter 4, y 4, h 161 */
+    panel(x, w, y = 4, h = 161) {
+      this.rrect(x, y, w, h, 4, this.t.panel);
+    }
+    /** display well */
+    well(x, y, w, h) {
+      this.rrect(x, y, w, h, 3, this.t.disp);
+    }
+    /** hairline between sections */
+    section(x, y0 = 8, y1 = 161) {
+      this.vline(x, y0, y1, this.t.track);
+    }
+    caption(s, x, baseline, align = "left") {
+      this.text(s, x, baseline, this.t.label, align);
+    }
+    // ---- zones and bindings ------------------------------------------------------------------------------------
+    /** Make an area clickable. Later zones lie on top. Returns its state for drawing. */
+    zone(z) {
+      return this.zones.push(z), { hover: this.inter.hover === z.id, active: this.inter.active === z.id };
+    }
+    bind(b) {
+      if (typeof b != "string") return { id: b.def.id, ...b };
+      let def = this.v.defs[b];
+      if (!def) throw new Error(`kit: no parameter "${b}"`);
+      return { id: b, def, get: () => this.v.p[b], set: (v) => this.v.set(b, v) };
+    }
+    /** Vertical drag over the parameter's range, Shift (or Cmd) fine, double-click resets. */
+    dragZone(b, x, y, w, h, span = 150) {
+      let i = this.inter, n = pInt(b.def) ? pMax(b.def) - pMin(b.def) : 0, s = n ? Math.min(span, n * 12) : span;
+      return this.zone({
+        id: b.id,
+        x,
+        y,
+        w,
+        h,
+        title: b.def.long ?? b.def.name,
+        text: b.def.info,
+        down: () => {
+          i.acc = pNorm(b.def, b.get());
+        },
+        drag: (e) => {
+          i.acc = clip(i.acc - e.dy / s * (e.shift || e.cmd ? 0.1 : 1), 0, 1), b.set(pClamp(b.def, pDenorm(b.def, i.acc)));
+        },
+        dbl: () => b.set(b.def.def)
+      });
+    }
+    // ---- controls ----------------------------------------------------------------------------------------------
+    /** live.dial, box 52 x 48: name, ring r 12.5, value. Columns on a 54-px pitch, rows at y 6 and y 58. */
+    dial(x, y, bind, o = {}) {
+      let b = this.bind(bind), t = this.t, st = this.dragZone(b, x, y, 52, 48), cx = x + 26;
+      this.text(this.fit(o.name ?? b.def.name, 52), cx, y + 10, this.tone(t.label, o, st), "center"), this.ring(cx, y + 26, 12.5, 2.5, 1.5, b.def, b.get(), o), this.text(this.fitValue(pText(b.def, b.get()), 50), cx, y + 47, this.tone(t.text, o, st), "center");
+    }
+    /** tiny dial without texts, box 25 x 23 */
+    tinyDial(x, y, bind, o = {}) {
+      let b = this.bind(bind);
+      this.dragZone(b, x, y, 25, 23), this.ring(x + 12.5, y + 12, 8.5, 2, 1.3, b.def, b.get(), o);
+    }
+    ring(cx, cy, r, lw, nw, def, v, o) {
+      let t = this.t, A0 = Math.PI * 0.75, SW = Math.PI * 1.5, a = A0 + SW * pNorm(def, v), z = bipolar(def) ? A0 + SW * pNorm(def, 0) : A0, col = o.inactive ? mixHex(t.panel, o.color ?? t.dialArc, 0.4) : o.color ?? t.dialArc;
+      this.arc(cx, cy, r, A0, A0 + SW, o.inactive ? mixHex(t.panel, t.dialTrack, 0.5) : t.dialTrack, lw, "round"), Math.abs(a - z) > 0.01 && this.arc(cx, cy, r, Math.min(a, z), Math.max(a, z), col, lw, "round");
+      let g = this.g;
+      g.beginPath(), g.lineCap = "round", g.moveTo(cx, cy), g.lineTo(cx + Math.cos(a) * r * 0.71, cy + Math.sin(a) * r * 0.71), g.strokeStyle = col, g.lineWidth = nw, g.stroke();
+    }
+    /** text tone of a control: dimmed when inactive, one step stronger under the mouse */
+    tone(c, o, st) {
+      return o.inactive ? this.t.inactive : st.hover || st.active ? mixHex(c, this.t.ink, 0.6) : c;
+    }
+    /** number box, 15 high */
+    number(x, y, w, bind, o = {}) {
+      let b = this.bind(bind), st = this.dragZone(b, x, y, w, 15);
+      this.rrect(x, y, w, 15, 3, this.t.field), this.valueIn(x, y, w, b, o, st);
+    }
+    /** number box with a level bar behind the value */
+    slider(x, y, w, bind, o = {}) {
+      let b = this.bind(bind), i = this.inter, st = this.zone({
+        id: b.id,
+        x,
+        y,
+        w,
+        h: 15,
+        title: b.def.long ?? b.def.name,
+        text: b.def.info,
+        down: () => {
+          i.acc = pNorm(b.def, b.get());
+        },
+        drag: (e) => {
+          i.acc = clip(i.acc + e.dx / w * (e.shift || e.cmd ? 0.1 : 1), 0, 1), b.set(pClamp(b.def, pDenorm(b.def, i.acc)));
+        },
+        dbl: () => b.set(b.def.def)
+      });
+      this.rrect(x, y, w, 15, 3, this.t.field);
+      let lo = bipolar(b.def) ? pNorm(b.def, 0) : 0, n = pNorm(b.def, b.get()), c = mixHex(this.t.field, o.color ?? this.t.dialArc, o.inactive ? 0.2 : 0.5), x0 = px(x + Math.min(lo, n) * w), x1 = px(x + Math.max(lo, n) * w);
+      if (x1 > x0) {
+        let g = this.g;
+        g.beginPath(), g.roundRect(x0, y, x1 - x0, 15, [x0 <= x ? 3 : 0, x1 >= x + w ? 3 : 0, x1 >= x + w ? 3 : 0, x0 <= x ? 3 : 0]), g.fillStyle = c, g.fill();
+      }
+      this.valueIn(x, y, w, b, o, st);
+    }
+    valueIn(x, y, w, b, o, st) {
+      let s = this.fitValue(pText(b.def, b.get()), w - 6);
+      this.text(s, o.align === "left" ? x + 5 : x + w / 2, y + 11, this.tone(this.t.text, o, st), o.align ?? "center");
+    }
+    /** pill toggle for a 0/1 parameter, 15 high */
+    toggle(x, y, w, bind, o = {}) {
+      let b = this.bind(bind), on = b.get() > 0.5, st = this.zone({ id: b.id, x, y, w, h: 15, title: b.def.long ?? b.def.name, text: b.def.info, down: () => b.set(on ? 0 : 1) });
+      this.pill(x, y, w, o.name ?? b.def.name, on, st.hover, o);
+    }
+    /** momentary pill button */
+    button(x, y, w, label, press, info = "", o = {}) {
+      let st = this.zone({ id: "button:" + label, x, y, w, h: 15, title: label, text: info, down: press });
+      this.pill(x, y, w, label, st.active, st.hover, o);
+    }
+    pill(x, y, w, label, on, hover, o) {
+      let t = this.t, sel = o.inactive ? mixHex(t.panel, t.sel, 0.5) : t.sel;
+      on ? this.rrect(x, y, w, 15, 7.5, sel) : this.rrect(x, y, w, 15, 7, null, hover ? mixHex(t.track, t.text, 0.5) : t.track), this.text(this.fit(label, w - 8), x + w / 2, y + 11, on ? t.selFg : o.inactive ? t.inactive : t.text, "center");
+    }
+    /** tab row (or column) for an enum parameter; cells 15 high when vertical */
+    tabs(x, y, w, h, bind, vertical = !1, o = {}) {
+      let b = this.bind(bind), t = this.t, L = b.def.labels ?? [], n = L.length, cell = (i) => {
+        let a = vertical ? y + px(i * (h - 1) / n) : x + px(i * (w - 1) / n), e = vertical ? y + px((i + 1) * (h - 1) / n) : x + px((i + 1) * (w - 1) / n);
+        return vertical ? [x + 1, a + 1, w - 2, e - a - 1] : [a + 1, y + 1, e - a - 1, h - 2];
+      }, pick = (e) => b.set(clip(Math.floor(vertical ? (e.y - y) / h * n : (e.x - x) / w * n), 0, n - 1)), st = this.zone({ id: b.id, x, y, w, h, title: b.def.long ?? b.def.name, text: b.def.info, down: pick, drag: pick }), sel = clip(Math.round(b.get()), 0, n - 1);
+      this.rrect(x, y, w, h, 4, null, st.hover ? mixHex(t.track, t.text, 0.35) : t.track);
+      for (let i = 0; i < n; i++) {
+        let [cx, cy, cw, ch] = cell(i);
+        i === sel && this.rrect(cx, cy, cw, ch, 3, o.inactive ? mixHex(t.panel, t.sel, 0.5) : t.sel), this.text(this.fit(L[i], cw - 2), cx + cw / 2, cy + baselineOf(ch), i === sel ? t.selFg : o.inactive ? t.inactive : t.text, "center");
+      }
+    }
+    /** menu for an enum parameter, 15 high. Click opens the list (or press, drag, release); Shift-click steps on. */
+    menu(x, y, w, bind, o = {}) {
+      let b = this.bind(bind), t = this.t, L = b.def.labels ?? [], i = this.inter, st = this.zone({
+        id: b.id,
+        x,
+        y,
+        w,
+        h: 15,
+        title: b.def.long ?? b.def.name,
+        text: b.def.info,
+        down: (e) => {
+          let cur = Math.round(b.get());
+          if (e.shift) return b.set((cur + 1) % L.length);
+          let cols = Math.ceil(L.length / 10), rows = Math.ceil(L.length / cols), pw = w;
+          for (let s of L) pw = Math.max(pw, Math.ceil(this.measure(s)) + 14);
+          let r = cur % rows, c2 = Math.floor(cur / rows);
+          i.popup = {
+            id: b.id,
+            labels: L,
+            value: cur,
+            cols,
+            rows,
+            w: pw,
+            hot: -1,
+            moved: !1,
+            set: b.set,
+            x: clip(x - c2 * pw, 2, Math.max(2, this.w - pw * cols - 2)),
+            y: clip(y - 1 - r * 15, 2, HEIGHT - rows * 15 - 4)
+          };
+        },
+        drag: (e) => this.popupMove(e.x, e.y),
+        up: () => {
+          i.popup && i.popup.moved && this.popupPick();
+        }
+      });
+      this.rrect(x, y, w, 15, 3, t.field);
+      let c = this.tone(t.text, o, st);
+      this.text(this.fit(pText(b.def, b.get()), w - 17), x + 5, y + 11, c, "left"), this.fillPoly([x + w - 11, y + 6, x + w - 5, y + 6, x + w - 8, y + 9.5], o.inactive ? t.inactive : t.label);
+    }
+    popupMove(x, y) {
+      let p = this.inter.popup;
+      if (!p) return;
+      let c = Math.floor((x - p.x) / p.w), r = Math.floor((y - p.y - 1) / 15), k = c * p.rows + r, hot = c >= 0 && c < p.cols && r >= 0 && r < p.rows && k < p.labels.length ? k : -1;
+      hot !== p.value && hot >= 0 && (p.moved = !0), p.hot = hot;
+    }
+    popupPick() {
+      let p = this.inter.popup;
+      this.inter.popup = null, p && p.hot >= 0 && p.set(p.hot);
+    }
+    /** drawn last, on top of everything (called by the frame) */
+    drawPopup() {
+      let p = this.inter.popup;
+      if (!p) return;
+      let t = this.t, W2 = p.w * p.cols, H = p.rows * 15 + 2;
+      this.rrect(p.x, p.y, W2, H, 3, t.field), this.rrect(p.x, p.y, W2, H, 3, null, t.track);
+      for (let k = 0; k < p.labels.length; k++) {
+        let x = p.x + Math.floor(k / p.rows) * p.w, y = p.y + 1 + k % p.rows * 15, hot = k === p.hot;
+        hot && this.rect(x + 1, y, p.w - 2, 15, t.sel), k === p.value && this.rect(x + 4, y + 6, 3, 3, hot ? t.selFg : t.accent), this.text(p.labels[k], x + 10, y + 11, hot ? t.selFg : t.text);
+      }
+    }
+    /** topmost zone under the mouse */
+    hit(x, y) {
+      for (let i = this.zones.length - 1; i >= 0; i--) {
+        let z = this.zones[i];
+        if (x >= z.x && y >= z.y && x < z.x + z.w && y < z.y + z.h) return z;
+      }
+      return null;
+    }
+  };
+
+  // devices/hocket/proto/frame/worklet.ts
+  var Player = class {
+    engine;
+    chain;
+    post;
+    sinceView = 0;
+    every;
+    first = !0;
+    constructor(sr, setup, post2) {
+      this.engine = new Engine(core, dsp, sr, setup), this.chain = new Chain(sr), this.post = post2, this.every = sr / 30;
+    }
+    message(m) {
+      let e = this.engine;
+      m.t === "state" ? e.setState(m.state) : m.t === "params" ? e.setParams(m.params) : m.t === "host" ? e.setHost(m.host) : m.t === "volume" ? this.chain.volume = m.v : m.t === "play" ? (this.chain.start(e.sr * (this.first ? 0.6 : 0.01)), this.first = !1, e.play(m.from ?? 0)) : m.t === "stop" && (e.stop(), this.view());
+    }
+    render(L, R, n) {
+      this.engine.process(L, R, n), this.chain.process(L, R, n), this.sinceView += n, this.sinceView >= this.every && (this.sinceView = 0, this.view());
+    }
+    view() {
+      let e = this.engine;
+      e.snapshot(), this.post({ t: "view", beat: e.beat, playing: e.playing, voices: e.voices.slice(), disp: e.disp.slice(), notes: e.fresh.length, peak: this.chain.peak, gr: this.chain.gr, bad: this.chain.bad }), e.fresh.length = 0, this.chain.peak = 0, this.chain.gr = 1;
+    }
+  };
+  if (typeof registerProcessor == "function") {
+    class P extends AudioWorkletProcessor {
+      player;
+      constructor(o) {
+        super();
+        let port = this.port;
+        this.player = new Player(sampleRate, o.processorOptions.setup, (m) => port.postMessage(m));
+        for (let m of o.processorOptions.first ?? []) this.player.message(m);
+        port.onmessage = (ev) => this.player.message(ev.data);
+      }
+      process(_in, out) {
+        let o = out[0];
+        return this.player.render(o[0], o[1] ?? o[0], o[0].length), !0;
+      }
+    }
+    registerProcessor("hocket", P);
+  }
+
+  // devices/hocket/proto/frame/page.ts
+  var $ = (id) => document.getElementById(id), q = new URLSearchParams(location.search), only = q.get("face") === "1", W = face.width, start = setupOf(core, q.get("scene") ?? void 0), defs = {};
+  for (let d of core.params) defs[d.id] = d;
+  var blank = () => Array.from({ length: core.voices }, () => ({ on: !1, degree: 0, midi: 0, start: -1, len: 0, vel: 0, age: 0 })), view = {
+    s: start.state,
+    c: null,
+    p: start.params,
+    host: start.host,
+    ui: face.ui ? face.ui() : {},
+    defs,
+    dark: !0,
+    playing: !1,
+    beat: 0,
+    step: -1,
+    grid: 0.25,
+    loop: 4,
+    voices: blank(),
+    disp: new Float32Array(dsp.displaySize),
+    notes: [],
+    checks: [],
+    set(id, v) {
+      let d = defs[id];
+      if (!d) throw new Error(`no parameter "${id}"`);
+      let x = pClamp(d, v);
+      view.p[id] !== x && (view.p[id] = x, changed("params"));
+    },
+    edit(fn) {
+      let s = structuredClone(view.s);
+      fn(s), view.s = s, changed("state");
+    },
+    info(title, text = "") {
+      faceInfo = title === null ? null : [title, text], showInfo();
+    },
+    redraw: () => redraw()
+  }, ctx = () => ({ p: view.p, host: view.host });
+  function compile() {
+    view.c = core.compile(view.s, ctx()), view.grid = core.grid(view.c, ctx()), view.loop = core.loop(view.c, ctx()), view.notes = enumerate(core, view.c, ctx(), Math.min(view.loop, 512)), view.checks = runChecks(core, view.c, ctx(), view.notes);
+  }
+  var dirty = /* @__PURE__ */ new Set(), frozen = null;
+  function changed(what) {
+    dirty.add(what), compile(), redraw();
+  }
+  function flush() {
+    dirty.size && (dirty.has("state") && send({ t: "state", state: view.s }), dirty.has("params") && send({ t: "params", params: { ...view.p } }), dirty.has("host") && send({ t: "host", host: structuredClone(view.host) }), dirty.clear(), !view.playing && frozen !== null && freeze(frozen, 4), chrome());
+  }
+  var raf = 0;
+  function redraw() {
+    raf || (raf = requestAnimationFrame(frame));
+  }
+  function frame() {
+    raf = 0, flush();
+    for (let s of surfaces) s.draw();
+  }
+  function freeze(beat, prelude = 16) {
+    frozen = beat;
+    let e = new Engine(core, dsp, 48e3, structuredClone({ state: view.s, params: view.p, host: view.host })), from = Math.max(0, beat - prelude);
+    e.play(from);
+    let n = Math.round((beat - from) * 60 * 48e3 / view.host.bpm), L = new Float32Array(512), R = new Float32Array(512);
+    for (let i = 0; i < n; i += 512) e.process(L, R, Math.min(512, n - i));
+    e.snapshot(), take(beat, e.voices, e.disp);
+  }
+  function take(beat, voices, disp) {
+    view.beat = beat, view.step = beat > 0 || view.playing || frozen !== null ? Math.floor(beat / view.grid + 1e-6) : -1;
+    for (let i = 0; i < core.voices; i++) {
+      let o = i * VW, v = view.voices[i];
+      v.on = voices[o] > 0, v.degree = voices[o + 1], v.midi = voices[o + 2], v.start = voices[o + 3], v.len = voices[o + 4], v.vel = voices[o + 5], v.age = v.start < 0 ? 1e9 : beat - v.start;
+    }
+    view.disp.set(disp);
+  }
+  function rest() {
+    view.beat = 0, view.step = -1, view.voices = blank(), view.disp.fill(0);
+  }
+  var inter = newInter(), faceInfo = null, hoverZone = null, Surface = class {
+    cv;
+    kit;
+    zoom;
+    zone = null;
+    down = !1;
+    last = { x: 0, y: 0 };
+    from = { x: 0, y: 0 };
+    lastDown = { t: -1e9, x: 0, y: 0 };
+    constructor(cv, zoom) {
+      this.cv = cv, this.zoom = zoom, this.kit = new Kit(cv.getContext("2d", { alpha: !1 }), view, W, inter), cv.style.width = W * zoom + "px", cv.style.height = HEIGHT * zoom + "px", cv.addEventListener("pointerdown", (e) => this.onDown(e)), cv.addEventListener("pointermove", (e) => this.onMove(e)), cv.addEventListener("pointerup", (e) => this.onUp(e)), cv.addEventListener("pointercancel", (e) => this.onUp(e)), cv.addEventListener("pointerleave", () => {
+        this.down || (inter.hover = null, hoverZone = null, this.toFace(this.ev("out", this.last.x, this.last.y)), showInfo(), redraw());
+      }), cv.addEventListener("contextmenu", (e) => e.preventDefault());
+    }
+    draw() {
+      let s = (devicePixelRatio || 1) * this.zoom, cw = Math.round(W * s), ch = Math.round(HEIGHT * s);
+      (this.cv.width !== cw || this.cv.height !== ch) && (this.cv.width = cw, this.cv.height = ch);
+      let g = this.kit.g;
+      g.setTransform(s, 0, 0, s, 0, 0), g.globalAlpha = 1, this.kit.t = view.dark ? DARK : LIGHT, this.kit.zones = [], this.kit.background(), face.draw(this.kit, view), this.kit.drawPopup();
+    }
+    ev(type, x, y, e) {
+      return { type, x, y, x0: this.from.x, y0: this.from.y, dx: x - this.last.x, dy: y - this.last.y, shift: !!e?.shiftKey, alt: !!e?.altKey, cmd: !!(e?.metaKey || e?.ctrlKey) };
+    }
+    at(e) {
+      let b = this.cv.getBoundingClientRect();
+      return { x: (e.clientX - b.left) / this.zoom, y: (e.clientY - b.top) / this.zoom };
+    }
+    toFace(m) {
+      face.mouse && face.mouse(m, view);
+    }
+    onDown(e) {
+      if (e.button !== 0) return;
+      let { x, y } = this.at(e);
+      try {
+        this.cv.setPointerCapture(e.pointerId);
+      } catch {
+      }
+      if (inter.popup)
+        return this.kit.popupMove(x, y), inter.popup.hot >= 0 ? this.kit.popupPick() : inter.popup = null, redraw();
+      let twice = e.timeStamp - this.lastDown.t < 320 && Math.abs(x - this.lastDown.x) < 4 && Math.abs(y - this.lastDown.y) < 4;
+      this.lastDown = { t: twice ? -1e9 : e.timeStamp, x, y }, this.down = !0, this.from = { x, y }, this.last = { x, y };
+      let z = this.zone = this.kit.hit(x, y), type = twice ? "dbl" : "down", m = this.ev(type, x, y, e);
+      z ? (inter.active = z.id, twice && z.dbl ? z.dbl(m) : z.down?.(m)) : this.toFace(m), redraw();
+    }
+    onMove(e) {
+      let { x, y } = this.at(e), m = this.ev(this.down ? "drag" : "move", x, y, e);
+      if (this.down)
+        this.zone ? this.zone.drag?.(m) : this.toFace(m);
+      else if (inter.popup) this.kit.popupMove(x, y);
+      else {
+        let z = this.kit.hit(x, y);
+        hoverZone = z, inter.hover = z ? z.id : null, z?.move?.(m), z || this.toFace(m), showInfo();
+      }
+      this.last = { x, y }, redraw();
+    }
+    onUp(e) {
+      if (!this.down) return;
+      let { x, y } = this.at(e), m = this.ev("up", x, y, e);
+      this.zone ? this.zone.up?.(m) : this.toFace(m), this.down = !1, this.zone = null, inter.active = null, redraw();
+    }
+  }, surfaces = only ? [new Surface($("only"), 1)] : [new Surface($("face1"), 1), new Surface($("face2"), 2)], ac = null, post = null, path = "none", sleepTimer = 0, send = (m) => post?.(m), initial = () => structuredClone({ state: view.s, params: view.p, host: view.host });
+  async function makeNode(a, first, onMsg) {
+    try {
+      if (q.get("audio") === "script") throw new Error("asked for by ?audio=script");
+      let url = URL.createObjectURL(new Blob([`(() => {
+  // devices/hocket/proto/_template/core.ts
+  var core = {
+    voices: 2,
+    host: { bpm: 108, root: 2, scaleName: "Dorian" },
+    params: [
+      { id: "turn", name: "Turn", def: 3, min: 1, max: 8, int: !0, info: "Number of steps one voice plays before the other takes over." },
+      { id: "rate", name: "Rate", labels: ["1/8", "1/16", "1/8T"], def: 1, info: "Length of one step." },
+      { id: "gate", name: "Gate", def: 0.8, min: 0.1, max: 1, unit: "%", info: "How much of its step a note fills. At 100 % the two voices touch but never overlap." },
+      { id: "decay", name: "Decay", def: 260, min: 40, max: 2e3, exp: 3, unit: "ms", info: "Time in which a note dies away." },
+      { id: "apart", name: "Apart", def: 1, min: 0, max: 2, unit: "oct", info: "Octaves between the two voices." }
+    ],
+    init: () => ({ line: [0, 2, 4, 6, 7, 4, 2, 1, 0, 3, 5, null, 8, 5, 3, -1] }),
+    compile(s, x) {
+      let n = s.line.length, turn = x.p.turn, len = n;
+      for (; len % (2 * turn) !== 0; ) len += n;
+      return { line: s.line, owner: Array.from({ length: len }, (_, k) => Math.floor(k / turn) % 2) };
+    },
+    grid: (_c, x) => [0.5, 0.25, 0.3333333333333333][x.p.rate],
+    loop(c, x) {
+      return c.owner.length * this.grid(c, x);
+    },
+    step(c, k, emit, x) {
+      let degree = c.line[k % c.line.length];
+      if (degree === null) return;
+      let voice = c.owner[k % c.owner.length], first = k % x.p.turn === 0;
+      emit({ voice, degree, octave: voice === 1 ? x.p.apart : 0, len: this.grid(c, x) * x.p.gate, vel: first ? 1 : 0.7 });
+    },
+    check(notes) {
+      let clash = 0;
+      for (let i = 1; i < notes.length; i++) notes[i].beat < notes[i - 1].beat + notes[i - 1].len - 1e-6 && clash++;
+      return [{ rule: "one voice at a time", ok: clash === 0, detail: \`\${clash} overlaps in \${notes.length} notes\` }];
+    },
+    scenes: {
+      wide: { state: { line: [0, null, 7, 4, null, 9, 2, null, 11, 4, null, 7, -3, null, 5, 0] }, params: { turn: 2, apart: 2 }, host: { scaleName: "Minor Pentatonic", root: 9 }, t: 5.3 }
+    }
+  };
+
+  // devices/hocket/proto/frame/util.ts
+  var BASE_MIDI = 48;
+  function degreeToMidi(degree, octave, host) {
+    let n = host.scale.length, d = Math.round(degree), o = Math.floor(d / n);
+    return BASE_MIDI + host.root + host.scale[d - o * n] + 12 * (o + octave);
+  }
+  var mtof = (m) => 440 * Math.pow(2, (m - 69) / 12);
+  var fixdenorm = (x) => x < 1e-18 && x > -1e-18 ? 0 : x, t60 = (n) => Math.exp(-6.907755278982137 / Math.max(1, n)), smoothK = (ms, sr) => 1 - Math.exp(-1e3 / (Math.max(0.01, ms) * sr)), TWO_PI = 6.283185307179586;
+
+  // devices/hocket/proto/_template/dsp.ts
+  var dsp = {
+    displaySize: 2,
+    // level per voice
+    create(sr, p, voices) {
+      let phase = new Float64Array(voices), inc = new Float64Array(voices), env = new Float64Array(voices), amp = new Float64Array(voices), vel = new Float64Array(voices), left = new Float64Array(voices), kAmp = smoothK(1.5, sr);
+      return {
+        noteOn(n) {
+          inc[n.voice] = n.hz / sr, env[n.voice] = 1, vel[n.voice] = n.vel, left[n.voice] = n.samples;
+        },
+        stop() {
+          left.fill(0);
+        },
+        process(L, R, i0, i1) {
+          let decay = t60(p.decay * sr / 1e3);
+          for (let i = i0; i < i1; i++) {
+            let l = 0, r = 0;
+            for (let v = 0; v < voices; v++) {
+              let on = left[v] > 0 ? 1 : 0;
+              left[v] -= on, amp[v] = fixdenorm(amp[v] + (on * vel[v] - amp[v]) * kAmp), env[v] = fixdenorm(env[v] * decay), phase[v] += inc[v], phase[v] >= 1 && (phase[v] -= 1);
+              let y = Math.sin(phase[v] * TWO_PI) * env[v] * amp[v] * 0.7;
+              l += y * (v === 0 ? 0.8 : 0.45), r += y * (v === 0 ? 0.45 : 0.8);
+            }
+            L[i] = l, R[i] = r;
+          }
+        },
+        display(out) {
+          for (let v = 0; v < 2; v++) out[v] = env[v] * amp[v];
+        }
+      };
+    }
+  };
+
+  // devices/hocket/proto/frame/engine.ts
+  var EPS = 1e-7;
+  function resolve(n, k, grid, host) {
+    let octave = n.octave ?? 0, midi = n.midi ?? degreeToMidi(n.degree, octave, host);
+    return { voice: n.voice, degree: n.degree, octave, midi, hz: mtof(midi), beat: k * grid + (n.delay ?? 0), step: k, len: n.len, vel: n.vel, x: n.x ? n.x.slice() : [], samples: 0, at: 0 };
+  }
+  var VW = 6, Engine = class {
+    core;
+    sr;
+    state;
+    p;
+    host;
+    c;
+    m;
+    dsp;
+    playing = !1;
+    beat = 0;
+    /** samples since play */
+    pos = 0;
+    grid = 0.25;
+    nextStep = 0;
+    voices;
+    disp;
+    /** notes started since the last takeNotes() */
+    fresh = [];
+    /** every note, when log is on (offline) */
+    log = null;
+    /** later notes of the current step (delay > 0), sorted by beat */
+    queue = [];
+    emit;
+    k = 0;
+    constructor(core2, dspDef, sr, setup) {
+      this.core = core2, this.sr = sr, this.state = setup.state, this.p = setup.params, this.host = setup.host, this.dsp = dspDef.create(sr, this.p, core2.voices), this.voices = new Float64Array(core2.voices * VW), this.disp = new Float32Array(dspDef.displaySize), this.emit = (o) => {
+        let n = resolve(o, this.k, this.grid, this.host);
+        n.beat <= this.beat + EPS ? this.fire(n) : this.queue.push(n);
+      }, this.compile(), this.reset();
+    }
+    get x() {
+      return { p: this.p, host: this.host };
+    }
+    compile() {
+      let x = this.x;
+      this.c = this.core.compile(this.state, x);
+      let g = Math.max(1 / 64, this.core.grid(this.c, x));
+      g !== this.grid && (this.grid = g, this.playing && (this.nextStep = Math.floor(this.beat / g + EPS) + 1));
+    }
+    setState(s) {
+      this.state = s, this.compile();
+    }
+    setParams(p) {
+      for (let id in p) this.p[id] = p[id];
+      this.compile();
+    }
+    setHost(h) {
+      this.host = h, this.compile();
+    }
+    reset() {
+      this.m = this.core.memory ? this.core.memory(this.c, this.x) : void 0, this.queue.length = 0, this.fresh.length = 0;
+      for (let v = 0; v < this.core.voices; v++) this.voices[v * VW + 3] = -1;
+    }
+    /** Start at a beat. Cores with memory are replayed silently up to it. */
+    play(from = 0) {
+      if (this.voices.fill(0), this.reset(), this.beat = from, this.pos = 0, this.nextStep = Math.max(0, Math.ceil(from / this.grid - EPS)), this.core.memory) {
+        let x = this.x, sink = () => {
+        };
+        for (let k = Math.max(0, this.nextStep - 8192); k < this.nextStep; k++) this.core.step(this.c, k, sink, x, this.m);
+      }
+      this.playing = !0;
+    }
+    stop() {
+      this.playing = !1, this.beat = 0, this.queue.length = 0, this.voices.fill(0);
+      for (let v = 0; v < this.core.voices; v++) this.voices[v * VW + 3] = -1;
+      this.dsp.stop();
+    }
+    fire(n) {
+      n.samples = Math.max(1, Math.round(n.len * 60 * this.sr / this.host.bpm)), n.at = this.pos;
+      let o = n.voice * VW;
+      this.voices[o] = 1, this.voices[o + 1] = n.degree, this.voices[o + 2] = n.midi, this.voices[o + 3] = n.beat, this.voices[o + 4] = n.len, this.voices[o + 5] = n.vel, this.dsp.noteOn(n), this.fresh.length < 256 && this.fresh.push(n), this.log && this.log.push(n);
+    }
+    /** Samples until a beat is reached (0 = now). */
+    until(b, inc) {
+      return Math.max(0, Math.ceil((b - this.beat - EPS) / inc));
+    }
+    /** Raw dsp output, no limiter. */
+    process(L, R, n) {
+      if (!this.playing) {
+        this.dsp.process(L, R, 0, n, this.beat, 0);
+        return;
+      }
+      let inc = this.host.bpm / 60 / this.sr, i = 0;
+      for (; i < n; ) {
+        for (; this.queue.length && this.until(this.queue[0].beat, inc) === 0; ) this.fire(this.queue.shift());
+        for (; this.until(this.nextStep * this.grid, inc) === 0; )
+          this.k = this.nextStep++, this.core.step(this.c, this.k, this.emit, this.x, this.m), this.queue.length > 1 && this.queue.sort((a, b) => a.beat - b.beat);
+        let m = Math.min(n - i, this.until(this.nextStep * this.grid, inc));
+        this.queue.length && (m = Math.min(m, Math.max(1, this.until(this.queue[0].beat, inc)))), this.dsp.process(L, R, i, i + m, this.beat, inc), this.beat += inc * m, this.pos += m, i += m;
+      }
+    }
+    /** Refresh \`on\` flags and the dsp's display floats. */
+    snapshot() {
+      for (let v = 0; v < this.core.voices; v++) {
+        let o = v * VW;
+        this.voices[o] && this.beat >= this.voices[o + 3] + this.voices[o + 4] && (this.voices[o] = 0);
+      }
+      this.dsp.display && this.dsp.display(this.disp);
+    }
+  }, Chain = class {
+    volume = 0.5;
+    peak = 0;
+    /** strongest gain reduction since the last read (1 = none) */
+    gr = 1;
+    /** number of non-finite samples seen */
+    bad = 0;
+    latency;
+    ceil = Math.pow(10, -3 / 20);
+    pre = Math.pow(10, -12 / 20);
+    N;
+    dl;
+    dr;
+    need;
+    avg;
+    dq;
+    h = 0;
+    t = 0;
+    w = 0;
+    sum;
+    rel = 1;
+    kRel;
+    vol = 0;
+    kVol;
+    fade = 0;
+    fadeInc = 0;
+    constructor(sr) {
+      let N = this.N = this.latency = Math.round(sr * 5e-3);
+      this.dl = new Float32Array(N), this.dr = new Float32Array(N), this.need = new Float32Array(N + 1).fill(1), this.avg = new Float32Array(N).fill(1), this.dq = new Int32Array(N + 2), this.sum = N, this.kRel = 1 - Math.exp(-1 / (0.08 * sr)), this.kVol = 1 - Math.exp(-1 / (0.02 * sr));
+    }
+    /** fade in from silence over this many samples */
+    start(samples) {
+      this.fade = 0, this.fadeInc = 1 / Math.max(1, samples);
+    }
+    process(L, R, n) {
+      let { N, dl, dr, need, avg, dq, ceil, pre } = this, W = N + 1, Q = N + 2;
+      for (let i = 0; i < n; i++) {
+        let l = L[i] * pre, r = R[i] * pre;
+        (l - l !== 0 || r - r !== 0) && (l = r = 0, this.bad++);
+        let a = Math.max(Math.abs(l), Math.abs(r)), g = a > ceil ? ceil / a : 1, w = this.w;
+        for (need[w % W] = g; this.t !== this.h && need[dq[(this.t + Q - 1) % Q] % W] >= g; ) this.t = (this.t + Q - 1) % Q;
+        dq[this.t] = w, this.t = (this.t + 1) % Q, dq[this.h] <= w - W && (this.h = (this.h + 1) % Q);
+        let lo = need[dq[this.h] % W];
+        this.rel = lo < this.rel ? lo : this.rel + (lo - this.rel) * this.kRel;
+        let j = w % N;
+        this.sum += this.rel - avg[j], avg[j] = this.rel;
+        let gain = Math.min(1, this.sum / N);
+        gain < this.gr && (this.gr = gain);
+        let ol = dl[j], or = dr[j];
+        dl[j] = l, dr[j] = r, this.vol += (this.volume - this.vol) * this.kVol, this.fade < 1 && (this.fade = Math.min(1, this.fade + this.fadeInc));
+        let f = gain * this.vol * this.fade * this.fade, yl = Math.max(-1, Math.min(1, ol * f)), yr = Math.max(-1, Math.min(1, or * f));
+        L[i] = yl, R[i] = yr;
+        let pk = Math.max(Math.abs(yl), Math.abs(yr));
+        pk > this.peak && (this.peak = pk), this.w = w + 1, this.w >= 1073741823 - 1073741823 % (W * N) && this.rebase();
+      }
+    }
+    rebase() {
+      let d = this.w - this.w % (this.N * (this.N + 1)) - this.N * (this.N + 1);
+      this.w -= d;
+      for (let i = 0; i < this.dq.length; i++) this.dq[i] -= d;
+    }
+  };
+
+  // devices/hocket/proto/frame/worklet.ts
+  var Player = class {
+    engine;
+    chain;
+    post;
+    sinceView = 0;
+    every;
+    first = !0;
+    constructor(sr, setup, post) {
+      this.engine = new Engine(core, dsp, sr, setup), this.chain = new Chain(sr), this.post = post, this.every = sr / 30;
+    }
+    message(m) {
+      let e = this.engine;
+      m.t === "state" ? e.setState(m.state) : m.t === "params" ? e.setParams(m.params) : m.t === "host" ? e.setHost(m.host) : m.t === "volume" ? this.chain.volume = m.v : m.t === "play" ? (this.chain.start(e.sr * (this.first ? 0.6 : 0.01)), this.first = !1, e.play(m.from ?? 0)) : m.t === "stop" && (e.stop(), this.view());
+    }
+    render(L, R, n) {
+      this.engine.process(L, R, n), this.chain.process(L, R, n), this.sinceView += n, this.sinceView >= this.every && (this.sinceView = 0, this.view());
+    }
+    view() {
+      let e = this.engine;
+      e.snapshot(), this.post({ t: "view", beat: e.beat, playing: e.playing, voices: e.voices.slice(), disp: e.disp.slice(), notes: e.fresh.length, peak: this.chain.peak, gr: this.chain.gr, bad: this.chain.bad }), e.fresh.length = 0, this.chain.peak = 0, this.chain.gr = 1;
+    }
+  };
+  if (typeof registerProcessor == "function") {
+    class P extends AudioWorkletProcessor {
+      player;
+      constructor(o) {
+        super();
+        let port = this.port;
+        this.player = new Player(sampleRate, o.processorOptions.setup, (m) => port.postMessage(m));
+        for (let m of o.processorOptions.first ?? []) this.player.message(m);
+        port.onmessage = (ev) => this.player.message(ev.data);
+      }
+      process(_in, out) {
+        let o = out[0];
+        return this.player.render(o[0], o[1] ?? o[0], o[0].length), !0;
+      }
+    }
+    registerProcessor("hocket", P);
+  }
+})();
+`], { type: "text/javascript" }));
+      await a.audioWorklet.addModule(url), URL.revokeObjectURL(url);
+      let n = new AudioWorkletNode(a, "hocket", { numberOfInputs: 0, numberOfOutputs: 1, outputChannelCount: [2], processorOptions: { setup: initial(), first } });
+      return n.port.onmessage = (e) => onMsg(e.data), n.onprocessorerror = () => soundState("bad", "Audio error"), { node: n, post: (m) => n.port.postMessage(m), path: "worklet" };
+    } catch (err) {
+      console.warn("no AudioWorklet, using ScriptProcessor: " + err);
+      let pl = new Player(a.sampleRate, initial(), onMsg);
+      for (let m of first) pl.message(m);
+      let n = a.createScriptProcessor(2048, 0, 2);
+      return n.onaudioprocess = (e) => pl.render(e.outputBuffer.getChannelData(0), e.outputBuffer.getChannelData(1), e.outputBuffer.length), { node: n, post: (m) => pl.message(m), path: "script" };
+    }
+  }
+  var volume = () => {
+    let v = Number($("vol").value);
+    return v <= -40 ? 0 : dbtoa(v);
+  };
+  async function play() {
+    if (clearTimeout(sleepTimer), frozen = null, ac)
+      ac.resume();
+    else {
+      ac = new AudioContext({ latencyHint: "interactive" }), ac.onstatechange = chrome, ac.resume();
+      let r = await makeNode(ac, [{ t: "volume", v: volume() }], onView);
+      r.node.connect(ac.destination), post = r.post, path = r.path;
+    }
+    view.playing = !0, send({ t: "play", from: 0 }), chrome();
+  }
+  function stop() {
+    view.playing = !1, send({ t: "stop" }), rest(), sleepTimer = window.setTimeout(() => {
+      view.playing || ac?.suspend();
+    }, 4e3), chrome(), redraw();
+  }
+  var meter = 0;
+  function onView(m) {
+    if (m.t !== "view") return;
+    meter = Math.max(m.peak, meter * 0.8);
+    let el = $("meter");
+    el.firstElementChild.style.width = clip((20 * Math.log10(Math.max(1e-6, meter)) + 48) / 48, 0, 1) * 100 + "%", el.classList.toggle("lim", m.gr < 0.95), m.bad && soundState("bad", "Bad samples muted"), !(!view.playing || !m.playing) && (take(m.beat, m.voices, m.disp), position(), redraw());
+  }
+  var PLAY = '<svg viewBox="0 0 10 10"><path d="M1.5 0.5 9 5 1.5 9.5z"/></svg>Play', STOP = '<svg viewBox="0 0 10 10"><path d="M1 1h8v8H1z"/></svg>Stop', sounding = () => view.playing && ac?.state === "running";
+  function soundState(cls, s) {
+    let el = $("sound");
+    el.className = cls, el.lastElementChild.textContent = s;
+  }
+  function position() {
+    let b = Math.max(0, view.beat);
+    $("pos").textContent = `${Math.floor(b / 4) + 1}.${Math.floor(b) % 4 + 1}.${Math.floor(b * 4 + 1e-6) % 4 + 1}`;
+  }
+  var htmlInfo = "-";
+  function showInfo() {
+    if (only) return;
+    let t = hoverZone && hoverZone.title ? [hoverZone.title, hoverZone.text ?? ""] : faceInfo, key = t ? t.join(`
+`) : "";
+    if (key === htmlInfo) return;
+    htmlInfo = key;
+    let el = $("info");
+    if (el.textContent = t ? t[1] : "Move the mouse over a control to read what it does.", t) {
+      let b = document.createElement("b");
+      b.textContent = t[0], el.prepend(b);
+    }
+  }
+  function chrome() {
+    if (only) return;
+    let pb = $("play"), want = view.playing ? STOP : PLAY;
+    pb.dataset.k !== (view.playing ? "1" : "0") && (pb.innerHTML = want, pb.dataset.k = view.playing ? "1" : "0", pb.classList.toggle("on", view.playing)), $("sound").classList.contains("bad") || soundState(sounding() ? "on" : "", sounding() ? "Sound on" : view.playing ? "Audio is blocked" : "Sound off");
+    let bars = view.loop / 4;
+    $("loop").textContent = `Loop ${Number.isInteger(bars) ? bars : bars.toFixed(2).replace(/0$/, "")} ${bars === 1 ? "bar" : "bars"}`, position();
+    let g = $("guard"), broken = view.checks.filter((c) => !c.ok), own = view.checks.slice(3);
+    g.classList.toggle("bad", broken.length > 0), g.lastElementChild.textContent = broken.length ? "Broken: " + broken.map((c) => `${c.rule} (${c.detail})`).join("; ") : `Checked now for ${view.notes.length} notes: ` + [...own, ...view.checks.slice(0, 2)].map((c) => c.rule).join(", ") + ".", $("bpm").value = String(view.host.bpm), $("root").value = String(view.host.root), $("scale").value = view.host.scaleName, $("theme").textContent = view.dark ? "Light" : "Dark";
+  }
+  function setTheme(dark) {
+    view.dark = dark, document.documentElement.dataset.theme = dark ? "dark" : "light", chrome(), redraw();
+  }
+  function setHost(over) {
+    view.host = { ...view.host, ...over }, over.scaleName && (view.host.scale = SCALES[over.scaleName]), changed("host");
+  }
+  function loadScene(name) {
+    let s = setupOf(core, name);
+    view.s = s.state, Object.assign(view.p, s.params), view.host = s.host, Object.assign(view.ui, face.ui ? face.ui() : {}, core.scenes?.[name]?.ui ?? {}), compile(), dirty.add("state").add("params").add("host"), $("scene").value = name, redraw();
+  }
+  function select(id, items, on) {
+    let el = $(id);
+    for (let [v, s] of items) el.add(new Option(s, v));
+    el.addEventListener("change", () => {
+      on(el.value), el.blur();
+    });
+  }
+  function keyboard() {
+    if (!face.page.keys) return;
+    $("keys").hidden = !1;
+    let phys = /* @__PURE__ */ new Set(), latch = /* @__PURE__ */ new Set(), hold = !0, el = $("piano"), keys = /* @__PURE__ */ new Map(), x = 0;
+    for (let n = 48; n <= 72; n++) {
+      let black = [1, 3, 6, 8, 10].includes(n % 12), d = document.createElement("div");
+      d.className = black ? "b" : "w", d.style.left = (black ? x - 5 : x) + "px", d.style.width = (black ? 10 : 15) + "px", black || (x += 16), d.addEventListener("pointerdown", () => {
+        latch.has(n) ? latch.delete(n) : latch.add(n), update();
+      }), keys.set(n, d), el.append(d);
+    }
+    el.style.width = x + "px";
+    let update = () => {
+      let held = [.../* @__PURE__ */ new Set([...phys, ...latch])].sort((a, b) => a - b);
+      keys.forEach((d, n) => d.classList.toggle("on", held.includes(n))), setHost({ held });
+    };
+    for (let n of view.host.held) latch.add(n);
+    keys.forEach((d, n) => d.classList.toggle("on", latch.has(n)));
+    let hb = $("hold"), mark = () => hb.style.cssText = hold ? "background:var(--sel);color:var(--selfg)" : "";
+    mark(), hb.addEventListener("click", () => {
+      hold = !hold, hold || latch.clear(), mark(), update();
+    });
+    let MAP = "awsedftgyhujkolp";
+    addEventListener("keydown", (e) => {
+      let i = MAP.indexOf(e.key.toLowerCase());
+      i < 0 || e.repeat || e.metaKey || e.ctrlKey || e.altKey || e.target.tagName === "INPUT" || (hold && !phys.size && latch.clear(), phys.add(60 + i), hold && latch.add(60 + i), update());
+    }), addEventListener("keyup", (e) => {
+      let i = MAP.indexOf(e.key.toLowerCase());
+      i >= 0 && phys.delete(60 + i) && update();
+    });
+  }
+  var pause = () => new Promise((r) => setTimeout(r, 40)), pe = (type, x, y, o = {}) => {
+    let cv = surfaces[0].cv, b = cv.getBoundingClientRect();
+    cv.dispatchEvent(new PointerEvent(type, { clientX: b.left + x, clientY: b.top + y, button: 0, pointerId: 1, bubbles: !0, ...o }));
+  };
+  window.HK = {
+    view,
+    core,
+    face,
+    set: (id, v) => view.set(id, v),
+    scene: loadScene,
+    host: setHost,
+    theme: (s) => setTheme(s !== "light"),
+    goto: async (beat) => {
+      compile(), dirty.clear(), freeze(beat), chrome(), redraw(), await pause();
+    },
+    hover: async (x, y) => {
+      pe("pointermove", x, y), await pause();
+    },
+    click: async (x, y, o) => {
+      pe("pointermove", x, y, o), pe("pointerdown", x, y, o), pe("pointerup", x, y, o), await pause();
+    },
+    dbl: async (x, y) => {
+      for (let i = 0; i < 2; i++)
+        pe("pointerdown", x, y), pe("pointerup", x, y);
+      await pause();
+    },
+    drag: async (x0, y0, x1, y1, o, release = !0) => {
+      pe("pointermove", x0, y0, o), pe("pointerdown", x0, y0, o);
+      for (let i = 1; i <= 8; i++) pe("pointermove", x0 + (x1 - x0) * i / 8, y0 + (y1 - y0) * i / 8, o);
+      release && pe("pointerup", x1, y1, o), await pause();
+    },
+    /** Render through the real audio node into memory (no sound): proves worklet, Blob URL and limiter. */
+    selfTest: async (seconds = 3) => {
+      let a = new OfflineAudioContext(2, 48e3 * seconds, 48e3), views = 0, r = await makeNode(a, [{ t: "volume", v: 1 }, { t: "play", from: 0 }], () => views++);
+      r.node.connect(a.destination);
+      let buf = await a.startRendering();
+      await pause();
+      let d = buf.getChannelData(0), peak = 0, sum = 0;
+      for (let v of d)
+        peak = Math.max(peak, Math.abs(v)), sum += v * v;
+      return { path: r.path, peak: +peak.toFixed(4), rms: +Math.sqrt(sum / d.length).toFixed(4), views };
+    },
+    info: () => ({ path, beat: view.beat, playing: view.playing, p: { ...view.p }, checks: view.checks, info: htmlInfo })
+  };
+  async function boot() {
+    if (q.get("font") === "live") {
+      let f = new FontFace("Ableton Sans", "url(file:///Applications/Max.app/Contents/Resources/C74/fonts/AbletonSans-Medium.otf)", { weight: "500" });
+      try {
+        document.fonts.add(await f.load());
+      } catch (e) {
+        console.warn("font=live: " + e);
+      }
+    }
+    let sceneName = q.get("scene") ?? "default";
+    if (Object.assign(view.ui, core.scenes?.[sceneName]?.ui ?? {}), compile(), only) document.body.classList.add("faceonly");
+    else {
+      document.title = face.page.title + " — Hocket prototype", $("title").textContent = face.page.title, $("line").textContent = face.page.line;
+      for (let s of ["dev1", "dev2"]) $(s).querySelector("span").textContent = face.page.title;
+      $("info").style.width = W + "px";
+      for (let s of face.page.how.slice(0, 6)) {
+        let li = document.createElement("li"), sp = document.createElement("span");
+        sp.textContent = s, li.append(sp), $("how").append(li);
+      }
+      $("guard").firstElementChild.textContent = "Guaranteed: " + face.page.guarantee, select("root", NOTE_NAMES.map((s, i) => [String(i), s]), (v) => setHost({ root: Number(v) })), select("scale", Object.keys(SCALES).map((s) => [s, s]), (v) => setHost({ scaleName: v }));
+      let names = ["default", ...Object.keys(core.scenes ?? {}).filter((s) => s !== "default")];
+      select("scene", names.map((s) => [s, "Scene: " + (core.scenes?.[s]?.note ?? s)]), (v) => loadScene(v)), $("scene").value = names.includes(sceneName) ? sceneName : "default", $("play").addEventListener("click", () => {
+        $("play").blur(), view.playing ? stop() : play();
+      }), $("theme").addEventListener("click", () => setTheme(!view.dark)), $("vol").addEventListener("input", () => send({ t: "volume", v: volume() })), $("bpm").addEventListener("change", () => setHost({ bpm: clip(Number($("bpm").value) || 120, 40, 240) })), addEventListener("keydown", (e) => {
+        let tag = e.target.tagName;
+        e.code === "Space" && tag !== "INPUT" && tag !== "SELECT" && (e.preventDefault(), view.playing ? stop() : play());
+      }), keyboard();
+    }
+    let sc = core.scenes?.[sceneName], t = q.has("t") ? Number(q.get("t")) : q.has("scene") ? sc?.t ?? 0 : NaN, th = q.get("theme");
+    setTheme(th ? th !== "light" : !matchMedia("(prefers-color-scheme: light)").matches), Number.isFinite(t) && freeze(t), showInfo(), chrome(), frame(), addEventListener("resize", redraw), matchMedia(`(resolution: ${devicePixelRatio}dppx)`).addEventListener("change", redraw);
+  }
+  boot();
+})();
+</script>
+</body>
+</html>

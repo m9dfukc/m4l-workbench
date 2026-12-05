@@ -1,0 +1,10 @@
+{
+  "name": "Trio",
+  "info": "Three synths, a riff with octave leaps: the left hand sings, the right hand is dry. About 7 notes per bar. Made for Minor, about 104 bpm; the Set decides both.",
+  "values": {
+    "Synths": 3,
+    "Ring Right Hand": "1",
+    "Ring Left Hand": "4",
+    "Accents": 100
+  }
+}

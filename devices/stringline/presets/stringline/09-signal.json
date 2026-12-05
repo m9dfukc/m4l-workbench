@@ -1,0 +1,12 @@
+{
+ "name": "Signal",
+ "info": "Two holds are written into the line. They spread and heal. 118 BPM.",
+ "values": {
+  "Line": "Signal",
+  "Tone": 42.0,
+  "Strike": 35.0,
+  "Decay": 1.5,
+  "Scale": "Major",
+  "Root": "D#"
+ }
+}

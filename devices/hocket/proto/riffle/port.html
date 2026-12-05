@@ -1,0 +1,30 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Riffle Port: face study</title>
+<!-- The tiny receiver device, one per synth track. Drag the figure = which voice. States: idle, sounding, waiting for a Riffle. -->
+<style>html,body{margin:0}canvas{position:absolute;top:0;image-rendering:pixelated}</style>
+<body><script>
+const dark = new URLSearchParams(location.search).get("theme") !== "light";
+const C = dark ? { bg: "#363636", ink: "#fff", paper: "#000", text: "#d2d2d2", label: "#b0b0b0", off: "#707070" } : { bg: "#a5a5a5", ink: "#000", paper: "#fff", text: "#111", label: "#262626", off: "#606060" };
+document.body.style.background = dark ? "#1e1e1e" : "#c2c2c2";
+const W = 72, F = '"Ableton Sans", Inter, "Helvetica Neue", Arial, sans-serif';
+function port(i, voice, oct, gate, state) {
+	const c = document.createElement("canvas"), d = devicePixelRatio;
+	c.width = W * d; c.height = 169 * d; c.style.cssText = `left:${i * (W + 8)}px;width:${W}px;height:169px`;
+	document.body.append(c);
+	const g = c.getContext("2d");
+	g.scale(d, d);
+	const R = (x, y, w, h, k) => { g.fillStyle = k; g.fillRect(x, y, w, h); };
+	const T = (s, x, y, k, al, size = 9.5) => { g.font = `500 ${size}px ${F}`; g.fillStyle = k; const w = g.measureText(s).width; g.fillText(s, Math.round(al === "r" ? x - w : al === "c" ? x - w / 2 : x), y); };
+	R(0, 0, W, 169, C.bg);
+	const on = state === "sound";
+	R(4, 4, 64, 128, on ? C.ink : C.paper); // modules 0..7; black or white like a block of the score
+	T(String(voice), 36, 104, state === "wait" ? C.off : on ? C.paper : C.ink, "c", 104);
+	T("Octave", 4, 143, C.label); T(oct, 68, 143, C.text, "r");
+	T("Gate", 4, 159, C.label); T(gate, 68, 159, C.text, "r");
+}
+port(0, 1, "−1", "100 %", "idle");
+port(1, 2, "0", "100 %", "sound");
+port(2, 3, "0", "60 %", "idle");
+port(3, 8, "+1", "150 %", "wait");
+</script>

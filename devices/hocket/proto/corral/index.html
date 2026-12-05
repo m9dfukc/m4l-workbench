@@ -1,0 +1,3469 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hocket: corral</title>
+<style>
+:root { --back: #262626; --ink: #e2e2e2; --mute: #9b9b9b; --line: #3d3d3d; --field: #161616; --bar: #4a4a4a; --barfg: #d8d8d8; --sel: #d6d6d6; --selfg: #1b1b1b; --accent: #ffad56; --bad: #ff6b5e; color-scheme: dark; }
+:root[data-theme="light"] { --back: #c2c2c2; --ink: #161616; --mute: #4c4c4c; --line: #a3a3a3; --field: #e9e9e9; --bar: #8b8b8b; --barfg: #161616; --sel: #1f1f1f; --selfg: #efefef; --accent: #c47800; --bad: #b3261e; color-scheme: light; }
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--back); color: var(--ink); }
+body { font: 13px/20px "Ableton Sans", "Inter", "Helvetica Neue", Arial, sans-serif; font-variant-numeric: tabular-nums; -webkit-font-smoothing: antialiased; }
+canvas { display: block; touch-action: none; }
+body.faceonly { overflow: hidden; }
+body.faceonly main, body.faceonly header { display: none; }
+#only { display: none; }
+body.faceonly #only { display: block; }
+
+header { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; padding: 12px 40px; border-bottom: 1px solid var(--line); }
+header .grp { display: flex; align-items: center; gap: 6px; }
+header .end { margin-left: auto; }
+.lab { color: var(--mute); }
+button, select, input[type="number"], output { font: inherit; font-size: 12px; line-height: 16px; height: 24px; color: var(--ink); background: var(--field); border: 0; border-radius: 3px; padding: 4px 8px; margin: 0; }
+button { cursor: default; }
+button:focus-visible, select:focus-visible, input:focus-visible { outline: 1px solid var(--accent); outline-offset: 1px; }
+select { appearance: none; -webkit-appearance: none; padding-right: 18px; background-image: linear-gradient(45deg, transparent 50%, var(--mute) 50%), linear-gradient(135deg, var(--mute) 50%, transparent 50%); background-size: 4px 4px; background-position: right 9px top 10px, right 5px top 10px; background-repeat: no-repeat; }
+input[type="number"] { width: 52px; text-align: center; appearance: textfield; -moz-appearance: textfield; }
+input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; }
+output { min-width: 74px; text-align: center; }
+input[type="range"] { width: 96px; height: 24px; margin: 0; background: transparent; appearance: none; -webkit-appearance: none; }
+input[type="range"]::-webkit-slider-runnable-track { height: 3px; background: var(--bar); border-radius: 1.5px; }
+input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 9px; height: 15px; margin-top: -6px; border-radius: 2px; background: var(--barfg); }
+#play { width: 76px; display: flex; align-items: center; justify-content: center; gap: 7px; font-weight: 600; }
+#play svg { width: 10px; height: 10px; fill: currentColor; }
+#play.on { background: var(--sel); color: var(--selfg); }
+#sound { display: flex; align-items: center; gap: 6px; min-width: 92px; color: var(--mute); }
+#sound i { width: 8px; height: 8px; border-radius: 50%; border: 1px solid currentColor; }
+#sound.on { color: var(--ink); }
+#sound.on i { background: var(--accent); border-color: var(--accent); }
+#sound.bad { color: var(--bad); }
+#meter { width: 56px; height: 4px; background: var(--field); border-radius: 2px; overflow: hidden; }
+#meter i { display: block; height: 100%; width: 0; background: var(--barfg); }
+#meter.lim i { background: var(--accent); }
+
+main { padding: 28px 40px 48px; }
+h1 { font-size: 22px; line-height: 28px; font-weight: 600; letter-spacing: -0.01em; margin: 0; }
+.line { color: var(--mute); margin: 2px 0 24px; max-width: 70ch; }
+.row { display: flex; flex-wrap: wrap; gap: 28px 48px; align-items: flex-start; }
+.dev { --z: 1; display: inline-block; border-radius: calc(4px * var(--z)); overflow: hidden; }
+.dev .bar { height: calc(18px * var(--z)); display: flex; align-items: center; gap: calc(5px * var(--z)); padding: 0 calc(6px * var(--z)); background: var(--bar); color: var(--barfg); font-size: calc(10px * var(--z)); line-height: 1; font-weight: 600; }
+.dev .bar i { width: calc(8px * var(--z)); height: calc(8px * var(--z)); border-radius: 50%; background: var(--accent); }
+.info { height: 36px; margin-top: 8px; font-size: 12px; line-height: 18px; color: var(--mute); overflow: hidden; }
+.info b { color: var(--ink); font-weight: 600; margin-right: 8px; }
+.side { flex: 1 1 280px; max-width: 460px; }
+h2 { font-size: 13px; line-height: 20px; font-weight: 600; margin: 0 0 6px; }
+.side ol { margin: 0; padding: 0; list-style: none; counter-reset: n; }
+.side li { counter-increment: n; display: grid; grid-template-columns: 20px 1fr; margin-bottom: 4px; }
+.side li::before { content: counter(n); color: var(--mute); }
+.guard { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); }
+.guard .state { color: var(--mute); }
+.guard.bad .state { color: var(--bad); }
+.big { margin-top: 20px; overflow-x: auto; }
+.keys { margin-top: 24px; display: flex; align-items: flex-end; gap: 16px; }
+.keys[hidden] { display: none; }
+#piano { position: relative; height: 56px; }
+#piano div { position: absolute; top: 0; border-radius: 0 0 2px 2px; }
+#piano .w { height: 56px; background: #f1f1f1; }
+#piano .b { height: 34px; background: #1a1a1a; z-index: 1; }
+#piano .on { background: var(--accent); }
+</style>
+</head>
+<body>
+<canvas id="only"></canvas>
+<header>
+  <div class="grp"><button id="play" type="button" title="Space"></button><div id="sound" role="status"><i></i><span></span></div></div>
+  <div class="grp"><input id="bpm" type="number" min="40" max="240" step="1" aria-label="Tempo"><span class="lab">BPM</span></div>
+  <div class="grp"><output id="pos" aria-label="Position"></output><span class="lab" id="loop"></span></div>
+  <div class="grp"><select id="root" aria-label="Root"></select><select id="scale" aria-label="Scale"></select></div>
+  <div class="grp"><select id="scene" aria-label="Scene"></select></div>
+  <div class="grp end"><span class="lab">Volume</span><input id="vol" type="range" min="-40" max="0" step="0.5" value="-6" aria-label="Volume"><div id="meter" title="Output level; coloured while the limiter works"><i></i></div></div>
+  <button id="theme" type="button"></button>
+</header>
+<main>
+  <h1 id="title"></h1>
+  <p class="line" id="line"></p>
+  <div class="row">
+    <div>
+      <div class="dev" id="dev1"><div class="bar"><i></i><span></span></div><canvas id="face1"></canvas></div>
+      <div class="info" id="info"></div>
+    </div>
+    <div class="side">
+      <h2>How to play it</h2>
+      <ol id="how"></ol>
+      <div class="guard" id="guard"><div class="claim"></div><div class="state"></div></div>
+    </div>
+  </div>
+  <div class="big"><div class="dev" id="dev2" style="--z:2"><div class="bar"><i></i><span></span></div><canvas id="face2"></canvas></div></div>
+  <div class="keys" id="keys" hidden><div id="piano"></div><div><button id="hold" type="button">Hold</button><div class="lab">Click keys, or play A W S E D F … K. Hold keeps the chord.</div></div></div>
+</main>
+<script>(() => {
+  // devices/hocket/proto/corral/lattice.ts
+  var mod = (x, n) => (x % n + n) % n, cls = (a, b) => mod(a - b, 3);
+  function lessThan(a, b) {
+    for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return a[i] < b[i];
+    return !1;
+  }
+  var semis = (sc, d) => sc[mod(d, sc.length)] + 12 * Math.floor(d / sc.length), cache = /* @__PURE__ */ new Map();
+  function tuningOf(scale) {
+    let key = scale.join(","), hit = cache.get(key);
+    if (hit) return hit;
+    let n = scale.length, best = null;
+    for (let F = 1; F < n; F++)
+      for (let T = 1; T < n; T++) {
+        if (F === T) continue;
+        let res = [mod(F + T, n), mod(T - 2 * F, n), mod(F - 2 * T, n)], bd = null;
+        for (let m = 0; m < 8; m++) {
+          let d = res.map((r, i) => {
+            let x = r > n / 2 ? r - n : r;
+            return m >> i & 1 && (x += x > 0 ? -n : n), x;
+          });
+          if (d[0] + d[1] + d[2] !== 0) continue;
+          let mx = Math.max(...d.map(Math.abs));
+          if (mx >= n / 2) continue;
+          let z = d.filter((x) => x === 0).length;
+          (!bd || z < bd.z || z === bd.z && mx < bd.mx) && (bd = { d, mx, z });
+        }
+        if (!bd || bd.mx > 2) continue;
+        let [dL, dR] = bd.d, base2 = (x, b) => ((dL - dR) * x + (2 * dL + dR) * b - (dL - dR) * cls(x, b)) / 3, O0 = [0, 1, 2].map((c) => mod(F * c - base2(c, 0), n)), bo = null;
+        for (let m1 = -3; m1 <= 3; m1++)
+          for (let m2 = -3; m2 <= 3; m2++) {
+            let O = [O0[0], O0[1] + n * m1, O0[2] + n * m2], p = (x, b) => base2(x, b) + O[cls(x, b)], order = null, ok = !0, span = 0;
+            for (let a = -3; a <= 3 && ok; a++)
+              for (let b = -3; b <= 3 && ok; b++)
+                for (let up of [!0, !1]) {
+                  let v = corners({ a, b, up }).map(([x, y]) => ({ c: cls(x, y), p: p(x, y) }));
+                  if (new Set(v.map((e) => e.p)).size < 3) {
+                    ok = !1;
+                    break;
+                  }
+                  v.sort((q2, r) => q2.p - r.p);
+                  let o = v.map((e) => e.c);
+                  if (!order) order = o;
+                  else if (order.join() !== o.join()) {
+                    ok = !1;
+                    break;
+                  }
+                  span = Math.max(span, v[2].p - v[0].p);
+                }
+            if (!ok || !order) continue;
+            let bass = order[0] === 0 ? 0 : 1;
+            (!bo || bass < bo.bass || bass === bo.bass && span < bo.span) && (bo = { O, order, span, bass });
+          }
+        if (!bo) continue;
+        let maxSemis = 0;
+        for (let k = 0; k < n; k++) for (let s of bd.d) maxSemis = Math.max(maxSemis, Math.abs(semis(scale, k + s) - semis(scale, k)));
+        let near = 2 * Math.abs(scale[F] - 7) + Math.abs(scale[T] - 4), score = [bd.z, bd.mx, maxSemis, near, bo.span], V = [0, 0, 0];
+        bo.order.forEach((c, i) => V[c] = i);
+        let t = { scale, n, F, T, d: bd.d, O: bo.O, V, maxSemis };
+        (!best || lessThan(score, best.score)) && (best = { t, score });
+      }
+    if (!best) throw new Error(`no tuning for scale ${key}`);
+    return cache.set(key, best.t), best.t;
+  }
+  var CHROMATIC = tuningOf([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]), ZERO = [0, 0], voiceOf = (a, b, o = ZERO, tu = CHROMATIC) => tu.V[cls(a - o[0], b - o[1])];
+  function pitchOf(a, b, o = ZERO, tu = CHROMATIC) {
+    let x = a - o[0], y = b - o[1], [dL, dR] = tu.d, c = cls(x, y);
+    return ((dL - dR) * x + (2 * dL + dR) * y - (dL - dR) * c) / 3 + tu.O[c] + tu.F * o[0] + tu.T * o[1];
+  }
+  var degOf = (a, b, tu = CHROMATIC) => mod(tu.F * a + tu.T * b, tu.n);
+  var noteAt = (a, b, root, tu = CHROMATIC) => mod(root + tu.scale[degOf(a, b, tu)], 12), semisOf = (tu, d) => semis(tu.scale, d), vkey = (a, b) => a + "," + b, tkey = (t) => t.a + "," + t.b + (t.up ? "u" : "d");
+  function corners(t) {
+    return t.up ? [[t.a, t.b], [t.a + 1, t.b], [t.a, t.b + 1]] : [[t.a + 1, t.b], [t.a, t.b + 1], [t.a + 1, t.b + 1]];
+  }
+  function triOf(v) {
+    let s = v.map(([a2, b2]) => a2 + b2), lo = Math.min(...s);
+    if (s.filter((x) => x === lo).length === 1) {
+      let [a2, b2] = v[s.indexOf(lo)];
+      return { a: a2, b: b2, up: !0 };
+    }
+    let hi = Math.max(...s), [a, b] = v[s.indexOf(hi)];
+    return { a: a - 1, b: b - 1, up: !1 };
+  }
+  function around(a, b) {
+    return [
+      { a, b, up: !0 },
+      { a: a - 1, b, up: !0 },
+      { a, b: b - 1, up: !0 },
+      { a: a - 1, b, up: !1 },
+      { a, b: b - 1, up: !1 },
+      { a: a - 1, b: b - 1, up: !1 }
+    ];
+  }
+  var NEAR = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, -1], [-1, 1]];
+  function roles(t) {
+    return t.up ? [[t.a, t.b], [t.a, t.b + 1], [t.a + 1, t.b]] : [[t.a, t.b + 1], [t.a + 1, t.b], [t.a + 1, t.b + 1]];
+  }
+  var MAJ = ["C", "D♭", "D", "E♭", "E", "F", "F♯", "G", "A♭", "A", "B♭", "B"], MIN = ["C", "C♯", "D", "E♭", "E", "F", "F♯", "G", "G♯", "A", "B♭", "B"], NOTE = ["C", "C♯", "D", "E♭", "E", "F", "F♯", "G", "A♭", "A", "B♭", "B"], pcName = (pc) => NOTE[mod(pc, 12)], KINDS = [
+    [4, 7, "", MAJ],
+    [3, 7, "m", MIN],
+    [3, 6, "°", MIN],
+    [4, 8, "+", MAJ],
+    [5, 7, "sus4", MAJ],
+    [2, 7, "sus2", MAJ]
+  ];
+  function chordName(t, root, tu = CHROMATIC) {
+    let pcs = roles(t).map(([a, b]) => noteAt(a, b, root, tu));
+    for (let [i3, i5, s, names] of KINDS)
+      for (let r of pcs) {
+        let rest2 = pcs.filter((x) => x !== r).map((x) => mod(x - r, 12));
+        if (rest2.includes(i3) && rest2.includes(i5)) return names[r] + s;
+      }
+    return [...pcs].sort((x, y) => mod(x - root, 12) - mod(y - root, 12)).map(pcName).join(" ");
+  }
+  var EDGE = 28, ROWH = 22;
+  function vxy(a, b, ox, oy) {
+    return [ox + EDGE * a + EDGE / 2 * b, oy - ROWH * b];
+  }
+  function centre(t, ox, oy) {
+    let c = corners(t).map(([a, b]) => vxy(a, b, ox, oy));
+    return [(c[0][0] + c[1][0] + c[2][0]) / 3, (c[0][1] + c[1][1] + c[2][1]) / 3];
+  }
+  function clusters(hubs) {
+    let left = /* @__PURE__ */ new Map();
+    for (let h of hubs) left.set(vkey(h[0], h[1]), h);
+    let out = [];
+    for (let h of hubs) {
+      if (!left.has(vkey(h[0], h[1]))) continue;
+      let group = [], todo = [h];
+      for (left.delete(vkey(h[0], h[1])); todo.length; ) {
+        let v = todo.pop();
+        group.push(v);
+        for (let [da, db] of NEAR) {
+          let k = vkey(v[0] + da, v[1] + db), w = left.get(k);
+          w && (left.delete(k), todo.push(w));
+        }
+      }
+      group.sort((x, y) => hubs.findIndex((h2) => h2[0] === x[0] && h2[1] === x[1]) - hubs.findIndex((h2) => h2[0] === y[0] && h2[1] === y[1])), out.push(group);
+    }
+    return out;
+  }
+  function ringOf(hubs, left, start2) {
+    if (!hubs.length) return [];
+    let H = new Set(hubs.map(([a, b]) => vkey(a, b))), isHub = (v) => H.has(vkey(v[0], v[1])), tris = /* @__PURE__ */ new Map();
+    for (let [a, b] of hubs)
+      for (let t of around(a, b)) {
+        let n = corners(t).filter(isHub).length;
+        (n === 1 || n === 2) && tris.set(tkey(t), t);
+      }
+    let next = /* @__PURE__ */ new Map();
+    for (let [k, t] of tris) {
+      let c = corners(t), out = [];
+      for (let i = 0; i < 3; i++) {
+        let e1 = c[(i + 1) % 3], e2 = c[(i + 2) % 3];
+        if (isHub(e1) === isHub(e2)) continue;
+        let m = [e1[0] + e2[0] - c[i][0], e1[1] + e2[1] - c[i][1]];
+        out.push(triOf([e1, e2, m]));
+      }
+      next.set(k, out);
+    }
+    let seen = /* @__PURE__ */ new Set(), best = [], bestArea = -1;
+    for (let [k, t] of tris) {
+      if (seen.has(k)) continue;
+      let cyc = [t];
+      seen.add(k);
+      let prev = k, cur = t;
+      for (; ; ) {
+        let nb = next.get(tkey(cur)), n = nb.find((x) => tkey(x) !== prev && (!seen.has(tkey(x)) || tkey(x) === k)) ?? nb[0];
+        if (tkey(n) === k || (seen.add(tkey(n)), cyc.push(n), prev = tkey(cur), cur = n, cyc.length > 4e3)) break;
+      }
+      let ar = area(cyc);
+      Math.abs(ar) > bestArea && (bestArea = Math.abs(ar), best = ar < 0 ? cyc.reverse() : cyc);
+    }
+    left || best.reverse();
+    let i0 = start2 ? best.findIndex((t) => t.a === start2.a && t.b === start2.b && t.up === start2.up) : -1;
+    return i0 < 0 && (i0 = best.indexOf(defaultStart(best, hubs))), best.slice(i0).concat(best.slice(0, i0));
+  }
+  function area(cyc) {
+    let s = 0;
+    for (let i = 0; i < cyc.length; i++) {
+      let [x0, y0] = centre(cyc[i], 0, 0), [x1, y1] = centre(cyc[(i + 1) % cyc.length], 0, 0);
+      s += x0 * -y1 - x1 * -y0;
+    }
+    return s / 2;
+  }
+  function defaultStart(ring, hubs) {
+    let [a, b] = hubs[0];
+    return ring.find((t) => t.up && t.a === a && t.b === b) ?? ring.find((t) => corners(t).some(([x, y]) => x === a && y === b)) ?? ring[0];
+  }
+  function moveOf(from, to, o = ZERO, tu = CHROMATIC) {
+    let A = corners(from), B = corners(to), out = A.find(([a, b]) => !B.some(([c, d]) => a === c && b === d)), inn = B.find(([a, b]) => !A.some(([c, d]) => a === c && b === d));
+    return { voice: voiceOf(inn[0], inn[1], o, tu), from: out, to: inn };
+  }
+  function voicing(t, o = ZERO, tu = CHROMATIC) {
+    let out = [0, 0, 0];
+    for (let [a, b] of corners(t)) out[voiceOf(a, b, o, tu)] = pitchOf(a, b, o, tu);
+    return out;
+  }
+  function voiceVx(t, o = ZERO, tu = CHROMATIC) {
+    let out = [[0, 0], [0, 0], [0, 0]];
+    for (let [a, b] of corners(t)) out[voiceOf(a, b, o, tu)] = [a, b];
+    return out;
+  }
+  function sharedEdge(p, q2) {
+    return corners(p).filter(([a, b]) => corners(q2).some(([c, d]) => a === c && b === d));
+  }
+  function stepKey(ring, i, o, voice, moving = voice) {
+    let rel = (t) => `${t.a - o[0]},${t.b - o[1]}${t.up ? "u" : "d"}`;
+    if (voice !== moving) return `${rel(ring[i])}:${voice}`;
+    let p = rel(ring[(i - 1 + ring.length) % ring.length]), q2 = rel(ring[i]);
+    return `${p < q2 ? `${p}|${q2}` : `${q2}|${p}`}:${voice}`;
+  }
+  function rebaseKey(key, from, to) {
+    let [where, voice] = key.split(":"), parts = where.split("|").map((s) => s.replace(/^(-?\d+),(-?\d+)([ud])$/, (_, a, b, u) => `${+a + from[0] - to[0]},${+b + from[1] - to[1]}${u}`));
+    return parts.sort(), `${parts.join("|")}:${voice}`;
+  }
+  var onPaper = (a, b) => b >= -1 && b <= 1 && Math.abs(EDGE * a + EDGE / 2 * b) <= 254, hexDist = (p, q2) => {
+    let da = p[0] - q2[0], db = p[1] - q2[1];
+    return (Math.abs(da) + Math.abs(db) + Math.abs(da + db)) / 2;
+  };
+
+  // devices/hocket/proto/corral/rates.ts
+  var RATES = ["1/32T", "1/32", "1/16T", "1/16", "1/8T", "1/16D", "1/8", "1/4T", "1/8D", "1/4", "1/4D", "1/2"], RATE_SUB = [4, 6, 8, 12, 16, 18, 24, 32, 36, 48, 72, 96], LENGTHS = [...RATES, "Full"], LENGTH_SUB = [...RATE_SUB, 1 / 0], rateIx = (label) => {
+    let i = RATES.indexOf(label);
+    if (i < 0) throw new Error(`no Rate ${label}`);
+    return i;
+  }, lengthIx = (label) => {
+    let i = LENGTHS.indexOf(label);
+    if (i < 0) throw new Error(`no Length ${label}`);
+    return i;
+  }, LISTS = {
+    5: { rate: ["1/16", "1/8", "1/8D", "1/4"], length: ["1/16", "1/8", "1/8D", "1/4", "1/2", "Full"] },
+    6: { rate: RATES.slice(2), length: LENGTHS.slice(2) }
+  }, OLD_RATE = LISTS[5].rate.map(rateIx), OLD_LENGTH = LISTS[5].length.map(lengthIx);
+
+  // devices/hocket/proto/corral/scenes.ts
+  var one = (hubs) => ({ parts: [{ hubs, start: null }], hold: -1 });
+  function stepsFor(hubs, set, start2 = null) {
+    let r = ringOf(hubs, !0, start2), out = {};
+    for (let [i, v, st] of set) {
+      let moving = moveOf(r[(i - 1 + r.length) % r.length], r[i]).voice, voice = v >= 0 ? v : moving;
+      out[stepKey(r, i, [0, 0], voice, moving)] = st;
+    }
+    return out;
+  }
+  var SCENES = {
+    fifth: {
+      note: "D and A fenced, in Live's D minor: ten chords of the scale, every one keeps D or A. Each voice rings until it moves.",
+      state: one([[0, 0], [1, 0]]),
+      t: 9.6
+    },
+    steps: {
+      note: "The same loop with step functions: a 3-fold and a 2-fold ratchet, two accents, one short note, one note dragged a 1/16 later, swing 63 %.",
+      state: {
+        parts: [
+          {
+            hubs: [[0, 0], [1, 0]],
+            start: null,
+            steps: stepsFor(
+              [[0, 0], [1, 0]],
+              [
+                [2, -1, { r: 3 }],
+                [4, -1, { a: 1 }],
+                [5, -1, { n: 2 }],
+                [6, -1, { l: 1 }],
+                [8, -1, { r: 2, a: 1 }]
+              ]
+            )
+          }
+        ],
+        hold: -1
+      },
+      params: { swing: 3, lHigh: lengthIx("1/8D"), lMid: lengthIx("1/4") },
+      t: 9.6
+    },
+    single: {
+      note: "One note, D, and One Voice on: the six chords that hold D. D never moves, so only the two others play, one note at a time.",
+      state: one([[0, 0]]),
+      params: { one: 1, pHigh: rateIx("1/8"), pMid: rateIx("1/8D"), lHigh: lengthIx("1/16"), lMid: lengthIx("1/8") },
+      host: { bpm: 96 },
+      t: 6.1
+    },
+    triad: {
+      note: "A whole chord fenced in, D F A: twelve chords round it, each keeps one or two of its notes.",
+      state: { parts: [{ hubs: [[0, 0], [1, 0], [0, 1]], start: { a: 0, b: -1, up: !1 } }], hold: -1 },
+      params: { pLow: rateIx("1/8D"), pMid: rateIx("1/8"), pHigh: rateIx("1/16") },
+      host: { bpm: 92 },
+      t: 11.6
+    },
+    thirds: {
+      note: "B♭ D F, a column of thirds: fourteen chords, the walk goes far from home and back.",
+      state: one([[0, -1], [0, 0], [0, 1]]),
+      params: { pLow: rateIx("1/4"), pMid: rateIx("1/8D"), pHigh: rateIx("1/16"), lHigh: lengthIx("1/8") },
+      host: { bpm: 104 },
+      t: 18.35
+    },
+    minor: {
+      note: "Four loops, one after the other: D, B♭, G, A. A progression in D minor, every chord led by one voice. Each loop has one or two step functions: a ratchet in loop 1, an accent in loop 2, a short note in loop 3, a note moved a 1/16 later and a ratchet in loop 4.",
+      state: {
+        parts: [
+          { hubs: [[0, 0]], start: { a: 0, b: -1, up: !1 }, steps: stepsFor([[0, 0]], [[3, -1, { r: 3 }]], { a: 0, b: -1, up: !1 }) },
+          { hubs: [[-4, 0]], start: { a: -4, b: 0, up: !0 }, steps: stepsFor([[-4, 0]], [[4, -1, { a: 1 }]], { a: -4, b: 0, up: !0 }) },
+          { hubs: [[3, -1]], start: { a: 3, b: -2, up: !1 }, steps: stepsFor([[3, -1]], [[1, -1, { l: 1 }]], { a: 3, b: -2, up: !1 }) },
+          { hubs: [[5, -1]], start: { a: 5, b: -1, up: !0 }, steps: stepsFor([[5, -1]], [[2, -1, { n: 2 }], [4, -1, { r: 2 }]], { a: 5, b: -1, up: !0 }) }
+        ],
+        hold: -1
+      },
+      params: { pLow: rateIx("1/8D"), pMid: rateIx("1/8"), pHigh: rateIx("1/8") },
+      host: { bpm: 96 },
+      t: 4.6
+    },
+    hocket: {
+      note: "One Voice on, Mid off: its steps become rests. Short notes, one at a time. Good for two synths.",
+      state: one([[0, 0], [1, -1]]),
+      params: { one: 1, vMid: 0, pLow: rateIx("1/8D"), pMid: rateIx("1/8"), pHigh: rateIx("1/16"), lLow: lengthIx("1/8D"), lHigh: lengthIx("1/16") },
+      host: { bpm: 112 },
+      t: 10.1
+    },
+    pentatonic: {
+      note: "Live set to A minor pentatonic: five notes. Right is three scale steps (mostly a fifth), up-right one; a step across one kind of edge plays its note again.",
+      state: one([[0, 0], [1, 0]]),
+      host: { bpm: 100, root: 9, scaleName: "Minor Pentatonic" },
+      t: 9.6
+    },
+    chromatic: {
+      note: "Live set to the chromatic scale: the twelve-note Tonnetz, major and minor chords, every step a semitone or a whole tone.",
+      state: one([[0, 0], [1, 0]]),
+      host: { bpm: 100, scaleName: "Chromatic" },
+      t: 9.6
+    },
+    octaves: {
+      note: "The loop of fifth, moved one step to the right (A and E): the same rhythm, a fifth higher. Low an octave down: a bass under the chord.",
+      state: { parts: [{ hubs: [[1, 0], [2, 0]], start: null, o: [1, 0] }], hold: -1 },
+      params: { oLow: 1 },
+      host: { bpm: 90 },
+      t: 9.2
+    },
+    muted: {
+      note: "The four loops of minor, loop 3 muted (grey): it keeps its time and plays nothing, so the form has a rest of one round.",
+      state: {
+        parts: [
+          { hubs: [[0, 0]], start: { a: 0, b: -1, up: !1 } },
+          { hubs: [[-4, 0]], start: { a: -4, b: 0, up: !0 } },
+          { hubs: [[3, -1]], start: { a: 3, b: -2, up: !1 }, mute: !0 },
+          { hubs: [[5, -1]], start: { a: 5, b: -1, up: !0 } }
+        ],
+        hold: -1
+      },
+      params: { pLow: rateIx("1/8D"), pMid: rateIx("1/8"), pHigh: rateIx("1/8") },
+      host: { bpm: 96 },
+      t: 4.6
+    },
+    together: {
+      note: "Play Together: a loop of two bars and a loop of three bars play at once, each as its own layer. They start together again every six bars.",
+      state: {
+        parts: [
+          { hubs: [[-5, 0], [-4, 0]], start: null },
+          { hubs: [[2, -1], [2, 0], [2, 1]], start: null }
+        ],
+        hold: -1
+      },
+      params: { play: 1, one: 1, pLow: rateIx("1/4"), pMid: rateIx("1/8"), pHigh: rateIx("1/8"), lLow: lengthIx("1/8"), lMid: lengthIx("1/16"), lHigh: lengthIx("1/16") },
+      host: { bpm: 100 },
+      t: 13.1
+    },
+    polymeter: {
+      note: "Round Free and Play Together: loops of 12 and 26 steps, no rest. Against Live's bars both drift; they meet again after 156 steps (nine bars and three beats).",
+      state: {
+        parts: [
+          { hubs: [[5, -1]], start: null },
+          { hubs: [[-3, 0], [-2, 0]], start: null }
+        ],
+        hold: -1
+      },
+      params: { play: 1, lap: 2, one: 1, lLow: lengthIx("1/8"), lMid: lengthIx("1/16"), lHigh: lengthIx("1/16") },
+      host: { bpm: 100 },
+      t: 17.6
+    },
+    triplets: {
+      note: "The loop of fifth at Speed ×1½: every step is a triplet, six per beat. The round still fills whole bars.",
+      state: one([[0, 0], [1, 0]]),
+      params: { speed: 3 },
+      t: 5.1
+    },
+    fence: {
+      note: "Keys Fence: D and F♯ are held. F♯ is not in D minor, so it counts as F. The held notes are the fenced notes (orange); their loop plays instead of the drawn one until the keys are let go.",
+      state: one([[-4, 0]]),
+      host: { held: [62, 66] },
+      params: { keys: 0 },
+      t: 9.6
+    },
+    move: {
+      note: "Keys Move: E is held, so the loop moves until its first fenced note, D, sounds as E. Rhythm, voices and steps stay.",
+      state: one([[0, 0], [1, 0]]),
+      host: { held: [64] },
+      params: { keys: 1 },
+      t: 9.6
+    },
+    step: {
+      note: "Keys Step: each new key plays the next chord, the clock does not move the loop. One key is held from the start, so the first chord sounds.",
+      state: one([[0, 0], [1, 0]]),
+      host: { held: [60] },
+      params: { keys: 2 },
+      t: 1.1
+    },
+    held: {
+      note: "Two loops; loop 2 is held by hand (orange), so only loop 2 plays.",
+      state: {
+        parts: [
+          { hubs: [[-3, 0], [-2, 0]], start: null },
+          { hubs: [[2, 0], [2, -1]], start: null }
+        ],
+        hold: 1
+      },
+      params: { pLow: rateIx("1/8D"), pMid: rateIx("1/8"), pHigh: rateIx("1/8") },
+      host: { bpm: 100 },
+      t: 10.6
+    }
+  };
+
+  // devices/hocket/proto/corral/core.ts
+  var SWINGS = ["50%", "54%", "58%", "63%", "67%", "71%", "75%"], SPEEDS = ["×¼", "×½", "×1", "×1½", "×2", "×4"], SPEEDV = [0.25, 0.5, 1, 1.5, 2, 4], KEYS = ["Fence", "Move", "Step"], VOICES = ["Low", "Mid", "High"], OCTS = ["−2", "−1", "0", "+1", "+2"], BAR = 192, BEAT = 48, LONGEST = BAR, MINREP = 12 / 2, rateSub = (p, voice) => RATE_SUB[Math.round(p[["pLow", "pMid", "pHigh"][voice]])], rateOf = (p, voice) => rateSub(p, voice) / 12, lengthOf = (p, voice) => LENGTH_SUB[Math.round(p[["lLow", "lMid", "lHigh"][voice]])] / 12, isOn = (p, voice) => p[["vLow", "vMid", "vHigh"][voice]] > 0.5, octOf = (p, voice) => Math.round(p[["oLow", "oMid", "oHigh"][voice]]) - 2, unitOf = (p) => 12 / SPEEDV[Math.round(p.speed ?? 2)], velOf = (p, kind) => kind === "accent" ? 1 : 1 - (kind === "beat" ? 0.64 : 0.8) * (p.accent ?? 0.5), tuningFor = (p, scale) => p.notes > 0.5 ? CHROMATIC : tuningOf(scale), clampNudge = (n, rate) => Math.max(Math.ceil(Math.min(2 * rate, 1) - 2 * rate - 1e-9), Math.min(Math.floor(32 - 2 * rate + 1e-9), Math.round(n))) + 0;
+  var nudgeOf = (st) => (st?.n ?? 2 * (st?.d ?? 0)) + 0;
+  function tidyStep(st) {
+    let out = { ...st };
+    return out.d !== void 0 && (out.n === void 0 && (out.n = 2 * out.d), delete out.d), out.n || delete out.n, out;
+  }
+  function nudge(s, c, p, ev, delta, unit = 32, from) {
+    let e = c.events[ev];
+    if (!e || e.strike || c.parts[e.part].keys) return null;
+    let { part, key } = stepOfNote(c, s, ev, e.voice), q2 = s.parts[part], old = q2.steps?.[key], f = from ?? nudgeOf(old), n = clampNudge(f + (unit === 16 ? 2 : 1) * Math.round(delta), rateOf(p, c.events[ev - 1].voice));
+    unit === 16 && (n = f + 2 * Math.trunc((n - f) / 2) + 0);
+    let st = tidyStep({ ...old ?? {}, n });
+    return q2.steps = { ...q2.steps ?? {} }, Object.keys(st).length ? q2.steps[key] = st : delete q2.steps[key], n;
+  }
+  var gcd = (a, b) => b ? gcd(b, a % b) : a, lcm = (a, b) => a / gcd(a, b) * b;
+  function snapPitch(m, root, scale) {
+    let rel = mod(m - root, 12);
+    if (scale.includes(rel)) return m;
+    for (let d = 1; d <= 6; d++) {
+      if (scale.includes(mod(rel - d, 12))) return m - d;
+      if (scale.includes(mod(rel + d, 12))) return m + d;
+    }
+    return m;
+  }
+  var degreeOf = (m, root, tu) => tu.scale.indexOf(mod(m - 48 - root, 12)) + tu.n * Math.floor((m - 48 - root) / 12);
+  function fenceOf(pcs, root, tu, anchor) {
+    let cand = pcs.map((pc) => {
+      let out = [];
+      for (let b = -1; b <= 1; b++) for (let a = -12; a <= 12; a++) onPaper(a, b) && noteAt(a, b, root, tu) === pc && out.push([a, b]);
+      return out;
+    });
+    if (cand.some((c) => !c.length)) return [];
+    let best = [], bs = 1 / 0;
+    for (let seed of cand[0]) {
+      let g = [seed];
+      for (let i = 1; i < cand.length; i++) {
+        let pick = cand[i][0], pd = 1 / 0;
+        for (let c of cand[i]) {
+          if (g.some((h) => h[0] === c[0] && h[1] === c[1])) continue;
+          let d = Math.min(...g.map((h) => hexDist(h, c))) * 100 + hexDist(c, anchor);
+          d < pd && (pd = d, pick = c);
+        }
+        g.push(pick);
+      }
+      let score = (clusters(g).length - 1) * 1e4 + g.reduce((s, h) => s + Math.max(...g.map((k) => hexDist(h, k))), 0) * 10 + g.reduce((s, h) => s + hexDist(h, anchor), 0);
+      score < bs && (bs = score, best = g);
+    }
+    return best;
+  }
+  var core = {
+    voices: 3,
+    host: { bpm: 100, root: 2, scaleName: "Minor" },
+    params: [
+      { id: "notes", name: "Notes", labels: ["Scale", "Chromatic"], def: 0, info: "Scale: Live's root and scale, every note in it. Chromatic: all twelve notes, also outside Live's scale. In the settings." },
+      { id: "turn", name: "Turn", labels: ["Left", "Right"], def: 0, info: "Which way the loop goes round your notes: Left keeps them on its left (counter-clockwise), Right on its right." },
+      { id: "lap", name: "Round", labels: ["Bar", "Beat", "Free"], def: 0, info: "Where a round ends. Bar: its last step is followed by a rest up to the next bar line. Beat: up to the next beat. Free: no rest, so the loop drifts against Live's bars. In the settings." },
+      { id: "one", name: "One Voice", long: "One voice", labels: ["Off", "On"], def: 0, info: "Off: a note rings for its Length, also under the next notes. On: one note at a time; each note ends when the next one starts." },
+      { id: "swing", name: "Swing", labels: SWINGS, def: 0, info: "Delays the notes on every second 1/16: 50 % is straight, 67 % a triplet feel. A 1/32 note between two 1/16s moves half as far; triplets stay where they are." },
+      { id: "speed", name: "Speed", labels: SPEEDS, def: 2, info: "Plays every Rate faster or slower: ×½ takes twice as long, ×2 half as long. ×1½ turns the steps into triplets (six per beat)." },
+      { id: "play", name: "Play", long: "Play loops", labels: ["In turn", "Together"], def: 0, info: "In turn: the loops play one after the other, as the Form shows. Together: every loop plays at once, each round its own length, so they meet again only now and then." },
+      { id: "keys", name: "Keys", long: "Keys mode", labels: KEYS, def: 0, info: "What held MIDI keys do; they never pass through. Fence: the held notes are the fenced notes. Move: the lowest key moves the loops so that the first fenced note is that key. Step: each key plays the next chord; the clock does not move the loop. In the settings." },
+      { id: "out", name: "Out", labels: ["Ports", "Track", "Both"], def: 2, info: "Ports: each voice goes to the Port on a synth's track (Low = voice 1, Mid = 2, High = 3, of every loop). Track: all notes go on through this track. Both: both. In the settings." },
+      { id: "group", name: "Group", labels: ["A", "B", "C", "D", "E", "F", "G", "H"], def: 0, info: "Corral and its ports find each other by this letter. Use another letter for a second sequencer in the same Set. In the settings." },
+      { id: "accent", name: "Accent", long: "Accent amount", min: 0, max: 1, def: 0.5, unit: "%", info: "How much quieter the notes without an accent are: 0 % all equally loud, 50 % a clear accent, 100 % the other notes very soft. In the settings." },
+      { id: "pLow", name: "Rate", long: "Low rate", labels: RATES, def: rateIx("1/4"), info: "How long one step of the low voice takes, before the next note. D: dotted, T: triplet. Dragging a note in its lane changes one step." },
+      { id: "pMid", name: "Rate", long: "Mid rate", labels: RATES, def: rateIx("1/8"), info: "How long one step of the middle voice takes, before the next note." },
+      { id: "pHigh", name: "Rate", long: "High rate", labels: RATES, def: rateIx("1/8"), info: "How long one step of the high voice takes, before the next note." },
+      { id: "lLow", name: "Length", long: "Low length", labels: LENGTHS, def: lengthIx("Full"), info: "How long a note of the low voice rings. Full: until this voice plays again. Drag a note's right end in its lane to set one note." },
+      { id: "lMid", name: "Length", long: "Mid length", labels: LENGTHS, def: lengthIx("Full"), info: "How long a note of the middle voice rings. Full: until this voice plays again." },
+      { id: "lHigh", name: "Length", long: "High length", labels: LENGTHS, def: lengthIx("Full"), info: "How long a note of the high voice rings. Full: until this voice plays again." },
+      { id: "vLow", name: "Low", long: "Low voice on", labels: ["Off", "On"], def: 1, info: "Off: the low voice is silent. Its steps still take their time, so they become rests." },
+      { id: "vMid", name: "Mid", long: "Mid voice on", labels: ["Off", "On"], def: 1, info: "Off: the middle voice is silent. Its steps still take their time, so they become rests." },
+      { id: "vHigh", name: "High", long: "High voice on", labels: ["Off", "On"], def: 1, info: "Off: the high voice is silent. Its steps still take their time, so they become rests." },
+      { id: "oLow", name: "Low oct", long: "Low octave", labels: OCTS, def: 2, info: "Moves the low voice by whole octaves." },
+      { id: "oMid", name: "Mid oct", long: "Mid octave", labels: OCTS, def: 2, info: "Moves the middle voice by whole octaves." },
+      { id: "oHigh", name: "High oct", long: "High octave", labels: OCTS, def: 2, info: "Moves the high voice by whole octaves." }
+    ],
+    init: () => ({ parts: [{ hubs: [[0, 0], [1, 0]], start: null }], hold: -1 }),
+    compile(s, x) {
+      let p = x.p, left = p.turn < 0.5, one2 = p.one > 0.5, tu = tuningFor(p, x.host.scale), against = p.notes > 0.5 && x.host.scale.length < 12, n = tu.n, root = x.host.root, U = unitOf(p), sw = Math.round(Math.round(p.swing) * U / 12), GAP = Math.max(1, Math.round(U / 4)), lap = Math.round(p.lap), out = Math.round(p.out ?? 2), q2 = lap === 0 ? BAR : lap === 1 ? BEAT : 0, mk = (hubs0, start2, o, mute, keys2) => {
+        let g = clusters(hubs0), hubs = g[0] ?? [];
+        return { hubs, loose: g.slice(1).flat(), ring: ringOf(hubs, left, start2), o, shift: 0, walk: 0, len: 0, mute, keys: keys2 };
+      }, parts = s.parts.map((pt) => mk(pt.hubs, pt.start, pt.o ?? [0, 0], !!pt.mute, !1)), holdOk = s.hold >= 0 && s.hold < parts.length && parts[s.hold].ring.length > 0, lead = holdOk ? s.hold : parts.findIndex((q3) => q3.ring.length > 0), mode = Math.round(p.keys ?? 0), held = x.host.held ?? [], keys = { mode, active: !1, part: -1, snapped: [], move: [0, 0], shift: 0, key: -1, ref: -1 }, scaleNotes = tu.scale, snap = (m) => {
+        let y = snapPitch(m, root, scaleNotes);
+        return y !== m && !keys.snapped.some(([a]) => a === mod(m, 12)) && keys.snapped.push([mod(m, 12), mod(y, 12)]), y;
+      };
+      if (mode === 0 && held.length) {
+        let pcs = [];
+        for (let m of held) {
+          let pc = mod(snap(m), 12);
+          pcs.includes(pc) || pcs.push(pc);
+        }
+        let a = lead >= 0 ? parts[lead].hubs : [], anchor = a.length ? [Math.round(a.reduce((s2, h) => s2 + h[0], 0) / a.length), Math.round(a.reduce((s2, h) => s2 + h[1], 0) / a.length)] : [0, 0], hubs = fenceOf(pcs.slice(0, 6), root, tu, anchor);
+        hubs.length && (parts.push(mk(hubs, null, [0, 0], !1, !0)), keys.part = parts.length - 1, keys.active = !0);
+      }
+      let first = parts.find((q3) => q3.ring.length), lowA = first ? voicing(first.ring[0], first.o, tu)[0] : 0, oA = -Math.floor(lowA / n) * n;
+      for (let q3 of parts) {
+        if (!q3.ring.length) continue;
+        let lo = voicing(q3.ring[0], q3.o, tu)[0];
+        q3.shift = oA + Math.round((lowA - lo) / n) * n;
+      }
+      let base2 = 48 + root, oct = [0, 1, 2].map((v) => 12 * octOf(p, v)), toMidi = (y, v) => base2 + semisOf(tu, y) + oct[v];
+      if (mode === 1 && held.length && lead >= 0) {
+        let L = parts[lead], h0 = L.hubs[0], i0 = Math.max(0, L.ring.findIndex((t) => corners(t).some(([a, b]) => a === h0[0] && b === h0[1]))), v0 = voiceOf(h0[0], h0[1], L.o, tu), refDeg = voicing(L.ring[i0], L.o, tu)[v0] + L.shift + tu.n * octOf(p, v0), key = snap(held[0]), kd = mod(degreeOf(key, root, tu) - refDeg, n);
+        kd >= n / 2 && (kd -= n);
+        let best = [0, 0], bd = 1 / 0;
+        for (let db2 = -2; db2 <= 2; db2++)
+          for (let da2 = -14; da2 <= 14; da2++) {
+            if (mod(tu.F * da2 + tu.T * db2 - kd, n) !== 0) continue;
+            let d = (parts.every((q3) => q3.hubs.every(([a, b]) => onPaper(a + da2, b + db2))) ? 0 : 1e6) + (28 * da2 + 14 * db2) ** 2 + (22 * db2) ** 2;
+            d < bd && (bd = d, best = [da2, db2]);
+          }
+        let [da, db] = best;
+        for (let i = 0; i < parts.length; i++) {
+          let pt = s.parts[i], st = pt.start ? { a: pt.start.a + da, b: pt.start.b + db, up: pt.start.up } : null, moved = mk(pt.hubs.map(([a, b]) => [a + da, b + db]), st, [parts[i].o[0] + da, parts[i].o[1] + db], parts[i].mute, !1);
+          moved.shift = parts[i].shift + kd - (tu.F * da + tu.T * db), parts[i] = moved;
+        }
+        keys.active = !0, keys.move = best, keys.shift = kd, keys.key = key, keys.ref = toMidi(refDeg - tu.n * octOf(p, v0), v0);
+      }
+      mode === 2 && (keys.active = held.length > 0);
+      let together = p.play > 0.5, drawn = parts.map((_, i) => i).filter((i) => !parts[i].keys && parts[i].ring.length > 0), order = holdOk ? [s.hold] : drawn, groups;
+      keys.part >= 0 ? groups = together ? [...order.map((i) => [i]), [keys.part]] : [[keys.part]] : groups = together ? order.map((i) => [i]) : order.length ? [order] : [];
+      let play2 = groups.flat(), ghosts = drawn.filter((i) => !play2.includes(i)), nPlay = groups.length;
+      for (let i of ghosts) groups.push([i]);
+      let stepOf = (pi, i, v, moving) => parts[pi].keys ? {} : s.parts[pi].steps?.[stepKey(parts[pi].ring, i, parts[pi].o, v, moving)] ?? {}, events = [], layers = [], closed = !0, who = (e) => (e.strike && !one2 ? [0, 1, 2] : [e.voice]).filter((v) => isOn(p, v));
+      for (let li = 0; li < groups.length; li++) {
+        let from = events.length, walkEnd = [], t = 0;
+        for (let pi of groups[li]) {
+          let qq = parts[pi], r = qq.ring, N = r.length, moves = r.map((tri, i) => moveOf(r[(i - 1 + N) % N], tri, qq.o, tu)), ns = moves.map((m, i) => i === 0 ? 0 : clampNudge(nudgeOf(stepOf(pi, i, m.voice, m.voice)), rateOf(p, moves[i - 1].voice))), gaps = moves.map((m, i) => rateSub(p, m.voice) + (i < N - 1 ? ns[i + 1] * 12 / 2 : 0)), tick = (q12) => Math.round(q12 * U / 12), walkQ = gaps.reduce((a, b) => a + b, 0), walkT = tick(walkQ), lenT = q2 ? Math.ceil(walkT / q2) * q2 : walkT;
+          qq.walk = walkT / U, qq.len = lenT / U;
+          let walked = voicing(r[0], qq.o, tu), walk = (m, want) => {
+            let now = walked[m.voice], d = mod(degOf(m.to[0], m.to[1], tu) - now, n);
+            d > n / 2 && (d -= n), walked[m.voice] = now + d, (Math.abs(d) > 2 || walked[m.voice] !== want[m.voice]) && (closed = !1);
+          }, used = 0;
+          for (let i = 0; i < N; i++) {
+            let vc = voicing(r[i], qq.o, tu);
+            i > 0 && walk(moves[i], vc);
+            let base3 = t + tick(used), next = i === N - 1 ? t + lenT : t + tick(used + gaps[i]), swung = mod(base3, 2 * U) === U ? sw : U % 2 === 0 && mod(base3, U) === U / 2 ? Math.round(sw / 2) : 0;
+            events.push({ t: base3 / U, at: base3 + swung, slot: (next - base3) / U, part: pi, tri: i, strike: i === 0, voice: moves[i].voice, move: moves[i], midi: vc.map((y, j) => toMidi(y + qq.shift, j)), n: ns[i], d: ns[i] / 2, rmax: 1, layer: li, from: t }), walkEnd.push(t + walkT), used += gaps[i];
+          }
+          walk(moves[0], voicing(r[0], qq.o, tu)), walked.some((y, i) => y !== voicing(r[0], qq.o, tu)[i]) && (closed = !1), t += lenT;
+        }
+        let to = events.length, size2 = Math.max(1, t);
+        for (let i = to - 1; i >= from; i--) {
+          let nextAt = i + 1 < to ? events[i + 1].at : events[from].at + size2;
+          events[i].at >= nextAt && (events[i].at = nextAt - 1);
+        }
+        let table = Array.from({ length: size2 }, () => []), cur = new Int32Array(size2).fill(-1), E = to - from;
+        for (let i = from; i < to; i++) {
+          let nx = i + 1 < to ? events[i + 1].at : events[from].at + size2;
+          for (let k = events[i].at; k < nx; k++) cur[mod(k, size2)] = i;
+        }
+        let after = (i, test) => {
+          for (let j = 1; j <= E; j++) {
+            let jj = from + (i - from + j) % E;
+            if (test(events[jj])) return events[jj].at + (i - from + j >= E ? size2 : 0);
+          }
+          return events[i].at + size2;
+        }, notes = [];
+        for (let i = from; i < to; i++) {
+          let e = events[i], nextAny = after(i, () => !0), end = walkEnd[i - from], span = Math.min(nextAny, end) - e.at;
+          e.rmax = Math.max(1, Math.min(4, Math.floor(span / MINREP)));
+          let muted = parts[e.part].mute || li >= nPlay;
+          for (let v of who(e)) {
+            let st = stepOf(e.part, e.tri, v, e.voice), nextSame = after(i, (f) => who(f).includes(v)), cap = (on) => Math.min(nextSame - on - 1, end - on, LONGEST, one2 ? nextAny - on : 1 / 0), l16 = st.l ?? lengthOf(p, v), want = Number.isFinite(l16) ? Math.round(l16 * U) : nextSame - e.at - GAP, len = Math.max(1, Math.min(want, cap(e.at))), reps = Math.max(1, Math.min(e.rmax, st.r ?? 1)), vel = velOf(p, st.a ? "accent" : e.strike || e.t % 4 === 0 ? "beat" : "plain"), short = Math.max(1, Math.floor(span * 3 / (4 * reps)));
+            for (let k = 0; k < reps; k++) {
+              let on = e.at + Math.round(k * span / reps), l = reps === 1 ? len : k < reps - 1 ? short : Math.max(1, Math.min(Math.max(short, e.at + len - on), cap(on)));
+              notes.push({ at: mod(on, size2), voice: v, midi: e.midi[v], len: l, vel, x: [i, k, out !== 1 ? v + 1 : 0, out !== 0 ? 1 : 0, e.part + 1], muted }), muted || table[mod(on, size2)].push({ voice: v, degree: 0, midi: e.midi[v], len: l / 12 * 0.25, vel, x: [i, k, out !== 1 ? v + 1 : 0, out !== 0 ? 1 : 0, e.part + 1] });
+            }
+          }
+        }
+        layers.push({ parts: groups[li], size: size2, from, to, notes, table, cur, muted: groups[li].every((pi) => parts[pi].mute), ghost: li >= nPlay });
+      }
+      let real = layers.filter((L) => !L.ghost), sounding2 = real.filter((L) => !L.muted), size = (sounding2.length ? sounding2 : real).reduce((a, L) => lcm(a, L.size), 1), whole = real.length ? size : BAR;
+      return { parts, play: play2, events, layers, together, U, size: whole, steps: whole / U, closed, tu, against, keys };
+    },
+    grid: () => 0.25 / 12,
+    loop: (c) => c.size * (0.25 / 12),
+    memory: (_c, x) => Math.round(x.p.keys ?? 0) === 2 ? { prev: [], pos: [], queue: [] } : void 0,
+    step(c, k, emit, x, m) {
+      if (c.keys.mode !== 2) {
+        for (let L of c.layers) if (!L.ghost) for (let nt of L.table[mod(k, L.size)]) emit(nt);
+        return;
+      }
+      if (!m) return;
+      let held = x.host.held ?? [], press2 = held.some((h) => !m.prev.includes(h));
+      m.prev = held.slice(), press2 && c.layers.forEach((L, li) => {
+        let E = L.to - L.from;
+        if (!E || L.ghost) return;
+        let i = L.from + (m.pos[li] ?? 0) % E;
+        m.pos[li] = ((m.pos[li] ?? 0) + 1) % E;
+        let e = c.events[i];
+        for (let nt of L.notes)
+          nt.x[0] === i && !nt.muted && m.queue.push({ k: k + mod(nt.at - e.at, L.size), n: { voice: nt.voice, degree: 0, midi: nt.midi, len: nt.len / 12 * 0.25, vel: nt.vel, x: nt.x.slice() } });
+      });
+      for (let j = 0; j < m.queue.length; )
+        m.queue[j].k <= k ? (emit(m.queue[j].n), m.queue.splice(j, 1)) : j++;
+    },
+    check(notes, c, x) {
+      let out = [], layerOf = (nt) => c.events[nt.x[0]].layer, per = (f) => c.layers.reduce((a, _, li) => a + f(notes.filter((nt) => layerOf(nt) === li)), 0), L = c.layers.filter((y) => !y.ghost).length, each = L > 1 ? " (in each layer)" : "", crowd = per((ns) => {
+        let at = /* @__PURE__ */ new Map();
+        for (let nt of ns) {
+          let key = Math.round(nt.beat * 4 * 12);
+          at.set(key, [...at.get(key) ?? [], nt]);
+        }
+        let bad = 0;
+        for (let [, group] of at) group.length > 1 && !(group.every((nt) => nt.x[0] === group[0].x[0]) && c.events[group[0].x[0]].strike) && bad++;
+        return bad;
+      });
+      out.push({ rule: "one voice moves at a time" + each, ok: crowd === 0, detail: `${crowd} times with several new notes outside a strike` });
+      let twice = per((ns) => {
+        let bad = 0;
+        for (let v = 0; v < 3; v++) {
+          let mine = ns.filter((nt) => nt.voice === v).sort((a, b) => a.beat - b.beat);
+          for (let i = 1; i < mine.length; i++) (mine[i].beat <= mine[i - 1].beat + 1e-9 || mine[i - 1].beat + mine[i - 1].len > mine[i].beat + 1e-6) && bad++;
+        }
+        return bad;
+      });
+      if (out.push({ rule: "a voice never sounds twice at once" + each, ok: twice === 0, detail: `${twice} overlaps inside a voice` }), x.p.one > 0.5) {
+        let over = per((ns) => {
+          let bad = 0, sorted = [...ns].sort((a, b) => a.beat - b.beat);
+          for (let i = 0; i < sorted.length; i++) {
+            let later = sorted.find((m) => m.beat > sorted[i].beat + 1e-9);
+            later && sorted[i].beat + sorted[i].len > later.beat + 1e-6 && bad++;
+          }
+          return bad;
+        });
+        out.push({ rule: "one voice: a note ends before the next starts" + each, ok: over === 0, detail: `${over} notes ring into the next one` });
+      }
+      let tu = c.tu, base2 = 48 + x.host.root, degree = (m) => tu.scale.indexOf(mod(m - base2, 12)) + tu.n * Math.floor((m - base2) / 12), big = 0, moves = 0, widest = 0;
+      for (let q2 of c.play)
+        for (let v = 0; v < 3; v++) {
+          let mine = notes.filter((nt) => nt.voice === v && c.events[nt.x[0]].part === q2 && nt.x[1] === 0).sort((a, b) => a.beat - b.beat);
+          for (let i = 1; i < mine.length; i++) {
+            let d = Math.abs(degree(mine[i].midi) - degree(mine[i - 1].midi));
+            moves++, widest = Math.max(widest, Math.abs(mine[i].midi - mine[i - 1].midi)), d > 2 && big++;
+          }
+        }
+      out.push({ rule: "each voice walks in small steps", ok: big === 0, detail: `${big} steps over two degrees in ${moves}; widest ${widest} semitones` }), out.push({ rule: "every round comes home", ok: c.closed, detail: c.closed ? `${c.play.length} loops, every voice back on its note` : "a voice did not come back" });
+      let longest = notes.reduce((m, nt) => Math.max(m, nt.len), 0);
+      out.push({ rule: "no drone", ok: longest <= 4 + 1e-9, detail: `longest note ${longest.toFixed(3)} beats` });
+      let near = 0, all = 0;
+      for (let li = 0; li < L; li++) {
+        let line = notes.filter((nt) => layerOf(nt) === li).sort((a, b) => a.beat - b.beat || a.midi - b.midi);
+        for (let i = 1; i < line.length; i++)
+          all++, Math.abs(line[i].midi - line[i - 1].midi) <= 7 && near++;
+      }
+      let share = all ? near / all : 1;
+      return out.push({ rule: "neighbouring notes close" + each, ok: share >= 0.5, detail: `${Math.round(share * 100)} % of steps at most 7 semitones` }), out;
+    },
+    scenes: SCENES
+  };
+  function stepOfNote(c, s, eventIndex, voice) {
+    let ev = c.events[eventIndex], q2 = c.parts[ev.part], key = stepKey(q2.ring, ev.tri, q2.o, voice, ev.voice);
+    return { part: ev.part, key, step: q2.keys ? {} : s.parts[ev.part]?.steps?.[key] ?? {}, ev, keys: q2.keys };
+  }
+
+  // devices/hocket/proto/frame/util.ts
+  var SCALES = {
+    Major: [0, 2, 4, 5, 7, 9, 11],
+    Minor: [0, 2, 3, 5, 7, 8, 10],
+    Dorian: [0, 2, 3, 5, 7, 9, 10],
+    Mixolydian: [0, 2, 4, 5, 7, 9, 10],
+    Lydian: [0, 2, 4, 6, 7, 9, 11],
+    Phrygian: [0, 1, 3, 5, 7, 8, 10],
+    Locrian: [0, 1, 3, 5, 6, 8, 10],
+    "Whole Tone": [0, 2, 4, 6, 8, 10],
+    "Minor Blues": [0, 3, 5, 6, 7, 10],
+    "Minor Pentatonic": [0, 3, 5, 7, 10],
+    "Major Pentatonic": [0, 2, 4, 7, 9],
+    "Harmonic Minor": [0, 2, 3, 5, 7, 8, 11],
+    "Melodic Minor": [0, 2, 3, 5, 7, 9, 11],
+    Hirajoshi: [0, 2, 3, 7, 8],
+    "In-Sen": [0, 1, 5, 7, 10],
+    Iwato: [0, 1, 5, 6, 10],
+    Kumoi: [0, 2, 3, 7, 9],
+    "Pelog Selisir": [0, 1, 3, 7, 8],
+    Chromatic: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
+  }, NOTE_NAMES = ["C", "C♯", "D", "D♯", "E", "F", "F♯", "G", "G♯", "A", "A♯", "B"], BASE_MIDI = 48;
+  function degreeToMidi(degree, octave, host) {
+    let n = host.scale.length, d = Math.round(degree), o = Math.floor(d / n);
+    return BASE_MIDI + host.root + host.scale[d - o * n] + 12 * (o + octave);
+  }
+  function inScale(midi, host) {
+    let pc = ((Math.round(midi) - host.root) % 12 + 12) % 12;
+    return host.scale.indexOf(pc) >= 0;
+  }
+  var clip = (x, lo, hi) => x < lo ? lo : x > hi ? hi : x;
+  var mtof = (m) => 440 * Math.pow(2, (m - 69) / 12), dbtoa = (d) => Math.pow(10, d / 20);
+  var fixdenorm = (x) => x < 1e-18 && x > -1e-18 ? 0 : x, t60 = (n) => Math.exp(-6.907755278982137 / Math.max(1, n)), smoothK = (ms, sr) => 1 - Math.exp(-1e3 / (Math.max(0.01, ms) * sr)), TWO_PI = 6.283185307179586, pMin = (d) => d.labels ? 0 : d.min ?? 0, pMax = (d) => d.labels ? d.labels.length - 1 : d.max ?? 1, pInt = (d) => !!(d.labels || d.int || d.unit === "int" || d.unit === "st" || d.unit === "oct");
+  function pClamp(d, v) {
+    let x = clip(Number.isFinite(v) ? v : d.def, pMin(d), pMax(d));
+    return pInt(d) ? Math.round(x) : x;
+  }
+  function pNorm(d, v) {
+    let lo = pMin(d), hi = pMax(d);
+    return hi > lo ? Math.pow(clip((v - lo) / (hi - lo), 0, 1), 1 / (d.exp ?? 1)) : 0;
+  }
+  function pDenorm(d, n) {
+    let lo = pMin(d);
+    return lo + (pMax(d) - lo) * Math.pow(clip(n, 0, 1), d.exp ?? 1);
+  }
+  function pDefaults(defs2) {
+    let p = {};
+    for (let d of defs2) p[d.id] = pClamp(d, d.def);
+    return p;
+  }
+  var signed = (v) => (v > 0 ? "+" : v < 0 ? "−" : "") + Math.abs(Math.round(v));
+  function pText(d, v) {
+    if (d.fmt) return d.fmt(v);
+    if (d.labels) return d.labels[clip(Math.round(v), 0, d.labels.length - 1)];
+    switch (d.unit) {
+      case "int":
+        return String(Math.round(v)).replace("-", "−");
+      case "%":
+        return Math.round(v * 100) + " %";
+      case "dB":
+        return (v <= -69.95 ? "−inf" : v.toFixed(1).replace("-", "−")) + " dB";
+      case "Hz":
+        return v >= 1e3 ? (v / 1e3).toFixed(v >= 1e4 ? 1 : 2) + " kHz" : v >= 100 ? Math.round(v) + " Hz" : v.toFixed(v >= 10 ? 1 : 2) + " Hz";
+      case "ms":
+        return v >= 1e3 ? (v / 1e3).toFixed(2) + " s" : v.toFixed(v < 10 ? 1 : 0) + " ms";
+      case "st":
+        return signed(v) + " st";
+      case "oct":
+        return signed(v);
+      default:
+        return d.int ? String(Math.round(v)).replace("-", "−") : v.toFixed(2).replace("-", "−");
+    }
+  }
+
+  // devices/hocket/proto/corral/dsp.ts
+  var SLOTS = 5, levelOf = (v) => v * v, dsp = {
+    displaySize: 3,
+    // level per voice: Low, Mid, High
+    create(sr, _p, voices) {
+      let N = voices * SLOTS, phase = new Float64Array(N), inc = new Float64Array(N), amp = new Float64Array(N), lvl = new Float64Array(N), env = new Float64Array(N), left = new Float64Array(N), h2 = new Float64Array(N), kOn = smoothK(4, sr), kOff = smoothK(40, sr), decay = t60(4 * sr), panL = [0.75, 0.88, 0.6], panR = [0.75, 0.6, 0.88], gain = [0.54, 0.48, 0.45];
+      return {
+        noteOn(n) {
+          let b = n.voice * SLOTS, s = b;
+          for (let i = b; i < b + SLOTS; i++) {
+            let free = left[i] <= 0, best = left[s] <= 0;
+            (free && (!best || amp[i] < amp[s]) || !free && !best && left[i] < left[s]) && (s = i);
+          }
+          inc[s] = n.hz / sr, lvl[s] = levelOf(n.vel), left[s] = n.samples, env[s] = 1, h2[s] = (n.hz < 200 ? 0.3 : n.hz < 400 ? 0.2 : 0.1) + 0.25 * n.vel * n.vel;
+        },
+        stop() {
+          left.fill(0);
+        },
+        process(L, R, i0, i1) {
+          for (let i = i0; i < i1; i++) {
+            let l = 0, r = 0;
+            for (let s = 0; s < N; s++) {
+              if (left[s] <= 0 && amp[s] === 0) continue;
+              let v = s / SLOTS | 0, on = left[s] > 0 ? 1 : 0;
+              left[s] -= on;
+              let goal = on * lvl[s];
+              amp[s] = fixdenorm(amp[s] + (goal - amp[s]) * (goal > amp[s] ? kOn : kOff)), env[s] = fixdenorm(env[s] * decay), phase[s] += inc[s], phase[s] >= 1 && (phase[s] -= 1);
+              let x = phase[s] * TWO_PI, y = (Math.sin(x) + h2[s] * Math.sin(2 * x)) * amp[s] * (0.55 + 0.45 * env[s]) * gain[v];
+              l += y * panL[v], r += y * panR[v];
+            }
+            L[i] = l, R[i] = r;
+          }
+        },
+        display(out) {
+          for (let v = 0; v < 3; v++) {
+            let m = 0;
+            for (let s = v * SLOTS; s < (v + 1) * SLOTS; s++) m = Math.max(m, amp[s]);
+            out[v] = Math.sqrt(m);
+          }
+        }
+      };
+    }
+  };
+
+  // devices/hocket/proto/corral/face.ts
+  var W = 720, X0 = 4, Y0 = 4, PICW = 584, PX = 604, PW = 112, OX = 296, OY = 57.5, ROWS = [2, 1, 0, -1, -2], XL = 14, XR = 578, SY = 116, SX = 10, LANEW = 576, CUT0 = SX - 1, CUT1 = SX + LANEW, STRIP = 113, SPANS = [48, 96, 192, 384, 768], LETTERS = "1234", base = (r) => Y0 + 16 * r + 11, laneY = (voice) => SY + 16 * (2 - voice), SHORT = {
+    Mixolydian: "Mixolyd.",
+    "Whole Tone": "Whole T.",
+    "Minor Blues": "Min. Blues",
+    "Minor Pentatonic": "Min. Pent.",
+    "Major Pentatonic": "Maj. Pent.",
+    "Harmonic Minor": "Harm. Min.",
+    "Melodic Minor": "Mel. Min.",
+    "Pelog Selisir": "Pelog Sel."
+  }, LCD = { bg: "#1f232c", head: "#c8cbd2", label: "#8e929b", value: "#ffb532", sep: "#3a3f4a", quiet: "#6b707a" }, GLYPH = { x: PX + PW - 24, y: Y0 + 32, w: 24, h: 16 }, NOTE_X = PX + 29, NOTE_W = 24, hover = { v: null, t: null }, NOPRESS = { v: null, t: null, part: -1, mode: "", da: 0, db: 0, ev: -1, voice: -1, x0: 0, step0: {}, plain: !1 }, press = { ...NOPRESS }, refusal = "", hits = [], laneHover = null, pg = { pxs: 1, U: 12 }, vxy0 = (a, b) => vxy(a, b, OX, OY), cen0 = (t) => centre(t, OX, OY), visible = (a, b) => {
+    let [x] = vxy0(a, b);
+    return b >= -2 && b <= 2 && x >= XL && x <= XR;
+  }, vertsOfRow = (b) => {
+    let out = [];
+    for (let a = -14; a <= 14; a++) visible(a, b) && out.push(a);
+    return out;
+  }, name = (midi) => pcName(mod(midi, 12)) + (Math.floor(midi / 12) - 2), def = (v, id) => v.defs[id], keyName = (v) => `${pcName(v.host.root)} ${v.p.notes > 0.5 ? "Chromatic" : SHORT[v.host.scaleName] ?? v.host.scaleName}`, pcList = (pcs) => pcs.map(pcName).join(" ");
+  function nowOf(v, li) {
+    let c = v.c, L = c.layers[li];
+    if (!L || L.to <= L.from) return null;
+    let E = L.to - L.from, first = { li, ev: null, next: c.events[L.from], k: -1, cycle: 0 };
+    if (L.ghost || v.step < 0) return first;
+    if (c.keys.mode === 2) {
+      let vo = -1;
+      for (let i2 = 0; i2 < 3; i2++) v.voices[i2].start >= 0 && (vo < 0 || v.voices[i2].start > v.voices[vo].start) && (vo = i2);
+      if (vo < 0) return first;
+      let all = v.voices.every((x) => Math.abs(x.start - v.voices[vo].start) < 1e-6);
+      for (let i2 = L.from; i2 < L.to; i2++) {
+        let e = c.events[i2];
+        if (e.midi[vo] === v.voices[vo].midi && (all ? e.strike : e.voice === vo && !e.strike)) return { li, ev: e, next: c.events[L.from + (i2 - L.from + 1) % E], k: -1, cycle: 0 };
+      }
+      return first;
+    }
+    let k = mod(v.step, L.size), i = Math.max(L.from, L.cur[k]);
+    return { li, ev: c.events[i], next: c.events[L.from + (i - L.from + 1) % E], k, cycle: Math.floor(v.step / L.size) };
+  }
+  var layerOfPart = (c, part) => c.layers.findIndex((L) => L.parts.includes(part)), isPlaying = (c, part) => c.play.includes(part);
+  function shownOf(v, nows) {
+    let c = v.c, ok = (i) => i !== null && i >= 0 && i < c.parts.length && c.parts[i].ring.length > 0 && layerOfPart(c, i) >= 0, look = v.ui.look;
+    if (ok(look)) {
+      let li2 = layerOfPart(c, look), n2 = nows[li2], playsNow = !c.layers[li2].ghost && !!n2?.ev && n2.k >= 0 && (c.together || n2.ev.part === look);
+      return { part: look, li: li2, following: playsNow };
+    }
+    let L0 = c.layers.findIndex((L) => !L.ghost);
+    if (L0 < 0) return c.layers.length ? { part: c.layers[0].parts[0], li: 0, following: !0 } : null;
+    let li = c.together && c.keys.part >= 0 ? layerOfPart(c, c.keys.part) : L0, n = nows[li];
+    return { part: n?.ev ? n.ev.part : c.layers[li].parts[0], li, following: !0 };
+  }
+  function nextOf(v, now) {
+    if (!now) return [];
+    let c = v.c, nx = now.next, q2 = c.parts[nx.part];
+    if (q2.mute || c.layers[now.li].ghost) return [];
+    let vxs = voiceVx(q2.ring[nx.tri], q2.o, c.tu), who = nx.strike && v.p.one < 0.5 ? [0, 1, 2] : [nx.voice], i = c.events.indexOf(nx);
+    return who.filter((w) => isOn(v.p, w) && (w === nx.voice || !now.ev || now.ev.midi[w] !== nx.midi[w])).map((w) => ({ voice: w, vx: vxs[w], midi: nx.midi[w], ev: i }));
+  }
+  function triPath(k, tris) {
+    let g = k.g;
+    g.beginPath();
+    for (let tri of tris) {
+      let p = corners(tri).map(([a, b]) => vxy0(a, b));
+      g.moveTo(p[0][0], p[0][1]), g.lineTo(p[1][0], p[1][1]), g.lineTo(p[2][0], p[2][1]), g.closePath();
+    }
+  }
+  var ekey = (e) => e.map(([a, b]) => vkey(a, b)).sort().join("|"), sameTri = (a, b) => a.a === b.a && a.b === b.b && a.up === b.up;
+  function drawLattice(k) {
+    let t = k.t, hair = k.mix(t.paper, t.ink, t.dark ? 0.2 : 0.13), g = k.g;
+    g.beginPath();
+    for (let b of ROWS)
+      for (let a = -16; a <= 16; a++) {
+        let [x, y] = vxy0(a, b);
+        for (let [da, db] of [[1, 0], [0, 1], [1, -1]]) {
+          if (b + db < -2 || b + db > 2) continue;
+          let [x1, y1] = vxy0(a + da, b + db), inset = db === 0 ? 0 : 0.75, lo = Math.max(0, (CUT0 + inset - x) / (x1 - x || 1e-9)), hi = Math.min(1, (CUT1 - inset - x) / (x1 - x || 1e-9));
+          if (x1 === x ? x < CUT0 || x > CUT1 : lo >= hi) continue;
+          let [u0, u1] = x1 === x ? [0, 1] : [lo, hi];
+          g.moveTo(x + (x1 - x) * u0, y + (y1 - y) * u0), g.lineTo(x + (x1 - x) * u1, y + (y1 - y) * u1);
+        }
+      }
+    g.strokeStyle = hair, g.lineWidth = 1, g.stroke();
+  }
+  function drawBands(k, v, nows, sh) {
+    let t = k.t, c = v.c, d = t.dark ? 1.35 : 1, sounding2 = [];
+    for (let n of nows) n?.ev && !c.parts[n.ev.part].mute && (n.k >= 0 || c.keys.mode === 2) && sounding2.push(c.parts[n.ev.part].ring[n.ev.tri]);
+    for (let i = 0; i < c.parts.length; i++) {
+      let q2 = c.parts[i];
+      if (!q2.ring.length) continue;
+      let live = isPlaying(c, i) && !q2.mute, on = sh?.part === i;
+      triPath(k, q2.ring), k.g.fillStyle = k.mix(t.paper, t.ink, d * (live ? on ? 0.12 : 0.08 : 0.05)), k.g.fill();
+      let join = /* @__PURE__ */ new Set(), N = q2.ring.length;
+      for (let j = 0; j < N; j++) {
+        let a = q2.ring[(j - 1 + N) % N], b = q2.ring[j], m = corners(a).find(([x, y]) => !corners(b).some(([p, r]) => p === x && r === y)), n = corners(b).find(([x, y]) => !corners(a).some(([p, r]) => p === x && r === y));
+        pitchOf(m[0], m[1], q2.o, c.tu) === pitchOf(n[0], n[1], q2.o, c.tu) && join.add(ekey(sharedEdge(a, b)));
+      }
+      let g = k.g;
+      g.beginPath();
+      for (let tri of q2.ring) {
+        let cs = corners(tri);
+        for (let e = 0; e < 3; e++) {
+          let p = cs[e], r = cs[(e + 1) % 3];
+          if (join.has(ekey([p, r]))) continue;
+          let [x0, y0] = vxy0(p[0], p[1]), [x1, y1] = vxy0(r[0], r[1]);
+          g.moveTo(x0, y0), g.lineTo(x1, y1);
+        }
+      }
+      g.strokeStyle = k.mix(t.paper, t.ink, d * (live ? on ? 0.3 : 0.22 : 0.14)), g.lineWidth = 1, g.stroke();
+    }
+    for (let tri of sounding2)
+      triPath(k, [tri]), k.g.fillStyle = t.ink, k.g.fill(), k.g.strokeStyle = t.ink, k.g.lineWidth = 1, k.g.stroke();
+    let moved = c.keys.mode === 1 && c.keys.active;
+    for (let i = 0; i < c.parts.length; i++) {
+      let q2 = c.parts[i];
+      if (!q2.ring.length) continue;
+      let first = q2.ring[0], mark = v.s.hold === i || q2.keys || moved ? t.accent : isPlaying(c, i) && !q2.mute ? t.ink : k.mix(t.paper, t.ink, 0.45), [p0, p1] = sharedEdge(q2.ring[q2.ring.length - 1], first).map(([a, b]) => vxy0(a, b)), flat = Math.abs(p0[1] - p1[1]) < 0.1;
+      if (k.g.beginPath(), k.g.moveTo(p0[0], p0[1] + (flat ? 0.5 : 0)), k.g.lineTo(p1[0], p1[1] + (flat ? 0.5 : 0)), k.g.strokeStyle = mark, k.g.lineWidth = 2, k.g.stroke(), q2.keys) continue;
+      let [x, y] = cen0(first), solid = sounding2.some((s) => sameTri(s, first));
+      k.text(LETTERS[i], x, y + (first.up ? 4.5 : 2), solid ? t.paper : mark, "center", 8.5, 700);
+    }
+  }
+  function drawNotes(k, v, nows, next) {
+    let t = k.t, c = v.c, root = v.host.root, grey = k.mix(t.paper, t.ink, t.dark ? 0.55 : 0.5), dot = k.mix(t.paper, t.ink, t.dark ? 0.35 : 0.3), hubs = /* @__PURE__ */ new Set(), keyHubs = /* @__PURE__ */ new Set(), loose = /* @__PURE__ */ new Set(), near = /* @__PURE__ */ new Set();
+    for (let q2 of c.parts) {
+      for (let [a, b] of q2.hubs) (q2.keys ? keyHubs : hubs).add(vkey(a, b));
+      for (let [a, b] of q2.loose) loose.add(vkey(a, b));
+      for (let tri of q2.ring) for (let [a, b] of corners(tri)) near.add(vkey(a, b));
+    }
+    for (let [a, b] of ghostHubs(v)) hubs.add(vkey(a, b));
+    let chord = /* @__PURE__ */ new Map();
+    for (let n of nows) {
+      if (!n?.ev || c.parts[n.ev.part].mute || n.k < 0 && c.keys.mode !== 2) continue;
+      let q2 = c.parts[n.ev.part];
+      for (let [a, b] of corners(q2.ring[n.ev.tri])) chord.set(vkey(a, b), voiceOf(a, b, q2.o, c.tu));
+    }
+    let nextAt = new Map(next.map((n) => [vkey(n.vx[0], n.vx[1]), n])), dots = [];
+    for (let b of ROWS)
+      for (let a of vertsOfRow(b)) {
+        let [x, y] = vxy0(a, b), key = vkey(a, b), hub = hubs.has(key), kh = keyHubs.has(key), on = chord.has(key), nx = nextAt.get(key), hov = !!hover.v && hover.v[0] === a && hover.v[1] === b && !press.mode;
+        if (!(hub || kh || on || near.has(key) || loose.has(key) || nx || hov)) {
+          dots.push(x - 1, Math.floor(y) - 1, 2, 3);
+          continue;
+        }
+        let s = pcName(noteAt(a, b, root, c.tu)), wt = hub || kh || on || nx ? 700 : 500, tw = k.measure(s, 9, wt), r = Math.max(5.5, tw / 2 + 1.5);
+        if (nx) {
+          let w = Math.ceil(tw) + 6, x0 = Math.round(x - w / 2);
+          k.rect(x0, y - 7.5, w, 15, t.paper), k.frame(x0, y - 7.5, w, 15, isOn(v.p, nx.voice) ? t.ink : grey), k.text(s, x, y + 3.5, kh ? t.accent : t.ink, "center", 9, wt);
+          continue;
+        }
+        let mute = on && !isOn(v.p, chord.get(key));
+        on ? k.circle(x, y, r + 1, mute ? k.mix(t.paper, t.ink, 0.4) : t.ink) : k.circle(x, y, r, t.paper);
+        let ink = on ? t.paper : kh ? t.accent : hub ? t.ink : near.has(key) ? grey : dot;
+        if (k.text(s, x, y + 3.5, ink, "center", 9, wt), hov) {
+          let w = Math.ceil(tw);
+          k.rect(Math.round(x - w / 2), y + 5, w, 1, t.ink);
+        }
+      }
+    k.rects(dots, dot);
+  }
+  function ghostHubs(v) {
+    return press.mode !== "move" || !press.da && !press.db ? [] : v.s.parts[press.part].hubs.map(([a, b]) => [a + press.da, b + press.db]);
+  }
+  function drawGhost(k, v) {
+    let hubs = ghostHubs(v);
+    hubs.length && (triPath(k, ringOf(clusters(hubs)[0], v.p.turn < 0.5, null)), k.g.fillStyle = k.mix(k.t.paper, k.t.ink, k.t.dark ? 0.16 : 0.1), k.g.fill());
+  }
+  function pageOf(v, sh, now) {
+    let c = v.c, L = c.layers[sh.li], strike = c.events.find((e) => e.part === sh.part && e.strike), q2 = c.parts[sh.part], r0 = strike.from, len = q2.len * c.U, r1 = r0 + len, span = SPANS.find((s) => s >= len) ?? SPANS[SPANS.length - 1], n = Math.max(1, Math.ceil(len / span)), song = 0, j = 0;
+    if (L.ghost) song = -1;
+    else if (now && now.k >= 0) {
+      let here = now.k >= r0 && now.k < r1;
+      song = (now.cycle + (here || now.k < r0 ? 0 : 1)) * L.size, here && sh.following && (j = Math.floor((now.k - r0) / span));
+    }
+    (!sh.following || !now || now.k < 0) && (j = Math.min(n - 1, Math.max(0, v.ui.page)));
+    let a = r0 + j * span;
+    return { a, b: Math.min(r1, a + span), span, song, j, n, r0, r1, walk: r0 + q2.walk * c.U };
+  }
+  var barText = (s) => `${Math.floor(s / 192) + 1}.${Math.floor(mod(s, 192) / 48) + 1}`;
+  function barsText(a, b) {
+    if (a % 192 === 0 && b % 192 === 0) {
+      let x = a / 192 + 1, y = b / 192;
+      return x === y ? `bar ${x}` : `bars ${x}–${y}`;
+    }
+    return `${barText(a)} – ${barText(b - 1)}`;
+  }
+  function labelOf(v, sh, pg0, now) {
+    let c = v.c, q2 = c.parts[sh.part], L = c.layers[sh.li], at = pg0.song >= 0 ? barsText(pg0.song + pg0.a, pg0.song + pg0.b) : "", more = pg0.n > 1 ? pg0.j < pg0.n - 1 ? " · continues →" : " · end of round" : "";
+    if (c.keys.mode === 2 && c.keys.active) return { text: "Keys step: each new key plays the next chord", orange: !0 };
+    if (c.keys.mode === 2) return { text: "Keys step: press a key to play the next chord", orange: !0 };
+    if (q2.keys) {
+      let held = c.parts[c.keys.part].hubs.map(([a, b]) => noteAt(a, b, v.host.root, c.tu)), sn = c.keys.snapped.map(([a, b]) => `${pcName(a)} as ${pcName(b)}`).join(", ");
+      return { text: `Keys fence ${pcList(held)}${sn ? ` (${sn})` : ""} · ${at}${more}`, orange: !0 };
+    }
+    let nm = `Loop ${LETTERS[sh.part]}`;
+    if (L.ghost) return { text: c.keys.part >= 0 ? `${nm} waits: the keys' loop plays` : `${nm} waits: loop ${LETTERS[v.s.hold]} is held`, orange: !1 };
+    let mv = c.keys.mode === 1 && c.keys.active ? ` · keys move it ${pcName(c.keys.ref)} → ${pcName(c.keys.key)}` : "", muted = q2.mute ? " · muted" : "", playing = !!now && now.k >= 0;
+    return !c.together && playing && !sh.following ? { text: `${nm} plays next: ${at}${muted}${more}`, orange: !1 } : { text: `${nm} · ${at}${muted}${mv}${more}`, orange: !!mv };
+  }
+  function drawLanes(k, v, nows, sh, next) {
+    let t = k.t, c = v.c;
+    hits = [];
+    let gridCol = (w) => k.mix(t.paper, t.ink, (t.dark ? [0.09, 0.15, 0.28, 0.5] : [0.05, 0.1, 0.2, 0.5])[w]);
+    if (!sh) {
+      for (let i = 0; i <= 64; i += 16) k.rect(SX + i * 9 - 1, SY, 1, 48, gridCol(2));
+      return;
+    }
+    let now = nows[sh.li], P = pageOf(v, sh, now), L = c.layers[sh.li], pxs = LANEW / P.span;
+    pg = { pxs, U: c.U };
+    let xOf = (s) => SX + (s - P.a) * pxs, song = (s) => (P.song >= 0 ? P.song : 0) + s, lines = [[], [], [], []];
+    for (let s = P.a; s <= P.a + P.span; s++) {
+      let inRound = s >= P.r0 && s <= P.r1, edge = s === P.r0 || s === P.r1, bar = mod(song(s), 192) === 0, beat = mod(song(s), 48) === 0, step = s < P.walk && mod(s - P.r0, c.U) === 0 && c.U * pxs >= 4, w = inRound ? edge ? 3 : bar ? 2 : beat ? 1 : step ? 0 : -1 : -1;
+      w >= 0 && lines[w].push(Math.round(xOf(s)) - 1, SY, 1, 48);
+    }
+    for (let w = 0; w < 4; w++) k.rects(lines[w], gridCol(w));
+    let lab = labelOf(v, sh, P, now), labCol = lab.orange ? t.accent : t.ink;
+    k.text(lab.text, SX + 2, STRIP, labCol, "left", 8.5, 700);
+    let labEnd = SX + 2 + Math.ceil(k.measure(lab.text, 8.5, 700)), chordTxt = now?.ev && now.ev.part === sh.part && now.k >= 0 && !c.parts[sh.part].mute ? chordName(c.parts[sh.part].ring[now.ev.tri], v.host.root, c.tu) : "", chordX = CUT1 - Math.ceil(k.measure(chordTxt, 8.5, 700));
+    chordTxt && k.text(chordTxt, CUT1, STRIP, t.ink, "right", 8.5, 700);
+    let numCol = k.mix(t.paper, t.ink, t.dark ? 0.5 : 0.45);
+    if (P.song >= 0)
+      for (let s = P.a; s < P.b; s++) {
+        if (mod(song(s), 192) !== 0) continue;
+        let x = Math.round(xOf(s)) - 1, txt = String(song(s) / 192 + 1), tw = Math.ceil(k.measure(txt, 7.5, 500));
+        x + 3 < labEnd + 6 || x + 3 + tw > chordX - 6 || (k.rect(x, STRIP - 6, 1, 8, numCol), k.text(txt, x + 3, STRIP, numCol, "left", 7.5, 500));
+      }
+    if (P.walk < P.b && P.walk >= P.a) {
+      let x = Math.round(xOf(P.walk)) + 2;
+      x > labEnd + 6 && x + Math.ceil(k.measure("rest", 7.5, 500)) < chordX - 6 && k.text("rest", x, STRIP, numCol, "left", 7.5, 500);
+    }
+    if (c.together && P.song >= 0)
+      for (let li = 0; li < c.layers.length; li++) {
+        let O = c.layers[li];
+        if (li === sh.li || O.ghost || O.to <= O.from) continue;
+        let col = O.muted ? k.mix(t.paper, t.ink, 0.3) : k.mix(t.paper, t.ink, 0.6);
+        for (let m = Math.ceil(song(P.a) / O.size) * O.size; m < song(P.b); m += O.size) {
+          let x = Math.round(xOf(m - P.song)) - 1, p0 = O.parts[0], txt = c.parts[p0].keys ? "K" : LETTERS[p0], dots = [];
+          for (let y = STRIP - 7; y < SY + 48; y += 2) dots.push(x, y, 1, 1);
+          k.rects(dots, col);
+          let tw = Math.ceil(k.measure(txt, 7.5, 700));
+          x - 2 - tw > labEnd + 4 && x < chordX - 4 && k.text(txt, x - 2, STRIP, col, "right", 7.5, 700);
+        }
+      }
+    let ink = [[], [], [], [], [], []], marks = [], count = /* @__PURE__ */ new Map(), mine = L.notes.filter((n) => c.events[n.x[0]].part === sh.part);
+    for (let n of mine) count.set(`${n.x[0]}:${n.voice}`, (count.get(`${n.x[0]}:${n.voice}`) ?? 0) + 1);
+    let digits = [], accentOf = (i, voice) => !!stepOfNote(c, v.s, i, voice).step.a, starts = [[], [], []];
+    for (let n of mine) n.at >= P.a && n.at < P.b && starts[n.voice].push(Math.round(xOf(n.at)));
+    for (let s of starts) s.sort((a, b) => a - b);
+    for (let n of mine) {
+      let s0 = n.at, s1 = n.at + n.len;
+      if (s1 <= P.a || s0 >= P.b) continue;
+      let [i, kk] = n.x, acc2 = accentOf(i, n.voice), x0 = Math.round(xOf(Math.max(P.a, s0))), nextX = starts[n.voice].find((x) => x > x0) ?? 1 / 0, x1 = Math.max(x0 + 2, Math.min(nextX - 1, Math.round(xOf(Math.min(P.b, s1))) - 1)), y = laneY(n.voice), box = ink[n.voice + (n.muted ? 3 : 0)];
+      box.push(x0, y + (acc2 ? 1 : 4), x1 - x0, acc2 ? 11 : 8), s0 >= P.a && !acc2 && box.push(x0, y + 1, 1, 3);
+      let e = c.events[i], first = mine.find((m) => m.voice === n.voice && m.x[0] === i && m.x[1] === 0);
+      hits.push({ x0, x1, y, ev: i, voice: n.voice, k: kk, xs: Math.round(xOf(first ? first.at : n.at)) });
+      let r = count.get(`${i}:${n.voice}`) ?? 1;
+      r > 1 && kk === r - 1 && x1 - x0 >= 8 && digits.push({ x: x0 + 2, y, r }), kk === 0 && e.n !== 0 && n.voice === e.voice && s0 >= P.a && marks.push(x0, y + 1, 1, 14);
+    }
+    for (let i = 0; i < 3; i++) k.rects(ink[i], isOn(v.p, i) ? t.ink : k.mix(t.paper, t.ink, 0.35));
+    for (let i = 3; i < 6; i++) k.rects(ink[i], k.mix(t.paper, t.ink, t.dark ? 0.32 : 0.28));
+    for (let d of digits) k.text(String(d.r), d.x, d.y + 11, t.paper, "left", 7.5, 700);
+    if (k.rects(marks, t.accent), laneHover)
+      for (let h of hits) h.ev === laneHover.ev && h.voice === laneHover.voice && k.rect(h.x0, h.y + 13, h.x1 - h.x0, 1, t.ink);
+    for (let nx of next) {
+      let n = mine.find((m) => m.voice === nx.voice && m.x[0] === nx.ev && m.x[1] === 0);
+      if (!n || n.at < P.a || n.at >= P.b || now && now.k >= 0 && sh.following && n.at < now.k && !(now.k >= P.r0 && n.at >= P.r0)) continue;
+      let w = Math.max(2, Math.round(Math.min(P.b - n.at, n.len) * pxs) - 1);
+      k.frame(Math.round(xOf(n.at)) - 2, laneY(nx.voice), w + 4, 15, t.ink);
+    }
+    let line = !!now && now.k >= 0 && sh.following && now.k >= P.a && now.k < P.b;
+    line && k.rect(Math.floor(xOf(now.k)), SY, 1, 48, t.ink), v.ui.seen = { part: sh.part, label: lab.text, page: P.j, pages: P.n, following: sh.following, now: line };
+  }
+  var acc = 0;
+  function drawForm(k, v, nows, sh) {
+    let t = k.t, c = v.c, w = PW / 4;
+    for (let i = 0; i < 4; i++) {
+      let x = PX + i * w, has = i < v.s.parts.length && c.parts[i].ring.length > 0, held = v.s.hold === i, muted = has && !!v.s.parts[i].mute, li = has ? layerOfPart(c, i) : -1, n = li >= 0 ? nows[li] : null, now = has && !!n?.ev && n.ev.part === i && (n.k >= 0 || c.keys.mode === 2 && v.step >= 0) && !c.layers[li].ghost, onShow = has && sh?.part === i, z = k.zone({
+        id: "form" + i,
+        x,
+        y: Y0,
+        w,
+        h: 32,
+        title: has ? `Loop ${LETTERS[i]}${muted ? ", muted" : ""}${held ? ", held" : ""}` : "Empty",
+        text: has ? "Click: show this loop in the lanes (click the one that plays to follow again). Shift-click: mute or unmute it; it keeps its time. Alt-click: remove it; Cmd-Z brings it back." : "A new loop: click a note on the paper that touches no loop.",
+        down: (e) => {
+          if (!has) return;
+          if (e.alt) {
+            v.edit((s) => removePart(s, i)), v.ui.look = null, v.ui.page = 0, v.info(`Loop ${LETTERS[i]} removed`, "Cmd-Z (Ctrl-Z) brings it back.");
+            return;
+          }
+          if (e.shift) {
+            v.edit((s) => {
+              s.parts[i].mute = !s.parts[i].mute || void 0;
+            });
+            return;
+          }
+          let plays = !!n?.ev && n.ev.part === i && n.k >= 0 && !c.together;
+          v.ui.look = plays || sh?.part === i && sh.following ? null : i, v.ui.page = sh?.part === i && !plays ? (v.ui.page + 1) % Math.max(1, Math.ceil(c.parts[i].len * c.U / 768)) : 0, v.redraw();
+        }
+      }), fill = has ? now ? held ? t.accent : muted ? k.mix(t.paper, t.ink, 0.45) : t.ink : onShow ? t.paper : null : null;
+      fill ? k.rect(x, Y0, w - 1, 32, fill) : has || k.rect(x, Y0, w - 1, 32, t.slot), has && k.text(LETTERS[i], x + (w - 1) / 2 + (LETTERS[i] === "1" ? 2 : 0.25), Y0 + 24, now ? t.paper : held ? t.accent : muted ? t.inactive : onShow ? t.ink : t.text, "center", 22, 500), z.hover && has && k.rect(x + 4, Y0 + 29, w - 9, 1, now ? t.paper : t.ink);
+    }
+  }
+  function row(k, o) {
+    let t = k.t, moved = !1, x0 = o.x ?? PX, w0 = o.w ?? PW, st = k.zone({
+      id: o.id,
+      x: x0,
+      y: Y0 + 16 * o.row,
+      w: w0,
+      h: 16,
+      title: o.title,
+      text: o.text,
+      move: () => {
+        hover = { v: null, t: null };
+      },
+      down: () => {
+        acc = o.get(), moved = !1;
+      },
+      drag: (e) => {
+        acc -= e.dy / (o.px ?? 8) / (e.shift || e.cmd ? 4 : 1), Math.round(acc) !== o.get() && (moved = !0), o.set(Math.round(acc));
+      },
+      up: () => {
+        !moved && o.click && o.click();
+      },
+      dbl: () => o.reset !== void 0 && o.set(o.reset)
+    });
+    o.name && k.text(o.name, x0, base(o.row), t.label);
+    let wt = o.bold ? 700 : 500, room = w0 - (o.name ? Math.ceil(k.measure(o.name)) + 4 : 0), size = 9.5;
+    for (; size > 7.5 && k.measure(o.value, size, wt) > room; ) size -= 0.5;
+    if (k.text(o.value, x0 + w0, base(o.row), o.color ?? t.text, "right", size, wt), st.hover || st.active) {
+      let w = Math.ceil(k.measure(o.value, size, wt));
+      k.rect(x0 + w0 - w, base(o.row) + 2, w, 1, o.color ?? t.text);
+    }
+  }
+  function prow(k, v, id, r, name2, more = {}) {
+    let d = def(v, id), n = d.labels ? d.labels.length : 0;
+    row(k, {
+      ...more,
+      id,
+      row: r,
+      name: name2 ?? d.name,
+      value: more.value ?? pText(d, v.p[id]),
+      title: more.title ?? d.long ?? d.name,
+      text: more.text ?? d.info,
+      px: 12,
+      get: () => Math.round(v.p[id]),
+      set: (x) => v.set(id, x),
+      reset: d.def,
+      click: n ? () => v.set(id, (Math.round(v.p[id]) + 1) % n) : void 0
+    });
+  }
+  function chip(k, id, x, r, w, label, on, title, text, click, color) {
+    let t = k.t, z = k.zone({ id, x, y: Y0 + 16 * r, w, h: 16, title, text, down: click, move: () => {
+      hover = { v: null, t: null };
+    } }), tw = Math.ceil(k.measure(label)), cx = x + w - tw - 5;
+    on && k.rect(cx, Y0 + 16 * r + 1, tw + 5, 14, color ?? t.sel), k.text(label, x + w - (on ? 2.5 : 0), base(r), on ? color ? t.paper : t.selFg : t.label, "right"), z.hover && k.rect(x + w - tw - (on ? 2.5 : 0), base(r) + 2, tw, 1, on ? t.text : t.label);
+  }
+  function directions(tu) {
+    return tu.n === 12 ? ["a fifth", "a major third"] : tu.n === 7 ? ["a fifth", "a third"] : [`${tu.F} scale steps`, tu.T === 1 ? "one scale step" : `${tu.T} scale steps`];
+  }
+  function tuningText(v) {
+    let tu = v.c.tu, rep = tu.d.filter((x) => x === 0).length, kind = tu.n === 12 ? "major and minor chords" : tu.n === 7 ? "the chords of the scale" : "three-note chords of the scale (sus, quartal or clusters)", steps = tu.n === 12 ? "a semitone or a whole tone" : `at most ${Math.max(...tu.d.map(Math.abs))} scale step${Math.max(...tu.d.map(Math.abs)) > 1 ? "s" : ""} (up to ${tu.maxSemis} semitones)`, lost = rep ? " Lost here: a step across one kind of edge plays its note again (the chord repeats; its two cells join)." : "", out = v.c.against ? " Chromatic leaves Live's scale (orange)." : "";
+    return `${keyName(v)}: ${kind}; each voice moves ${steps}; every round comes home.${lost}${out} Notes (Scale or Chromatic) is in the settings.`;
+  }
+  function glyph(k, v) {
+    let t = k.t, open = v.ui.menu, z = k.zone({
+      id: "settings",
+      ...GLYPH,
+      title: open ? "Close" : "Settings",
+      text: "Opens or closes the settings: Notes, Round, Keys, Out, Accent, Group, Clear all loops. They are stored with the Set, not automated.",
+      down: () => {
+        v.ui.menu = !v.ui.menu, v.redraw();
+      },
+      move: () => {
+        hover = { v: null, t: null };
+      }
+    });
+    open && k.rrect(GLYPH.x, GLYPH.y + 1, GLYPH.w, GLYPH.h - 2, 3, t.sel);
+    let col = open ? t.selFg : z.hover ? t.text : t.label, x = GLYPH.x + Math.round((GLYPH.w - 9) / 2), y = GLYPH.y + Math.floor((GLYPH.h - 7) / 2), knobs = [2, 6, 4];
+    for (let i = 0; i < 3; i++)
+      k.rect(x, y + i * 3, 9, 1, col), k.rect(x + knobs[i], y + i * 3 - 1, 1, 3, col);
+  }
+  function drawRows(k, v, nows, sh, next) {
+    let t = k.t, c = v.c, kz = k.zone({ id: "key", x: PX, y: Y0 + 32, w: Math.ceil(k.measure(keyName(v))), h: 16, title: "Notes", text: tuningText(v), move: () => {
+      hover = { v: null, t: null };
+    } });
+    if (k.text(keyName(v), PX, base(2), c.against ? t.accent : t.text), kz.hover && k.rect(PX, base(2) + 2, Math.ceil(k.measure(keyName(v))), 1, t.text), glyph(k, v), v.ui.menu) return drawMenu(k, v);
+    let tog = v.p.play > 0.5;
+    chip(k, "play", PX, 3, 52, tog ? "Together" : "In turn", tog, def(v, "play").long ?? "Play", def(v, "play").info + " Click to switch.", () => v.set("play", tog ? 0 : 1));
+    let hl = v.s.hold, target = sh && !c.parts[sh.part].keys ? sh.part : -1, hx = PX + 58, hw = PW - 58, hz = k.zone({
+      id: "hold",
+      x: hx,
+      y: Y0 + 48,
+      w: hw,
+      h: 16,
+      title: "Hold",
+      text: hl >= 0 ? `Loop ${LETTERS[hl]} is held: only it plays, again and again. Click: ${target >= 0 && target !== hl ? `hold loop ${LETTERS[target]} instead` : "let go, the form plays on"}.` : "Click: only the loop on show plays, again and again, until you click again.",
+      down: () => {
+        target < 0 && hl < 0 || v.edit((s) => {
+          s.hold = hl === target || target < 0 ? -1 : target;
+        });
+      },
+      move: () => {
+        hover = { v: null, t: null };
+      }
+    });
+    k.text("Hold", hx, base(3), t.label);
+    let hv = hl >= 0 ? LETTERS[hl] : "Off", hvw = Math.ceil(k.measure(hv));
+    hl >= 0 && k.rect(PX + PW - hvw - 5, Y0 + 49, hvw + 5, 14, t.accent), k.text(hv, PX + PW - (hl >= 0 ? 2.5 : 0), base(3), hl >= 0 ? t.paper : t.text, "right"), hz.hover && k.rect(PX + PW - hvw - (hl >= 0 ? 2.5 : 0), base(3) + 2, hvw, 1, t.text), prow(k, v, "speed", 4, "Speed", { w: 52 }), prow(k, v, "turn", 4, "Turn", { x: PX + 58, w: 54 }), prow(k, v, "swing", 5, "Swing", { w: 52 }), chip(k, "one", PX + 58, 5, 54, "One Voice", v.p.one > 0.5, "One Voice", def(v, "one").info, () => v.set("one", v.p.one > 0.5 ? 0 : 1)), k.text("Note", NOTE_X + NOTE_W / 2, base(6), t.label, "center"), k.text("Rate", PX + 76, base(6), t.label, "right"), k.text("Length", PX + PW, base(6), t.label, "right");
+    let nextOfVoice = new Map(next.map((n) => [n.voice, n])), now = sh ? nows[sh.li] : null, e = now?.ev ?? null, moving = !!now && (now.k >= 0 || c.keys.mode === 2 && v.step >= 0) && !!e && !c.parts[e.part].mute;
+    for (let voice = 2; voice >= 0; voice--) {
+      let r = 7 + (2 - voice), y = Y0 + 16 * r, on = isOn(v.p, voice), vid = ["vLow", "vMid", "vHigh"][voice], oid = ["oLow", "oMid", "oHigh"][voice], zn = k.zone({
+        id: vid,
+        x: PX,
+        y,
+        w: 28,
+        h: 16,
+        title: def(v, vid).long ?? VOICES[voice],
+        text: def(v, vid).info + " Click to switch.",
+        down: () => v.set(vid, on ? 0 : 1),
+        move: () => {
+          hover = { v: null, t: null };
+        }
+      });
+      k.text(VOICES[voice], PX, base(r), on ? t.label : t.inactive), zn.hover && k.rect(PX, base(r) + 2, Math.ceil(k.measure(VOICES[voice])), 1, t.text);
+      let x = NOTE_X, zo = k.zone({
+        id: oid,
+        x,
+        y,
+        w: NOTE_W,
+        h: 16,
+        title: def(v, oid).long ?? "Octave",
+        text: `${def(v, oid).info} Drag up or down; double-click: back.`,
+        move: () => {
+          hover = { v: null, t: null };
+        },
+        down: () => {
+          acc = v.p[oid];
+        },
+        drag: (ev) => {
+          acc -= ev.dy / 16, v.set(oid, Math.max(0, Math.min(4, Math.round(acc))));
+        },
+        dbl: () => v.set(oid, 2)
+      }), nx = nextOfVoice.get(voice), s = "", mid = x + NOTE_W / 2;
+      if (nx)
+        s = name(nx.midi), k.frame(x, y + 1, NOTE_W, 14, on ? t.text : t.inactive), k.text(s, mid, base(r), on ? t.text : t.inactive, "center");
+      else if (e && moving) {
+        s = name(e.midi[voice]);
+        let sounding2 = v.voices[voice]?.on && v.step >= 0;
+        sounding2 && on && k.rect(x, y + 1, NOTE_W, 14, t.sel), k.text(s, mid, base(r), on ? sounding2 ? t.selFg : t.text : t.inactive, "center");
+      }
+      if ((zo.hover || zo.active) && s) {
+        let tw = Math.ceil(k.measure(s));
+        k.rect(Math.round(mid - tw / 2), base(r) + 2, tw, 1, t.text);
+      }
+      prow(k, v, ["pLow", "pMid", "pHigh"][voice], r, "", { x: PX + 54, w: 22, color: on ? void 0 : t.inactive }), prow(k, v, ["lLow", "lMid", "lHigh"][voice], r, "", { x: PX + 84, w: 28, color: on ? void 0 : t.inactive });
+    }
+  }
+  var ROUND_TEXT = ["A rest fills up to the next bar.", "A rest fills up to the next beat.", "No rest: loops drift against bars."];
+  function drawMenu(k, v) {
+    let x0 = PX - 4, y0 = Y0 + 48;
+    k.rect(x0, y0, W - 2 - x0, Y0 + 160 - y0, LCD.bg);
+    let X = PX, R = PX + PW - 2, top = (r) => y0 + 4 + 15 * r, words = (id, r) => {
+      let d = def(v, id), labels = d.labels, sel = Math.round(v.p[id]), y = top(r);
+      k.text(d.name, X, y + 11, LCD.label);
+      let x = R;
+      for (let i = labels.length - 1; i >= 0; i--) {
+        let tw = Math.ceil(k.measure(labels[i]));
+        x -= tw;
+        let z = k.zone({ id: `${id}${i}`, x: x - 2, y, w: tw + 4, h: 15, title: d.long ?? d.name, text: d.info, down: () => v.set(id, i), move: () => {
+          hover = { v: null, t: null };
+        } });
+        k.text(labels[i], x, y + 11, i === sel ? LCD.value : LCD.head), z.hover && k.rect(x, y + 13, tw, 1, i === sel ? LCD.value : LCD.head), x -= 6;
+      }
+    }, drag = (id, r, x, w, perPx) => {
+      let d = def(v, id), y = top(r), val = pText(d, v.p[id]), tw = Math.ceil(k.measure(val)), n = d.labels?.length ?? 0, moved = !1, z = k.zone({
+        id,
+        x,
+        y,
+        w,
+        h: 15,
+        title: d.long ?? d.name,
+        text: d.info + (n ? " Click: the next one; drag up or down." : " Drag up or down; double-click: back."),
+        down: () => {
+          acc = v.p[id], moved = !1;
+        },
+        drag: (e) => {
+          acc = Math.max(d.min ?? 0, Math.min(d.max ?? n - 1, acc - e.dy * perPx)), moved = !0, v.set(id, n ? Math.round(acc) : Math.round(acc * 100) / 100);
+        },
+        up: () => {
+          !moved && n && v.set(id, (Math.round(v.p[id]) + 1) % n);
+        },
+        dbl: () => v.set(id, d.def),
+        move: () => {
+          hover = { v: null, t: null };
+        }
+      });
+      k.text(d.name, x, y + 11, LCD.label), k.text(val, x + w, y + 11, LCD.value, "right"), (z.hover || z.active) && k.rect(x + w - tw, y + 13, tw, 1, LCD.value);
+    };
+    words("notes", 0), words("lap", 1), k.text(ROUND_TEXT[Math.round(v.p.lap)], X, top(2) + 11, LCD.quiet, "left", 8.5, 500), words("keys", 3), words("out", 4), drag("accent", 5, X, 62, 1 / 200), drag("group", 5, X + 72, R - X - 72, 1 / 12);
+    {
+      let y = top(6), s = "Clear all loops", tw = Math.ceil(k.measure(s)), z = k.zone({
+        id: "clear",
+        x: X - 2,
+        y,
+        w: tw + 4,
+        h: 15,
+        title: "Clear all loops",
+        text: "Removes every loop. Cmd-Z (Ctrl-Z) brings them back.",
+        down: () => {
+          v.edit((st) => {
+            st.parts = [], st.hold = -1;
+          }), v.ui.look = null, v.info("All loops removed", "Cmd-Z (Ctrl-Z) brings them back.");
+        },
+        move: () => {
+          hover = { v: null, t: null };
+        }
+      });
+      k.text(s, X, y + 11, LCD.head), z.hover && k.rect(X, y + 13, tw, 1, LCD.head);
+    }
+  }
+  function nearestVx(x, y) {
+    let best = null, bd = 9.5 * 9.5;
+    for (let b of ROWS)
+      for (let a of vertsOfRow(b)) {
+        let [vx, vy] = vxy0(a, b), d = (vx - x) ** 2 + (vy - y) ** 2;
+        d < bd && (bd = d, best = [a, b]);
+      }
+    return best;
+  }
+  function ringTriAt(v, x, y) {
+    let best = null, bd = 100;
+    return v.c.parts.forEach((q2, i) => {
+      q2.keys || q2.ring.forEach((t) => {
+        let [cx, cy] = cen0(t), d = (cx - x) ** 2 + (cy - y) ** 2;
+        d < bd && (bd = d, best = { t, part: i });
+      });
+    }), best;
+  }
+  var partOf = (s, a, b) => s.parts.findIndex((q2) => q2.hubs.some(([x, y]) => x === a && y === b)), touches = (q2, a, b) => q2.hubs.some(([x, y]) => x === a && y === b || NEAR.some(([da, db]) => x + da === a && y + db === b));
+  function rekey(steps, from, to) {
+    let out = {};
+    for (let [k, st] of Object.entries(steps ?? {})) out[rebaseKey(k, from, to)] = st;
+    return out;
+  }
+  function addHub(s, a, b) {
+    if (!onPaper(a, b)) return "Too close to the edge: the loop would leave the paper.";
+    if (partOf(s, a, b) >= 0) return "";
+    let near = s.parts.map((q3, i) => touches(q3, a, b) ? i : -1).filter((i) => i >= 0);
+    if (!near.length)
+      return s.parts.length >= 4 ? "Four loops at most. Add the note next to a loop." : (s.parts.push({ hubs: [[a, b]], start: null }), "");
+    let into = near[0], q2 = s.parts[into];
+    q2.hubs.push([a, b]);
+    for (let j of near.slice(1).reverse()) {
+      let p = s.parts[j];
+      q2.hubs.push(...p.hubs), q2.steps = { ...rekey(p.steps, p.o ?? [0, 0], q2.o ?? [0, 0]), ...q2.steps }, s.parts.splice(j, 1), s.hold === j ? s.hold = into : s.hold > j && s.hold--;
+    }
+    return "";
+  }
+  function removePart(s, i) {
+    s.parts.splice(i, 1), s.hold === i ? s.hold = -1 : s.hold > i && s.hold--;
+  }
+  function removeHub(s, a, b) {
+    let i = partOf(s, a, b);
+    if (i < 0) return "";
+    let left = s.parts[i].hubs.filter(([x, y]) => x !== a || y !== b);
+    if (!left.length)
+      return removePart(s, i), "";
+    let g = clusters(left);
+    if (s.parts.length + g.length - 1 > 4) return "That would split the loop into too many loops (four at most).";
+    let q2 = s.parts[i];
+    q2.hubs = g[0];
+    for (let rest2 of g.slice(1)) s.parts.push({ hubs: rest2, start: null, o: q2.o, steps: q2.steps ? structuredClone(q2.steps) : void 0, mute: q2.mute });
+    return "";
+  }
+  function dragMove(dx, dy) {
+    let fb = -dy / 24, fa = (dx - 14 * fb) / 28, best = [0, 0], bd = 1 / 0;
+    for (let b = Math.floor(fb) - 1; b <= Math.ceil(fb) + 1; b++)
+      for (let a = Math.floor(fa) - 1; a <= Math.ceil(fa) + 1; a++) {
+        let d = (28 * a + 14 * b - dx) ** 2 + (-24 * b - dy) ** 2;
+        d < bd && (bd = d, best = [a, b]);
+      }
+    return best;
+  }
+  function moveRing(s, i, da, db) {
+    let q2 = s.parts[i];
+    q2.hubs = q2.hubs.map(([a, b]) => [a + da, b + db]), q2.start && (q2.start = { a: q2.start.a + da, b: q2.start.b + db, up: q2.start.up });
+    let o = q2.o ?? [0, 0];
+    q2.o = [o[0] + da, o[1] + db];
+  }
+  function canMove(s, i, da, db) {
+    return s.parts[i].hubs.every(([a, b]) => onPaper(a + da, b + db) && s.parts.every((q2, j) => j === i || !touches(q2, a + da, b + db)));
+  }
+  function setStep(s, part, key, patch) {
+    let q2 = s.parts[part], p = patch && patch.d !== void 0 ? { ...patch, n: 2 * patch.d, d: void 0 } : patch, st = p === null ? {} : { ...q2.steps?.[key] ?? {}, ...p };
+    st.n !== void 0 && delete st.d;
+    for (let k of Object.keys(st)) (st[k] === void 0 || st[k] === 0 || k === "r" && st[k] === 1) && delete st[k];
+    q2.steps = { ...q2.steps ?? {} }, Object.keys(st).length ? q2.steps[key] = st : delete q2.steps[key];
+  }
+  function hitAt(x, y) {
+    let best = null;
+    for (let h of hits) {
+      if (y < h.y + 1 || y > h.y + 15 || x < h.x0 - 2 || x > h.x1 + 3) continue;
+      let edge = !hits.some((g) => g.ev === h.ev && g.voice === h.voice && g.k > h.k && Math.abs(g.xs - h.xs) < 1) && x >= h.x1 - 3;
+      (!best || edge && !best.edge) && (best = { ...h, edge });
+    }
+    return best;
+  }
+  function laneInfo(v, h) {
+    let { step, ev, keys } = stepOfNote(v.c, v.s, h.ev, h.voice);
+    if (keys) return v.info(`${VOICES[h.voice]}, step ${ev.tri + 1} of the keys' loop`, "The keys' loop has no step functions; it goes when the keys are let go.");
+    let parts = [step.r ? `ratchet ${step.r}×` : "", step.a ? "accent" : "", step.l ? `length ${step.l} steps` : "", ev.n && h.voice === ev.voice ? `moved ${ev.n > 0 ? "+" : "−"}${Math.floor(Math.abs(ev.n) / 2) || ""}${Math.abs(ev.n) % 2 ? "½" : ""} step${Math.abs(ev.n) > 2 ? "s" : ""}` : ""].filter(Boolean), title = `${VOICES[h.voice]}, step ${ev.tri + 1} of loop ${LETTERS[ev.part]}${parts.length ? ": " + parts.join(", ") : ""}`;
+    v.info(
+      title,
+      h.edge ? "Drag the right end: the length of this note, in steps. Alt-click: plain again." : ev.strike ? "Click: ratchet, 2, 3, 4 repeats inside the step, then 1 again. Drag up: accent, down: none. Drag the right end: length. Beat 1 of a loop stays on the beat. Alt-click: plain again." : "Click: ratchet, 2, 3, 4 repeats inside the step, then 1 again. Drag up: accent, down: none. Drag sideways: move in time, by a 1/16 (Shift: by a 1/32); the notes after it move along. Drag the right end: length. Alt-click: plain again."
+    );
+  }
+  var LANES_INFO = "One round of one loop, in Live's time: the label says which loop and which bars, the small numbers are Live's bars. High, Mid, Low: a bar is a note, as long as its Length; Rate and Speed set how far apart the notes start; after the last step a rest fills the round (Round, in the settings). Click a number in Form to look at another loop. Click or drag a note to change it.";
+  function mouse(e, v) {
+    let inLattice = e.y < SY - 12 && e.x >= X0 && e.x < X0 + PICW, inStrip = e.y >= SY - 12 && e.y < SY && e.x >= X0 && e.x < X0 + PICW, inLanes = e.y >= SY && e.x >= X0 && e.x < X0 + PICW;
+    if (e.type === "out") {
+      hover = { v: null, t: null }, laneHover = null;
+      return;
+    }
+    if (e.type === "move") {
+      if (laneHover = null, inLanes || inStrip) {
+        hover = { v: null, t: null };
+        let h = inLanes ? hitAt(e.x, e.y) : null;
+        h ? (laneHover = { ev: h.ev, voice: h.voice, edge: h.edge }, laneInfo(v, laneHover)) : v.info("Lanes", LANES_INFO);
+        return;
+      }
+      if (!inLattice) {
+        hover = { v: null, t: null };
+        return;
+      }
+      let vx = nearestVx(e.x, e.y), tr = vx ? null : ringTriAt(v, e.x, e.y);
+      hover = { v: vx, t: tr?.t ?? null };
+      let root = v.host.root;
+      if (vx) {
+        let n = pcName(noteAt(vx[0], vx[1], root, v.c.tu)), i = partOf(v.s, vx[0], vx[1]), [right, upRight] = directions(v.c.tu);
+        v.c.parts.some((q2) => q2.keys && q2.hubs.some(([a, b]) => a === vx[0] && b === vx[1])) ? v.info(`${n}, fenced by a held key`, "The keys' loop plays while the keys are held (Keys: Fence, in the settings).") : i >= 0 ? v.info(`${n}, fenced in loop ${LETTERS[i]}`, `Click: let it go. Drag: move the whole loop. Rhythm, voices and steps stay; to the right = ${right} up, up and right = ${upRight} up.`) : onPaper(vx[0], vx[1]) ? v.info(n, "Click: fence it in. Every chord of the loop keeps one of the fenced notes. Drag over notes to fence several.") : v.info(n, "Too close to the edge to fence in.");
+      } else if (tr) v.info(chordName(tr.t, root, v.c.tu), "Click: start the round of this loop on this chord.");
+      else {
+        let [right, upRight] = directions(v.c.tu);
+        v.info(v.c.parts.length ? "Tonnetz" : "Empty", `To the right: ${right}. Up and to the right: ${upRight}. A triangle is a chord of the notes in use; the loop decides which voice moves, to which note, in which order.`);
+      }
+      return;
+    }
+    if (e.type === "down" || e.type === "dbl") {
+      if (refusal = "", inLanes) {
+        let h = hitAt(e.x, e.y);
+        press = h ? { ...NOPRESS, mode: h.edge ? "edge" : "lane", ev: h.ev, voice: h.voice, x0: h.xs, step0: stepOfNote(v.c, v.s, h.ev, h.voice).step, plain: e.alt } : { ...NOPRESS }, h && stepOfNote(v.c, v.s, h.ev, h.voice).keys && (press = { ...NOPRESS }, v.info("Not possible", "The keys' loop has no step functions."));
+        return;
+      }
+      if (inStrip) {
+        v.ui.page = v.ui.page + 1, v.redraw();
+        return;
+      }
+      if (inLattice && v.c.keys.mode === 1 && v.c.keys.active) {
+        press = { ...NOPRESS }, v.info("Not possible", "The held key moves the loops. Let go of the keys to edit them.");
+        return;
+      }
+      let vx = inLattice ? nearestVx(e.x, e.y) : null, tr = vx ? null : inLattice ? ringTriAt(v, e.x, e.y) : null;
+      press = { ...NOPRESS, v: vx, t: tr?.t ?? null, part: vx ? partOf(v.s, vx[0], vx[1]) : tr?.part ?? -1, mode: vx || tr ? "click" : "" };
+      return;
+    }
+    let step = pg.pxs * pg.U;
+    if (e.type === "drag") {
+      if (!press.mode) return;
+      if (press.mode === "edge") {
+        let { part, key } = stepOfNote(v.c, v.s, press.ev, press.voice), l = Math.max(1, Math.min(16, Math.round((e.x - press.x0) / step)));
+        v.edit((s) => setStep(s, part, key, { l }));
+        return;
+      }
+      if (press.mode === "lane") {
+        if (Math.hypot(e.x - e.x0, e.y - e.y0) < 4) return;
+        press.mode = Math.abs(e.x - e.x0) > Math.abs(e.y - e.y0) ? "time" : "accent";
+      }
+      if (press.mode === "time") {
+        if (v.c.events[press.ev].strike) {
+          refusal = "Beat 1 of a loop stays on the beat.", v.info("Not possible", refusal);
+          return;
+        }
+        let from = nudgeOf(press.step0), c = v.c;
+        v.edit((s) => {
+          e.shift ? nudge(s, c, v.p, press.ev, Math.round(2 * (e.x - e.x0) / step), 32, from) : nudge(s, c, v.p, press.ev, Math.round((e.x - e.x0) / step), 16, from);
+        });
+        return;
+      }
+      if (press.mode === "accent") {
+        let { part, key } = stepOfNote(v.c, v.s, press.ev, press.voice), dy = e.y - e.y0;
+        Math.abs(dy) >= 5 && v.edit((s) => setStep(s, part, key, { a: dy < 0 ? 1 : 0 }));
+        return;
+      }
+      if (press.mode === "click" && Math.hypot(e.x - e.x0, e.y - e.y0) < 4) return;
+      if (press.mode === "click")
+        if (press.v && press.part >= 0) press.mode = "move";
+        else if (press.v) {
+          press.mode = "paint";
+          let p0 = press.v;
+          v.edit((s) => {
+            refusal = addHub(s, p0[0], p0[1]);
+          });
+        } else press.mode = "";
+      if (press.mode === "move") {
+        let [da, db] = dragMove(e.x - e.x0, e.y - e.y0);
+        canMove(v.s, press.part, da, db) && (press = { ...press, da, db }), v.redraw();
+      } else if (press.mode === "paint") {
+        let vx = nearestVx(e.x, e.y);
+        vx && partOf(v.s, vx[0], vx[1]) < 0 && v.edit((s) => {
+          refusal = addHub(s, vx[0], vx[1]) || refusal;
+        });
+      }
+      return;
+    }
+    if (e.type === "up") {
+      let p = press;
+      if (press = { ...NOPRESS }, p.mode === "lane") {
+        let { part, key, step: st, ev } = stepOfNote(v.c, v.s, p.ev, p.voice), r = Math.min(st.r ?? 1, ev.rmax);
+        v.edit((s) => setStep(s, part, key, p.plain ? null : { r: r < ev.rmax ? r + 1 : 1 })), !p.plain && ev.rmax < 4 && r >= ev.rmax && v.info("Ratchet", `This step holds at most ${ev.rmax} repeat${ev.rmax > 1 ? "s" : ""} (each at least 1/32): back to 1.`);
+      } else if (p.mode === "click" && p.v) {
+        let [a, b] = p.v;
+        v.edit((s) => {
+          refusal = partOf(s, a, b) >= 0 ? removeHub(s, a, b) : addHub(s, a, b);
+        });
+      } else if (p.mode === "click" && p.t && p.part >= 0) {
+        let tri = p.t;
+        v.edit((s) => {
+          s.parts[p.part].start = { a: tri.a, b: tri.b, up: tri.up };
+        });
+      } else p.mode === "move" && (p.da || p.db) && v.edit((s) => moveRing(s, p.part, p.da, p.db));
+      refusal && v.info("Not possible", refusal);
+    }
+  }
+  var face = {
+    width: W,
+    page: {
+      title: "Corral",
+      line: "Fence in a few notes on the Tonnetz. The loop is the chain of chords around them; each step flips one triangle, so one voice moves one small step of Live's scale. The Tonnetz decides what plays, the lanes decide when. MIDI only: this page plays a plain preview sound.",
+      how: [
+        "Click a note to fence it in, click it again to let it go; drag over notes to fence several, drag a fenced note to move its loop. The solid triangle sounds; a square frame marks what comes next (on the Tonnetz, in the voice's row, in the lane).",
+        "The lanes show one round of one loop in Live's time; the label names the loop and its bars, small numbers are Live's bars. Click a number in Form to look at that loop (also to edit it); click the one that plays to follow again.",
+        "In a lane: click a note for a ratchet, drag it up for an accent, sideways to move it in time, its right end for its length. Alt-click: plain again.",
+        "Form: Shift-click a number to mute its loop (grey; it keeps its time), Alt-click to remove it; Cmd-Z undoes. Hold keeps the loop on show playing (orange). Play: In turn, or Together (every loop at once, each round its own length).",
+        "Speed plays every Rate faster or slower (×1½ = triplets). One Voice: one note at a time. The keyboard below plays held keys: see Keys in the settings.",
+        "Settings (sliders, right of the key): Notes, Round (the rest after a round), Keys (Fence, Move, Step), Out and Group (ports on other tracks), Accent, Clear all loops."
+      ],
+      guarantee: "in each loop one voice moves at a time, by a small step of the scale; every round ends with every voice back on its note; with Round Bar each round fills whole bars; a voice never sounds twice at once within a loop.",
+      keys: !0
+    },
+    ui: () => ({ look: null, page: 0, menu: !1 }),
+    draw(k, v) {
+      let t = k.t;
+      k.background(t.bg), k.rect(X0, Y0, PICW, 160, t.paper);
+      let nows = v.c.layers.map((_, li) => nowOf(v, li)), sh = shownOf(v, nows), next = press.mode === "move" || !sh ? [] : nextOf(v, nows[sh.li]);
+      if (drawLattice(k), drawBands(k, v, nows, sh), drawGhost(k, v), drawNotes(k, v, nows, next), !v.c.parts.length) {
+        let msg = "Click a note to fence it in.", w = Math.ceil(k.measure(msg, 9.5, 700));
+        k.rect(X0 + PICW / 2 - w / 2 - 6, OY + 6, w + 12, 14, t.paper), k.text(msg, X0 + PICW / 2, OY + 17, t.ink, "center", 9.5, 700);
+      }
+      drawLanes(k, v, nows, sh, next), drawForm(k, v, nows, sh), drawRows(k, v, nows, sh, next);
+    },
+    mouse
+  };
+
+  // devices/hocket/proto/frame/engine.ts
+  var EPS = 1e-7;
+  function makeHost(core2, over) {
+    let o = { ...core2.host, ...over }, name2 = o.scaleName && SCALES[o.scaleName] ? o.scaleName : "Minor Pentatonic";
+    return { bpm: o.bpm ?? 120, root: o.root ?? 0, scaleName: name2, scale: SCALES[name2], held: [...o.held ?? []].sort((a, b) => a - b) };
+  }
+  function setupOf(core2, sceneName) {
+    let sc = sceneName && core2.scenes?.[sceneName] || {}, params = pDefaults(core2.params);
+    for (let d of core2.params) sc.params && d.id in sc.params && (params[d.id] = pClamp(d, sc.params[d.id]));
+    return { state: structuredClone(sc.state ?? core2.init()), params, host: makeHost(core2, sc.host) };
+  }
+  function resolve(n, k, grid, host) {
+    let octave = n.octave ?? 0, midi = n.midi ?? degreeToMidi(n.degree, octave, host);
+    return { voice: n.voice, degree: n.degree, octave, midi, hz: mtof(midi), beat: k * grid + (n.delay ?? 0), step: k, len: n.len, vel: n.vel, x: n.x ? n.x.slice() : [], samples: 0, at: 0 };
+  }
+  function enumerate(core2, c, x, beats) {
+    let out = [], grid = core2.grid(c, x), m = core2.memory ? core2.memory(c, x) : void 0, n = Math.min(2e4, Math.ceil(beats / grid - EPS));
+    for (let k = 0; k < n; k++) core2.step(c, k, (o) => out.push(resolve(o, k, grid, x.host)), x, m);
+    return out.filter((o) => o.beat < beats - EPS).sort((a, b) => a.beat - b.beat || a.voice - b.voice);
+  }
+  function runChecks(core2, c, x, notes, loopNotes = notes) {
+    let grid = core2.grid(c, x), own = x.host.held.map((m) => (m % 12 + 12) % 12), off = notes.filter((n) => !inScale(n.midi, x.host) && own.indexOf((n.midi % 12 + 12) % 12) < 0).length, frac = notes.filter((n) => Math.abs(n.beat / grid - Math.round(n.beat / grid)) > 1e-6).length, bad = notes.filter((n) => !(n.len > 0) || !(n.vel >= 0 && n.vel <= 1) || n.voice < 0 || n.voice >= core2.voices || !Number.isInteger(n.voice) || !Number.isFinite(n.hz)).length, r = [
+      { rule: "pitch on scale", ok: off === 0, detail: `${notes.length - off} of ${notes.length} notes on ${x.host.scaleName}${own.length ? " or held notes" : ""}` },
+      { rule: "onset on grid", ok: frac === 0, detail: `${notes.length - frac} of ${notes.length} onsets on the ${grid}-beat grid` },
+      { rule: "valid notes", ok: bad === 0, detail: `${bad} with bad length, velocity, voice or pitch` }
+    ];
+    return core2.check ? r.concat(core2.check(loopNotes, c, x)) : r;
+  }
+  var VW = 6, Engine = class {
+    core;
+    sr;
+    state;
+    p;
+    host;
+    c;
+    m;
+    dsp;
+    playing = !1;
+    beat = 0;
+    /** samples since play */
+    pos = 0;
+    grid = 0.25;
+    nextStep = 0;
+    voices;
+    disp;
+    /** notes started since the last takeNotes() */
+    fresh = [];
+    /** every note, when log is on (offline) */
+    log = null;
+    /** later notes of the current step (delay > 0), sorted by beat */
+    queue = [];
+    emit;
+    k = 0;
+    constructor(core2, dspDef, sr, setup) {
+      this.core = core2, this.sr = sr, this.state = setup.state, this.p = setup.params, this.host = setup.host, this.dsp = dspDef.create(sr, this.p, core2.voices), this.voices = new Float64Array(core2.voices * VW), this.disp = new Float32Array(dspDef.displaySize), this.emit = (o) => {
+        let n = resolve(o, this.k, this.grid, this.host);
+        n.beat <= this.beat + EPS ? this.fire(n) : this.queue.push(n);
+      }, this.compile(), this.reset();
+    }
+    get x() {
+      return { p: this.p, host: this.host };
+    }
+    compile() {
+      let x = this.x;
+      this.c = this.core.compile(this.state, x);
+      let g = Math.max(1 / 64, this.core.grid(this.c, x));
+      g !== this.grid && (this.grid = g, this.playing && (this.nextStep = Math.floor(this.beat / g + EPS) + 1));
+    }
+    setState(s) {
+      this.state = s, this.compile();
+    }
+    setParams(p) {
+      for (let id in p) this.p[id] = p[id];
+      this.compile();
+    }
+    setHost(h) {
+      this.host = h, this.compile();
+    }
+    reset() {
+      this.m = this.core.memory ? this.core.memory(this.c, this.x) : void 0, this.queue.length = 0, this.fresh.length = 0;
+      for (let v = 0; v < this.core.voices; v++) this.voices[v * VW + 3] = -1;
+    }
+    /** Start at a beat. Cores with memory are replayed silently up to it. */
+    play(from = 0) {
+      if (this.voices.fill(0), this.reset(), this.beat = from, this.pos = 0, this.nextStep = Math.max(0, Math.ceil(from / this.grid - EPS)), this.core.memory) {
+        let x = this.x, sink = () => {
+        };
+        for (let k = Math.max(0, this.nextStep - 8192); k < this.nextStep; k++) this.core.step(this.c, k, sink, x, this.m);
+      }
+      this.playing = !0;
+    }
+    stop() {
+      this.playing = !1, this.beat = 0, this.queue.length = 0, this.voices.fill(0);
+      for (let v = 0; v < this.core.voices; v++) this.voices[v * VW + 3] = -1;
+      this.dsp.stop();
+    }
+    fire(n) {
+      n.samples = Math.max(1, Math.round(n.len * 60 * this.sr / this.host.bpm)), n.at = this.pos;
+      let o = n.voice * VW;
+      this.voices[o] = 1, this.voices[o + 1] = n.degree, this.voices[o + 2] = n.midi, this.voices[o + 3] = n.beat, this.voices[o + 4] = n.len, this.voices[o + 5] = n.vel, this.dsp.noteOn(n), this.fresh.length < 256 && this.fresh.push(n), this.log && this.log.push(n);
+    }
+    /** Samples until a beat is reached (0 = now). */
+    until(b, inc) {
+      return Math.max(0, Math.ceil((b - this.beat - EPS) / inc));
+    }
+    /** Raw dsp output, no limiter. */
+    process(L, R, n) {
+      if (!this.playing) {
+        this.dsp.process(L, R, 0, n, this.beat, 0);
+        return;
+      }
+      let inc = this.host.bpm / 60 / this.sr, i = 0;
+      for (; i < n; ) {
+        for (; this.queue.length && this.until(this.queue[0].beat, inc) === 0; ) this.fire(this.queue.shift());
+        for (; this.until(this.nextStep * this.grid, inc) === 0; )
+          this.k = this.nextStep++, this.core.step(this.c, this.k, this.emit, this.x, this.m), this.queue.length > 1 && this.queue.sort((a, b) => a.beat - b.beat);
+        let m = Math.min(n - i, this.until(this.nextStep * this.grid, inc));
+        this.queue.length && (m = Math.min(m, Math.max(1, this.until(this.queue[0].beat, inc)))), this.dsp.process(L, R, i, i + m, this.beat, inc), this.beat += inc * m, this.pos += m, i += m;
+      }
+    }
+    /** Refresh `on` flags and the dsp's display floats. */
+    snapshot() {
+      for (let v = 0; v < this.core.voices; v++) {
+        let o = v * VW;
+        this.voices[o] && this.beat >= this.voices[o + 3] + this.voices[o + 4] && (this.voices[o] = 0);
+      }
+      this.dsp.display && this.dsp.display(this.disp);
+    }
+  }, Chain = class {
+    volume = 0.5;
+    peak = 0;
+    /** strongest gain reduction since the last read (1 = none) */
+    gr = 1;
+    /** number of non-finite samples seen */
+    bad = 0;
+    latency;
+    ceil = Math.pow(10, -3 / 20);
+    pre = Math.pow(10, -12 / 20);
+    N;
+    dl;
+    dr;
+    need;
+    avg;
+    dq;
+    h = 0;
+    t = 0;
+    w = 0;
+    sum;
+    rel = 1;
+    kRel;
+    vol = 0;
+    kVol;
+    fade = 0;
+    fadeInc = 0;
+    constructor(sr) {
+      let N = this.N = this.latency = Math.round(sr * 5e-3);
+      this.dl = new Float32Array(N), this.dr = new Float32Array(N), this.need = new Float32Array(N + 1).fill(1), this.avg = new Float32Array(N).fill(1), this.dq = new Int32Array(N + 2), this.sum = N, this.kRel = 1 - Math.exp(-1 / (0.08 * sr)), this.kVol = 1 - Math.exp(-1 / (0.02 * sr));
+    }
+    /** fade in from silence over this many samples */
+    start(samples) {
+      this.fade = 0, this.fadeInc = 1 / Math.max(1, samples);
+    }
+    process(L, R, n) {
+      let { N, dl, dr, need, avg, dq, ceil, pre } = this, W3 = N + 1, Q = N + 2;
+      for (let i = 0; i < n; i++) {
+        let l = L[i] * pre, r = R[i] * pre;
+        (l - l !== 0 || r - r !== 0) && (l = r = 0, this.bad++);
+        let a = Math.max(Math.abs(l), Math.abs(r)), g = a > ceil ? ceil / a : 1, w = this.w;
+        for (need[w % W3] = g; this.t !== this.h && need[dq[(this.t + Q - 1) % Q] % W3] >= g; ) this.t = (this.t + Q - 1) % Q;
+        dq[this.t] = w, this.t = (this.t + 1) % Q, dq[this.h] <= w - W3 && (this.h = (this.h + 1) % Q);
+        let lo = need[dq[this.h] % W3];
+        this.rel = lo < this.rel ? lo : this.rel + (lo - this.rel) * this.kRel;
+        let j = w % N;
+        this.sum += this.rel - avg[j], avg[j] = this.rel;
+        let gain = Math.min(1, this.sum / N);
+        gain < this.gr && (this.gr = gain);
+        let ol = dl[j], or = dr[j];
+        dl[j] = l, dr[j] = r, this.vol += (this.volume - this.vol) * this.kVol, this.fade < 1 && (this.fade = Math.min(1, this.fade + this.fadeInc));
+        let f = gain * this.vol * this.fade * this.fade, yl = Math.max(-1, Math.min(1, ol * f)), yr = Math.max(-1, Math.min(1, or * f));
+        L[i] = yl, R[i] = yr;
+        let pk = Math.max(Math.abs(yl), Math.abs(yr));
+        pk > this.peak && (this.peak = pk), this.w = w + 1, this.w >= 1073741823 - 1073741823 % (W3 * N) && this.rebase();
+      }
+    }
+    rebase() {
+      let d = this.w - this.w % (this.N * (this.N + 1)) - this.N * (this.N + 1);
+      this.w -= d;
+      for (let i = 0; i < this.dq.length; i++) this.dq[i] -= d;
+    }
+  };
+
+  // devices/hocket/proto/frame/kit.ts
+  var DARK = {
+    dark: !0,
+    bg: "#363636",
+    panel: "#424242",
+    text: "#d2d2d2",
+    label: "#b0b0b0",
+    inactive: "#707070",
+    track: "#5c5c5c",
+    dialTrack: "#747474",
+    dialArc: "#8fb0c4",
+    field: "#262626",
+    disp: "#161616",
+    sel: "#d6d6d6",
+    selFg: "#1b1b1b",
+    slot: "#393939",
+    meter: "#9a9a9a",
+    accent: "#ffad56",
+    blue: "#3cc6f0",
+    pink: "#ff5c8a",
+    ink: "#ffffff",
+    paper: "#000000"
+  }, LIGHT = {
+    dark: !1,
+    bg: "#a5a5a5",
+    panel: "#989898",
+    text: "#111111",
+    label: "#262626",
+    inactive: "#606060",
+    track: "#6e6e6e",
+    dialTrack: "#5a5a5a",
+    dialArc: "#2f5873",
+    field: "#dedede",
+    disp: "#ececec",
+    sel: "#1f1f1f",
+    selFg: "#efefef",
+    slot: "#8c8c8c",
+    meter: "#3c3c3c",
+    accent: "#c47800",
+    blue: "#1f78a0",
+    pink: "#c43060",
+    ink: "#000000",
+    paper: "#ffffff"
+  }, FONT = '"Ableton Sans", "Inter", "Helvetica Neue", Arial, sans-serif', HEIGHT = 169, baselineOf = (h) => Math.round(h) + 8 >> 1, newInter = () => ({ hover: null, active: null, popup: null, acc: 0 }), px = Math.round, bipolar = (d) => !d.labels && d.unit !== "dB" && pMin(d) < 0 && pMax(d) > 0, parse = (h) => parseInt(h.slice(1), 16);
+  function mixHex(a, b, t) {
+    let A = parse(a), B = parse(b), ch = (s) => px((A >> s & 255) + ((B >> s & 255) - (A >> s & 255)) * clip(t, 0, 1));
+    return "#" + (1 << 24 | ch(16) << 16 | ch(8) << 8 | ch(0)).toString(16).slice(1);
+  }
+  var Kit = class {
+    g;
+    v;
+    t = DARK;
+    w;
+    h = HEIGHT;
+    inter;
+    zones = [];
+    constructor(g, v, w, inter2) {
+      this.g = g, this.v = v, this.w = w, this.inter = inter2;
+    }
+    // ---- primitives -------------------------------------------------------------------------------------------
+    mix(a, b, t) {
+      return mixHex(a, b, t);
+    }
+    /** filled rectangle on whole pixels */
+    rect(x, y, w, h, color) {
+      let x0 = px(x), y0 = px(y);
+      this.g.fillStyle = color, this.g.fillRect(x0, y0, px(x + w) - x0, px(y + h) - y0);
+    }
+    /** many rectangles [x, y, w, h, x, y, w, h, ...] in one path (cheap in Max) */
+    rects(a, color) {
+      let g = this.g;
+      g.beginPath();
+      for (let i = 0; i + 3 < a.length; i += 4) g.rect(a[i], a[i + 1], a[i + 2], a[i + 3]);
+      g.fillStyle = color, g.fill();
+    }
+    /** horizontal 1-px line covering pixel row y */
+    hline(x0, x1, y, color, w = 1) {
+      this.rect(x0, px(y), x1 - x0, w, color);
+    }
+    /** vertical 1-px line covering pixel column x */
+    vline(x, y0, y1, color, w = 1) {
+      this.rect(px(x), y0, w, y1 - y0, color);
+    }
+    /** 1-px frame inside the box */
+    frame(x, y, w, h, color) {
+      this.hline(x, x + w, y, color), this.hline(x, x + w, y + h - 1, color), this.vline(x, y + 1, y + h - 1, color), this.vline(x + w - 1, y + 1, y + h - 1, color);
+    }
+    line(x0, y0, x1, y1, color, w = 1) {
+      this.poly([x0, y0, x1, y1], color, w);
+    }
+    /** open polyline [x, y, x, y, ...] */
+    poly(a, color, w = 1, close = !1) {
+      let g = this.g;
+      this.path(a), close && g.closePath(), g.strokeStyle = color, g.lineWidth = w, g.stroke();
+    }
+    fillPoly(a, color) {
+      this.path(a), this.g.closePath(), this.g.fillStyle = color, this.g.fill();
+    }
+    path(a) {
+      let g = this.g;
+      g.beginPath(), g.lineCap = "butt", g.lineJoin = "miter";
+      for (let i = 0; i + 1 < a.length; i += 2) i ? g.lineTo(a[i], a[i + 1]) : g.moveTo(a[0], a[1]);
+    }
+    circle(x, y, r, fill, stroke = null, w = 1) {
+      let g = this.g;
+      g.beginPath(), g.arc(x, y, r, 0, Math.PI * 2), fill && (g.fillStyle = fill, g.fill()), stroke && (g.strokeStyle = stroke, g.lineWidth = w, g.stroke());
+    }
+    arc(x, y, r, a0, a1, color, w = 1, cap = "butt") {
+      let g = this.g;
+      g.beginPath(), g.lineCap = cap, g.arc(x, y, r, a0, a1), g.strokeStyle = color, g.lineWidth = w, g.stroke();
+    }
+    rrect(x, y, w, h, r, fill, stroke = null) {
+      let g = this.g;
+      g.beginPath(), stroke && !fill ? g.roundRect(x + 0.5, y + 0.5, w - 1, h - 1, r) : g.roundRect(x, y, w, h, r), fill && (g.fillStyle = fill, g.fill()), stroke && (g.strokeStyle = stroke, g.lineWidth = 1, g.stroke());
+    }
+    setFont(size = 9.5, weight = 500) {
+      this.g.font = `${weight} ${size}px ${FONT}`;
+    }
+    measure(s, size = 9.5, weight = 500) {
+      return this.setFont(size, weight), this.g.measureText(s).width;
+    }
+    /** One line of text; x is the left edge, centre or right edge, y the baseline; both land on whole pixels. */
+    text(s, x, y, color = this.t.text, align = "left", size = 9.5, weight = 500) {
+      let g = this.g;
+      this.setFont(size, weight);
+      let w = align === "left" ? 0 : g.measureText(s).width;
+      g.textAlign = "left", g.textBaseline = "alphabetic", g.fillStyle = color, g.fillText(s, px(align === "left" ? x : align === "center" ? x - w / 2 : x - w), px(y));
+    }
+    /** text shortened with a final "." when it is too wide */
+    fit(s, maxw, size = 9.5, weight = 500) {
+      if (this.measure(s, size, weight) <= maxw) return s;
+      let t = s;
+      for (; t.length > 1 && this.measure(t + ".", size, weight) > maxw; ) t = t.slice(0, -1);
+      return t + ".";
+    }
+    /** value text that fits: first the space before the unit goes, then letters */
+    fitValue(s, maxw) {
+      return this.measure(s) <= maxw ? s : this.fit(s.replace(/(\d) (?=\D)/, "$1"), maxw);
+    }
+    // ---- surfaces ----------------------------------------------------------------------------------------------
+    /** device background; call it first (or fill your own) */
+    background(color = this.t.bg) {
+      this.rect(0, 0, this.w, this.h, color);
+    }
+    /** rounded panel; house geometry: x/gutter 4, y 4, h 161 */
+    panel(x, w, y = 4, h = 161) {
+      this.rrect(x, y, w, h, 4, this.t.panel);
+    }
+    /** display well */
+    well(x, y, w, h) {
+      this.rrect(x, y, w, h, 3, this.t.disp);
+    }
+    /** hairline between sections */
+    section(x, y0 = 8, y1 = 161) {
+      this.vline(x, y0, y1, this.t.track);
+    }
+    caption(s, x, baseline, align = "left") {
+      this.text(s, x, baseline, this.t.label, align);
+    }
+    // ---- zones and bindings ------------------------------------------------------------------------------------
+    /** Make an area clickable. Later zones lie on top. Returns its state for drawing. */
+    zone(z) {
+      return this.zones.push(z), { hover: this.inter.hover === z.id, active: this.inter.active === z.id };
+    }
+    bind(b) {
+      if (typeof b != "string") return { id: b.def.id, ...b };
+      let def2 = this.v.defs[b];
+      if (!def2) throw new Error(`kit: no parameter "${b}"`);
+      return { id: b, def: def2, get: () => this.v.p[b], set: (v) => this.v.set(b, v) };
+    }
+    /** Vertical drag over the parameter's range, Shift (or Cmd) fine, double-click resets. */
+    dragZone(b, x, y, w, h, span = 150) {
+      let i = this.inter, n = pInt(b.def) ? pMax(b.def) - pMin(b.def) : 0, s = n ? Math.min(span, n * 12) : span;
+      return this.zone({
+        id: b.id,
+        x,
+        y,
+        w,
+        h,
+        title: b.def.long ?? b.def.name,
+        text: b.def.info,
+        down: () => {
+          i.acc = pNorm(b.def, b.get());
+        },
+        drag: (e) => {
+          i.acc = clip(i.acc - e.dy / s * (e.shift || e.cmd ? 0.1 : 1), 0, 1), b.set(pClamp(b.def, pDenorm(b.def, i.acc)));
+        },
+        dbl: () => b.set(b.def.def)
+      });
+    }
+    // ---- controls ----------------------------------------------------------------------------------------------
+    /** live.dial, box 52 x 48: name, ring r 12.5, value. Columns on a 54-px pitch, rows at y 6 and y 58. */
+    dial(x, y, bind, o = {}) {
+      let b = this.bind(bind), t = this.t, st = this.dragZone(b, x, y, 52, 48), cx = x + 26;
+      this.text(this.fit(o.name ?? b.def.name, 52), cx, y + 10, this.tone(t.label, o, st), "center"), this.ring(cx, y + 26, 12.5, 2.5, 1.5, b.def, b.get(), o), this.text(this.fitValue(pText(b.def, b.get()), 50), cx, y + 47, this.tone(t.text, o, st), "center");
+    }
+    /** tiny dial without texts, box 25 x 23 */
+    tinyDial(x, y, bind, o = {}) {
+      let b = this.bind(bind);
+      this.dragZone(b, x, y, 25, 23), this.ring(x + 12.5, y + 12, 8.5, 2, 1.3, b.def, b.get(), o);
+    }
+    ring(cx, cy, r, lw, nw, def2, v, o) {
+      let t = this.t, A0 = Math.PI * 0.75, SW = Math.PI * 1.5, a = A0 + SW * pNorm(def2, v), z = bipolar(def2) ? A0 + SW * pNorm(def2, 0) : A0, col = o.inactive ? mixHex(t.panel, o.color ?? t.dialArc, 0.4) : o.color ?? t.dialArc;
+      this.arc(cx, cy, r, A0, A0 + SW, o.inactive ? mixHex(t.panel, t.dialTrack, 0.5) : t.dialTrack, lw, "round"), Math.abs(a - z) > 0.01 && this.arc(cx, cy, r, Math.min(a, z), Math.max(a, z), col, lw, "round");
+      let g = this.g;
+      g.beginPath(), g.lineCap = "round", g.moveTo(cx, cy), g.lineTo(cx + Math.cos(a) * r * 0.71, cy + Math.sin(a) * r * 0.71), g.strokeStyle = col, g.lineWidth = nw, g.stroke();
+    }
+    /** text tone of a control: dimmed when inactive, one step stronger under the mouse */
+    tone(c, o, st) {
+      return o.inactive ? this.t.inactive : st.hover || st.active ? mixHex(c, this.t.ink, 0.6) : c;
+    }
+    /** number box, 15 high */
+    number(x, y, w, bind, o = {}) {
+      let b = this.bind(bind), st = this.dragZone(b, x, y, w, 15);
+      this.rrect(x, y, w, 15, 3, this.t.field), this.valueIn(x, y, w, b, o, st);
+    }
+    /** number box with a level bar behind the value */
+    slider(x, y, w, bind, o = {}) {
+      let b = this.bind(bind), i = this.inter, st = this.zone({
+        id: b.id,
+        x,
+        y,
+        w,
+        h: 15,
+        title: b.def.long ?? b.def.name,
+        text: b.def.info,
+        down: () => {
+          i.acc = pNorm(b.def, b.get());
+        },
+        drag: (e) => {
+          i.acc = clip(i.acc + e.dx / w * (e.shift || e.cmd ? 0.1 : 1), 0, 1), b.set(pClamp(b.def, pDenorm(b.def, i.acc)));
+        },
+        dbl: () => b.set(b.def.def)
+      });
+      this.rrect(x, y, w, 15, 3, this.t.field);
+      let lo = bipolar(b.def) ? pNorm(b.def, 0) : 0, n = pNorm(b.def, b.get()), c = mixHex(this.t.field, o.color ?? this.t.dialArc, o.inactive ? 0.2 : 0.5), x0 = px(x + Math.min(lo, n) * w), x1 = px(x + Math.max(lo, n) * w);
+      if (x1 > x0) {
+        let g = this.g;
+        g.beginPath(), g.roundRect(x0, y, x1 - x0, 15, [x0 <= x ? 3 : 0, x1 >= x + w ? 3 : 0, x1 >= x + w ? 3 : 0, x0 <= x ? 3 : 0]), g.fillStyle = c, g.fill();
+      }
+      this.valueIn(x, y, w, b, o, st);
+    }
+    valueIn(x, y, w, b, o, st) {
+      let s = this.fitValue(pText(b.def, b.get()), w - 6);
+      this.text(s, o.align === "left" ? x + 5 : x + w / 2, y + 11, this.tone(this.t.text, o, st), o.align ?? "center");
+    }
+    /** pill toggle for a 0/1 parameter, 15 high */
+    toggle(x, y, w, bind, o = {}) {
+      let b = this.bind(bind), on = b.get() > 0.5, st = this.zone({ id: b.id, x, y, w, h: 15, title: b.def.long ?? b.def.name, text: b.def.info, down: () => b.set(on ? 0 : 1) });
+      this.pill(x, y, w, o.name ?? b.def.name, on, st.hover, o);
+    }
+    /** momentary pill button */
+    button(x, y, w, label, press2, info = "", o = {}) {
+      let st = this.zone({ id: "button:" + label, x, y, w, h: 15, title: label, text: info, down: press2 });
+      this.pill(x, y, w, label, st.active, st.hover, o);
+    }
+    pill(x, y, w, label, on, hover2, o) {
+      let t = this.t, sel = o.inactive ? mixHex(t.panel, t.sel, 0.5) : t.sel;
+      on ? this.rrect(x, y, w, 15, 7.5, sel) : this.rrect(x, y, w, 15, 7, null, hover2 ? mixHex(t.track, t.text, 0.5) : t.track), this.text(this.fit(label, w - 8), x + w / 2, y + 11, on ? t.selFg : o.inactive ? t.inactive : t.text, "center");
+    }
+    /** tab row (or column) for an enum parameter; cells 15 high when vertical */
+    tabs(x, y, w, h, bind, vertical = !1, o = {}) {
+      let b = this.bind(bind), t = this.t, L = b.def.labels ?? [], n = L.length, cell = (i) => {
+        let a = vertical ? y + px(i * (h - 1) / n) : x + px(i * (w - 1) / n), e = vertical ? y + px((i + 1) * (h - 1) / n) : x + px((i + 1) * (w - 1) / n);
+        return vertical ? [x + 1, a + 1, w - 2, e - a - 1] : [a + 1, y + 1, e - a - 1, h - 2];
+      }, pick = (e) => b.set(clip(Math.floor(vertical ? (e.y - y) / h * n : (e.x - x) / w * n), 0, n - 1)), st = this.zone({ id: b.id, x, y, w, h, title: b.def.long ?? b.def.name, text: b.def.info, down: pick, drag: pick }), sel = clip(Math.round(b.get()), 0, n - 1);
+      this.rrect(x, y, w, h, 4, null, st.hover ? mixHex(t.track, t.text, 0.35) : t.track);
+      for (let i = 0; i < n; i++) {
+        let [cx, cy, cw, ch] = cell(i);
+        i === sel && this.rrect(cx, cy, cw, ch, 3, o.inactive ? mixHex(t.panel, t.sel, 0.5) : t.sel), this.text(this.fit(L[i], cw - 2), cx + cw / 2, cy + baselineOf(ch), i === sel ? t.selFg : o.inactive ? t.inactive : t.text, "center");
+      }
+    }
+    /** menu for an enum parameter, 15 high. Click opens the list (or press, drag, release); Shift-click steps on. */
+    menu(x, y, w, bind, o = {}) {
+      let b = this.bind(bind), t = this.t, L = b.def.labels ?? [], i = this.inter, st = this.zone({
+        id: b.id,
+        x,
+        y,
+        w,
+        h: 15,
+        title: b.def.long ?? b.def.name,
+        text: b.def.info,
+        down: (e) => {
+          let cur = Math.round(b.get());
+          if (e.shift) return b.set((cur + 1) % L.length);
+          let cols = Math.ceil(L.length / 10), rows = Math.ceil(L.length / cols), pw = w;
+          for (let s of L) pw = Math.max(pw, Math.ceil(this.measure(s)) + 14);
+          let r = cur % rows, c2 = Math.floor(cur / rows);
+          i.popup = {
+            id: b.id,
+            labels: L,
+            value: cur,
+            cols,
+            rows,
+            w: pw,
+            hot: -1,
+            moved: !1,
+            set: b.set,
+            x: clip(x - c2 * pw, 2, Math.max(2, this.w - pw * cols - 2)),
+            y: clip(y - 1 - r * 15, 2, HEIGHT - rows * 15 - 4)
+          };
+        },
+        drag: (e) => this.popupMove(e.x, e.y),
+        up: () => {
+          i.popup && i.popup.moved && this.popupPick();
+        }
+      });
+      this.rrect(x, y, w, 15, 3, t.field);
+      let c = this.tone(t.text, o, st);
+      this.text(this.fit(pText(b.def, b.get()), w - 17), x + 5, y + 11, c, "left"), this.fillPoly([x + w - 11, y + 6, x + w - 5, y + 6, x + w - 8, y + 9.5], o.inactive ? t.inactive : t.label);
+    }
+    popupMove(x, y) {
+      let p = this.inter.popup;
+      if (!p) return;
+      let c = Math.floor((x - p.x) / p.w), r = Math.floor((y - p.y - 1) / 15), k = c * p.rows + r, hot = c >= 0 && c < p.cols && r >= 0 && r < p.rows && k < p.labels.length ? k : -1;
+      hot !== p.value && hot >= 0 && (p.moved = !0), p.hot = hot;
+    }
+    popupPick() {
+      let p = this.inter.popup;
+      this.inter.popup = null, p && p.hot >= 0 && p.set(p.hot);
+    }
+    /** drawn last, on top of everything (called by the frame) */
+    drawPopup() {
+      let p = this.inter.popup;
+      if (!p) return;
+      let t = this.t, W3 = p.w * p.cols, H = p.rows * 15 + 2;
+      this.rrect(p.x, p.y, W3, H, 3, t.field), this.rrect(p.x, p.y, W3, H, 3, null, t.track);
+      for (let k = 0; k < p.labels.length; k++) {
+        let x = p.x + Math.floor(k / p.rows) * p.w, y = p.y + 1 + k % p.rows * 15, hot = k === p.hot;
+        hot && this.rect(x + 1, y, p.w - 2, 15, t.sel), k === p.value && this.rect(x + 4, y + 6, 3, 3, hot ? t.selFg : t.accent), this.text(p.labels[k], x + 10, y + 11, hot ? t.selFg : t.text);
+      }
+    }
+    /** topmost zone under the mouse */
+    hit(x, y) {
+      for (let i = this.zones.length - 1; i >= 0; i--) {
+        let z = this.zones[i];
+        if (x >= z.x && y >= z.y && x < z.x + z.w && y < z.y + z.h) return z;
+      }
+      return null;
+    }
+  };
+
+  // devices/hocket/proto/frame/worklet.ts
+  var Player = class {
+    engine;
+    chain;
+    post;
+    sinceView = 0;
+    every;
+    first = !0;
+    constructor(sr, setup, post2) {
+      this.engine = new Engine(core, dsp, sr, setup), this.chain = new Chain(sr), this.post = post2, this.every = sr / 30;
+    }
+    message(m) {
+      let e = this.engine;
+      m.t === "state" ? e.setState(m.state) : m.t === "params" ? e.setParams(m.params) : m.t === "host" ? e.setHost(m.host) : m.t === "volume" ? this.chain.volume = m.v : m.t === "play" ? (this.chain.start(e.sr * (this.first ? 0.6 : 0.01)), this.first = !1, e.play(m.from ?? 0)) : m.t === "stop" && (e.stop(), this.view());
+    }
+    render(L, R, n) {
+      this.engine.process(L, R, n), this.chain.process(L, R, n), this.sinceView += n, this.sinceView >= this.every && (this.sinceView = 0, this.view());
+    }
+    view() {
+      let e = this.engine;
+      e.snapshot(), this.post({ t: "view", beat: e.beat, playing: e.playing, voices: e.voices.slice(), disp: e.disp.slice(), notes: e.fresh.length, peak: this.chain.peak, gr: this.chain.gr, bad: this.chain.bad }), e.fresh.length = 0, this.chain.peak = 0, this.chain.gr = 1;
+    }
+  };
+  if (typeof registerProcessor == "function") {
+    class P extends AudioWorkletProcessor {
+      player;
+      constructor(o) {
+        super();
+        let port = this.port;
+        this.player = new Player(sampleRate, o.processorOptions.setup, (m) => port.postMessage(m));
+        for (let m of o.processorOptions.first ?? []) this.player.message(m);
+        port.onmessage = (ev) => this.player.message(ev.data);
+      }
+      process(_in, out) {
+        let o = out[0];
+        return this.player.render(o[0], o[1] ?? o[0], o[0].length), !0;
+      }
+    }
+    registerProcessor("hocket", P);
+  }
+
+  // devices/hocket/proto/frame/page.ts
+  var $ = (id) => document.getElementById(id), q = new URLSearchParams(location.search), only = q.get("face") === "1", W2 = face.width, start = setupOf(core, q.get("scene") ?? void 0), defs = {};
+  for (let d of core.params) defs[d.id] = d;
+  var blank = () => Array.from({ length: core.voices }, () => ({ on: !1, degree: 0, midi: 0, start: -1, len: 0, vel: 0, age: 0 })), view = {
+    s: start.state,
+    c: null,
+    p: start.params,
+    host: start.host,
+    ui: face.ui ? face.ui() : {},
+    defs,
+    dark: !0,
+    playing: !1,
+    beat: 0,
+    step: -1,
+    grid: 0.25,
+    loop: 4,
+    voices: blank(),
+    disp: new Float32Array(dsp.displaySize),
+    notes: [],
+    checks: [],
+    set(id, v) {
+      let d = defs[id];
+      if (!d) throw new Error(`no parameter "${id}"`);
+      let x = pClamp(d, v);
+      view.p[id] !== x && (view.p[id] = x, changed("params"));
+    },
+    edit(fn) {
+      let s = structuredClone(view.s);
+      fn(s), JSON.stringify(s) !== JSON.stringify(view.s) && ((!history.pressing || history.press !== history.lastPress) && (history.undo.push(view.s), history.undo.length > 200 && history.undo.shift(), history.redo.length = 0), history.lastPress = history.pressing ? history.press : -1, view.s = s, changed("state"));
+    },
+    info(title, text = "") {
+      faceInfo = title === null ? null : [title, text], showInfo();
+    },
+    redraw: () => redraw()
+  }, history = { undo: [], redo: [], press: 0, pressing: !1, lastPress: -1 };
+  function undo(back) {
+    let from = back ? history.undo : history.redo, to = back ? history.redo : history.undo;
+    return from.length ? (to.push(view.s), view.s = from.pop(), history.lastPress = -1, changed("state"), !0) : !1;
+  }
+  var ctx = () => ({ p: view.p, host: view.host });
+  function compile() {
+    view.c = core.compile(view.s, ctx()), view.grid = core.grid(view.c, ctx()), view.loop = core.loop(view.c, ctx()), view.notes = enumerate(core, view.c, ctx(), Math.min(view.loop, 512)), view.checks = runChecks(core, view.c, ctx(), view.notes);
+  }
+  var dirty = /* @__PURE__ */ new Set(), frozen = null;
+  function changed(what) {
+    dirty.add(what), compile(), redraw();
+  }
+  function flush() {
+    dirty.size && (dirty.has("state") && send({ t: "state", state: view.s }), dirty.has("params") && send({ t: "params", params: { ...view.p } }), dirty.has("host") && send({ t: "host", host: structuredClone(view.host) }), dirty.clear(), !view.playing && frozen !== null && freeze(frozen, 4), chrome());
+  }
+  var raf = 0;
+  function redraw() {
+    raf || (raf = requestAnimationFrame(frame));
+  }
+  function frame() {
+    raf = 0, flush();
+    for (let s of surfaces) s.draw();
+  }
+  function freeze(beat, prelude = 16) {
+    frozen = beat;
+    let e = new Engine(core, dsp, 48e3, structuredClone({ state: view.s, params: view.p, host: view.host })), from = Math.max(0, beat - prelude);
+    e.play(from);
+    let n = Math.round((beat - from) * 60 * 48e3 / view.host.bpm), L = new Float32Array(512), R = new Float32Array(512);
+    for (let i = 0; i < n; i += 512) e.process(L, R, Math.min(512, n - i));
+    e.snapshot(), take(beat, e.voices, e.disp);
+  }
+  function take(beat, voices, disp) {
+    view.beat = beat, view.step = beat > 0 || view.playing || frozen !== null ? Math.floor(beat / view.grid + 1e-6) : -1;
+    for (let i = 0; i < core.voices; i++) {
+      let o = i * VW, v = view.voices[i];
+      v.on = voices[o] > 0, v.degree = voices[o + 1], v.midi = voices[o + 2], v.start = voices[o + 3], v.len = voices[o + 4], v.vel = voices[o + 5], v.age = v.start < 0 ? 1e9 : beat - v.start;
+    }
+    view.disp.set(disp);
+  }
+  function rest() {
+    view.beat = 0, view.step = -1, view.voices = blank(), view.disp.fill(0);
+  }
+  var inter = newInter(), faceInfo = null, hoverZone = null, Surface = class {
+    cv;
+    kit;
+    zoom;
+    zone = null;
+    down = !1;
+    last = { x: 0, y: 0 };
+    from = { x: 0, y: 0 };
+    lastDown = { t: -1e9, x: 0, y: 0 };
+    constructor(cv, zoom) {
+      this.cv = cv, this.zoom = zoom, this.kit = new Kit(cv.getContext("2d", { alpha: !1 }), view, W2, inter), cv.style.width = W2 * zoom + "px", cv.style.height = HEIGHT * zoom + "px", cv.addEventListener("pointerdown", (e) => this.onDown(e)), cv.addEventListener("pointermove", (e) => this.onMove(e)), cv.addEventListener("pointerup", (e) => this.onUp(e)), cv.addEventListener("pointercancel", (e) => this.onUp(e)), cv.addEventListener("pointerleave", () => {
+        this.down || (inter.hover = null, hoverZone = null, this.toFace(this.ev("out", this.last.x, this.last.y)), showInfo(), redraw());
+      }), cv.addEventListener("contextmenu", (e) => e.preventDefault());
+    }
+    draw() {
+      let s = (devicePixelRatio || 1) * this.zoom, cw = Math.round(W2 * s), ch = Math.round(HEIGHT * s);
+      (this.cv.width !== cw || this.cv.height !== ch) && (this.cv.width = cw, this.cv.height = ch);
+      let g = this.kit.g;
+      g.setTransform(s, 0, 0, s, 0, 0), g.globalAlpha = 1, this.kit.t = view.dark ? DARK : LIGHT, this.kit.zones = [], this.kit.background(), face.draw(this.kit, view), this.kit.drawPopup();
+    }
+    ev(type, x, y, e) {
+      return { type, x, y, x0: this.from.x, y0: this.from.y, dx: x - this.last.x, dy: y - this.last.y, shift: !!e?.shiftKey, alt: !!e?.altKey, cmd: !!(e?.metaKey || e?.ctrlKey) };
+    }
+    at(e) {
+      let b = this.cv.getBoundingClientRect();
+      return { x: (e.clientX - b.left) / this.zoom, y: (e.clientY - b.top) / this.zoom };
+    }
+    toFace(m) {
+      face.mouse && face.mouse(m, view);
+    }
+    onDown(e) {
+      if (e.button !== 0) return;
+      let { x, y } = this.at(e);
+      try {
+        this.cv.setPointerCapture(e.pointerId);
+      } catch {
+      }
+      if (inter.popup)
+        return this.kit.popupMove(x, y), inter.popup.hot >= 0 ? this.kit.popupPick() : inter.popup = null, redraw();
+      let twice = e.timeStamp - this.lastDown.t < 320 && Math.abs(x - this.lastDown.x) < 4 && Math.abs(y - this.lastDown.y) < 4;
+      this.lastDown = { t: twice ? -1e9 : e.timeStamp, x, y }, this.down = !0, history.press++, history.pressing = !0, this.from = { x, y }, this.last = { x, y };
+      let z = this.zone = this.kit.hit(x, y), type = twice ? "dbl" : "down", m = this.ev(type, x, y, e);
+      z ? (inter.active = z.id, twice && z.dbl ? z.dbl(m) : z.down?.(m)) : this.toFace(m), redraw();
+    }
+    onMove(e) {
+      let { x, y } = this.at(e), m = this.ev(this.down ? "drag" : "move", x, y, e);
+      if (this.down)
+        this.zone ? this.zone.drag?.(m) : this.toFace(m);
+      else if (inter.popup) this.kit.popupMove(x, y);
+      else {
+        let z = this.kit.hit(x, y);
+        hoverZone = z, inter.hover = z ? z.id : null, z?.move?.(m), z || this.toFace(m), showInfo();
+      }
+      this.last = { x, y }, redraw();
+    }
+    onUp(e) {
+      if (!this.down) return;
+      let { x, y } = this.at(e), m = this.ev("up", x, y, e);
+      this.zone ? this.zone.up?.(m) : this.toFace(m), this.down = !1, history.pressing = !1, this.zone = null, inter.active = null, redraw();
+    }
+  }, surfaces = only ? [new Surface($("only"), 1)] : [new Surface($("face1"), 1), new Surface($("face2"), 2)], ac = null, post = null, path = "none", sleepTimer = 0, send = (m) => post?.(m), initial = () => structuredClone({ state: view.s, params: view.p, host: view.host });
+  async function makeNode(a, first, onMsg) {
+    try {
+      if (q.get("audio") === "script") throw new Error("asked for by ?audio=script");
+      let url = URL.createObjectURL(new Blob([`(() => {
+  // devices/hocket/proto/corral/lattice.ts
+  var mod = (x, n) => (x % n + n) % n, cls = (a, b) => mod(a - b, 3);
+  function lessThan(a, b) {
+    for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return a[i] < b[i];
+    return !1;
+  }
+  var semis = (sc, d) => sc[mod(d, sc.length)] + 12 * Math.floor(d / sc.length), cache = /* @__PURE__ */ new Map();
+  function tuningOf(scale) {
+    let key = scale.join(","), hit = cache.get(key);
+    if (hit) return hit;
+    let n = scale.length, best = null;
+    for (let F = 1; F < n; F++)
+      for (let T = 1; T < n; T++) {
+        if (F === T) continue;
+        let res = [mod(F + T, n), mod(T - 2 * F, n), mod(F - 2 * T, n)], bd = null;
+        for (let m = 0; m < 8; m++) {
+          let d = res.map((r, i) => {
+            let x = r > n / 2 ? r - n : r;
+            return m >> i & 1 && (x += x > 0 ? -n : n), x;
+          });
+          if (d[0] + d[1] + d[2] !== 0) continue;
+          let mx = Math.max(...d.map(Math.abs));
+          if (mx >= n / 2) continue;
+          let z = d.filter((x) => x === 0).length;
+          (!bd || z < bd.z || z === bd.z && mx < bd.mx) && (bd = { d, mx, z });
+        }
+        if (!bd || bd.mx > 2) continue;
+        let [dL, dR] = bd.d, base = (x, b) => ((dL - dR) * x + (2 * dL + dR) * b - (dL - dR) * cls(x, b)) / 3, O0 = [0, 1, 2].map((c) => mod(F * c - base(c, 0), n)), bo = null;
+        for (let m1 = -3; m1 <= 3; m1++)
+          for (let m2 = -3; m2 <= 3; m2++) {
+            let O = [O0[0], O0[1] + n * m1, O0[2] + n * m2], p = (x, b) => base(x, b) + O[cls(x, b)], order = null, ok = !0, span = 0;
+            for (let a = -3; a <= 3 && ok; a++)
+              for (let b = -3; b <= 3 && ok; b++)
+                for (let up of [!0, !1]) {
+                  let v = corners({ a, b, up }).map(([x, y]) => ({ c: cls(x, y), p: p(x, y) }));
+                  if (new Set(v.map((e) => e.p)).size < 3) {
+                    ok = !1;
+                    break;
+                  }
+                  v.sort((q, r) => q.p - r.p);
+                  let o = v.map((e) => e.c);
+                  if (!order) order = o;
+                  else if (order.join() !== o.join()) {
+                    ok = !1;
+                    break;
+                  }
+                  span = Math.max(span, v[2].p - v[0].p);
+                }
+            if (!ok || !order) continue;
+            let bass = order[0] === 0 ? 0 : 1;
+            (!bo || bass < bo.bass || bass === bo.bass && span < bo.span) && (bo = { O, order, span, bass });
+          }
+        if (!bo) continue;
+        let maxSemis = 0;
+        for (let k = 0; k < n; k++) for (let s of bd.d) maxSemis = Math.max(maxSemis, Math.abs(semis(scale, k + s) - semis(scale, k)));
+        let near = 2 * Math.abs(scale[F] - 7) + Math.abs(scale[T] - 4), score = [bd.z, bd.mx, maxSemis, near, bo.span], V = [0, 0, 0];
+        bo.order.forEach((c, i) => V[c] = i);
+        let t = { scale, n, F, T, d: bd.d, O: bo.O, V, maxSemis };
+        (!best || lessThan(score, best.score)) && (best = { t, score });
+      }
+    if (!best) throw new Error(\`no tuning for scale \${key}\`);
+    return cache.set(key, best.t), best.t;
+  }
+  var CHROMATIC = tuningOf([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]), ZERO = [0, 0], voiceOf = (a, b, o = ZERO, tu = CHROMATIC) => tu.V[cls(a - o[0], b - o[1])];
+  function pitchOf(a, b, o = ZERO, tu = CHROMATIC) {
+    let x = a - o[0], y = b - o[1], [dL, dR] = tu.d, c = cls(x, y);
+    return ((dL - dR) * x + (2 * dL + dR) * y - (dL - dR) * c) / 3 + tu.O[c] + tu.F * o[0] + tu.T * o[1];
+  }
+  var degOf = (a, b, tu = CHROMATIC) => mod(tu.F * a + tu.T * b, tu.n);
+  var noteAt = (a, b, root, tu = CHROMATIC) => mod(root + tu.scale[degOf(a, b, tu)], 12), semisOf = (tu, d) => semis(tu.scale, d), vkey = (a, b) => a + "," + b, tkey = (t) => t.a + "," + t.b + (t.up ? "u" : "d");
+  function corners(t) {
+    return t.up ? [[t.a, t.b], [t.a + 1, t.b], [t.a, t.b + 1]] : [[t.a + 1, t.b], [t.a, t.b + 1], [t.a + 1, t.b + 1]];
+  }
+  function triOf(v) {
+    let s = v.map(([a2, b2]) => a2 + b2), lo = Math.min(...s);
+    if (s.filter((x) => x === lo).length === 1) {
+      let [a2, b2] = v[s.indexOf(lo)];
+      return { a: a2, b: b2, up: !0 };
+    }
+    let hi = Math.max(...s), [a, b] = v[s.indexOf(hi)];
+    return { a: a - 1, b: b - 1, up: !1 };
+  }
+  function around(a, b) {
+    return [
+      { a, b, up: !0 },
+      { a: a - 1, b, up: !0 },
+      { a, b: b - 1, up: !0 },
+      { a: a - 1, b, up: !1 },
+      { a, b: b - 1, up: !1 },
+      { a: a - 1, b: b - 1, up: !1 }
+    ];
+  }
+  var NEAR = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, -1], [-1, 1]];
+  var EDGE = 28, ROWH = 22;
+  function vxy(a, b, ox, oy) {
+    return [ox + EDGE * a + EDGE / 2 * b, oy - ROWH * b];
+  }
+  function centre(t, ox, oy) {
+    let c = corners(t).map(([a, b]) => vxy(a, b, ox, oy));
+    return [(c[0][0] + c[1][0] + c[2][0]) / 3, (c[0][1] + c[1][1] + c[2][1]) / 3];
+  }
+  function clusters(hubs) {
+    let left = /* @__PURE__ */ new Map();
+    for (let h of hubs) left.set(vkey(h[0], h[1]), h);
+    let out = [];
+    for (let h of hubs) {
+      if (!left.has(vkey(h[0], h[1]))) continue;
+      let group = [], todo = [h];
+      for (left.delete(vkey(h[0], h[1])); todo.length; ) {
+        let v = todo.pop();
+        group.push(v);
+        for (let [da, db] of NEAR) {
+          let k = vkey(v[0] + da, v[1] + db), w = left.get(k);
+          w && (left.delete(k), todo.push(w));
+        }
+      }
+      group.sort((x, y) => hubs.findIndex((h2) => h2[0] === x[0] && h2[1] === x[1]) - hubs.findIndex((h2) => h2[0] === y[0] && h2[1] === y[1])), out.push(group);
+    }
+    return out;
+  }
+  function ringOf(hubs, left, start) {
+    if (!hubs.length) return [];
+    let H = new Set(hubs.map(([a, b]) => vkey(a, b))), isHub = (v) => H.has(vkey(v[0], v[1])), tris = /* @__PURE__ */ new Map();
+    for (let [a, b] of hubs)
+      for (let t of around(a, b)) {
+        let n = corners(t).filter(isHub).length;
+        (n === 1 || n === 2) && tris.set(tkey(t), t);
+      }
+    let next = /* @__PURE__ */ new Map();
+    for (let [k, t] of tris) {
+      let c = corners(t), out = [];
+      for (let i = 0; i < 3; i++) {
+        let e1 = c[(i + 1) % 3], e2 = c[(i + 2) % 3];
+        if (isHub(e1) === isHub(e2)) continue;
+        let m = [e1[0] + e2[0] - c[i][0], e1[1] + e2[1] - c[i][1]];
+        out.push(triOf([e1, e2, m]));
+      }
+      next.set(k, out);
+    }
+    let seen = /* @__PURE__ */ new Set(), best = [], bestArea = -1;
+    for (let [k, t] of tris) {
+      if (seen.has(k)) continue;
+      let cyc = [t];
+      seen.add(k);
+      let prev = k, cur = t;
+      for (; ; ) {
+        let nb = next.get(tkey(cur)), n = nb.find((x) => tkey(x) !== prev && (!seen.has(tkey(x)) || tkey(x) === k)) ?? nb[0];
+        if (tkey(n) === k || (seen.add(tkey(n)), cyc.push(n), prev = tkey(cur), cur = n, cyc.length > 4e3)) break;
+      }
+      let ar = area(cyc);
+      Math.abs(ar) > bestArea && (bestArea = Math.abs(ar), best = ar < 0 ? cyc.reverse() : cyc);
+    }
+    left || best.reverse();
+    let i0 = start ? best.findIndex((t) => t.a === start.a && t.b === start.b && t.up === start.up) : -1;
+    return i0 < 0 && (i0 = best.indexOf(defaultStart(best, hubs))), best.slice(i0).concat(best.slice(0, i0));
+  }
+  function area(cyc) {
+    let s = 0;
+    for (let i = 0; i < cyc.length; i++) {
+      let [x0, y0] = centre(cyc[i], 0, 0), [x1, y1] = centre(cyc[(i + 1) % cyc.length], 0, 0);
+      s += x0 * -y1 - x1 * -y0;
+    }
+    return s / 2;
+  }
+  function defaultStart(ring, hubs) {
+    let [a, b] = hubs[0];
+    return ring.find((t) => t.up && t.a === a && t.b === b) ?? ring.find((t) => corners(t).some(([x, y]) => x === a && y === b)) ?? ring[0];
+  }
+  function moveOf(from, to, o = ZERO, tu = CHROMATIC) {
+    let A = corners(from), B = corners(to), out = A.find(([a, b]) => !B.some(([c, d]) => a === c && b === d)), inn = B.find(([a, b]) => !A.some(([c, d]) => a === c && b === d));
+    return { voice: voiceOf(inn[0], inn[1], o, tu), from: out, to: inn };
+  }
+  function voicing(t, o = ZERO, tu = CHROMATIC) {
+    let out = [0, 0, 0];
+    for (let [a, b] of corners(t)) out[voiceOf(a, b, o, tu)] = pitchOf(a, b, o, tu);
+    return out;
+  }
+  function stepKey(ring, i, o, voice, moving = voice) {
+    let rel = (t) => \`\${t.a - o[0]},\${t.b - o[1]}\${t.up ? "u" : "d"}\`;
+    if (voice !== moving) return \`\${rel(ring[i])}:\${voice}\`;
+    let p = rel(ring[(i - 1 + ring.length) % ring.length]), q = rel(ring[i]);
+    return \`\${p < q ? \`\${p}|\${q}\` : \`\${q}|\${p}\`}:\${voice}\`;
+  }
+  var onPaper = (a, b) => b >= -1 && b <= 1 && Math.abs(EDGE * a + EDGE / 2 * b) <= 254, hexDist = (p, q) => {
+    let da = p[0] - q[0], db = p[1] - q[1];
+    return (Math.abs(da) + Math.abs(db) + Math.abs(da + db)) / 2;
+  };
+
+  // devices/hocket/proto/corral/rates.ts
+  var RATES = ["1/32T", "1/32", "1/16T", "1/16", "1/8T", "1/16D", "1/8", "1/4T", "1/8D", "1/4", "1/4D", "1/2"], RATE_SUB = [4, 6, 8, 12, 16, 18, 24, 32, 36, 48, 72, 96], LENGTHS = [...RATES, "Full"], LENGTH_SUB = [...RATE_SUB, 1 / 0], rateIx = (label) => {
+    let i = RATES.indexOf(label);
+    if (i < 0) throw new Error(\`no Rate \${label}\`);
+    return i;
+  }, lengthIx = (label) => {
+    let i = LENGTHS.indexOf(label);
+    if (i < 0) throw new Error(\`no Length \${label}\`);
+    return i;
+  }, LISTS = {
+    5: { rate: ["1/16", "1/8", "1/8D", "1/4"], length: ["1/16", "1/8", "1/8D", "1/4", "1/2", "Full"] },
+    6: { rate: RATES.slice(2), length: LENGTHS.slice(2) }
+  }, OLD_RATE = LISTS[5].rate.map(rateIx), OLD_LENGTH = LISTS[5].length.map(lengthIx);
+
+  // devices/hocket/proto/corral/scenes.ts
+  var one = (hubs) => ({ parts: [{ hubs, start: null }], hold: -1 });
+  function stepsFor(hubs, set, start = null) {
+    let r = ringOf(hubs, !0, start), out = {};
+    for (let [i, v, st] of set) {
+      let moving = moveOf(r[(i - 1 + r.length) % r.length], r[i]).voice, voice = v >= 0 ? v : moving;
+      out[stepKey(r, i, [0, 0], voice, moving)] = st;
+    }
+    return out;
+  }
+  var SCENES = {
+    fifth: {
+      note: "D and A fenced, in Live's D minor: ten chords of the scale, every one keeps D or A. Each voice rings until it moves.",
+      state: one([[0, 0], [1, 0]]),
+      t: 9.6
+    },
+    steps: {
+      note: "The same loop with step functions: a 3-fold and a 2-fold ratchet, two accents, one short note, one note dragged a 1/16 later, swing 63 %.",
+      state: {
+        parts: [
+          {
+            hubs: [[0, 0], [1, 0]],
+            start: null,
+            steps: stepsFor(
+              [[0, 0], [1, 0]],
+              [
+                [2, -1, { r: 3 }],
+                [4, -1, { a: 1 }],
+                [5, -1, { n: 2 }],
+                [6, -1, { l: 1 }],
+                [8, -1, { r: 2, a: 1 }]
+              ]
+            )
+          }
+        ],
+        hold: -1
+      },
+      params: { swing: 3, lHigh: lengthIx("1/8D"), lMid: lengthIx("1/4") },
+      t: 9.6
+    },
+    single: {
+      note: "One note, D, and One Voice on: the six chords that hold D. D never moves, so only the two others play, one note at a time.",
+      state: one([[0, 0]]),
+      params: { one: 1, pHigh: rateIx("1/8"), pMid: rateIx("1/8D"), lHigh: lengthIx("1/16"), lMid: lengthIx("1/8") },
+      host: { bpm: 96 },
+      t: 6.1
+    },
+    triad: {
+      note: "A whole chord fenced in, D F A: twelve chords round it, each keeps one or two of its notes.",
+      state: { parts: [{ hubs: [[0, 0], [1, 0], [0, 1]], start: { a: 0, b: -1, up: !1 } }], hold: -1 },
+      params: { pLow: rateIx("1/8D"), pMid: rateIx("1/8"), pHigh: rateIx("1/16") },
+      host: { bpm: 92 },
+      t: 11.6
+    },
+    thirds: {
+      note: "B♭ D F, a column of thirds: fourteen chords, the walk goes far from home and back.",
+      state: one([[0, -1], [0, 0], [0, 1]]),
+      params: { pLow: rateIx("1/4"), pMid: rateIx("1/8D"), pHigh: rateIx("1/16"), lHigh: lengthIx("1/8") },
+      host: { bpm: 104 },
+      t: 18.35
+    },
+    minor: {
+      note: "Four loops, one after the other: D, B♭, G, A. A progression in D minor, every chord led by one voice. Each loop has one or two step functions: a ratchet in loop 1, an accent in loop 2, a short note in loop 3, a note moved a 1/16 later and a ratchet in loop 4.",
+      state: {
+        parts: [
+          { hubs: [[0, 0]], start: { a: 0, b: -1, up: !1 }, steps: stepsFor([[0, 0]], [[3, -1, { r: 3 }]], { a: 0, b: -1, up: !1 }) },
+          { hubs: [[-4, 0]], start: { a: -4, b: 0, up: !0 }, steps: stepsFor([[-4, 0]], [[4, -1, { a: 1 }]], { a: -4, b: 0, up: !0 }) },
+          { hubs: [[3, -1]], start: { a: 3, b: -2, up: !1 }, steps: stepsFor([[3, -1]], [[1, -1, { l: 1 }]], { a: 3, b: -2, up: !1 }) },
+          { hubs: [[5, -1]], start: { a: 5, b: -1, up: !0 }, steps: stepsFor([[5, -1]], [[2, -1, { n: 2 }], [4, -1, { r: 2 }]], { a: 5, b: -1, up: !0 }) }
+        ],
+        hold: -1
+      },
+      params: { pLow: rateIx("1/8D"), pMid: rateIx("1/8"), pHigh: rateIx("1/8") },
+      host: { bpm: 96 },
+      t: 4.6
+    },
+    hocket: {
+      note: "One Voice on, Mid off: its steps become rests. Short notes, one at a time. Good for two synths.",
+      state: one([[0, 0], [1, -1]]),
+      params: { one: 1, vMid: 0, pLow: rateIx("1/8D"), pMid: rateIx("1/8"), pHigh: rateIx("1/16"), lLow: lengthIx("1/8D"), lHigh: lengthIx("1/16") },
+      host: { bpm: 112 },
+      t: 10.1
+    },
+    pentatonic: {
+      note: "Live set to A minor pentatonic: five notes. Right is three scale steps (mostly a fifth), up-right one; a step across one kind of edge plays its note again.",
+      state: one([[0, 0], [1, 0]]),
+      host: { bpm: 100, root: 9, scaleName: "Minor Pentatonic" },
+      t: 9.6
+    },
+    chromatic: {
+      note: "Live set to the chromatic scale: the twelve-note Tonnetz, major and minor chords, every step a semitone or a whole tone.",
+      state: one([[0, 0], [1, 0]]),
+      host: { bpm: 100, scaleName: "Chromatic" },
+      t: 9.6
+    },
+    octaves: {
+      note: "The loop of fifth, moved one step to the right (A and E): the same rhythm, a fifth higher. Low an octave down: a bass under the chord.",
+      state: { parts: [{ hubs: [[1, 0], [2, 0]], start: null, o: [1, 0] }], hold: -1 },
+      params: { oLow: 1 },
+      host: { bpm: 90 },
+      t: 9.2
+    },
+    muted: {
+      note: "The four loops of minor, loop 3 muted (grey): it keeps its time and plays nothing, so the form has a rest of one round.",
+      state: {
+        parts: [
+          { hubs: [[0, 0]], start: { a: 0, b: -1, up: !1 } },
+          { hubs: [[-4, 0]], start: { a: -4, b: 0, up: !0 } },
+          { hubs: [[3, -1]], start: { a: 3, b: -2, up: !1 }, mute: !0 },
+          { hubs: [[5, -1]], start: { a: 5, b: -1, up: !0 } }
+        ],
+        hold: -1
+      },
+      params: { pLow: rateIx("1/8D"), pMid: rateIx("1/8"), pHigh: rateIx("1/8") },
+      host: { bpm: 96 },
+      t: 4.6
+    },
+    together: {
+      note: "Play Together: a loop of two bars and a loop of three bars play at once, each as its own layer. They start together again every six bars.",
+      state: {
+        parts: [
+          { hubs: [[-5, 0], [-4, 0]], start: null },
+          { hubs: [[2, -1], [2, 0], [2, 1]], start: null }
+        ],
+        hold: -1
+      },
+      params: { play: 1, one: 1, pLow: rateIx("1/4"), pMid: rateIx("1/8"), pHigh: rateIx("1/8"), lLow: lengthIx("1/8"), lMid: lengthIx("1/16"), lHigh: lengthIx("1/16") },
+      host: { bpm: 100 },
+      t: 13.1
+    },
+    polymeter: {
+      note: "Round Free and Play Together: loops of 12 and 26 steps, no rest. Against Live's bars both drift; they meet again after 156 steps (nine bars and three beats).",
+      state: {
+        parts: [
+          { hubs: [[5, -1]], start: null },
+          { hubs: [[-3, 0], [-2, 0]], start: null }
+        ],
+        hold: -1
+      },
+      params: { play: 1, lap: 2, one: 1, lLow: lengthIx("1/8"), lMid: lengthIx("1/16"), lHigh: lengthIx("1/16") },
+      host: { bpm: 100 },
+      t: 17.6
+    },
+    triplets: {
+      note: "The loop of fifth at Speed ×1½: every step is a triplet, six per beat. The round still fills whole bars.",
+      state: one([[0, 0], [1, 0]]),
+      params: { speed: 3 },
+      t: 5.1
+    },
+    fence: {
+      note: "Keys Fence: D and F♯ are held. F♯ is not in D minor, so it counts as F. The held notes are the fenced notes (orange); their loop plays instead of the drawn one until the keys are let go.",
+      state: one([[-4, 0]]),
+      host: { held: [62, 66] },
+      params: { keys: 0 },
+      t: 9.6
+    },
+    move: {
+      note: "Keys Move: E is held, so the loop moves until its first fenced note, D, sounds as E. Rhythm, voices and steps stay.",
+      state: one([[0, 0], [1, 0]]),
+      host: { held: [64] },
+      params: { keys: 1 },
+      t: 9.6
+    },
+    step: {
+      note: "Keys Step: each new key plays the next chord, the clock does not move the loop. One key is held from the start, so the first chord sounds.",
+      state: one([[0, 0], [1, 0]]),
+      host: { held: [60] },
+      params: { keys: 2 },
+      t: 1.1
+    },
+    held: {
+      note: "Two loops; loop 2 is held by hand (orange), so only loop 2 plays.",
+      state: {
+        parts: [
+          { hubs: [[-3, 0], [-2, 0]], start: null },
+          { hubs: [[2, 0], [2, -1]], start: null }
+        ],
+        hold: 1
+      },
+      params: { pLow: rateIx("1/8D"), pMid: rateIx("1/8"), pHigh: rateIx("1/8") },
+      host: { bpm: 100 },
+      t: 10.6
+    }
+  };
+
+  // devices/hocket/proto/corral/core.ts
+  var SWINGS = ["50%", "54%", "58%", "63%", "67%", "71%", "75%"], SPEEDS = ["×¼", "×½", "×1", "×1½", "×2", "×4"], SPEEDV = [0.25, 0.5, 1, 1.5, 2, 4], KEYS = ["Fence", "Move", "Step"];
+  var OCTS = ["−2", "−1", "0", "+1", "+2"], BAR = 192, BEAT = 48, LONGEST = BAR, MINREP = 12 / 2, rateSub = (p, voice) => RATE_SUB[Math.round(p[["pLow", "pMid", "pHigh"][voice]])], rateOf = (p, voice) => rateSub(p, voice) / 12, lengthOf = (p, voice) => LENGTH_SUB[Math.round(p[["lLow", "lMid", "lHigh"][voice]])] / 12, isOn = (p, voice) => p[["vLow", "vMid", "vHigh"][voice]] > 0.5, octOf = (p, voice) => Math.round(p[["oLow", "oMid", "oHigh"][voice]]) - 2, unitOf = (p) => 12 / SPEEDV[Math.round(p.speed ?? 2)], velOf = (p, kind) => kind === "accent" ? 1 : 1 - (kind === "beat" ? 0.64 : 0.8) * (p.accent ?? 0.5), tuningFor = (p, scale) => p.notes > 0.5 ? CHROMATIC : tuningOf(scale), clampNudge = (n, rate) => Math.max(Math.ceil(Math.min(2 * rate, 1) - 2 * rate - 1e-9), Math.min(Math.floor(32 - 2 * rate + 1e-9), Math.round(n))) + 0;
+  var nudgeOf = (st) => (st?.n ?? 2 * (st?.d ?? 0)) + 0;
+  var gcd = (a, b) => b ? gcd(b, a % b) : a, lcm = (a, b) => a / gcd(a, b) * b;
+  function snapPitch(m, root, scale) {
+    let rel = mod(m - root, 12);
+    if (scale.includes(rel)) return m;
+    for (let d = 1; d <= 6; d++) {
+      if (scale.includes(mod(rel - d, 12))) return m - d;
+      if (scale.includes(mod(rel + d, 12))) return m + d;
+    }
+    return m;
+  }
+  var degreeOf = (m, root, tu) => tu.scale.indexOf(mod(m - 48 - root, 12)) + tu.n * Math.floor((m - 48 - root) / 12);
+  function fenceOf(pcs, root, tu, anchor) {
+    let cand = pcs.map((pc) => {
+      let out = [];
+      for (let b = -1; b <= 1; b++) for (let a = -12; a <= 12; a++) onPaper(a, b) && noteAt(a, b, root, tu) === pc && out.push([a, b]);
+      return out;
+    });
+    if (cand.some((c) => !c.length)) return [];
+    let best = [], bs = 1 / 0;
+    for (let seed of cand[0]) {
+      let g = [seed];
+      for (let i = 1; i < cand.length; i++) {
+        let pick = cand[i][0], pd = 1 / 0;
+        for (let c of cand[i]) {
+          if (g.some((h) => h[0] === c[0] && h[1] === c[1])) continue;
+          let d = Math.min(...g.map((h) => hexDist(h, c))) * 100 + hexDist(c, anchor);
+          d < pd && (pd = d, pick = c);
+        }
+        g.push(pick);
+      }
+      let score = (clusters(g).length - 1) * 1e4 + g.reduce((s, h) => s + Math.max(...g.map((k) => hexDist(h, k))), 0) * 10 + g.reduce((s, h) => s + hexDist(h, anchor), 0);
+      score < bs && (bs = score, best = g);
+    }
+    return best;
+  }
+  var core = {
+    voices: 3,
+    host: { bpm: 100, root: 2, scaleName: "Minor" },
+    params: [
+      { id: "notes", name: "Notes", labels: ["Scale", "Chromatic"], def: 0, info: "Scale: Live's root and scale, every note in it. Chromatic: all twelve notes, also outside Live's scale. In the settings." },
+      { id: "turn", name: "Turn", labels: ["Left", "Right"], def: 0, info: "Which way the loop goes round your notes: Left keeps them on its left (counter-clockwise), Right on its right." },
+      { id: "lap", name: "Round", labels: ["Bar", "Beat", "Free"], def: 0, info: "Where a round ends. Bar: its last step is followed by a rest up to the next bar line. Beat: up to the next beat. Free: no rest, so the loop drifts against Live's bars. In the settings." },
+      { id: "one", name: "One Voice", long: "One voice", labels: ["Off", "On"], def: 0, info: "Off: a note rings for its Length, also under the next notes. On: one note at a time; each note ends when the next one starts." },
+      { id: "swing", name: "Swing", labels: SWINGS, def: 0, info: "Delays the notes on every second 1/16: 50 % is straight, 67 % a triplet feel. A 1/32 note between two 1/16s moves half as far; triplets stay where they are." },
+      { id: "speed", name: "Speed", labels: SPEEDS, def: 2, info: "Plays every Rate faster or slower: ×½ takes twice as long, ×2 half as long. ×1½ turns the steps into triplets (six per beat)." },
+      { id: "play", name: "Play", long: "Play loops", labels: ["In turn", "Together"], def: 0, info: "In turn: the loops play one after the other, as the Form shows. Together: every loop plays at once, each round its own length, so they meet again only now and then." },
+      { id: "keys", name: "Keys", long: "Keys mode", labels: KEYS, def: 0, info: "What held MIDI keys do; they never pass through. Fence: the held notes are the fenced notes. Move: the lowest key moves the loops so that the first fenced note is that key. Step: each key plays the next chord; the clock does not move the loop. In the settings." },
+      { id: "out", name: "Out", labels: ["Ports", "Track", "Both"], def: 2, info: "Ports: each voice goes to the Port on a synth's track (Low = voice 1, Mid = 2, High = 3, of every loop). Track: all notes go on through this track. Both: both. In the settings." },
+      { id: "group", name: "Group", labels: ["A", "B", "C", "D", "E", "F", "G", "H"], def: 0, info: "Corral and its ports find each other by this letter. Use another letter for a second sequencer in the same Set. In the settings." },
+      { id: "accent", name: "Accent", long: "Accent amount", min: 0, max: 1, def: 0.5, unit: "%", info: "How much quieter the notes without an accent are: 0 % all equally loud, 50 % a clear accent, 100 % the other notes very soft. In the settings." },
+      { id: "pLow", name: "Rate", long: "Low rate", labels: RATES, def: rateIx("1/4"), info: "How long one step of the low voice takes, before the next note. D: dotted, T: triplet. Dragging a note in its lane changes one step." },
+      { id: "pMid", name: "Rate", long: "Mid rate", labels: RATES, def: rateIx("1/8"), info: "How long one step of the middle voice takes, before the next note." },
+      { id: "pHigh", name: "Rate", long: "High rate", labels: RATES, def: rateIx("1/8"), info: "How long one step of the high voice takes, before the next note." },
+      { id: "lLow", name: "Length", long: "Low length", labels: LENGTHS, def: lengthIx("Full"), info: "How long a note of the low voice rings. Full: until this voice plays again. Drag a note's right end in its lane to set one note." },
+      { id: "lMid", name: "Length", long: "Mid length", labels: LENGTHS, def: lengthIx("Full"), info: "How long a note of the middle voice rings. Full: until this voice plays again." },
+      { id: "lHigh", name: "Length", long: "High length", labels: LENGTHS, def: lengthIx("Full"), info: "How long a note of the high voice rings. Full: until this voice plays again." },
+      { id: "vLow", name: "Low", long: "Low voice on", labels: ["Off", "On"], def: 1, info: "Off: the low voice is silent. Its steps still take their time, so they become rests." },
+      { id: "vMid", name: "Mid", long: "Mid voice on", labels: ["Off", "On"], def: 1, info: "Off: the middle voice is silent. Its steps still take their time, so they become rests." },
+      { id: "vHigh", name: "High", long: "High voice on", labels: ["Off", "On"], def: 1, info: "Off: the high voice is silent. Its steps still take their time, so they become rests." },
+      { id: "oLow", name: "Low oct", long: "Low octave", labels: OCTS, def: 2, info: "Moves the low voice by whole octaves." },
+      { id: "oMid", name: "Mid oct", long: "Mid octave", labels: OCTS, def: 2, info: "Moves the middle voice by whole octaves." },
+      { id: "oHigh", name: "High oct", long: "High octave", labels: OCTS, def: 2, info: "Moves the high voice by whole octaves." }
+    ],
+    init: () => ({ parts: [{ hubs: [[0, 0], [1, 0]], start: null }], hold: -1 }),
+    compile(s, x) {
+      let p = x.p, left = p.turn < 0.5, one2 = p.one > 0.5, tu = tuningFor(p, x.host.scale), against = p.notes > 0.5 && x.host.scale.length < 12, n = tu.n, root = x.host.root, U = unitOf(p), sw = Math.round(Math.round(p.swing) * U / 12), GAP = Math.max(1, Math.round(U / 4)), lap = Math.round(p.lap), out = Math.round(p.out ?? 2), q = lap === 0 ? BAR : lap === 1 ? BEAT : 0, mk = (hubs0, start, o, mute, keys2) => {
+        let g = clusters(hubs0), hubs = g[0] ?? [];
+        return { hubs, loose: g.slice(1).flat(), ring: ringOf(hubs, left, start), o, shift: 0, walk: 0, len: 0, mute, keys: keys2 };
+      }, parts = s.parts.map((pt) => mk(pt.hubs, pt.start, pt.o ?? [0, 0], !!pt.mute, !1)), holdOk = s.hold >= 0 && s.hold < parts.length && parts[s.hold].ring.length > 0, lead = holdOk ? s.hold : parts.findIndex((q2) => q2.ring.length > 0), mode = Math.round(p.keys ?? 0), held = x.host.held ?? [], keys = { mode, active: !1, part: -1, snapped: [], move: [0, 0], shift: 0, key: -1, ref: -1 }, scaleNotes = tu.scale, snap = (m) => {
+        let y = snapPitch(m, root, scaleNotes);
+        return y !== m && !keys.snapped.some(([a]) => a === mod(m, 12)) && keys.snapped.push([mod(m, 12), mod(y, 12)]), y;
+      };
+      if (mode === 0 && held.length) {
+        let pcs = [];
+        for (let m of held) {
+          let pc = mod(snap(m), 12);
+          pcs.includes(pc) || pcs.push(pc);
+        }
+        let a = lead >= 0 ? parts[lead].hubs : [], anchor = a.length ? [Math.round(a.reduce((s2, h) => s2 + h[0], 0) / a.length), Math.round(a.reduce((s2, h) => s2 + h[1], 0) / a.length)] : [0, 0], hubs = fenceOf(pcs.slice(0, 6), root, tu, anchor);
+        hubs.length && (parts.push(mk(hubs, null, [0, 0], !1, !0)), keys.part = parts.length - 1, keys.active = !0);
+      }
+      let first = parts.find((q2) => q2.ring.length), lowA = first ? voicing(first.ring[0], first.o, tu)[0] : 0, oA = -Math.floor(lowA / n) * n;
+      for (let q2 of parts) {
+        if (!q2.ring.length) continue;
+        let lo = voicing(q2.ring[0], q2.o, tu)[0];
+        q2.shift = oA + Math.round((lowA - lo) / n) * n;
+      }
+      let base = 48 + root, oct = [0, 1, 2].map((v) => 12 * octOf(p, v)), toMidi = (y, v) => base + semisOf(tu, y) + oct[v];
+      if (mode === 1 && held.length && lead >= 0) {
+        let L = parts[lead], h0 = L.hubs[0], i0 = Math.max(0, L.ring.findIndex((t) => corners(t).some(([a, b]) => a === h0[0] && b === h0[1]))), v0 = voiceOf(h0[0], h0[1], L.o, tu), refDeg = voicing(L.ring[i0], L.o, tu)[v0] + L.shift + tu.n * octOf(p, v0), key = snap(held[0]), kd = mod(degreeOf(key, root, tu) - refDeg, n);
+        kd >= n / 2 && (kd -= n);
+        let best = [0, 0], bd = 1 / 0;
+        for (let db2 = -2; db2 <= 2; db2++)
+          for (let da2 = -14; da2 <= 14; da2++) {
+            if (mod(tu.F * da2 + tu.T * db2 - kd, n) !== 0) continue;
+            let d = (parts.every((q2) => q2.hubs.every(([a, b]) => onPaper(a + da2, b + db2))) ? 0 : 1e6) + (28 * da2 + 14 * db2) ** 2 + (22 * db2) ** 2;
+            d < bd && (bd = d, best = [da2, db2]);
+          }
+        let [da, db] = best;
+        for (let i = 0; i < parts.length; i++) {
+          let pt = s.parts[i], st = pt.start ? { a: pt.start.a + da, b: pt.start.b + db, up: pt.start.up } : null, moved = mk(pt.hubs.map(([a, b]) => [a + da, b + db]), st, [parts[i].o[0] + da, parts[i].o[1] + db], parts[i].mute, !1);
+          moved.shift = parts[i].shift + kd - (tu.F * da + tu.T * db), parts[i] = moved;
+        }
+        keys.active = !0, keys.move = best, keys.shift = kd, keys.key = key, keys.ref = toMidi(refDeg - tu.n * octOf(p, v0), v0);
+      }
+      mode === 2 && (keys.active = held.length > 0);
+      let together = p.play > 0.5, drawn = parts.map((_, i) => i).filter((i) => !parts[i].keys && parts[i].ring.length > 0), order = holdOk ? [s.hold] : drawn, groups;
+      keys.part >= 0 ? groups = together ? [...order.map((i) => [i]), [keys.part]] : [[keys.part]] : groups = together ? order.map((i) => [i]) : order.length ? [order] : [];
+      let play = groups.flat(), ghosts = drawn.filter((i) => !play.includes(i)), nPlay = groups.length;
+      for (let i of ghosts) groups.push([i]);
+      let stepOf = (pi, i, v, moving) => parts[pi].keys ? {} : s.parts[pi].steps?.[stepKey(parts[pi].ring, i, parts[pi].o, v, moving)] ?? {}, events = [], layers = [], closed = !0, who = (e) => (e.strike && !one2 ? [0, 1, 2] : [e.voice]).filter((v) => isOn(p, v));
+      for (let li = 0; li < groups.length; li++) {
+        let from = events.length, walkEnd = [], t = 0;
+        for (let pi of groups[li]) {
+          let qq = parts[pi], r = qq.ring, N = r.length, moves = r.map((tri, i) => moveOf(r[(i - 1 + N) % N], tri, qq.o, tu)), ns = moves.map((m, i) => i === 0 ? 0 : clampNudge(nudgeOf(stepOf(pi, i, m.voice, m.voice)), rateOf(p, moves[i - 1].voice))), gaps = moves.map((m, i) => rateSub(p, m.voice) + (i < N - 1 ? ns[i + 1] * 12 / 2 : 0)), tick = (q12) => Math.round(q12 * U / 12), walkQ = gaps.reduce((a, b) => a + b, 0), walkT = tick(walkQ), lenT = q ? Math.ceil(walkT / q) * q : walkT;
+          qq.walk = walkT / U, qq.len = lenT / U;
+          let walked = voicing(r[0], qq.o, tu), walk = (m, want) => {
+            let now = walked[m.voice], d = mod(degOf(m.to[0], m.to[1], tu) - now, n);
+            d > n / 2 && (d -= n), walked[m.voice] = now + d, (Math.abs(d) > 2 || walked[m.voice] !== want[m.voice]) && (closed = !1);
+          }, used = 0;
+          for (let i = 0; i < N; i++) {
+            let vc = voicing(r[i], qq.o, tu);
+            i > 0 && walk(moves[i], vc);
+            let base2 = t + tick(used), next = i === N - 1 ? t + lenT : t + tick(used + gaps[i]), swung = mod(base2, 2 * U) === U ? sw : U % 2 === 0 && mod(base2, U) === U / 2 ? Math.round(sw / 2) : 0;
+            events.push({ t: base2 / U, at: base2 + swung, slot: (next - base2) / U, part: pi, tri: i, strike: i === 0, voice: moves[i].voice, move: moves[i], midi: vc.map((y, j) => toMidi(y + qq.shift, j)), n: ns[i], d: ns[i] / 2, rmax: 1, layer: li, from: t }), walkEnd.push(t + walkT), used += gaps[i];
+          }
+          walk(moves[0], voicing(r[0], qq.o, tu)), walked.some((y, i) => y !== voicing(r[0], qq.o, tu)[i]) && (closed = !1), t += lenT;
+        }
+        let to = events.length, size2 = Math.max(1, t);
+        for (let i = to - 1; i >= from; i--) {
+          let nextAt = i + 1 < to ? events[i + 1].at : events[from].at + size2;
+          events[i].at >= nextAt && (events[i].at = nextAt - 1);
+        }
+        let table = Array.from({ length: size2 }, () => []), cur = new Int32Array(size2).fill(-1), E = to - from;
+        for (let i = from; i < to; i++) {
+          let nx = i + 1 < to ? events[i + 1].at : events[from].at + size2;
+          for (let k = events[i].at; k < nx; k++) cur[mod(k, size2)] = i;
+        }
+        let after = (i, test) => {
+          for (let j = 1; j <= E; j++) {
+            let jj = from + (i - from + j) % E;
+            if (test(events[jj])) return events[jj].at + (i - from + j >= E ? size2 : 0);
+          }
+          return events[i].at + size2;
+        }, notes = [];
+        for (let i = from; i < to; i++) {
+          let e = events[i], nextAny = after(i, () => !0), end = walkEnd[i - from], span = Math.min(nextAny, end) - e.at;
+          e.rmax = Math.max(1, Math.min(4, Math.floor(span / MINREP)));
+          let muted = parts[e.part].mute || li >= nPlay;
+          for (let v of who(e)) {
+            let st = stepOf(e.part, e.tri, v, e.voice), nextSame = after(i, (f) => who(f).includes(v)), cap = (on) => Math.min(nextSame - on - 1, end - on, LONGEST, one2 ? nextAny - on : 1 / 0), l16 = st.l ?? lengthOf(p, v), want = Number.isFinite(l16) ? Math.round(l16 * U) : nextSame - e.at - GAP, len = Math.max(1, Math.min(want, cap(e.at))), reps = Math.max(1, Math.min(e.rmax, st.r ?? 1)), vel = velOf(p, st.a ? "accent" : e.strike || e.t % 4 === 0 ? "beat" : "plain"), short = Math.max(1, Math.floor(span * 3 / (4 * reps)));
+            for (let k = 0; k < reps; k++) {
+              let on = e.at + Math.round(k * span / reps), l = reps === 1 ? len : k < reps - 1 ? short : Math.max(1, Math.min(Math.max(short, e.at + len - on), cap(on)));
+              notes.push({ at: mod(on, size2), voice: v, midi: e.midi[v], len: l, vel, x: [i, k, out !== 1 ? v + 1 : 0, out !== 0 ? 1 : 0, e.part + 1], muted }), muted || table[mod(on, size2)].push({ voice: v, degree: 0, midi: e.midi[v], len: l / 12 * 0.25, vel, x: [i, k, out !== 1 ? v + 1 : 0, out !== 0 ? 1 : 0, e.part + 1] });
+            }
+          }
+        }
+        layers.push({ parts: groups[li], size: size2, from, to, notes, table, cur, muted: groups[li].every((pi) => parts[pi].mute), ghost: li >= nPlay });
+      }
+      let real = layers.filter((L) => !L.ghost), sounding = real.filter((L) => !L.muted), size = (sounding.length ? sounding : real).reduce((a, L) => lcm(a, L.size), 1), whole = real.length ? size : BAR;
+      return { parts, play, events, layers, together, U, size: whole, steps: whole / U, closed, tu, against, keys };
+    },
+    grid: () => 0.25 / 12,
+    loop: (c) => c.size * (0.25 / 12),
+    memory: (_c, x) => Math.round(x.p.keys ?? 0) === 2 ? { prev: [], pos: [], queue: [] } : void 0,
+    step(c, k, emit, x, m) {
+      if (c.keys.mode !== 2) {
+        for (let L of c.layers) if (!L.ghost) for (let nt of L.table[mod(k, L.size)]) emit(nt);
+        return;
+      }
+      if (!m) return;
+      let held = x.host.held ?? [], press = held.some((h) => !m.prev.includes(h));
+      m.prev = held.slice(), press && c.layers.forEach((L, li) => {
+        let E = L.to - L.from;
+        if (!E || L.ghost) return;
+        let i = L.from + (m.pos[li] ?? 0) % E;
+        m.pos[li] = ((m.pos[li] ?? 0) + 1) % E;
+        let e = c.events[i];
+        for (let nt of L.notes)
+          nt.x[0] === i && !nt.muted && m.queue.push({ k: k + mod(nt.at - e.at, L.size), n: { voice: nt.voice, degree: 0, midi: nt.midi, len: nt.len / 12 * 0.25, vel: nt.vel, x: nt.x.slice() } });
+      });
+      for (let j = 0; j < m.queue.length; )
+        m.queue[j].k <= k ? (emit(m.queue[j].n), m.queue.splice(j, 1)) : j++;
+    },
+    check(notes, c, x) {
+      let out = [], layerOf = (nt) => c.events[nt.x[0]].layer, per = (f) => c.layers.reduce((a, _, li) => a + f(notes.filter((nt) => layerOf(nt) === li)), 0), L = c.layers.filter((y) => !y.ghost).length, each = L > 1 ? " (in each layer)" : "", crowd = per((ns) => {
+        let at = /* @__PURE__ */ new Map();
+        for (let nt of ns) {
+          let key = Math.round(nt.beat * 4 * 12);
+          at.set(key, [...at.get(key) ?? [], nt]);
+        }
+        let bad = 0;
+        for (let [, group] of at) group.length > 1 && !(group.every((nt) => nt.x[0] === group[0].x[0]) && c.events[group[0].x[0]].strike) && bad++;
+        return bad;
+      });
+      out.push({ rule: "one voice moves at a time" + each, ok: crowd === 0, detail: \`\${crowd} times with several new notes outside a strike\` });
+      let twice = per((ns) => {
+        let bad = 0;
+        for (let v = 0; v < 3; v++) {
+          let mine = ns.filter((nt) => nt.voice === v).sort((a, b) => a.beat - b.beat);
+          for (let i = 1; i < mine.length; i++) (mine[i].beat <= mine[i - 1].beat + 1e-9 || mine[i - 1].beat + mine[i - 1].len > mine[i].beat + 1e-6) && bad++;
+        }
+        return bad;
+      });
+      if (out.push({ rule: "a voice never sounds twice at once" + each, ok: twice === 0, detail: \`\${twice} overlaps inside a voice\` }), x.p.one > 0.5) {
+        let over = per((ns) => {
+          let bad = 0, sorted = [...ns].sort((a, b) => a.beat - b.beat);
+          for (let i = 0; i < sorted.length; i++) {
+            let later = sorted.find((m) => m.beat > sorted[i].beat + 1e-9);
+            later && sorted[i].beat + sorted[i].len > later.beat + 1e-6 && bad++;
+          }
+          return bad;
+        });
+        out.push({ rule: "one voice: a note ends before the next starts" + each, ok: over === 0, detail: \`\${over} notes ring into the next one\` });
+      }
+      let tu = c.tu, base = 48 + x.host.root, degree = (m) => tu.scale.indexOf(mod(m - base, 12)) + tu.n * Math.floor((m - base) / 12), big = 0, moves = 0, widest = 0;
+      for (let q of c.play)
+        for (let v = 0; v < 3; v++) {
+          let mine = notes.filter((nt) => nt.voice === v && c.events[nt.x[0]].part === q && nt.x[1] === 0).sort((a, b) => a.beat - b.beat);
+          for (let i = 1; i < mine.length; i++) {
+            let d = Math.abs(degree(mine[i].midi) - degree(mine[i - 1].midi));
+            moves++, widest = Math.max(widest, Math.abs(mine[i].midi - mine[i - 1].midi)), d > 2 && big++;
+          }
+        }
+      out.push({ rule: "each voice walks in small steps", ok: big === 0, detail: \`\${big} steps over two degrees in \${moves}; widest \${widest} semitones\` }), out.push({ rule: "every round comes home", ok: c.closed, detail: c.closed ? \`\${c.play.length} loops, every voice back on its note\` : "a voice did not come back" });
+      let longest = notes.reduce((m, nt) => Math.max(m, nt.len), 0);
+      out.push({ rule: "no drone", ok: longest <= 4 + 1e-9, detail: \`longest note \${longest.toFixed(3)} beats\` });
+      let near = 0, all = 0;
+      for (let li = 0; li < L; li++) {
+        let line = notes.filter((nt) => layerOf(nt) === li).sort((a, b) => a.beat - b.beat || a.midi - b.midi);
+        for (let i = 1; i < line.length; i++)
+          all++, Math.abs(line[i].midi - line[i - 1].midi) <= 7 && near++;
+      }
+      let share = all ? near / all : 1;
+      return out.push({ rule: "neighbouring notes close" + each, ok: share >= 0.5, detail: \`\${Math.round(share * 100)} % of steps at most 7 semitones\` }), out;
+    },
+    scenes: SCENES
+  };
+
+  // devices/hocket/proto/frame/util.ts
+  var BASE_MIDI = 48;
+  function degreeToMidi(degree, octave, host) {
+    let n = host.scale.length, d = Math.round(degree), o = Math.floor(d / n);
+    return BASE_MIDI + host.root + host.scale[d - o * n] + 12 * (o + octave);
+  }
+  var mtof = (m) => 440 * Math.pow(2, (m - 69) / 12);
+  var fixdenorm = (x) => x < 1e-18 && x > -1e-18 ? 0 : x, t60 = (n) => Math.exp(-6.907755278982137 / Math.max(1, n)), smoothK = (ms, sr) => 1 - Math.exp(-1e3 / (Math.max(0.01, ms) * sr)), TWO_PI = 6.283185307179586;
+
+  // devices/hocket/proto/corral/dsp.ts
+  var SLOTS = 5, levelOf = (v) => v * v, dsp = {
+    displaySize: 3,
+    // level per voice: Low, Mid, High
+    create(sr, _p, voices) {
+      let N = voices * SLOTS, phase = new Float64Array(N), inc = new Float64Array(N), amp = new Float64Array(N), lvl = new Float64Array(N), env = new Float64Array(N), left = new Float64Array(N), h2 = new Float64Array(N), kOn = smoothK(4, sr), kOff = smoothK(40, sr), decay = t60(4 * sr), panL = [0.75, 0.88, 0.6], panR = [0.75, 0.6, 0.88], gain = [0.54, 0.48, 0.45];
+      return {
+        noteOn(n) {
+          let b = n.voice * SLOTS, s = b;
+          for (let i = b; i < b + SLOTS; i++) {
+            let free = left[i] <= 0, best = left[s] <= 0;
+            (free && (!best || amp[i] < amp[s]) || !free && !best && left[i] < left[s]) && (s = i);
+          }
+          inc[s] = n.hz / sr, lvl[s] = levelOf(n.vel), left[s] = n.samples, env[s] = 1, h2[s] = (n.hz < 200 ? 0.3 : n.hz < 400 ? 0.2 : 0.1) + 0.25 * n.vel * n.vel;
+        },
+        stop() {
+          left.fill(0);
+        },
+        process(L, R, i0, i1) {
+          for (let i = i0; i < i1; i++) {
+            let l = 0, r = 0;
+            for (let s = 0; s < N; s++) {
+              if (left[s] <= 0 && amp[s] === 0) continue;
+              let v = s / SLOTS | 0, on = left[s] > 0 ? 1 : 0;
+              left[s] -= on;
+              let goal = on * lvl[s];
+              amp[s] = fixdenorm(amp[s] + (goal - amp[s]) * (goal > amp[s] ? kOn : kOff)), env[s] = fixdenorm(env[s] * decay), phase[s] += inc[s], phase[s] >= 1 && (phase[s] -= 1);
+              let x = phase[s] * TWO_PI, y = (Math.sin(x) + h2[s] * Math.sin(2 * x)) * amp[s] * (0.55 + 0.45 * env[s]) * gain[v];
+              l += y * panL[v], r += y * panR[v];
+            }
+            L[i] = l, R[i] = r;
+          }
+        },
+        display(out) {
+          for (let v = 0; v < 3; v++) {
+            let m = 0;
+            for (let s = v * SLOTS; s < (v + 1) * SLOTS; s++) m = Math.max(m, amp[s]);
+            out[v] = Math.sqrt(m);
+          }
+        }
+      };
+    }
+  };
+
+  // devices/hocket/proto/frame/engine.ts
+  var EPS = 1e-7;
+  function resolve(n, k, grid, host) {
+    let octave = n.octave ?? 0, midi = n.midi ?? degreeToMidi(n.degree, octave, host);
+    return { voice: n.voice, degree: n.degree, octave, midi, hz: mtof(midi), beat: k * grid + (n.delay ?? 0), step: k, len: n.len, vel: n.vel, x: n.x ? n.x.slice() : [], samples: 0, at: 0 };
+  }
+  var VW = 6, Engine = class {
+    core;
+    sr;
+    state;
+    p;
+    host;
+    c;
+    m;
+    dsp;
+    playing = !1;
+    beat = 0;
+    /** samples since play */
+    pos = 0;
+    grid = 0.25;
+    nextStep = 0;
+    voices;
+    disp;
+    /** notes started since the last takeNotes() */
+    fresh = [];
+    /** every note, when log is on (offline) */
+    log = null;
+    /** later notes of the current step (delay > 0), sorted by beat */
+    queue = [];
+    emit;
+    k = 0;
+    constructor(core2, dspDef, sr, setup) {
+      this.core = core2, this.sr = sr, this.state = setup.state, this.p = setup.params, this.host = setup.host, this.dsp = dspDef.create(sr, this.p, core2.voices), this.voices = new Float64Array(core2.voices * VW), this.disp = new Float32Array(dspDef.displaySize), this.emit = (o) => {
+        let n = resolve(o, this.k, this.grid, this.host);
+        n.beat <= this.beat + EPS ? this.fire(n) : this.queue.push(n);
+      }, this.compile(), this.reset();
+    }
+    get x() {
+      return { p: this.p, host: this.host };
+    }
+    compile() {
+      let x = this.x;
+      this.c = this.core.compile(this.state, x);
+      let g = Math.max(1 / 64, this.core.grid(this.c, x));
+      g !== this.grid && (this.grid = g, this.playing && (this.nextStep = Math.floor(this.beat / g + EPS) + 1));
+    }
+    setState(s) {
+      this.state = s, this.compile();
+    }
+    setParams(p) {
+      for (let id in p) this.p[id] = p[id];
+      this.compile();
+    }
+    setHost(h) {
+      this.host = h, this.compile();
+    }
+    reset() {
+      this.m = this.core.memory ? this.core.memory(this.c, this.x) : void 0, this.queue.length = 0, this.fresh.length = 0;
+      for (let v = 0; v < this.core.voices; v++) this.voices[v * VW + 3] = -1;
+    }
+    /** Start at a beat. Cores with memory are replayed silently up to it. */
+    play(from = 0) {
+      if (this.voices.fill(0), this.reset(), this.beat = from, this.pos = 0, this.nextStep = Math.max(0, Math.ceil(from / this.grid - EPS)), this.core.memory) {
+        let x = this.x, sink = () => {
+        };
+        for (let k = Math.max(0, this.nextStep - 8192); k < this.nextStep; k++) this.core.step(this.c, k, sink, x, this.m);
+      }
+      this.playing = !0;
+    }
+    stop() {
+      this.playing = !1, this.beat = 0, this.queue.length = 0, this.voices.fill(0);
+      for (let v = 0; v < this.core.voices; v++) this.voices[v * VW + 3] = -1;
+      this.dsp.stop();
+    }
+    fire(n) {
+      n.samples = Math.max(1, Math.round(n.len * 60 * this.sr / this.host.bpm)), n.at = this.pos;
+      let o = n.voice * VW;
+      this.voices[o] = 1, this.voices[o + 1] = n.degree, this.voices[o + 2] = n.midi, this.voices[o + 3] = n.beat, this.voices[o + 4] = n.len, this.voices[o + 5] = n.vel, this.dsp.noteOn(n), this.fresh.length < 256 && this.fresh.push(n), this.log && this.log.push(n);
+    }
+    /** Samples until a beat is reached (0 = now). */
+    until(b, inc) {
+      return Math.max(0, Math.ceil((b - this.beat - EPS) / inc));
+    }
+    /** Raw dsp output, no limiter. */
+    process(L, R, n) {
+      if (!this.playing) {
+        this.dsp.process(L, R, 0, n, this.beat, 0);
+        return;
+      }
+      let inc = this.host.bpm / 60 / this.sr, i = 0;
+      for (; i < n; ) {
+        for (; this.queue.length && this.until(this.queue[0].beat, inc) === 0; ) this.fire(this.queue.shift());
+        for (; this.until(this.nextStep * this.grid, inc) === 0; )
+          this.k = this.nextStep++, this.core.step(this.c, this.k, this.emit, this.x, this.m), this.queue.length > 1 && this.queue.sort((a, b) => a.beat - b.beat);
+        let m = Math.min(n - i, this.until(this.nextStep * this.grid, inc));
+        this.queue.length && (m = Math.min(m, Math.max(1, this.until(this.queue[0].beat, inc)))), this.dsp.process(L, R, i, i + m, this.beat, inc), this.beat += inc * m, this.pos += m, i += m;
+      }
+    }
+    /** Refresh \`on\` flags and the dsp's display floats. */
+    snapshot() {
+      for (let v = 0; v < this.core.voices; v++) {
+        let o = v * VW;
+        this.voices[o] && this.beat >= this.voices[o + 3] + this.voices[o + 4] && (this.voices[o] = 0);
+      }
+      this.dsp.display && this.dsp.display(this.disp);
+    }
+  }, Chain = class {
+    volume = 0.5;
+    peak = 0;
+    /** strongest gain reduction since the last read (1 = none) */
+    gr = 1;
+    /** number of non-finite samples seen */
+    bad = 0;
+    latency;
+    ceil = Math.pow(10, -3 / 20);
+    pre = Math.pow(10, -12 / 20);
+    N;
+    dl;
+    dr;
+    need;
+    avg;
+    dq;
+    h = 0;
+    t = 0;
+    w = 0;
+    sum;
+    rel = 1;
+    kRel;
+    vol = 0;
+    kVol;
+    fade = 0;
+    fadeInc = 0;
+    constructor(sr) {
+      let N = this.N = this.latency = Math.round(sr * 5e-3);
+      this.dl = new Float32Array(N), this.dr = new Float32Array(N), this.need = new Float32Array(N + 1).fill(1), this.avg = new Float32Array(N).fill(1), this.dq = new Int32Array(N + 2), this.sum = N, this.kRel = 1 - Math.exp(-1 / (0.08 * sr)), this.kVol = 1 - Math.exp(-1 / (0.02 * sr));
+    }
+    /** fade in from silence over this many samples */
+    start(samples) {
+      this.fade = 0, this.fadeInc = 1 / Math.max(1, samples);
+    }
+    process(L, R, n) {
+      let { N, dl, dr, need, avg, dq, ceil, pre } = this, W = N + 1, Q = N + 2;
+      for (let i = 0; i < n; i++) {
+        let l = L[i] * pre, r = R[i] * pre;
+        (l - l !== 0 || r - r !== 0) && (l = r = 0, this.bad++);
+        let a = Math.max(Math.abs(l), Math.abs(r)), g = a > ceil ? ceil / a : 1, w = this.w;
+        for (need[w % W] = g; this.t !== this.h && need[dq[(this.t + Q - 1) % Q] % W] >= g; ) this.t = (this.t + Q - 1) % Q;
+        dq[this.t] = w, this.t = (this.t + 1) % Q, dq[this.h] <= w - W && (this.h = (this.h + 1) % Q);
+        let lo = need[dq[this.h] % W];
+        this.rel = lo < this.rel ? lo : this.rel + (lo - this.rel) * this.kRel;
+        let j = w % N;
+        this.sum += this.rel - avg[j], avg[j] = this.rel;
+        let gain = Math.min(1, this.sum / N);
+        gain < this.gr && (this.gr = gain);
+        let ol = dl[j], or = dr[j];
+        dl[j] = l, dr[j] = r, this.vol += (this.volume - this.vol) * this.kVol, this.fade < 1 && (this.fade = Math.min(1, this.fade + this.fadeInc));
+        let f = gain * this.vol * this.fade * this.fade, yl = Math.max(-1, Math.min(1, ol * f)), yr = Math.max(-1, Math.min(1, or * f));
+        L[i] = yl, R[i] = yr;
+        let pk = Math.max(Math.abs(yl), Math.abs(yr));
+        pk > this.peak && (this.peak = pk), this.w = w + 1, this.w >= 1073741823 - 1073741823 % (W * N) && this.rebase();
+      }
+    }
+    rebase() {
+      let d = this.w - this.w % (this.N * (this.N + 1)) - this.N * (this.N + 1);
+      this.w -= d;
+      for (let i = 0; i < this.dq.length; i++) this.dq[i] -= d;
+    }
+  };
+
+  // devices/hocket/proto/frame/worklet.ts
+  var Player = class {
+    engine;
+    chain;
+    post;
+    sinceView = 0;
+    every;
+    first = !0;
+    constructor(sr, setup, post) {
+      this.engine = new Engine(core, dsp, sr, setup), this.chain = new Chain(sr), this.post = post, this.every = sr / 30;
+    }
+    message(m) {
+      let e = this.engine;
+      m.t === "state" ? e.setState(m.state) : m.t === "params" ? e.setParams(m.params) : m.t === "host" ? e.setHost(m.host) : m.t === "volume" ? this.chain.volume = m.v : m.t === "play" ? (this.chain.start(e.sr * (this.first ? 0.6 : 0.01)), this.first = !1, e.play(m.from ?? 0)) : m.t === "stop" && (e.stop(), this.view());
+    }
+    render(L, R, n) {
+      this.engine.process(L, R, n), this.chain.process(L, R, n), this.sinceView += n, this.sinceView >= this.every && (this.sinceView = 0, this.view());
+    }
+    view() {
+      let e = this.engine;
+      e.snapshot(), this.post({ t: "view", beat: e.beat, playing: e.playing, voices: e.voices.slice(), disp: e.disp.slice(), notes: e.fresh.length, peak: this.chain.peak, gr: this.chain.gr, bad: this.chain.bad }), e.fresh.length = 0, this.chain.peak = 0, this.chain.gr = 1;
+    }
+  };
+  if (typeof registerProcessor == "function") {
+    class P extends AudioWorkletProcessor {
+      player;
+      constructor(o) {
+        super();
+        let port = this.port;
+        this.player = new Player(sampleRate, o.processorOptions.setup, (m) => port.postMessage(m));
+        for (let m of o.processorOptions.first ?? []) this.player.message(m);
+        port.onmessage = (ev) => this.player.message(ev.data);
+      }
+      process(_in, out) {
+        let o = out[0];
+        return this.player.render(o[0], o[1] ?? o[0], o[0].length), !0;
+      }
+    }
+    registerProcessor("hocket", P);
+  }
+})();
+`], { type: "text/javascript" }));
+      await a.audioWorklet.addModule(url), URL.revokeObjectURL(url);
+      let n = new AudioWorkletNode(a, "hocket", { numberOfInputs: 0, numberOfOutputs: 1, outputChannelCount: [2], processorOptions: { setup: initial(), first } });
+      return n.port.onmessage = (e) => onMsg(e.data), n.onprocessorerror = () => soundState("bad", "Audio error"), { node: n, post: (m) => n.port.postMessage(m), path: "worklet" };
+    } catch (err) {
+      console.warn("no AudioWorklet, using ScriptProcessor: " + err);
+      let pl = new Player(a.sampleRate, initial(), onMsg);
+      for (let m of first) pl.message(m);
+      let n = a.createScriptProcessor(2048, 0, 2);
+      return n.onaudioprocess = (e) => pl.render(e.outputBuffer.getChannelData(0), e.outputBuffer.getChannelData(1), e.outputBuffer.length), { node: n, post: (m) => pl.message(m), path: "script" };
+    }
+  }
+  var volume = () => {
+    let v = Number($("vol").value);
+    return v <= -40 ? 0 : dbtoa(v);
+  };
+  async function play() {
+    if (clearTimeout(sleepTimer), frozen = null, ac)
+      ac.resume();
+    else {
+      ac = new AudioContext({ latencyHint: "interactive" }), ac.onstatechange = chrome, ac.resume();
+      let r = await makeNode(ac, [{ t: "volume", v: volume() }], onView);
+      r.node.connect(ac.destination), post = r.post, path = r.path;
+    }
+    view.playing = !0, send({ t: "play", from: 0 }), chrome();
+  }
+  function stop() {
+    view.playing = !1, send({ t: "stop" }), rest(), sleepTimer = window.setTimeout(() => {
+      view.playing || ac?.suspend();
+    }, 4e3), chrome(), redraw();
+  }
+  var meter = 0;
+  function onView(m) {
+    if (m.t !== "view") return;
+    meter = Math.max(m.peak, meter * 0.8);
+    let el = $("meter");
+    el.firstElementChild.style.width = clip((20 * Math.log10(Math.max(1e-6, meter)) + 48) / 48, 0, 1) * 100 + "%", el.classList.toggle("lim", m.gr < 0.95), m.bad && soundState("bad", "Bad samples muted"), !(!view.playing || !m.playing) && (take(m.beat, m.voices, m.disp), position(), redraw());
+  }
+  var PLAY = '<svg viewBox="0 0 10 10"><path d="M1.5 0.5 9 5 1.5 9.5z"/></svg>Play', STOP = '<svg viewBox="0 0 10 10"><path d="M1 1h8v8H1z"/></svg>Stop', sounding = () => view.playing && ac?.state === "running";
+  function soundState(cls2, s) {
+    let el = $("sound");
+    el.className = cls2, el.lastElementChild.textContent = s;
+  }
+  function position() {
+    let b = Math.max(0, view.beat);
+    $("pos").textContent = `${Math.floor(b / 4) + 1}.${Math.floor(b) % 4 + 1}.${Math.floor(b * 4 + 1e-6) % 4 + 1}`;
+  }
+  var htmlInfo = "-";
+  function showInfo() {
+    if (only) return;
+    let t = hoverZone && hoverZone.title ? [hoverZone.title, hoverZone.text ?? ""] : faceInfo, key = t ? t.join(`
+`) : "";
+    if (key === htmlInfo) return;
+    htmlInfo = key;
+    let el = $("info");
+    if (el.textContent = t ? t[1] : "Move the mouse over a control to read what it does.", t) {
+      let b = document.createElement("b");
+      b.textContent = t[0], el.prepend(b);
+    }
+  }
+  function chrome() {
+    if (only) return;
+    let pb = $("play"), want = view.playing ? STOP : PLAY;
+    pb.dataset.k !== (view.playing ? "1" : "0") && (pb.innerHTML = want, pb.dataset.k = view.playing ? "1" : "0", pb.classList.toggle("on", view.playing)), $("sound").classList.contains("bad") || soundState(sounding() ? "on" : "", sounding() ? "Sound on" : view.playing ? "Audio is blocked" : "Sound off");
+    let bars = view.loop / 4;
+    $("loop").textContent = `Loop ${Number.isInteger(bars) ? bars : bars.toFixed(2).replace(/0$/, "")} ${bars === 1 ? "bar" : "bars"}`, position();
+    let g = $("guard"), broken = view.checks.filter((c) => !c.ok), own = view.checks.slice(3);
+    g.classList.toggle("bad", broken.length > 0), g.lastElementChild.textContent = broken.length ? "Broken: " + broken.map((c) => `${c.rule} (${c.detail})`).join("; ") : `Checked now for ${view.notes.length} notes: ` + [...own, ...view.checks.slice(0, 2)].map((c) => c.rule).join(", ") + ".", $("bpm").value = String(view.host.bpm), $("root").value = String(view.host.root), $("scale").value = view.host.scaleName, $("theme").textContent = view.dark ? "Light" : "Dark";
+  }
+  function setTheme(dark) {
+    view.dark = dark, document.documentElement.dataset.theme = dark ? "dark" : "light", chrome(), redraw();
+  }
+  function setHost(over) {
+    view.host = { ...view.host, ...over }, over.scaleName && (view.host.scale = SCALES[over.scaleName]), changed("host");
+  }
+  function loadScene(name2) {
+    let s = setupOf(core, name2);
+    view.s = s.state, Object.assign(view.p, s.params), view.host = s.host, history.undo.length = 0, history.redo.length = 0, Object.assign(view.ui, face.ui ? face.ui() : {}, core.scenes?.[name2]?.ui ?? {}), compile(), dirty.add("state").add("params").add("host"), $("scene").value = name2, redraw();
+  }
+  function select(id, items, on) {
+    let el = $(id);
+    for (let [v, s] of items) el.add(new Option(s, v));
+    el.addEventListener("change", () => {
+      on(el.value), el.blur();
+    });
+  }
+  function keyboard() {
+    if (!face.page.keys) return;
+    $("keys").hidden = !1;
+    let phys = /* @__PURE__ */ new Set(), latch = /* @__PURE__ */ new Set(), hold = !0, el = $("piano"), keys = /* @__PURE__ */ new Map(), x = 0;
+    for (let n = 48; n <= 72; n++) {
+      let black = [1, 3, 6, 8, 10].includes(n % 12), d = document.createElement("div");
+      d.className = black ? "b" : "w", d.style.left = (black ? x - 5 : x) + "px", d.style.width = (black ? 10 : 15) + "px", black || (x += 16), d.addEventListener("pointerdown", () => {
+        latch.has(n) ? latch.delete(n) : latch.add(n), update();
+      }), keys.set(n, d), el.append(d);
+    }
+    el.style.width = x + "px";
+    let update = () => {
+      let held = [.../* @__PURE__ */ new Set([...phys, ...latch])].sort((a, b) => a - b);
+      keys.forEach((d, n) => d.classList.toggle("on", held.includes(n))), setHost({ held });
+    };
+    for (let n of view.host.held) latch.add(n);
+    keys.forEach((d, n) => d.classList.toggle("on", latch.has(n)));
+    let hb = $("hold"), mark = () => hb.style.cssText = hold ? "background:var(--sel);color:var(--selfg)" : "";
+    mark(), hb.addEventListener("click", () => {
+      hold = !hold, hold || latch.clear(), mark(), update();
+    });
+    let MAP = "awsedftgyhujkolp";
+    addEventListener("keydown", (e) => {
+      let i = MAP.indexOf(e.key.toLowerCase());
+      i < 0 || e.repeat || e.metaKey || e.ctrlKey || e.altKey || e.target.tagName === "INPUT" || (hold && !phys.size && latch.clear(), phys.add(60 + i), hold && latch.add(60 + i), update());
+    }), addEventListener("keyup", (e) => {
+      let i = MAP.indexOf(e.key.toLowerCase());
+      i >= 0 && phys.delete(60 + i) && update();
+    });
+  }
+  var pause = () => new Promise((r) => setTimeout(r, 40)), pe = (type, x, y, o = {}) => {
+    let cv = surfaces[0].cv, b = cv.getBoundingClientRect();
+    cv.dispatchEvent(new PointerEvent(type, { clientX: b.left + x, clientY: b.top + y, button: 0, pointerId: 1, bubbles: !0, ...o }));
+  };
+  window.HK = {
+    view,
+    core,
+    face,
+    set: (id, v) => view.set(id, v),
+    scene: loadScene,
+    host: setHost,
+    undo: async () => {
+      let r = undo(!0);
+      return await pause(), r;
+    },
+    redo: async () => {
+      let r = undo(!1);
+      return await pause(), r;
+    },
+    theme: (s) => setTheme(s !== "light"),
+    goto: async (beat) => {
+      compile(), dirty.clear(), freeze(beat), chrome(), redraw(), await pause();
+    },
+    hover: async (x, y) => {
+      pe("pointermove", x, y), await pause();
+    },
+    click: async (x, y, o) => {
+      pe("pointermove", x, y, o), pe("pointerdown", x, y, o), pe("pointerup", x, y, o), await pause();
+    },
+    dbl: async (x, y) => {
+      for (let i = 0; i < 2; i++)
+        pe("pointerdown", x, y), pe("pointerup", x, y);
+      await pause();
+    },
+    drag: async (x0, y0, x1, y1, o, release = !0) => {
+      pe("pointermove", x0, y0, o), pe("pointerdown", x0, y0, o);
+      for (let i = 1; i <= 8; i++) pe("pointermove", x0 + (x1 - x0) * i / 8, y0 + (y1 - y0) * i / 8, o);
+      release && pe("pointerup", x1, y1, o), await pause();
+    },
+    /** Render through the real audio node into memory (no sound): proves worklet, Blob URL and limiter. */
+    selfTest: async (seconds = 3) => {
+      let a = new OfflineAudioContext(2, 48e3 * seconds, 48e3), views = 0, r = await makeNode(a, [{ t: "volume", v: 1 }, { t: "play", from: 0 }], () => views++);
+      r.node.connect(a.destination);
+      let buf = await a.startRendering();
+      await pause();
+      let d = buf.getChannelData(0), peak = 0, sum = 0;
+      for (let v of d)
+        peak = Math.max(peak, Math.abs(v)), sum += v * v;
+      return { path: r.path, peak: +peak.toFixed(4), rms: +Math.sqrt(sum / d.length).toFixed(4), views };
+    },
+    info: () => ({ path, beat: view.beat, playing: view.playing, p: { ...view.p }, checks: view.checks, info: htmlInfo })
+  };
+  async function boot() {
+    if (q.get("font") === "live") {
+      let f = new FontFace("Ableton Sans", "url(file:///Applications/Max.app/Contents/Resources/C74/fonts/AbletonSans-Medium.otf)", { weight: "500" });
+      try {
+        document.fonts.add(await f.load());
+      } catch (e) {
+        console.warn("font=live: " + e);
+      }
+    }
+    let sceneName = q.get("scene") ?? "default";
+    if (Object.assign(view.ui, core.scenes?.[sceneName]?.ui ?? {}), compile(), only) document.body.classList.add("faceonly");
+    else {
+      document.title = face.page.title + " — Hocket prototype", $("title").textContent = face.page.title, $("line").textContent = face.page.line;
+      for (let s of ["dev1", "dev2"]) $(s).querySelector("span").textContent = face.page.title;
+      $("info").style.width = W2 + "px";
+      for (let s of face.page.how.slice(0, 6)) {
+        let li = document.createElement("li"), sp = document.createElement("span");
+        sp.textContent = s, li.append(sp), $("how").append(li);
+      }
+      $("guard").firstElementChild.textContent = "Guaranteed: " + face.page.guarantee, select("root", NOTE_NAMES.map((s, i) => [String(i), s]), (v) => setHost({ root: Number(v) })), select("scale", Object.keys(SCALES).map((s) => [s, s]), (v) => setHost({ scaleName: v }));
+      let names = ["default", ...Object.keys(core.scenes ?? {}).filter((s) => s !== "default")];
+      select("scene", names.map((s) => [s, "Scene: " + (core.scenes?.[s]?.note ?? s)]), (v) => loadScene(v)), $("scene").value = names.includes(sceneName) ? sceneName : "default", $("play").addEventListener("click", () => {
+        $("play").blur(), view.playing ? stop() : play();
+      }), $("theme").addEventListener("click", () => setTheme(!view.dark)), $("vol").addEventListener("input", () => send({ t: "volume", v: volume() })), $("bpm").addEventListener("change", () => setHost({ bpm: clip(Number($("bpm").value) || 120, 40, 240) })), addEventListener("keydown", (e) => {
+        let tag = e.target.tagName;
+        e.code === "Space" && tag !== "INPUT" && tag !== "SELECT" && (e.preventDefault(), view.playing ? stop() : play()), (e.metaKey || e.ctrlKey) && (e.key.toLowerCase() === "z" || e.key.toLowerCase() === "y") && tag !== "INPUT" && (e.preventDefault(), undo(e.key.toLowerCase() === "z" && !e.shiftKey));
+      }), keyboard();
+    }
+    let sc = core.scenes?.[sceneName], t = q.has("t") ? Number(q.get("t")) : q.has("scene") ? sc?.t ?? 0 : NaN, th = q.get("theme");
+    setTheme(th ? th !== "light" : !matchMedia("(prefers-color-scheme: light)").matches), Number.isFinite(t) && freeze(t), showInfo(), chrome(), frame(), addEventListener("resize", redraw), matchMedia(`(resolution: ${devicePixelRatio}dppx)`).addEventListener("change", redraw);
+  }
+  boot();
+})();
+</script>
+</body>
+</html>

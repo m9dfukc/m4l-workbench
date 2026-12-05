@@ -1,0 +1,14 @@
+{
+ "name": "Shuttles",
+ "info": "Question and answer in half bars. One voice. 126 BPM.",
+ "values": {
+  "Line": "Shuttles",
+  "Steps": "32",
+  "One Voice": 1,
+  "Tone": 55.0,
+  "Strike": 35.0,
+  "Decay": 0.7,
+  "Scale": "Mixolydian",
+  "Root": "G"
+ }
+}

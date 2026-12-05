@@ -1,0 +1,12 @@
+{
+ "name": "Sunday",
+ "info": "Few trains, much silence. 110 BPM.",
+ "values": {
+  "Line": "Sunday",
+  "Tone": 40.0,
+  "Strike": 25.0,
+  "Decay": 1.8,
+  "Scale": "Lydian",
+  "Root": "F"
+ }
+}

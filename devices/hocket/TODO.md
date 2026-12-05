@@ -18,7 +18,12 @@ log. Evidence markers as in `AGENTS.md`.
 - **Name: Hocket** (user, 2026-12-01; chosen from Hocket, Latch, Octet, Weft, Tessera): the medieval
   technique in which a line is shared out between voices that interlock — eight voices, each on its
   own note value, making one pattern.
-- **Next:** port the tests (smoke, host, preview: `test/` still holds tg B's copies with tg's names and
+- **A new start, waiting for the user (2026-12-03):** in an unattended night run, seven new ideas for Hocket were worked out, all
+  independent of tg. All seven can be played in a browser: `devices/hocket/proto/index.html`. Two are built for Max, in folders of
+  their own: `devices/stringline/` (instrument) and `devices/riffle/` (MIDI sequencer). The decisions, all Claude's and none of them
+  confirmed: [`docs/overnight-2026-12-03.md`](docs/overnight-2026-12-03.md). The old engine in this folder is unchanged. Whether the
+  next steps below still count is the user's decision.
+- **Next (old engine):** port the tests (smoke, host, preview: `test/` still holds tg B's copies with tg's names and
   paths), load `Hocket.amxd` in standalone Max and Live, then items 2–7.
 
 ## Next

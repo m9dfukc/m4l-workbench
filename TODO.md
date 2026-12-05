@@ -6,13 +6,15 @@ Each device tracks its own work in **`devices/<name>/TODO.md`**: status, next st
 device checks, done log. Which item goes where: `AGENTS.md` "TODO files". Evidence markers as in
 `AGENTS.md`.
 
-## Status (2026-12-01)
+## Status (2026-12-03)
 
 | Device | TODO |
 |---|---|
 | `aliasing` (Aliasing Anti, Aliasing Rungler) | [`devices/aliasing/TODO.md`](devices/aliasing/TODO.md) |
 | `tg` (Tangled Geometry, `tg.amxd`; inspired by the Reaktor ensemble TG-1S): **0.1.0-beta.1 released** (2026-12-01, face revision 5; tested in Live 12.4.16 on the bundled Max 9.1.5 and the standalone Max 9.2.1); 310 presets; the user's A/B against the original started (more metallic); the variants tg B and tg D frozen in `devices/tg/_legacy/` | [`devices/tg/TODO.md`](devices/tg/TODO.md) |
 | `hocket` (Hocket: tg's variant B "Step" as a device of its own): built from tg B under its own names, `tools/check.sh hocket` OK; tests not yet ported, not loaded in Max or Live | [`devices/hocket/TODO.md`](devices/hocket/TODO.md) |
+| `stringline` (Stringline: an instrument for eight voices that take turns; the picture is a train timetable): built in the night of 2026-12-03, `tools/check.sh stringline` OK; **never loaded in Max or Live** | [`devices/stringline/TODO.md`](devices/stringline/TODO.md) |
+| `riffle` (Riffle and Riffle Port: a MIDI sequencer that deals one tune out to up to eight synths): built in the night of 2026-12-03, `tools/check.sh riffle` OK; **never loaded in Max or Live** | [`devices/riffle/TODO.md`](devices/riffle/TODO.md) |
 | `automata` (Automata 10: an instrument on the user's own cellular automaton; a classical and a text device planned on one engine): the classical device runs in Live (t1–t5); the round after t5 (transposition, name, image, presets, Pump and Boom) is built and waits for t6 | [`devices/automata/TODO.md`](devices/automata/TODO.md) |
 
 - **Next:** `tg`: the sound against the original (A/B, `devices/tg/TODO.md`), then Key / quantisation. Workbench: check which Max Live runs
@@ -108,8 +110,8 @@ device checks, done log. Which item goes where: `AGENTS.md` "TODO files". Eviden
 
 Max and Live behaviour every device relies on; device-specific checks are in the device's `TODO.md`.
 Answer these with the first `live-test` sessions; each needs a log reference when closed. The
-numbers are shared with the device files (aliasing: 6, 8, 12; tg: 17–21, 23–26) and docs cite them; a
-new check takes the next free number (27).
+numbers are shared with the device files (aliasing: 6, 8, 12; tg: 17–21, 23–26; Stringline: 27–47; Riffle: 48–73)
+and docs cite them; a new check takes the next free number (80).
 
 | # | Check | Why |
 |---|---|---|
@@ -127,6 +129,12 @@ new check takes the next free number (27).
 | 15 | ~~A painter on a vertical `live.slider` with `relative 1` as a large knob~~ — **dropped**: tg's Damping became a regular dial (`devices/tg/docs/gui.md` G15) | — |
 | 16 | A `v8ui` scope at 30 fps: points per frame in a 130-px square, gen~ ring writes every D samples, Live's CPU meter; does a `v8ui` load on Push 3 standalone (research P12, P13) — partly: tg's DSP is about 5 % on Live's meter; its two displays in view add about 23 points of one core to Live's process (UI thread, not on Live's meter), about 18 after redrawing only on change at 20 fps, and go idle with Run off [measured: Live harness 2026-12-01, `devices/tg/docs/live-test-2026-12-01.md` §2.6, "Round 2"]; tg's ring writes every 16 samples at 48 kHz [measured: host, `devices/tg/docs/port-decisions.md` §9.4]. Open: points per frame in Live, Push 3 standalone; tg's further display round: `devices/tg/TODO.md` | tg's scope |
 | 22 | A `live.text` in button mode **without a parameter** (`parameter_enable 0`) with a `jspainterfile`: does a real click in Live send its bang (as a parameter button does, aliasing D74), does its painter get value 1 while pressed, and does it stay out of Live's parameter list, undo history and Push? Standalone Max 9.2.1 with the box fed `bang` [measured: `devices/tg/test/smoke/` run 2026-12-01, `build/tg/smoke/summary.txt` dice.*]. **Answered for the click and the parameter list:** in Live a real click on each of tg's three dice sent its bang (each changed its row once), and the device's parameter list holds 65 of 65 as defined, without the dice [measured: Live harness 2026-12-01, Live 12.4.16 on the standalone Max 9.2.1, `devices/tg/docs/live-test-2026-12-01.md` "Round 6" §6.1, §6.5 (c), `build/tg/live/16-r2/clicks/log.json`]; the roll's writes are one undo step (check 13). Open: the painter's pressed state, Push, the bundled Max 9.1.5 | tg's dice (`devices/tg/TODO.md` check 23) |
+| 74 | Live's scale while a device plays (Riffle, later Corral): change root, scale and Scale Mode in the Control Bar. Do the observers on `live_set` `root_note`, `scale_intervals`, `scale_mode` fire, and how late does the next step use the new scale? (research note `live-scale-title-bar-2026-12-05.md` S1) | whether a scale change waits for the step or the round |
+| 75 | Scale Mode off: what do `root_note`, `scale_name`, `scale_intervals` report, the last scale or chromatic? (S2) | whether devices must observe `scale_mode` |
+| 76 | Two tracks with clips in different scales: launch one without selecting it, select one that does not play, press Stop. Which scale does `live_set` report, and which does a native Arpeggiator on each track use? (S3) | following the Set or the own track's clip |
+| 77 | Clip `root_note`, `scale_name`, `scale_mode`, `scale_intervals` (Live 12.4.15): get and observe on a Session clip and on arrangement clips (S4) | per-track following |
+| 78 | A tuning system loaded: what do the Song's scale properties report? (S5) | the fallback rule |
+| 79 | A `live.text` whose colour is bound to `themecolor.live_scale_awareness` in the bundled Max 9.1.5: does it follow Live's theme? (S6; only if a device ever shows Live's scale toggle, which Corral does not, U25) | colour of a scale toggle |
 
 ## Done
 

@@ -1,0 +1,13 @@
+{
+ "name": "Express",
+ "info": "Fast trains with few stops. One voice. 124 BPM.",
+ "values": {
+  "Line": "Express",
+  "One Voice": 1,
+  "Tone": 62.0,
+  "Strike": 55.0,
+  "Decay": 0.6,
+  "Scale": "Minor Pentatonic",
+  "Root": "A"
+ }
+}

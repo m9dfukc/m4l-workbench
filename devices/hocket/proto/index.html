@@ -1,0 +1,382 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hocket: sieben Konzepte</title>
+<style>
+:root { --bg:#fff; --ink:#111; --mute:#5c5c5c; --line:#cfcfcf; --soft:#f3f3f3; color-scheme: light; }
+@media (prefers-color-scheme: dark) { :root { --bg:#0f0f0f; --ink:#ececec; --mute:#a0a0a0; --line:#3a3a3a; --soft:#1a1a1a; color-scheme: dark; } }
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.55 "Ableton Sans","Inter","Helvetica Neue",Arial,sans-serif; -webkit-font-smoothing:antialiased; }
+main { max-width:1200px; margin:0 auto; padding:56px 40px 96px; }
+h1 { font-size:clamp(34px,6vw,64px); line-height:1.05; font-weight:600; letter-spacing:-.02em; margin:0 0 24px; }
+h2 { font-size:13px; line-height:1.4; font-weight:600; letter-spacing:.08em; text-transform:uppercase; color:var(--mute); margin:72px 0 24px; padding-top:16px; border-top:1px solid var(--ink); }
+h3 { font-size:28px; line-height:1.1; font-weight:600; letter-spacing:-.01em; margin:0; }
+h4 { font-size:12px; font-weight:600; letter-spacing:.08em; text-transform:uppercase; color:var(--mute); margin:20px 0 8px; }
+p { margin:0 0 12px; }
+a { color:var(--ink); text-decoration-thickness:1px; text-underline-offset:3px; }
+ul,ol { margin:0; padding-left:20px; }
+li { margin:0 0 6px; }
+.lead { max-width:720px; font-size:19px; line-height:1.5; }
+.lead p { margin:0 0 12px; }
+.steps { max-width:720px; counter-reset:s; list-style:none; padding:0; }
+.steps > li { counter-increment:s; position:relative; padding:0 0 20px 48px; margin:0; }
+.steps > li::before { content:counter(s); position:absolute; left:0; top:0; width:28px; height:28px; border:1px solid var(--ink); text-align:center; line-height:26px; font-size:14px; font-weight:600; }
+.steps b { font-weight:600; }
+.steps ol { margin-top:8px; padding-left:20px; }
+.toc { display:flex; flex-wrap:wrap; gap:8px; margin:0 0 8px; padding:0; list-style:none; }
+.toc a { display:inline-block; border:1px solid var(--line); padding:4px 12px; text-decoration:none; font-size:14px; }
+.toc a:hover { background:var(--ink); color:var(--bg); border-color:var(--ink); }
+.concept { padding:32px 0 40px; border-top:1px solid var(--line); }
+h2 + .concept { border-top:0; padding-top:0; }
+.chead { display:flex; flex-wrap:wrap; align-items:baseline; gap:4px 16px; margin-bottom:20px; }
+.num { font-size:14px; color:var(--mute); font-variant-numeric:tabular-nums; }
+.role { font-size:13px; color:var(--mute); }
+.cgrid { display:grid; grid-template-columns:auto minmax(260px,1fr); gap:0 32px; align-items:start; }
+.faces { min-width:0; }
+.ctext h4:first-child { margin-top:0; }
+figure { margin:0 0 16px; }
+figcaption { font-size:12px; color:var(--mute); margin:0 0 4px; }
+.scroll { overflow-x:auto; max-width:100%; }
+iframe { display:block; border:0; background:transparent; }
+.btn { display:inline-block; border:1px solid var(--ink); padding:8px 24px; text-decoration:none; font-weight:600; }
+.btn:hover,.btn:focus-visible { background:var(--ink); color:var(--bg); }
+.hint { font-size:13px; color:var(--mute); margin-left:12px; }
+.jury { display:grid; grid-template-columns:1fr 1fr; gap:0 32px; margin-top:8px; }
+.jury h4 { margin-top:12px; }
+.doc { margin:16px 0 0; font-size:14px; }
+.tablewrap { overflow-x:auto; }
+table { border-collapse:collapse; width:100%; min-width:900px; font-size:14px; line-height:1.4; }
+th,td { text-align:left; vertical-align:top; padding:8px 12px 8px 0; border-bottom:1px solid var(--line); }
+th { font-size:12px; font-weight:600; letter-spacing:.04em; color:var(--mute); border-bottom:1px solid var(--ink); }
+td:first-child { font-weight:600; }
+.note { max-width:720px; font-size:14px; color:var(--mute); margin-top:12px; }
+.dec { max-width:720px; padding:0; list-style:none; counter-reset:d; }
+.dec > li { counter-increment:d; padding:16px 0 16px 48px; margin:0; border-top:1px solid var(--line); position:relative; }
+.dec > li::before { content:counter(d); position:absolute; left:0; top:16px; font-weight:600; width:28px; height:28px; border:1px solid var(--ink); text-align:center; line-height:26px; font-size:14px; }
+.dec b { display:block; font-weight:600; }
+.dec span { color:var(--mute); }
+.links { list-style:none; padding:0; max-width:720px; }
+.links li { padding:8px 0; border-top:1px solid var(--line); margin:0; }
+.live { padding:32px 0 8px; border-top:1px solid var(--line); }
+.live:first-of-type { border-top:0; padding-top:0; }
+.warn { max-width:720px; border:1px solid var(--ink); padding:16px 20px; margin:0 0 32px; }
+.warn p { margin:0 0 6px; }
+.warn p:last-child { margin:0; }
+.pics { display:flex; flex-wrap:wrap; gap:16px; align-items:flex-start; margin:0 0 16px; }
+.pics .scroll { max-width:100%; }
+.pics img { display:block; width:720px; height:169px; }
+.pics img.port { width:72px; }
+.live h3 { margin-bottom:12px; }
+.live ol { max-width:720px; }
+code { font:14px "SFMono-Regular",Menlo,Consolas,monospace; }
+@media (max-width:1100px) {
+  .cgrid { grid-template-columns:minmax(0,1fr); }
+  .ctext { margin-top:8px; }
+}
+@media (max-width:700px) {
+  main { padding:32px 16px 64px; }
+  .jury { grid-template-columns:1fr; }
+  .lead { font-size:17px; }
+  h3 { font-size:24px; }
+}
+</style>
+</head>
+<body>
+<main>
+<h1>Hocket: sieben Konzepte</h1>
+<div class="lead">
+<p>In der Nacht sind sieben spielbare Konzepte für ein neues Hocket entstanden, jedes mit eigener Regel, eigenem Bild und eigener Art zu spielen. Neu ist, dass sie nicht mehr von Tangled Geometry abhängen: die Stimmen sind stabil und auf dem Raster, und es gibt keine Rückkopplung. Niemand hat bisher etwas gehört, und nichts davon lief in Max oder Live; alle Zahlen sind nur gezählt oder offline gerechnet.</p>
+</div>
+<ul class="toc">
+<li><a href="#live">In Live ausprobieren</a></li><li><a href="#stringline">Stringline</a></li><li><a href="#riffle">Riffle</a></li><li><a href="#lasso">Lasso</a></li><li><a href="#mobile">Mobile</a></li><li><a href="#interlace">Interlace</a></li><li><a href="#baseline">Baseline</a></li><li><a href="#bond">Bond</a></li><li><a href="#vergleich">Vergleich</a></li><li><a href="#entscheidungen">Entscheidungen</a></li><li><a href="#links">Berichte</a></li>
+</ul>
+
+<h2>So gehst du es durch</h2>
+<ol class="steps">
+<li><b>Ungefähr 30 Minuten, 5 Schritte.</b> Lass diese Seite offen. Die Gesichter unten zeigen jedes Konzept eingefroren, mit „Spielen“ öffnest du das echte.</li>
+<li><b>Vorher: Limiter und Lautstärke.</b> Die Seiten starten stumm. Ein Klick auf Play startet den Ton, mit Einblendung, einem Limiter bei −3 dBFS und der Lautstärke bei −6 dB. Dreh trotzdem erst deine Lautsprecher leise auf. Gleiche die Lautstärken nach Gehör an, sonst gewinnt das lauteste. Als Start: Interlace −4 dB, Mobile +3 dB, Riffle +2 dB (vor der letzten Runde gemessen).</li>
+<li><b>Hör in dieser Reihenfolge (je 3 bis 5 Minuten).</b> Öffne zuerst Riffle. Die Fragen stehen im Hörplan der Musik-Jury, hier auf die letzte Runde angepasst:
+<ol>
+<li><b>Riffle</b>, Szene trio, dann default. Hörst du dieselbe Melodie mit anderen Spielern? Stört dich, dass jeder Takt neu auf einer gewählten Note beginnt?</li>
+<li><b>Stringline</b>, Szenen shuttles und call. Hörst du Phrasen, die einander antworten? Ist ein Hold spannend? Drück Hold auch selbst.</li>
+<li><b>Mobile</b>, Szene Tresillo. Groovt es, oder wird dieselbe Harmonie nach 8 Takten langweilig?</li>
+<li><b>Lasso</b>, Szene bean, Ring auf 100 % und auf 40 %. Ist das Nachklingen schön, oder ist 40 % das bessere Hocket?</li>
+<li><b>Interlace</b>, Szene default. Range steht jetzt auf 0, probier zum Vergleich 2. Erscheint die Melodie, wenn die Oktaven nah sind?</li>
+<li><b>Baseline</b>, Szene array, mit dem neuen Bild. Stören zwei hohe und tiefe Teile? Ist der Anschlag zu weich?</li>
+</ol></li>
+<li><b>Bei jedem:</b> Kannst du die Stimmen mit geschlossenen Augen unterscheiden? Fühlt sich die Übergabe exakt an oder verschmiert? Bond kannst du zuletzt anschauen, er ist nur Reserve.</li>
+<li><b>Zum Schluss:</b> Geh unten durch „Deine Entscheidungen“. Mach dir bei jedem Punkt ein Kreuz, bevor du die Empfehlung liest.</li>
+</ol>
+
+<h2 id="live">In Live ausprobieren</h2>
+<div class="warn">
+<p><b>Zwei Devices sind gebaut und offline geprüft.</b> Sie wurden nie in Max oder Live geladen, und niemand hat sie gehört.</p>
+<p>Stell zuerst einen Limiter hinter das Device. Dreh den Monitor leise.</p>
+</div>
+
+<section class="live" id="live-stringline">
+<h3>Stringline</h3>
+<div class="pics">
+<figure><figcaption>Stringline, dunkel</figcaption><div class="scroll"><img src="../../stringline/docs/img/stringline-dark.png" alt="Stringline, dunkel" width="720" height="169"></div></figure>
+<figure><figcaption>Stringline, hell</figcaption><div class="scroll"><img src="../../stringline/docs/img/stringline-light.png" alt="Stringline, hell" width="720" height="169"></div></figure>
+</div>
+<p>Zum Laden: <code>devices/stringline/Stringline.amxd</code> auf eine MIDI-Spur ziehen. Leeres Set, Tempo 112.</p>
+<h4>Die ersten fünf Schritte</h4>
+<ol>
+<li>Das Device auf eine MIDI-Spur ziehen und die Max-Konsole öffnen. Erwartet: die Zuglinien und die Buchstaben A B C D, keine roten Zeilen.</li>
+<li>Live starten. Erwartet: die Hauptlinie in D Dorian. Nie zwei Anfänge zugleich, etwa ein Fünftel der Schritte still, keine Klicks.</li>
+<li>16 Takte, dann 4 Takte, dann 1 Takt als Schleife, je dreimal. Erwartet bei 16 Takten: keine Lücke, keine doppelte Note. Bei 4 und 1 Takt enden lange Noten am Ende der Schleife, und kurz davor kann ein sehr leises Ticken kommen.</li>
+<li>Hold einen Takt drücken, dann loslassen, dann kurz antippen. Erwartet: der Zug wartet ab seiner nächsten Abfahrt, also sofort oder bis zu 3 Schläge später. Verspätete Züge sind orange. Nach 2 bis 3 Takten ist alles wieder im Plan. Das kurze Antippen ändert manchmal nichts.</li>
+<li>Mit der Maus über die Pads unter dem Bild fahren, dann drücken. Erwartet: dünne orange Linien vorher, ungefähr dieselben nachher.</li>
+</ol>
+<p class="doc"><a href="../../stringline/TODO.md">Die ganze Testliste (13 Schritte)</a> · <a href="../../stringline/README.md">README</a></p>
+</section>
+
+<section class="live" id="live-riffle">
+<h3>Riffle und Riffle Port</h3>
+<div class="pics">
+<figure><figcaption>Riffle, dunkel</figcaption><div class="scroll"><img src="../../riffle/docs/img/riffle-dark.png" alt="Riffle, dunkel" width="720" height="169"></div></figure>
+<figure><figcaption>Riffle, hell</figcaption><div class="scroll"><img src="../../riffle/docs/img/riffle-light.png" alt="Riffle, hell" width="720" height="169"></div></figure>
+</div>
+<div class="pics">
+<figure><figcaption>Port, dunkel (klingt gerade)</figcaption><div class="scroll"><img class="port" src="../../riffle/docs/img/port-dark.png" alt="Port, dunkel (klingt gerade)" width="72" height="169"></div></figure>
+<figure><figcaption>Port, hell (klingt gerade)</figcaption><div class="scroll"><img class="port" src="../../riffle/docs/img/port-light.png" alt="Port, hell (klingt gerade)" width="72" height="169"></div></figure>
+</div>
+<p>Zum Laden: <code>devices/riffle/Riffle.amxd</code> auf eine MIDI-Spur, dahinter ein leiser Synth. Später <code>devices/riffle/Riffle Port.amxd</code> auf jede Spur, die einen eigenen Synth hat.</p>
+<h4>Die ersten fünf Schritte</h4>
+<ol>
+<li>Leeres Set, Skala D Dorian. Riffle laden, einen leisen Synth dahinter. In der Konsole stehen keine Zeilen mit „riffle“, „v8“, „expr“ oder „gate“.</li>
+<li>Die großen Buchstaben müssen A A B A lesen. Play drücken. Läuft die Linie, und ist die Figur des spielenden Synths invertiert?</li>
+<li>Stop, Start, Start mitten im Takt, eine Schleife von einem Takt, Tempo ändern. Bleibt irgendeine Note hängen?</li>
+<li>Zeichnen: über das Feld ziehen, in die obere und untere Zeile klicken, die Melodie ändern. Geht jede Geste?</li>
+<li>R und L mit der Maus drücken, während es läuft. Dann By Hand einschalten und spielen. Kommen Noten zu spät oder gehen sie verloren?</li>
+</ol>
+<p class="doc"><a href="../../riffle/docs/build-notes.md">Die ganze Testliste (Abschnitt 10, 10 Schritte)</a> · <a href="../../riffle/README.md">README</a></p>
+</section>
+
+<h2>Die sieben Konzepte</h2>
+<article class="concept" id="stringline">
+<header class="chead"><span class="num">01</span><h3>Stringline</h3><span class="role">Instrument, erste Wahl</span></header>
+<div class="cgrid">
+<div class="faces">
+<figure><figcaption>dunkel · Szene call</figcaption><div class="scroll"><iframe src="stringline/index.html?face=1&amp;scene=call&amp;t=6.2&amp;theme=dark" width="720" height="169" title="Stringline dunkel" loading="lazy"></iframe></div></figure>
+<figure><figcaption>hell · Szene call</figcaption><div class="scroll"><iframe src="stringline/index.html?face=1&amp;scene=call&amp;t=6.2&amp;theme=light" width="720" height="169" title="Stringline hell" loading="lazy"></iframe></div></figure>
+<p><a class="btn" href="stringline/index.html">Spielen</a> <span class="hint">Startet stumm. Dann Play klicken.</span></p>
+</div>
+<div class="ctext">
+<h4>Die Idee</h4><p>Das Bild ist ein Fahrplan. Die Zeit läuft nach rechts, die Tonhöhe nach oben, jede Linie ist ein Zug. Ein fahrender Zug ist still, ein wartender Zug klingt. Es gibt nur ein Gleis, also müssen die Züge aufeinander warten.</p>
+<h4>Drei Gesten</h4><ul><li>Hold drücken: der nächste Zug bleibt stehen, die Verspätung breitet sich aus und heilt wieder.</li>
+<li>Eine Linie seitlich ziehen: der Zug fährt früher oder später los.</li>
+<li>Auf leeres Papier eine Linie zeichnen: ein neuer Zug.</li></ul>
+</div>
+</div>
+<div class="jury">
+<div><h4>Das gefiel der Jury</h4><ul><li>Der Fahrplan erklärt die Idee ohne Handbuch.</li>
+<li>Orange heißt nur „verspätet“.</li>
+<li>Hold ist die einzige Live-Geste, die von Musik in der Zeit handelt.</li>
+<li>Die Musik hat die besten Phrasen: sie steigen, fallen und antworten. Eine Änderung bleibt meist in der Nähe.</li></ul></div>
+<div><h4>Das ist schwach</h4><ul><li>Der Anschlag ist vielleicht zu weich. Die Grooves sind von einem Programm gesucht, nicht gespielt.</li>
+<li>Eine Übergabe ist nur ungefähr bei jedem vierten Ton genau (vor der letzten Runde).</li>
+<li>One voice ist im Standard aus. Du entscheidest nach Gehör.</li></ul></div>
+</div>
+<p class="doc"><a href="../docs/concepts/stringline.md">Konzeptdokument: stringline.md</a></p>
+</article>
+<article class="concept" id="riffle">
+<header class="chead"><span class="num">02</span><h3>Riffle</h3><span class="role">Sequencer, erste Wahl</span></header>
+<div class="cgrid">
+<div class="faces">
+<figure><figcaption>dunkel · Szene trio</figcaption><div class="scroll"><iframe src="riffle/index.html?face=1&amp;scene=trio&amp;t=5.6&amp;theme=dark" width="720" height="169" title="Riffle dunkel" loading="lazy"></iframe></div></figure>
+<figure><figcaption>hell · Szene trio</figcaption><div class="scroll"><iframe src="riffle/index.html?face=1&amp;scene=trio&amp;t=5.6&amp;theme=light" width="720" height="169" title="Riffle hell" loading="lazy"></iframe></div></figure>
+<p><a class="btn" href="riffle/index.html">Spielen</a> <span class="hint">Startet stumm. Dann Play klicken.</span></p>
+</div>
+<div class="ctext">
+<h4>Die Idee</h4><p>Riffle schickt eine kurze Melodie an 2 bis 8 Synths und macht selbst keinen Ton. Eine gezeichnete Linie sagt, wer als Nächstes spielt: die rechte Hand liest die Melodie vorwärts, die linke rückwärts. Versprechen: in jedem Takt spielen alle Synths einmal, bevor einer zweimal spielt.</p>
+<h4>Drei Gesten</h4><ul><li>Über die Fäden ziehen: die Linie folgt der Maus.</li>
+<li>In die obere oder untere Zeile klicken: eine Note mehr oder weniger. Eine Linie zeigt, wie weit das reicht.</li>
+<li>By Hand: zwei Tasten spielen die beiden Hände, und das Gespielte wird zur Linie.</li></ul>
+</div>
+</div>
+<div class="jury">
+<div><h4>Das gefiel der Jury</h4><ul><li>Das Versprechen ist einfach: jeder Synth kommt dran.</li>
+<li>Die zwei Tasten, die die Linie beim Spielen schreiben.</li>
+<li>Der beste Plan für MIDI: jedes Port-Device hat seine eigene Kopie der Partitur.</li></ul></div>
+<div><h4>Das ist schwach</h4><ul><li>Das Gesicht war vor der letzten Runde das schwächste (Design-Jury: Platz 6 von 6). Es wurde neu gemacht, und niemand hat es danach beurteilt.</li>
+<li>Jeder Takt beginnt jetzt wieder bei einer gewählten Note. Das hält Änderungen klein (3,6 % der anderen Noten), aber es wiederholt sich mehr. Hört man den Neustart als Bruch? Offen.</li>
+<li>Die Drums-Pads sind nicht auf 2 dB abgeglichen.</li></ul></div>
+</div>
+<p class="doc"><a href="../docs/concepts/riffle.md">Konzeptdokument: riffle.md</a></p>
+</article>
+<article class="concept" id="lasso">
+<header class="chead"><span class="num">03</span><h3>Lasso</h3><span class="role">Instrument, zweite Wahl</span></header>
+<div class="cgrid">
+<div class="faces">
+<figure><figcaption>dunkel · Szene bean</figcaption><div class="scroll"><iframe src="lasso/index.html?face=1&amp;scene=bean&amp;t=5.3&amp;theme=dark" width="720" height="169" title="Lasso dunkel" loading="lazy"></iframe></div></figure>
+<figure><figcaption>hell · Szene bean</figcaption><div class="scroll"><iframe src="lasso/index.html?face=1&amp;scene=bean&amp;t=5.3&amp;theme=light" width="720" height="169" title="Lasso hell" loading="lazy"></iframe></div></figure>
+<p><a class="btn" href="lasso/index.html">Spielen</a> <span class="hint">Startet stumm. Dann Play klicken.</span></p>
+</div>
+<div class="ctext">
+<h4>Die Idee</h4><p>Fünf Scharen paralleler Linien kreuzen ein Feld, jede Schar gehört einer Stimme. Du legst eine geschlossene Schleife auf das Feld, und ein Punkt läuft darauf entlang. Jede Linie, die er kreuzt, schiebt ihre Stimme eine Sprosse hoch oder runter, und das ist ein Ton.</p>
+<h4>Drei Gesten</h4><ul><li>Außerhalb der Schleife zeichnen: eine neue Schleife.</li>
+<li>In der Schleife ziehen: die Töne ändern sich, der Beat bleibt (Keep beat).</li>
+<li>Am Seil ziehen: Reihenfolge und Timing der Töne.</li></ul>
+</div>
+</div>
+<div class="jury">
+<div><h4>Das gefiel der Jury</h4><ul><li>Das schönste Bild: Das Bild ist die Partitur, jeder Wechsel von Schwarz zu Weiß am Rand ist ein Ton.</li>
+<li>Ein Strich ergibt sofort eine geschlossene Schleife.</li>
+<li>Die Harmonie klingt gut: ein Ort im Feld ist ein Akkord.</li></ul></div>
+<div><h4>Das ist schwach</h4><ul><li>Es ist eher ein gebrochener Akkord als ein Hocket: 94 % der Noten beginnen, während andere noch klingen (vor der letzten Runde).</li>
+<li>Früher änderte Verschieben der Schleife 63 % des Rhythmus. Keep beat soll das beheben, und das ist ungehört.</li>
+<li>Die Sprünge sind so groß wie bei Zufallsnoten (vor der letzten Runde).</li></ul></div>
+</div>
+<p class="doc"><a href="../docs/concepts/lasso.md">Konzeptdokument: lasso.md</a></p>
+</article>
+<article class="concept" id="mobile">
+<header class="chead"><span class="num">04</span><h3>Mobile</h3><span class="role">Instrument, Alternative</span></header>
+<div class="cgrid">
+<div class="faces">
+<figure><figcaption>dunkel · Szene Tresillo</figcaption><div class="scroll"><iframe src="mobile/index.html?face=1&amp;scene=Tresillo&amp;t=2.1&amp;theme=dark" width="720" height="169" title="Mobile dunkel" loading="lazy"></iframe></div></figure>
+<figure><figcaption>hell · Szene Tresillo</figcaption><div class="scroll"><iframe src="mobile/index.html?face=1&amp;scene=Tresillo&amp;t=2.1&amp;theme=light" width="720" height="169" title="Mobile hell" loading="lazy"></iframe></div></figure>
+<p><a class="btn" href="mobile/index.html">Spielen</a> <span class="hint">Startet stumm. Dann Play klicken.</span></p>
+</div>
+<div class="ctext">
+<h4>Die Idee</h4><p>Ein Mobile hängt aus Balken. Bei jedem Schritt fällt ein Puls oben hinein, jeder Balken schickt erst a Pulse nach links, dann b nach rechts. Das Mobile balanciert wirklich: die Seite mit weniger Pulsen ist schwerer, und schwer heißt laut und lang.</p>
+<h4>Drei Gesten</h4><ul><li>Einen Haken seitlich ziehen: anderes Verhältnis, andere Gewichte.</li>
+<li>Eine Platte hoch oder runter ziehen: ihre Tonhöhe.</li>
+<li>Eine Platte doppelklicken: ein langer Ton oder ein Anschlag bei jedem Puls.</li></ul>
+</div>
+</div>
+<div class="jury">
+<div><h4>Das gefiel der Jury</h4><ul><li>Das strengste Hocket: 71 % der Übergaben sind exakt, nie zwei geschriebene Noten zugleich (vor der letzten Runde).</li>
+<li>Der beste Groove, vor allem Tresillo und Twin.</li>
+<li>Das Gewicht ist echt: seltene Noten sind Akzente, das Bild zeigt es.</li></ul></div>
+<div><h4>Das ist schwach</h4><ul><li>Es hat deutlich zu wenige Noten, und Trio ist dünn (vor der letzten Runde).</li>
+<li>Im Bild ist der Rhythmus schwer zu lesen. Runde 3 hat zwei Vorschauen ergänzt, beurteilt hat sie niemand.</li>
+<li>In sechs von zehn Szenen kehrt kein Teil wieder, die Buchstaben lesen sich A B C D.</li></ul></div>
+</div>
+<p class="doc"><a href="../docs/concepts/mobile.md">Konzeptdokument: mobile.md</a></p>
+</article>
+<article class="concept" id="interlace">
+<header class="chead"><span class="num">05</span><h3>Interlace</h3><span class="role">Sequencer, zweite Wahl</span></header>
+<div class="cgrid">
+<div class="faces">
+<figure><figcaption>dunkel · Szene ladder</figcaption><div class="scroll"><iframe src="interlace/index.html?face=1&amp;scene=ladder&amp;t=3.2&amp;theme=dark" width="720" height="169" title="Interlace dunkel" loading="lazy"></iframe></div></figure>
+<figure><figcaption>hell · Szene ladder</figcaption><div class="scroll"><iframe src="interlace/index.html?face=1&amp;scene=ladder&amp;t=3.2&amp;theme=light" width="720" height="169" title="Interlace hell" loading="lazy"></iframe></div></figure>
+<p><a class="btn" href="interlace/index.html">Spielen</a> <span class="hint">Startet stumm. Dann Play klicken.</span></p>
+</div>
+<div class="ctext">
+<h4>Die Idee</h4><p>Sechs Fäden laufen von links nach rechts und kreuzen sich. Eine Kreuzung heißt Knoten. Am Knoten singt der obere Faden, und der untere schweigt. Der Ort des Knotens sagt Zeit und Ton.</p>
+<h4>Drei Gesten</h4><ul><li>Zwischen zwei Fäden klicken: ein Knoten wird geknüpft, eine neue Note.</li>
+<li>Einen Knoten klicken: er wird gelöst, die Note ist weg.</li>
+<li>Ein Fadenende ziehen: zwei Fäden tauschen überall die Plätze.</li></ul>
+</div>
+</div>
+<div class="jury">
+<div><h4>Das gefiel der Jury</h4><ul><li>Gefüllt klingt, Umriss schweigt: die klarste Regel von allen.</li>
+<li>Ein Kästchen unter der Maus sagt, was ein Klick tut.</li>
+<li>Ein Faden ist eine Stimme: „ein Faden = ein Synth“ braucht keine Erklärung.</li></ul></div>
+<div><h4>Das ist schwach</h4><ul><li>Die Übergabe ist nur bei 46 bis 79 % der Knoten echt. Mehr geht nicht, eine Kette hat nur zwei Noten.</li>
+<li>Die Muster hat ein Suchprogramm geschrieben, und niemand hat sie gehört.</li>
+<li>Ob sechs Klangfarben auf einer Oktave reichen, um die Fäden zu unterscheiden, ist offen.</li></ul></div>
+</div>
+<p class="doc"><a href="../docs/concepts/interlace.md">Konzeptdokument: interlace.md</a></p>
+</article>
+<article class="concept" id="baseline">
+<header class="chead"><span class="num">06</span><h3>Baseline</h3><span class="role">Instrument, ungewöhnlich</span></header>
+<div class="cgrid">
+<div class="faces">
+<figure><figcaption>dunkel · Szene array</figcaption><div class="scroll"><iframe src="baseline/index.html?face=1&amp;scene=array&amp;t=5.1&amp;theme=dark" width="720" height="169" title="Baseline dunkel" loading="lazy"></iframe></div></figure>
+<figure><figcaption>hell · Szene array</figcaption><div class="scroll"><iframe src="baseline/index.html?face=1&amp;scene=array&amp;t=5.1&amp;theme=light" width="720" height="169" title="Baseline hell" loading="lazy"></iframe></div></figure>
+<p><a class="btn" href="baseline/index.html">Spielen</a> <span class="hint">Startet stumm. Dann Play klicken.</span></p>
+</div>
+<div class="ctext">
+<h4>Die Idee</h4><p>Fünf Stimmen stehen auf einem Lineal wie Antennen. Eine Stimme allein macht keinen Ton, erst zwei zusammen. Der Ton ist der Abstand zwischen der Stimme, die einsetzt, und der, die vorher da war. Die Melodie steckt in keinem einzelnen Teil.</p>
+<h4>Drei Gesten</h4><ul><li>Von Spalte zu Spalte zeichnen: ein Strich schreibt viele Einträge.</li>
+<li>Eine Marke auf dem Lineal ziehen: alle Noten dieser Stimme ändern sich.</li>
+<li>Einen Notennamen ziehen: eine andere Note, die hier stehen kann.</li></ul>
+</div>
+</div>
+<div class="jury">
+<div><h4>Das gefiel der Jury</h4><ul><li>Das ungewöhnlichste Bild und die ungewöhnlichste Idee.</li>
+<li>Die saubersten Übergaben: 79 % exakt, 100 % von einer neuen Stimme (vor der letzten Runde).</li>
+<li>Eine kleine Geste verändert viel Musik.</li></ul></div>
+<div><h4>Das ist schwach</h4><ul><li>Vor der letzten Runde war die Regel in Streifen versteckt. Jetzt sind es Balken von Marke zu Marke, und das alte wilde Streifenbild ist weg. Du entscheidest, welches besser ist.</li>
+<li>Die Melodie sprang oft über zwei Oktaven (vor der letzten Runde: 75 % Sprünge über eine Oktave). Die Szenen wurden neu geschrieben, ungehört.</li>
+<li>Eine Note ändern ändert auch die danach.</li></ul></div>
+</div>
+<p class="doc"><a href="../docs/concepts/baseline.md">Konzeptdokument: baseline.md</a></p>
+</article>
+<article class="concept" id="bond">
+<header class="chead"><span class="num">07</span><h3>Bond</h3><span class="role">Reserve</span></header>
+<div class="cgrid">
+<div class="faces">
+<figure><figcaption>dunkel · Szene headers</figcaption><div class="scroll"><iframe src="bond/index.html?face=1&amp;scene=headers&amp;t=40.3&amp;theme=dark" width="780" height="169" title="Bond dunkel" loading="lazy"></iframe></div></figure>
+<figure><figcaption>hell · Szene headers</figcaption><div class="scroll"><iframe src="bond/index.html?face=1&amp;scene=headers&amp;t=40.3&amp;theme=light" width="780" height="169" title="Bond hell" loading="lazy"></iframe></div></figure>
+<p><a class="btn" href="bond/index.html">Spielen</a> <span class="hint">Startet stumm. Dann Play klicken.</span></p>
+</div>
+<div class="ctext">
+<h4>Die Idee</h4><p>Jede Reihe Ziegel ist eine Stimme, die Zeit läuft nach rechts, und jede Fuge zwischen zwei Ziegeln startet eine Note. Die alte Maurerregel „Fugen nicht übereinander“ heißt: keine zwei Stimmen starten zugleich. Die Melodie ist die Spur der Stimmen, die sich ausweichen.</p>
+<h4>Drei Gesten</h4><ul><li>Eine Fuge ziehen: der Rhythmus dieser Stimme. Ein Ziegel wird kürzer (höher), der andere länger (tiefer).</li>
+<li>Einen Ziegel klicken: eine Pause. Das Gewicht geht an die Nachbarn.</li>
+<li>In die freie Luft ziehen: die Skyline, also wer wann spielt.</li></ul>
+</div>
+</div>
+<div class="jury">
+<div><h4>Das gefiel der Jury</h4><ul><li>Eine Änderung bleibt in der Nähe: im Schnitt bewegt sie 1,0 andere Fuge.</li>
+<li>Ziehst du zurück, ist die Wand wieder wie vorher.</li>
+<li>Die Regel kommt aus echtem Handwerk.</li></ul></div>
+<div><h4>Das ist schwach</h4><ul><li>Es sieht noch nach Spuren in einem Musikprogramm aus, und die Gewichtsregel übersieht man leicht.</li>
+<li>Etwa drei Stimmen klingen zugleich, also kein strenges Hocket. Darum Reserve.</li>
+<li>Das Gesicht ist 780 px breit, 60 px mehr als gewünscht. Die Jury hat Bond nicht bewertet.</li></ul></div>
+</div>
+<p class="doc"><a href="../docs/concepts/bond.md">Konzeptdokument: bond.md</a></p>
+</article>
+
+<h2 id="vergleich">Vergleich</h2>
+<div class="tablewrap">
+<table>
+<thead><tr><th>Konzept</th><th>Design-Jury</th><th>Musik-Jury</th><th>Gemini (als Instrument)</th><th>Wie streng ist das Hocket?</th><th>Als Instrument</th><th>Als Sequencer</th></tr></thead>
+<tbody>
+<tr><td>Stringline</td><td>3 (30 von 40)</td><td>2</td><td>1</td><td>Mittel: eine von vier Übergaben exakt</td><td>Ja, erste Wahl</td><td>Möglich</td></tr>
+<tr><td>Riffle</td><td>6 (24 von 40)</td><td>1</td><td>4, aber bestes MIDI</td><td>Mittel, hängt von der Szene ab</td><td>Nein, nur MIDI</td><td>Ja, erste Wahl</td></tr>
+<tr><td>Lasso</td><td>1 (34 von 40)</td><td>4</td><td>5</td><td>Locker: gebrochener Akkord</td><td>Ja, zweite Wahl</td><td>Möglich</td></tr>
+<tr><td>Mobile</td><td>4 (29 von 40)</td><td>3</td><td>2</td><td>Streng: 71 % exakt</td><td>Ja</td><td>Möglich</td></tr>
+<tr><td>Interlace</td><td>2 (32 von 40)</td><td>5</td><td>3</td><td>Mittel: 15 % exakt, nach Runde 3 mehr</td><td>Möglich</td><td>Ja, zweite Wahl</td></tr>
+<tr><td>Baseline</td><td>5 (27 von 40)</td><td>6</td><td>6, aber sehr originell</td><td>Streng: 79 % exakt</td><td>Ja, ungewöhnlich</td><td>Möglich, nicht gebaut</td></tr>
+<tr><td>Bond</td><td>nicht bewertet</td><td>nicht bewertet</td><td>nicht bewertet</td><td>Locker: etwa drei Stimmen zugleich</td><td>Möglich</td><td>Geplant</td></tr>
+</tbody>
+</table>
+</div>
+<p class="note">Alle Ränge und Zahlen stammen aus der Zeit vor der letzten Runde. Danach haben Riffle, Baseline, Interlace, Stringline, Lasso und Mobile ein neues Gesicht oder neue Szenen bekommen, und niemand hat sie neu bewertet. „Exakt“ heißt: die neue Note beginnt in dem Moment, in dem die alte endet.</p>
+
+<h2 id="entscheidungen">Deine Entscheidungen</h2>
+<ol class="dec">
+<li><b>Welches Konzept wird das Device?</b><span>Empfehlung: Stringline zuerst als Instrument (zweite Wahl Lasso), Riffle zuerst als Sequencer (zweite Wahl Interlace). Beide sind schon als Max-Device gebaut und offline geprüft, aber nie geladen (O12, O13).</span></li>
+<li><b>Wie heißt es?</b><span>„Hocket“ ist schon ein freies Max-for-Live-Device von ricoL. Empfehlung offen (O5).</span></li>
+<li><b>One voice im Standard an oder aus?</b><span>Bei Stringline ist es im Standard aus und in drei Szenen an. Streng oder klingend: Empfehlung offen, du entscheidest nach Gehör (O19).</span></li>
+<li><b>Baseline: altes oder neues Bild?</b><span>Das neue zeigt Balken von Marke zu Marke und ist lesbar. Das alte Streifenbild ist wilder. Empfehlung offen (O15).</span></li>
+<li><b>Orange oder reines Schwarz-Weiß?</b><span>Empfehlung: reines Schwarz-Weiß, Orange nur für „das ist nicht der normale Plan“ (verspätet, von Hand gehalten), nie für „jetzt“ (Family-Regel 7).</span></li>
+<li><b>Werden Riffle und Stringline getrennte Devices?</b><span>Empfehlung: ja, getrennt. Eines ist ein Instrument, das andere ein MIDI-Sequencer, und sie liegen schon in eigenen Ordnern (O17).</span></li>
+<li><b>Soll Stringline in D Dorian starten statt in der Skala des Sets?</b><span>Heute startet es in D Dorian, „Live“ bleibt im Scale-Menü wählbar. Empfehlung: so lassen, die erste Linie wurde für D Dorian geschrieben (O21).</span></li>
+<li><b>Braucht Stringline einen Regler für den Pegel?</b><span>Die Linien liegen bei −14 bis −18 dBFS, nichts übersteuert. Ein Regler braucht einen Platz im Gesicht. Empfehlung offen (O23).</span></li>
+<li><b>Bleiben die beiden Devices in eigenen Ordnern und unter diesen Namen?</b><span>Empfehlung offen: Ordner sind leicht umzubenennen, und „Hocket“ ist schon vergeben (O17, O5).</span></li>
+<li><b>Wann ersetzt das neue Device das alte Hocket?</b><span>Das alte bleibt unangetastet. Empfehlung offen (O4).</span></li>
+</ol>
+
+<h2 id="links">Berichte</h2>
+<ul class="links">
+<li><a href="../docs/overnight-2026-12-03.md">Entscheidungslog der Nacht</a> (O1 bis O24)</li>
+<li><a href="../docs/concepts/family.md">Family-Regeln für alle Gesichter</a></li>
+<li><a href="../../../docs/handoffs/hocket-overnight/jury-design.md">Bericht der Design-Jury</a></li>
+<li><a href="../../../docs/handoffs/hocket-overnight/jury-music.md">Bericht der Musik-Jury</a></li>
+<li><a href="../../../docs/handoffs/hocket-overnight/jury-gemini.md">Bericht von Gemini</a></li>
+<li><a href="../../../docs/research/notes/hocket-prior-art-2026-12-03.md">Recherche: was es schon gibt</a></li>
+<li><a href="../../../docs/research/notes/m4l-multi-out-midi-sequencer-2026-12-03.md">Recherche: MIDI an mehrere Synths</a></li>
+<li><a href="README.md">Anleitung für die Prototypen</a></li>
+</ul>
+</main>
+</body>
+</html>

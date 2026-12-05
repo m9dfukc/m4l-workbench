@@ -1,0 +1,11 @@
+{
+  "name": "Bows",
+  "info": "Slow and quiet: about 3 notes per bar, long and overlapping, then air. One line = four bars. Made for Minor, about 116 bpm; the Set decides both.",
+  "values": {
+    "Grid": "1/8",
+    "Ring Right Hand": "6",
+    "Ring Left Hand": "3",
+    "One Voice": 0,
+    "Accents": 70
+  }
+}

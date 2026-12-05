@@ -1,0 +1,10 @@
+{
+  "name": "Strums",
+  "info": "Fast runs of the right hand pile up to chords; the left hand damps them. One line = one bar. About 11 notes per bar. Made for Lydian, about 108 bpm; the Set decides both.",
+  "values": {
+    "Synths": 8,
+    "Grid": "1/32",
+    "One Voice": 0,
+    "Accents": 100
+  }
+}

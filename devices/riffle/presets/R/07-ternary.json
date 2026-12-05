@@ -1,0 +1,10 @@
+{
+  "name": "Ternary",
+  "info": "Triplets: two lines answer each other. Four synths, a six-note tune with one silent card, about 5 notes per bar. Made for Dorian, about 118 bpm; the Set decides both.",
+  "values": {
+    "Synths": 4,
+    "Grid": "1/8T",
+    "Ring Right Hand": "8",
+    "Accents": 90
+  }
+}

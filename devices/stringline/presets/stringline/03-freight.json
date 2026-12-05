@@ -1,0 +1,14 @@
+{
+ "name": "Freight",
+ "info": "Heavy trains on eighths, long notes. 116 BPM.",
+ "values": {
+  "Line": "Freight",
+  "Steps": "32",
+  "Grid": "1/8",
+  "Tone": 35.0,
+  "Strike": 50.0,
+  "Decay": 2.2,
+  "Scale": "Phrygian",
+  "Root": "E"
+ }
+}

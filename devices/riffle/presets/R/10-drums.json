@@ -1,0 +1,11 @@
+{
+  "name": "Drums",
+  "info": "A drum kit: five pads, kick on 1, snare on 2 and 4. About 11 hits per bar; the third line is the fill. Put Riffle before a Drum Rack. Made for Chromatic, about 122 bpm; the Set decides both.",
+  "values": {
+    "Players": "Stay",
+    "Ring Right Hand": "1/2",
+    "Ring Left Hand": "1/2",
+    "Accents": 100,
+    "Octave": -1
+  }
+}
