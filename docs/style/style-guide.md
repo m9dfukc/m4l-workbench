@@ -9,8 +9,8 @@ next face review, unless it shows a better way, in which case the guide changes.
 gap per device.
 
 It was compiled on 2026-12-04 from Tangled Geometry, Hocket, aliasing and Automata 10 on `main`, from
-FSM (branch `fsm`), from the Hocket concepts (branch `hocket-2`,
-`devices/hocket/docs/concepts/family.md`) and from the face decisions in their docs. Its open rules
+FSM (branch `fsm`), from the Hocket concepts (`devices/hocket/docs/concepts/family.md`, then on
+branch `hocket-2`) and from the face decisions in their docs. Its open rules
 were decided with the user on 2026-12-05 (section 14); the biggest change: faces are monochrome. A
 fresh review the same day (`docs/reviews/`, local) tightened its claims and markers.
 
@@ -27,10 +27,10 @@ listed in section 13. Section 14 records the user's decisions. The bare ids in t
 R1–R7, E1, F1, F19, F32, V1) are its own; other documents cite them as "style guide Q1" (tg and aliasing use
 Q- and R-ids of their own).
 
-**Sources on other branches:** the Hocket concepts (`devices/hocket/docs/concepts/family.md`, cited as
-"family rule N") live on branch `hocket-2`, uncommitted; FSM's design (`devices/fsm/docs/fsm-design.md`,
-cited as "FSM §N") on branch `fsm`. A reader of `main` cannot open them; the rules taken from them are
-stated here in full.
+**Sources:** the Hocket concepts (`devices/hocket/docs/concepts/family.md`, cited as "family rule N")
+are on `main` since Corral's merge (2026-12-05), with Riffle, Stringline and Corral. FSM's design
+(`devices/fsm/docs/fsm-design.md`, cited as "FSM §N") is on branch `fsm`; a reader of `main` cannot open
+it, so the rules taken from it are stated here in full.
 
 ## 1. The bar
 
@@ -41,8 +41,8 @@ by a designer, before anyone listens to it.
   picture is the score, what sounds next is on screen, the hero control is obvious. A face that
   only lists parameters has not been designed yet.
 - **Clarity over cleverness.** Someone new names what each element does within a minute. An
-  experiment that cannot be read is not finished (the user's jury of the Hocket concepts, branch
-  `hocket-2`: several were striking and not understandable).
+  experiment that cannot be read is not finished (the user's jury of the Hocket concepts: several were
+  striking and not understandable).
 - **Craft at the pixel.** Edges on the grid, text on whole-pixel baselines, glyphs sharp at 1x,
   tones chosen and measured, every state drawn.
 - **One house, many characters.** All devices share one vocabulary (frame, type, palette, rows,
@@ -114,7 +114,7 @@ listening. New faces use either register or both, and their design doc states wh
 |---|---|---|
 | Height | **169 px**, `openinpresentation 1`; everything inside 0 … 169 | Live's device height; `.claude/rules/max-patch.md` |
 | Margin | **4 px** on all four sides; the right margin is `devicewidth` minus the rightmost edge. A field's 1-px frame may stand in the margin (Automata 10's picture at 3 3) | tg G42 |
-| Gutter | 4 px between panels. A type column stands one module (16 px) beside its field; a column that describes the field itself stands closer, in whole quanta (Automata 10: 12 px, its window rows; F19); 4 px when it shares the field's panel (FSM) | tg §1; family rule 1 (branch `hocket-2`); F19 |
+| Gutter | 4 px between panels. A type column stands one module (16 px) beside its field; a column that describes the field itself stands closer, in whole quanta (Automata 10: 12 px, its window rows; Corral: 12 px, its voice table; F19, U29); 4 px when it shares the field's panel (FSM) | tg §1; family rule 1; F19 |
 | Panel | `panel_*`, rounded 4, no border, background layer, `bgcolor 0 0 0 0.07` (black at 7 % over Live's surface, so it follows the theme) [measured: `check_face.py` rule `panel`, every face on `main`]; target height 161 px at y 4 (aliasing's Rungler has lower panels 50 px high, section 13) | every instrument face |
 | Width | the sum of the parts; a face grows to the right in signal order and the base face never moves (Automata design system §1.5) | |
 | Pixels | every presentation rect on whole pixels | [measured: `check_face.py` rule `whole-pixel`, 0 errors in section 12's run] |
@@ -157,7 +157,7 @@ line follows. A face uses one layout for all its dial panels (Q11).
 | Row | a **15-px control on the 16-px pitch** (1 px of air between hit zones), baseline 11, rows from y 4. Hocket's 16-px row boxes take 15 too (Q13) | Automata 10 [measured: `check_face.py` rule `height`], FSM (branch `fsm`); design system §1.1 |
 | Column | 7 modules (112 px) for a full column (design system §1.3); narrower columns in whole quanta (Automata 10's window column 52; FSM's 85 is a gap, section 13) | |
 | Column edges | label left at 0, value right at the value edge (80 in a 112-px column), extra word left at value edge + 8, a pair of numbers right at 48 and 80 | design system §1.3 |
-| Bigger type | only in multiples of the module, and only for a device's central word (Hocket's 32-px Form letters) | family rules 2, 11 (branch `hocket-2`) |
+| Bigger type | only in multiples of the module, and only for a device's central word (Hocket's 32-px Form letters) | family rules 2, 11 |
 | Groups | hang from the field's top edge or stand on its bottom edge; a gap of one quantum sets a group apart (FSM's Dice) | design system §0; FSM §2 (branch `fsm`) |
 
 ### 5.3 Fields
@@ -197,7 +197,7 @@ decision it comes from; `check_face.py` then reports it as excepted instead of a
 
 Every text on a face shares its alignment edge with at least one other element of its group; a text
 whose edge lines up with nothing floats, even when it sits on the 4-px grid (user, 2026-12-05, E1;
-found in Corral, branch `hocket-2`).
+found in Corral).
 
 - **The alignment edge:** the left edge of a left-aligned text, the right edge of a right-aligned one
   (a value on its value edge; the other edge moves with the value and its unit), the centre axis of a
@@ -301,7 +301,7 @@ modulated dial in light and decides (F1).
 
 | State | How | Why |
 |---|---|---|
-| on, active | an **inverted chip**: the selection tone filled, text in `selFg` | Live's toggle idiom; FSM's active cell; "on or playing now, nothing else" (family rule 8, branch `hocket-2`) |
+| on, active | an **inverted chip**: the selection tone filled, text in `selFg` | Live's toggle idiom; FSM's active cell; "on or playing now, nothing else" (family rule 8) |
 | inactive | the painter draws at 40 % / 45 % alpha; the shell sets `tricolor 0 1 1 1` | `active 0` would block the mouse; the cyan signature never comes from a theme (tg r3). [open, check 35: `tricolor` is not in the refpages of `live.text` and `live.tab`; whether their inactive look works on Max 9.1.5 and 9.2.1] |
 | selected (focus) | a 1-px line under the value while the row has focus (type register; the painter API reports no hover); the accent at 12 % behind a column (fields: hover, drawn by the `v8ui`) | Automata 10 (`automata_paint_row.ts`); tg G18 |
 | flash | `tricolor 1 0 1 <a>` on a painted menu | magenta signature, repaints the box (check 14) |
@@ -376,7 +376,7 @@ whole row, since a drag is less easily set off than a click.
 | Mod ring | under Live's modulation a dial's or slider's pointer stays at the base, the stretch to the modulated value in Live's modulation colour; a number field shows the base value, no stretch. Until the base has arrived (first load, a control the modbase script does not match) the pointer follows the modulated value and no ring shows [code: `tg_paint_dial.ts`, `tg_modbase.ts`; first load: [open], check 37] |
 | Cells | squares with states (empty outline, stored grey, active inverted, changed with a hole, chosen: a 2-px outline in the accent, R2) |
 | Displays | `v8ui`, borderless, their own drawing at 10–15 fps from the engine (`devices/tg/docs/display-cost.md`, measured in standalone Max; the cost in Live and with several instances is open there); aliasing's display at 30 fps is a gap (section 13) |
-| Hit targets | **at least 13 px** in both directions for everything clickable; a small glyph gets a larger hit zone, never a larger glyph (family rule 12, branch `hocket-2`; Q10, every face) |
+| Hit targets | **at least 13 px** in both directions for everything clickable; a small glyph gets a larger hit zone, never a larger glyph (family rule 12; Q10, every face) |
 
 <!-- figure: glyphs -->
 
@@ -474,7 +474,7 @@ when that work resumes.
 | **Hocket** (`main`) | as tg (kit, read heads, painted labels, captions' baseline); Run's bottom edge onto the bottom line (its face is replaced by the concepts, O4) |
 | **Automata 10** | the monochrome kit; the text column's label and "off" tones by alpha, not mixed (now 3.6 : 1 and 2.1 : 1 dark, 3.5 : 1 and 1.9 : 1 light; section 7.1); Dir's chosen direction in `sel` (R3); `automata_paint_settings.ts` calls `enableAutomationDots()`; the jacks' hit zones to 13 px; Hold and Step clickable only on their chip (now 38-px boxes, V1); the true minus; the 12-px gutter of the text column stays (F19, recorded as an exception) |
 | **FSM** (branch `fsm`) | Store, Clear and Dice clickable only on their chip, the width computed from the word by the shell generator (now the whole 89-px row, V1); the chosen cell as a 2-px outline in the accent (R2); the black field stays as the cells' mat in the margin, made symmetric (now 2 left, 1 top and bottom) and recorded as an exception (Q5); a 4-px right margin, devicewidth 183 (now 10, 189); the text column in whole quanta (now 85: 84 or 88) |
-| **Hocket concepts** (branch `hocket-2`) | the one-minute test for each concept before it is built; rows as 15-px controls on the 16-px pitch (Q13); Riffle's right margin 4 (now 8); orange only for "held by hand"; monochrome read heads |
+| **Hocket concepts** (`main`: Riffle, Stringline, Corral) | the one-minute test for each concept before it is built; rows as 15-px controls on the 16-px pitch (Q13); Riffle's right margin 4 (now 8); orange only for "held by hand"; monochrome read heads |
 
 ## 14. Decisions
 
@@ -506,7 +506,7 @@ as recommended ("alle ja").
 | Q14 | Contrast minimums as a house rule: value ≥ 7 : 1, label ≥ 4.5 : 1, marks ≥ 3 : 1, inactive about 2.5 : 1; the light value tone becomes `#080808` for it | accepted as recommended |
 | R5 | Section 13 goes into the devices' `TODO.md` as their face-review items; the kit generator and the checker backlog into the root `TODO.md` | accepted as recommended |
 | R7 | The guide, the tokens and the checker set the target now; the devices' kits, painters and displays follow in their face reviews, and `check_face.py` reports the gap as warnings until then | accepted as recommended |
-| E1 | Shared edges: every text shares its alignment edge (left, right or centre) with another element of its group, and its chain reaches the face's structure; a framed control holds the edge with its box; text a field places by its data is not covered; checked on boxes exactly, on ink within 1 px (section 5.5) | user: "ja, trag es ein" on the rule found in Corral (branch `hocket-2`), with Claude's amendments and Gemini's cross-check |
+| E1 | Shared edges: every text shares its alignment edge (left, right or centre) with another element of its group, and its chain reaches the face's structure; a framed control holds the edge with its box; text a field places by its data is not covered; checked on boxes exactly, on ink within 1 px (section 5.5) | user: "ja, trag es ein" on the rule found in Corral, with Claude's amendments and Gemini's cross-check |
 | F1 | The accent and the modulation colour under 3 : 1 against the quiet ring in light: drawn and decided in tg's face review | user: "im tg-review" |
 | F19 | Automata 10's text column keeps its 12-px distance to the picture; the gutter rule allows a column that describes its field to stand closer, in whole quanta; the grid may break where the face reads better (section 5.4) | user: "rein visuell gefällt mir das etwas enger anliegend besser"; "das nicht immer gleich sein muss und auch mal brechen darf" |
 | F32 | Warm means the hand or the one hero; Automata 10's read window stays permanently orange, as its hero | user: "f32 bleibt dauerhaft orange" |
