@@ -3,7 +3,7 @@
 Start here for work on this device. The workbench's own items are in the root [`TODO.md`](../../TODO.md). Status first, then the
 next steps, the open checks in Live, ideas, and the done log. Evidence markers as in `AGENTS.md`.
 
-The open checks carry the numbers 91 to 104. They count on across all TODO files.
+The open checks carry the numbers 91 to 104 and 106 (105 is in the root file). They count on across all TODO files.
 
 ## Status (2026-12-05)
 
@@ -12,6 +12,8 @@ The open checks carry the numbers 91 to 104. They count on across all TODO files
 - **Nothing has run in Max or Live.** The tests play the device file in our own model of Max, which can be wrong.
 - Decisions and reasons: [`docs/build-notes.md`](docs/build-notes.md) (B1 to B12); the face: [`docs/gui.md`](docs/gui.md).
 - **Next:** the user's first load in Live, with a **limiter** on the master track (checks 91 to 96 first).
+- **Decided, not built:** a rework of the face and of Keys, [`docs/rework-2026-12.md`](docs/rework-2026-12.md) (user,
+  2026-12-05). It waits for the adaptation to FSM.
 
 ## Next
 
@@ -23,9 +25,15 @@ The open checks carry the numbers 91 to 104. They count on across all TODO files
       once into an image and redraw only what moves; or fewer pictures a second. Re-measure in Live.
 - [ ] **3. Keys (stage 2, Q8):** Fence and Move through the script (the held set rewrites the score); Step in the patch at high
       priority, the script writing the next chord ahead (concept §21.7). Step only while the transport runs in 0.1 (Q4).
+      Behaviour as decided in `docs/rework-2026-12.md` §3 (K1 to K6); check 106 first.
 - [ ] **4. The Port (phase 2, Q2):** decide its name and folder; Corral's core only, a neutral bus name, a type tag
       (`pat corral <rev> ...`); Riffle's core later (Riffle round 4 first).
-- [ ] **5. Presets:** the user saves one preset from the device; scenes as presets or a list.
+- [ ] **5. Presets:** the user saves one preset from the device; scenes as presets or a list. The first two presets are given
+      (user, 2026-12-05): "In D" and "Divisadero", `docs/rework-2026-12.md` §10. Open: the user draws loop 1's step edits of
+      "In D" again at the device.
+- [ ] **7. Rework of the face and the lanes' gestures** after FSM is in main: `docs/rework-2026-12.md` §4 to §9 (one ruler
+      label, no overview, Form cells, Poly / Mono, accent as a tone, click = accent, a sideways drag moves one note; pattern
+      format 2). Prototype first (`sync.test.ts`).
 - [ ] **6. Own pictures** in the README from Live, for version 1.0.
 
 ## Open checks in Max and Live
@@ -75,6 +83,8 @@ The open checks carry the numbers 91 to 104. They count on across all TODO files
       a preset and have no automation lane.
 - [ ] **104** Max's `uzi` and `expr` (with `%` and `/`) behave as in our model; a pulse that comes late plays the missed sub-step
       (as Riffle's 77). Can a rebuild write the bank the player is reading (B3)?
+- [ ] **106** Keys, before it is built: the time from a key going down to the first note of a rewritten score (script writes,
+      player flips at the grid line). Does a key played just before a 1/16 still start on it (`docs/rework-2026-12.md` K1)?
 
 ## Ideas
 
