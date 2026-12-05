@@ -4,8 +4,8 @@ import { encodeState, type Song } from "../src/score_model.ts";
 import { sceneSong } from "./helpers.ts";
 import { Device, World, type Played } from "./maxsim.ts";
 
-export const MAIN = "Riffle.amxd";
-export const PORT = "Riffle Port.amxd";
+export const MAIN = "riffle.amxd";
+export const PORT = "riffle-port.amxd";
 export const IDS: Record<string, string> = { voices: "Synths", grid: "Grid", rot: "Players", right: "Ring Right Hand", left: "Ring Left Hand", one: "One Voice", dyn: "Accents", hands: "By Hand", line: "Line" };
 export const valuesOf = (g: Song): Record<string, number> => Object.fromEntries(Object.entries(IDS).map(([id, long]) => [long, id === "dyn" ? g.p.dyn * 100 : g.p[id]]));
 export const stored = (g: Song) => new Map<string, any>([["rfstate", { state: encodeState(g.s) }]]);

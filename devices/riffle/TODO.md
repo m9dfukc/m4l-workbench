@@ -7,7 +7,7 @@ The open checks carry the numbers 59 to 84. They count on across all TODO files.
 
 ## Status (2026-12-03)
 
-- **Built, offline only:** `Riffle.amxd`, `Riffle Port.amxd`, scripts, faces, ten patterns, README. [code]
+- **Built, offline only:** `riffle.amxd`, `riffle-port.amxd`, scripts, faces, ten patterns, README. [code]
 - **Nothing has run in Max or Live.** The tests play the device files in our own model of Max, which can be wrong.
 - Decisions and reasons: [`docs/build-notes.md`](docs/build-notes.md) (R1 to R28).
 - **Reviewed and fixed before the first load** (2026-12-03). The review is in `docs/handoffs/hocket-overnight/review-riffle.md` (local only).

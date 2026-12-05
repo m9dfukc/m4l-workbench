@@ -96,8 +96,8 @@ function draw(p, name, dark, values, send) {
 	return { name, w: p.devicewidth, h: 169, ops };
 }
 
-const main = patch("Riffle.amxd");
-const port = patch("Riffle Port.amxd");
+const main = patch("riffle.amxd");
+const port = patch("riffle-port.amxd");
 const LONG = { voices: "Synths", grid: "Grid", rot: "Players", right: "Ring Right Hand", left: "Ring Left Hand", one: "One Voice", dyn: "Accents", hands: "By Hand", line: "Line" };
 function song(name, over = {}) {
 	const g = defaultSong();

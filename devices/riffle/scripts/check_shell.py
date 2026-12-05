@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Structural checks of `Riffle.amxd` and `Riffle Port.amxd` without Max. The expectations below are written out here, not
+"""Structural checks of `riffle.amxd` and `riffle-port.amxd` without Max. The expectations below are written out here, not
 imported from the generator. What the patch does is checked by js/test/device.test.ts, which runs both files in a small interpreter.
 
 Checked: device type and size; every parameter (class, names, type, range or items, default, visibility, rect); info texts in all
@@ -60,8 +60,8 @@ PORT = {
     "Octave": (N, "octave", "Octave", I, (-3, 3), 0, None, [4, 132, 64, 16]),
     "Gate": (N, "gate", "Gate", F, (10, 200), 100, None, [4, 148, 64, 16]),
 }
-FACES = {"Riffle.amxd": {"riffle_face.js": [0, 0, 596, 169], "riffle_side.js": [596, 0, 124, 169]},
-         "Riffle Port.amxd": {"riffle_portface.js": [0, 0, 72, 169]}}
+FACES = {"riffle.amxd": {"riffle_face.js": [0, 0, 596, 169], "riffle_side.js": [596, 0, 124, 169]},
+         "riffle-port.amxd": {"riffle_portface.js": [0, 0, 72, 169]}}
 # object name -> (inlets, outlets); None = depends on the arguments. Ports from Max-saved boxes (m4l-boxref, 2026-12-03)
 PORTS = {"metro": (2, 1), "qmetro": (2, 1), "transport": (2, 9), "plugsync~": (1, 9), "peek~": (3, 1), "buffer~": (1, 2), "flush": (2, 2),
          "noteout": (3, 0), "ctlout": (3, 0), "midiin": (1, 1), "midiout": (2, 0), "midiparse": (1, 8), "midiformat": (7, 2), "delay": (2, 1),
@@ -281,7 +281,7 @@ def check(path: Path, expect: dict, width: float, title: str) -> Check:
 
 
 def main() -> int:
-    res = [check(DEVICE / "Riffle.amxd", MAIN, 720.0, "Riffle"), check(DEVICE / "Riffle Port.amxd", PORT, 72.0, "Riffle Port")]
+    res = [check(DEVICE / "riffle.amxd", MAIN, 720.0, "Riffle"), check(DEVICE / "riffle-port.amxd", PORT, 72.0, "Riffle Port")]
     for c in res:
         for e in c.errors:
             print(f"check_shell: {e}")

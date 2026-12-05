@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Bootstrap of the shells of Riffle: `Riffle.amxd` (the main device) and `Riffle Port.amxd` (the receiver). Both are MIDI
+"""Bootstrap of the shells of Riffle: `riffle.amxd` (the main device) and `riffle-port.amxd` (the receiver). Both are MIDI
 effects. Nothing here is drawn by hand: the script writes the whole patch (docs/build-notes.md R1 .. R28).
 
 Starts from Live's own template (Max MIDI Effect.amxd) and builds
@@ -28,7 +28,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 DEVICE = HERE.parent
 TEMPLATE = Path("/Applications/Ableton Live 12 Suite.app/Contents/App-Resources/Misc/Max Devices/Max MIDI Effect.amxd")
-MAIN_FILE, PORT_FILE = "Riffle.amxd", "Riffle Port.amxd"
+MAIN_FILE, PORT_FILE = "riffle.amxd", "riffle-port.amxd"
 
 FONT, FS = "Ableton Sans Medium", 9.5
 U_INT, U_PCT = 0, 5

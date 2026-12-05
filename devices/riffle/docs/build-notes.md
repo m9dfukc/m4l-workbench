@@ -238,13 +238,13 @@ font, the processor load. All of it is in [`../TODO.md`](../TODO.md) (check 59 a
 
 **First:** put a limiter on the master track and turn the monitor down. Use quiet synths.
 
-1. Open an empty Set. Set the scale to D Dorian. Load `devices/riffle/Riffle.amxd` on a MIDI track. Put one quiet synth behind it.
+1. Open an empty Set. Set the scale to D Dorian. Load `devices/riffle/riffle.amxd` on a MIDI track. Put one quiet synth behind it.
    Look at the Max console. **Report:** any line with "riffle", "v8", "expr" or "gate" in it.
 2. **Look first:** the big letters must read A A B A. If not, tell us (R23). Press play. Does the line move, is the figure of the playing synth inverted? **Report:** steady or wobbling, missing notes.
 3. Stop, start, start in the middle, make a loop of one bar, change the tempo while it plays. **Report:** any note that hangs.
 4. Draw: drag over the field, click in the top and bottom row, change the tune. **Report:** gestures that do not work.
 5. Press R and L with the mouse while it plays. Switch *By Hand* on and play. **Report:** late or lost notes.
-6. Set *Out* to Ports. Make three MIDI tracks with a synth and `Riffle Port.amxd` each, voices 1, 2, 3. Set Synths to 3.
+6. Set *Out* to Ports. Make three MIDI tracks with a synth and `riffle-port.amxd` each, voices 1, 2, 3. Set Synths to 3.
    **Report:** does every synth play only its notes, together, on time?
 7. Put a second Riffle on another track and give it letter B. Then give it A: its letter is struck out, and the ports keep the first pattern.
    While it plays: switch Riffle off, on; stop, then delete a port. **Report:** hanging notes, what the ports play.

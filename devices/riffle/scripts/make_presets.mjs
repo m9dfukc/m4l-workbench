@@ -11,7 +11,7 @@ import { encodeState, IDS } from "../js/src/score_model.ts";
 const dir = join(dirname(fileURLToPath(import.meta.url)), "..", "presets");
 const check = process.argv.includes("--check");
 const LONG = { right: "Ring Right Hand", left: "Ring Left Hand" };
-const files = { "presets.json": { faces: { R: { shell: "Riffle.amxd", release: "Riffle" } }, ui_state: [] } };
+const files = { "presets.json": { faces: { R: { shell: "riffle.amxd", release: "Riffle" } }, ui_state: [] } };
 const patterns = {};
 const title = (n) => n[0].toUpperCase() + n.slice(1);
 

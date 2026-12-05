@@ -24,7 +24,7 @@ def main() -> int:
     patterns = json.loads((DEVICE / "presets/patterns.json").read_text())
     if list(patterns) != names:
         errors.append(f"patterns.json: {list(patterns)} != {names}")
-    scenes = mp.shell_params(DEVICE, "Riffle.amxd")["Scene"]["parameter_enum"][1:]
+    scenes = mp.shell_params(DEVICE, "riffle.amxd")["Scene"]["parameter_enum"][1:]
     if scenes != names:
         errors.append(f"the Scene list {scenes} != {names}")
     for n, v in patterns.items():

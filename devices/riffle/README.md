@@ -40,7 +40,7 @@ plays the next note. Riffle makes no sound of its own.
 
 ## Install and requirements
 
-- There is no release yet. Clone the repository and drag `devices/riffle/Riffle.amxd` and `devices/riffle/Riffle Port.amxd`
+- There is no release yet. Clone the repository and drag `devices/riffle/riffle.amxd` and `devices/riffle/riffle-port.amxd`
   from the folder into Live. Keep the files together: the devices need the `.js` files beside them.
 - Made for Live 12 with Max for Live (Max 9.1.5 and later). Not tested in Live yet.
 
@@ -48,8 +48,8 @@ plays the next note. Riffle makes no sound of its own.
 
 | File | Where | What |
 |---|---|---|
-| `Riffle.amxd` | one MIDI track | the sequencer. With Out on Track or Both it also plays all voices on its own track. |
-| `Riffle Port.amxd` | the MIDI track of each synth | plays one voice. The big figure is the voice, inverted while it sounds, grey while no Riffle is found. |
+| `riffle.amxd` | one MIDI track | the sequencer. With Out on Track or Both it also plays all voices on its own track. |
+| `riffle-port.amxd` | the MIDI track of each synth | plays one voice. The big figure is the voice, inverted while it sounds, grey while no Riffle is found. |
 
 Riffle and its ports find each other by the letter **Group**. **Give a second Riffle in the same Set another letter.** If two have
 the same letter, the one that was there first leads: the ports play its pattern. The letter of the other one is struck out. It still
@@ -142,7 +142,7 @@ Group and Octave are in the tables above.
 
 ### Stored with the Set, not automated
 
-<!-- params-hidden: Riffle.amxd = Riffle, Riffle Port.amxd = Port -->
+<!-- params-hidden: riffle.amxd = Riffle, riffle-port.amxd = Port -->
 | Parameter | Values | Kind | What it does |
 |---|---|---|---|
 | Slot 1 (only Riffle) | A · B · C · D · None | not stored | Which line plays here. The line itself is kept, also when it is not in the order. None takes this place away. |
@@ -199,7 +199,7 @@ card magic: <https://en.wikipedia.org/wiki/Gilbreath_shuffle>. Licence: MIT ([`L
 
 ```
 devices/riffle/
-├── Riffle.amxd, Riffle Port.amxd   # the devices (unfrozen)
+├── riffle.amxd, riffle-port.amxd   # the devices (unfrozen)
 ├── riffle_*.js                     # generated from js/src
 ├── js/                             # sources and Node tests
 ├── presets/                        # the ten patterns as JSON
