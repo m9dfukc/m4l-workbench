@@ -16,6 +16,7 @@ device checks, done log. Which item goes where: `AGENTS.md` "TODO files". Eviden
 | `automata` (Automata 10: an instrument on the user's own cellular automaton; a classical and a text device planned on one engine): the classical device is released as 0.1.0-alpha.1 (2026-12-03); next: the checks that were not done before it | [`devices/automata/TODO.md`](devices/automata/TODO.md) |
 | `stringline` (Stringline: an instrument for eight voices that take turns; the picture is a train timetable): built in the night of 2026-12-03, `tools/check.sh stringline` OK; **never loaded in Max or Live** | [`devices/stringline/TODO.md`](devices/stringline/TODO.md) |
 | `riffle` (Riffle and Riffle Port: a MIDI sequencer that deals one tune out to up to eight synths): built in the night of 2026-12-03, `tools/check.sh riffle` OK; **never loaded in Max or Live** | [`devices/riffle/TODO.md`](devices/riffle/TODO.md) |
+| `corral` (Corral: a MIDI sequencer on the Tonnetz; fenced notes, the loop is the ring of chords around them): stage 1 built 2026-12-05 (shell, player, stored pattern, the prototype's face; no Keys, no Port yet), `tools/check.sh corral` OK; **never loaded in Max or Live** | [`devices/corral/TODO.md`](devices/corral/TODO.md) |
 
 - **Next:** `tg`: the sound against the original (A/B, `devices/tg/TODO.md`), then Key / quantisation. Workbench: check which Max Live runs
   (item "Live's Max" below). Faces: the style guide is decided (`docs/style/style-guide.md` §14,
