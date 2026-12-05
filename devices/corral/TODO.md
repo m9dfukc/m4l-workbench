@@ -17,6 +17,10 @@ The open checks carry the numbers 91 to 104. They count on across all TODO files
 
 - [ ] **1. First load in Live** (checks 91 to 96; they decide whether the design holds), then 97 to 104.
 - [ ] **2. Fix what it finds.** Listen to the scenes of the prototype (set them by hand for now).
+- [ ] **2a. The face's cost while playing** (check 101): font and colour caching in `canvas_max.ts` and Live's theme asked once a
+      second halved it: **t1, re-measured:** playing with Corral visible 52-58 %, hidden 37-41 %, stopped 40-41 % of one core (Live's
+      process), so ~13 % of a core for the face while it plays (was ~25 %). Next: draw the static parts (lattice, lane grid, labels)
+      once into an image and redraw only what moves; or fewer pictures a second. Re-measure in Live.
 - [ ] **3. Keys (stage 2, Q8):** Fence and Move through the script (the held set rewrites the score); Step in the patch at high
       priority, the script writing the next chord ahead (concept §21.7). Step only while the transport runs in 0.1 (Q4).
 - [ ] **4. The Port (phase 2, Q2):** decide its name and folder; Corral's core only, a neutral bus name, a type tag
@@ -29,13 +33,22 @@ The open checks carry the numbers 91 to 104. They count on across all TODO files
 **First: does it work at all?**
 
 - [ ] **91** `corral.amxd` loads without an error line in the Max console, on Max 9.1.5 and on 9.2.1. The face draws.
-- [ ] **92** The notes lie on the grid and match the lanes: the now line passes a bar when its note sounds. Compare a recorded clip
-      with the lanes for scene "minor" and "together".
-- [ ] **93** Start, stop, start in the middle, loop jump, tempo change while playing: right notes, nothing hangs.
+      **9.1.5 done** (t1, 2026-12-05: clean, the face draws; testlog/corral/2026-12-05.md). 9.2.1 open.
+- [x] **92** The notes lie on the grid and match the lanes. **t1:** the probe's log = the core's notes, 0.0 ticks off, velocities and
+      note-offs exact (default pattern, C Major; also with changed Rate, Length, One Voice, Speed). Scenes "minor" and "together": open.
+- [x] **93** Start, stop, start in the middle, loop jump, tempo change while playing: right notes, nothing hangs. **t1:** all of them.
 - [ ] **94** Off, on, delete, duplicate, undo, freeze track: nothing hangs. With the device off, does Live end its notes (as Riffle's 82)?
+      **t1:** off ends the sounding notes at once (the note-offs pass in Live 12.4.16), on plays on. Delete and undo of the device:
+      it comes back with its loops. Duplicate, freeze, delete while playing: open.
 - [ ] **95** Save and reopen the Set: the loops are back. One gesture = one step of Live's undo; Alt-click on a Form number (remove)
       comes back with Cmd-Z. Does a stored edit disturb the sound?
+      **t1:** a click and a drag (the loop moved) are one undo step each; Alt-click on Form 2 removes the loop and Cmd-Z brings it
+      back; undo and redo bring the right loops back; the saved Set holds them. **Found and fixed:** an undo back to before the
+      first edit (the empty Pattern) left the loops on the face while the Set kept none; now the empty Pattern is the default
+      pattern (B6). Open: a real close and reopen, the sound (no synth in t1).
 - [ ] **96** Live's scale, root note and Scale Mode are followed, also while it plays; Scale Mode off plays chromatic.
+      **t1:** Scale Mode off while playing: chromatic from the next notes; the face follows Live's C Major at load. Root and scale change:
+      open (Live's root and scale menus close at once under remote control; needs the user, or a LiveAPI probe that sets them).
 
 **Then: the face**
 
@@ -43,11 +56,16 @@ The open checks carry the numbers 91 to 104. They count on across all TODO files
 - [ ] **98** The see-through boxes: a click on Play, One Voice, a voice name toggles; Octave, Rate, Length, Speed drag; what does a
       double-click do on them (the prototype set the default)? Hold's click reaches the face. Automation dots, MIDI mapping and
       the blue frame of a mapped box look right on the drawn cells.
+      **t1:** a click on the Hold row sets Hold to 1 (Live's parameter follows; loop 2 dims). The rest: open.
 - [ ] **99** The settings: the glyph opens the sheet; Swing and Turn work in it; a click on the column closes it and does nothing
       else; a click on the paper or the lanes closes it too.
+      **t1:** the glyph opens the sheet (Notes, Round, Keys, Out, Feel, Group, Clear all loops); Swing drags (50 % -> 63 %), Turn
+      toggles (Left -> Right); a click on the column closes it and "In turn" stays. Open: a click on the paper or the lanes.
 - [ ] **100** Info View: every box shows its text. Over the paper, does Live's Info View follow the face's annotation while the
       mouse moves (Q7, an experiment), or only after the mouse leaves and comes back?
 - [ ] **101** Processor load of the face at up to 25 pictures a second, device visible and hidden.
+      **t1:** audio CPU 1 %; the first build took about 25 % of a core more while Corral played visibly (76 % vs 51 %); after the
+      caching (Next 2a) about 13 % (playing: visible 52-58 %, hidden 37-41 %). Open: Next 2a, other themes, 2x, Max 9.2.1.
 
 **Details**
 
@@ -66,5 +84,13 @@ The open checks carry the numbers 91 to 104. They count on across all TODO files
 
 ## Done log
 
+- **2026-12-05** Check 95 in t1 (foreground, by remote control): the store probe `test/probe/store-probe.amxd` showed that Live
+  stores and undoes a Stored Only Blob on every write path we use; Corral's only fault was the ignored empty Pattern (fixed,
+  B6; Node test "Live's undo"). The face's font and colour caching halved its cost while playing (~13 % of a core, was ~25 %).
+  The settings sheet works (Swing drags, Turn toggles, a click on the column only closes it).
+
+- **2026-12-05** t1 by remote control (Live 12.4.16, Max 9.1.5): loads clean; notes = the core's on the tick; start, stop, loop,
+  tempo, Scale Mode, device off/on, parameters all right; the face costs ~25 % of a core while playing. Test probe and compare
+  script in `test/probe/`.
 - **2026-12-05** Stage 1: shell, clock and player, stored pattern, face (one v8ui, see-through boxes), settings, Live's scale,
   README, build notes, face record. Node tests (22) and `check_shell.py` (3396 checks) pass; `tools/check.sh corral` passes.

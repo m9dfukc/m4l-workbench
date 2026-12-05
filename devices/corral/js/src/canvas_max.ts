@@ -38,8 +38,17 @@ export class MgCanvas implements Canvas2D {
 	private face = FONT;
 	private fontText = "";
 	private g: any;
+	/** the font mgraphics has now, in this picture ("" = none yet): select_font_face only when it changes */
+	private applied = "";
+	/** text widths by font and text, kept across pictures (the fonts do not change) */
+	private widths = new Map<string, number>();
+	private colours = new Map<string, number[]>();
 	constructor(g: any) {
 		this.g = g;
+	}
+	/** a new picture: mgraphics starts it with its own state */
+	reset(): void {
+		this.applied = "";
 	}
 	get font(): string {
 		return this.fontText;
@@ -52,12 +61,31 @@ export class MgCanvas implements Canvas2D {
 		this.face = FONTS[m && m[1] ? m[1] : "500"] ?? FONT;
 	}
 	private source(c: string): void {
-		const [r, g, b, a] = parseColor(c);
-		this.g.set_source_rgba(r, g, b, a * this.globalAlpha);
+		let rgba = this.colours.get(c);
+		if (!rgba) {
+			rgba = parseColor(c);
+			if (this.colours.size > 512) this.colours.clear();
+			this.colours.set(c, rgba);
+		}
+		this.g.set_source_rgba(rgba[0], rgba[1], rgba[2], rgba[3] * this.globalAlpha);
 	}
 	private setFont(): void {
+		const key = this.face + "|" + this.size;
+		if (key === this.applied) return;
+		this.applied = key;
 		this.g.select_font_face(this.face);
 		this.g.set_font_size(this.size);
+	}
+	private width(s: string): number {
+		const key = this.face + "|" + this.size + "|" + s;
+		let w = this.widths.get(key);
+		if (w === undefined) {
+			this.setFont();
+			w = Number(this.g.text_measure(s)[0]);
+			if (this.widths.size > 4096) this.widths.clear();
+			this.widths.set(key, w);
+		}
+		return w;
 	}
 	fillRect(x: number, y: number, w: number, h: number): void {
 		this.source(this.fillStyle);
@@ -136,16 +164,15 @@ export class MgCanvas implements Canvas2D {
 		this.g.stroke();
 	}
 	measureText(s: string): TextMetrics {
-		this.setFont();
-		return { width: Number(this.g.text_measure(String(s))[0]) };
+		return { width: this.width(String(s)) };
 	}
 	fillText(s: string, x: number, y: number): void {
-		this.setFont();
 		let dx = 0;
 		if (this.textAlign === "center" || this.textAlign === "right" || this.textAlign === "end") {
-			const w = Number(this.g.text_measure(String(s))[0]);
+			const w = this.width(String(s));
 			dx = this.textAlign === "center" ? -w / 2 : -w;
 		}
+		this.setFont();
 		this.source(this.fillStyle);
 		this.g.move_to(x + dx, y);
 		this.g.show_text(String(s));

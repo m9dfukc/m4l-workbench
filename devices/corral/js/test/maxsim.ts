@@ -352,6 +352,16 @@ export class Device {
 		if (!n) throw new Error("no ubutton " + varname);
 		n.out(1, B);
 	}
+	/** Live sets a Blob parameter (undo, a preset): its dict holds the value and sends its own name [measured: store probe,
+	 *  testlog/corral/2026-12-05.md t1] */
+	restoreBlob(long: string, value: object): void {
+		const n = this.nodes.find((x) => x.box.text?.startsWith("dict ") && (x.box as any).saved_attribute_attributes?.valueof?.parameter_longname === long);
+		if (!n) throw new Error("no Blob parameter " + long);
+		const name = this.local(n.box.text!.split(/\s+/)[1]);
+		this.dicts.set(name.replace(/^#\d+_/, ""), value);
+		n.out(0, { s: "dictionary", a: [name] });
+		this.world.runLow();
+	}
 	/** a message from a face script to the patch */
 	fromFace(script: string, ...a: (number | string)[]): void {
 		for (const n of this.nodes) if (n.box.filename === script) n.out(0, msgOf(a));

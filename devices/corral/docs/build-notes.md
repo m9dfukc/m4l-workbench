@@ -97,10 +97,15 @@ Rates (three Rates, three Lengths), Voices (three Voices, three Octaves).
 **B6. The stored pattern.** `dict ---crstate` is a parameter (Long Name "Pattern", Blob, stored only). It holds the loops as text
 under the key `state`: `{"v": 1, "parts": [...]}` (fenced notes, start chord, move, mute, step functions; Q5). The face sends each
 edit; the script stores it once per gesture, when the mouse is let go, so one gesture should be one step of Live's undo
-[open: 95]. At load the script restores it before its first rebuild; a `dictionary` message (undo, a preset) restores it again,
-the script's own echo is ignored. `decodeState` refuses anything malformed (then the device keeps its pattern and says so in the
-console) and migrates older forms (nudges in 1/16 before the prototype's round 7). *Tested:* every scene comes back as stored; a
-second device opened from the stored dict plays the same notes.
+[measured: t1, a click, a drag, an Alt-click]. At load the script restores it before its first rebuild; a `dictionary` message (undo, a preset) restores it again,
+the script's own echo is ignored. **An empty store is the default pattern** (one loop, C and G): a new device starts with one,
+and Live's undo back to before the first edit puts one back. Keeping the loops then would show a pattern that the Set does not
+keep [measured: t1, Live 12.4.16 with Max 9.1.5, testlog/corral/2026-12-05.md "check 95"]. `decodeState` refuses anything
+malformed (then the device keeps its pattern and says so in the console) and migrates older forms (nudges in 1/16 before the
+prototype's round 7). *Tested:* every scene comes back as stored; a second device opened from the stored dict plays the same
+notes; Live's undo (the dict gets the older value and sends its name) brings the older pattern back, and the empty value the
+default one. *In Live (t1):* a click, a drag and an Alt-click on a Form number are one undo step each; undo, redo, delete and undo
+of the device bring the right loops back; the saved Set holds them [measured: same log].
 
 ## 5. The face
 

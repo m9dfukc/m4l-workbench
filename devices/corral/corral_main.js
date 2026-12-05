@@ -1274,7 +1274,11 @@ function store() {
 function restore(name) {
   const d = new Dict(name);
   const raw = d.get("state");
-  if (raw === null || raw === void 0) return false;
+  if (raw === null || raw === void 0) {
+    s = core.init();
+    stored = "";
+    return true;
+  }
   const text = Array.isArray(raw) ? raw.join(" ") : String(raw);
   const t = decodeState(text);
   if (!t) {

@@ -16,7 +16,7 @@ device checks, done log. Which item goes where: `AGENTS.md` "TODO files". Eviden
 | `automata` (Automata 10: an instrument on the user's own cellular automaton; a classical and a text device planned on one engine): the classical device is released as 0.1.0-alpha.1 (2026-12-03); next: the checks that were not done before it | [`devices/automata/TODO.md`](devices/automata/TODO.md) |
 | `stringline` (Stringline: an instrument for eight voices that take turns; the picture is a train timetable): built in the night of 2026-12-03, `tools/check.sh stringline` OK; **never loaded in Max or Live** | [`devices/stringline/TODO.md`](devices/stringline/TODO.md) |
 | `riffle` (Riffle and Riffle Port: a MIDI sequencer that deals one tune out to up to eight synths): built in the night of 2026-12-03, `tools/check.sh riffle` OK; **never loaded in Max or Live** | [`devices/riffle/TODO.md`](devices/riffle/TODO.md) |
-| `corral` (Corral: a MIDI sequencer on the Tonnetz; fenced notes, the loop is the ring of chords around them): stage 1 built 2026-12-05 (shell, player, stored pattern, the prototype's face; no Keys, no Port yet), `tools/check.sh corral` OK; **never loaded in Max or Live** | [`devices/corral/TODO.md`](devices/corral/TODO.md) |
+| `corral` (Corral: a MIDI sequencer on the Tonnetz; fenced notes, the loop is the ring of chords around them): stage 1 built 2026-12-05 (shell, player, stored pattern, the prototype's face; no Keys, no Port yet), `tools/check.sh corral` OK; first load in Live (t1, by remote control, no synth): clean, the notes are the core's, store and undo work after one fix; listening, the face's gestures and 9.2.1 open | [`devices/corral/TODO.md`](devices/corral/TODO.md) |
 
 - **Next:** `tg`: the sound against the original (A/B, `devices/tg/TODO.md`), then Key / quantisation. Workbench: check which Max Live runs
   (item "Live's Max" below). Faces: the style guide is decided (`docs/style/style-guide.md` §14,
@@ -48,6 +48,11 @@ device checks, done log. Which item goes where: `AGENTS.md` "TODO files". Eviden
       width or show an extra panel, Live's device "expand" behaviour). Then a design per device (face
       drawn at 1×, Gemini, the user). Relates to tg's per-voice X/Y outputs of the original (dropped for
       v0.1, `devices/tg/docs/port-decisions.md`).
+- [ ] **A Blob restored empty (Live's undo back to before the first write):** Live then puts the empty value back into the
+      parameter dict, and a device that ignores an empty restore keeps showing what the Set no longer holds. Corral resets to
+      its default pattern since 2026-12-05 (check 105, `devices/corral/docs/build-notes.md` B6). Aliasing's `Table` and
+      Automata 10's `State` still ignore it [code: `aliasing_display.ts` `dictionary()`, `automata_state.ts` `dictionary()`]:
+      decide per device what the empty value means (the shapes from the parameters, a fresh seed) and handle it.
 - [ ] **Bare `if` conditions in the released engines (audit):** gen~ drops a block silently when
       its condition is a bare variable that was first set to a constant and later reassigned at
       the top level [measured: Max 9.2.1, 2026-12-02, `devices/automata/docs/display-probe.md` §7;
@@ -124,7 +129,7 @@ device checks, done log. Which item goes where: `AGENTS.md` "TODO files". Eviden
 Max and Live behaviour every device relies on; device-specific checks are in the device's `TODO.md`.
 Answer these with the first `live-test` sessions; each needs a log reference when closed. The
 numbers are shared with the device files (aliasing: 6, 8, 12; tg: 17–21, 23–26; Stringline: 38–58;
-Riffle: 59–84) and docs cite them; a new check takes the next free number (91; 27–36 are taken on
+Riffle: 59–84; Corral: 91–104) and docs cite them; a new check takes the next free number (106; 27–36 are taken on
 branches `fsm` and `fsm-tg`).
 
 | # | Check | Why |
@@ -152,6 +157,7 @@ branches `fsm` and `fsm-tg`).
 | 88 | Clip `root_note`, `scale_name`, `scale_mode`, `scale_intervals` (Live 12.4.15): get and observe on a Session clip and on arrangement clips (S4) | per-track following |
 | 89 | A tuning system loaded: what do the Song's scale properties report? (S5) | the fallback rule |
 | 90 | A `live.text` whose colour is bound to `themecolor.live_scale_awareness` in the bundled Max 9.1.5: does it follow Live's theme? (S6; only if a device ever shows Live's scale toggle, which Corral does not, U25) | colour of a scale toggle |
+| 105 | A Stored Only Blob written from the device: does Live keep it in the Set and in its undo? — **answered (yes):** six write paths (a `dict ---name` or a fixed-name dict fed `dictionary <scratch>`, a dict written by name then banged, a dict fed `parse <json>`, a `v8` in Parameter Mode with `getvalueof`/`notifyclients`, a `pattr`) all land in the saved Set, JSON inside a string included; one Cmd-Z puts all six back and each object sends the restored value (dicts their name, `v8` `setvalueof`); the `---` name does not hide a parameter dict from Live [measured: Live 12.4.16, bundled Max 9.1.5, store probe `devices/corral/test/probe/store-probe.amxd`, testlog/corral/2026-12-05.md "t1, follow-up: check 95"]. Open: a real close and reopen (delete and undo of the device restored it), presets | every device's stored state (Corral's Pattern, Aliasing's Table, Automata 10's State) |
 
 ## Done
 

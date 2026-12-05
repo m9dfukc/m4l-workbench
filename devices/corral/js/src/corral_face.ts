@@ -82,8 +82,15 @@ function look(): void {
 		// no max.getcolor (preview): the dark palette
 	}
 }
+let looked = 0;
 function paint_(): void {
-	look();
+	// Live's theme colours: asked once a second, not in every picture (check 101)
+	const now = Date.now();
+	if (now - looked > 1000) {
+		looked = now;
+		look();
+	}
+	g.reset();
 	drawFace(kit, view, colours);
 	const open = !!view.ui.menu;
 	if (open !== menuShown) {

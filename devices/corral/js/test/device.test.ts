@@ -219,6 +219,42 @@ test("the face's edit is stored once per gesture, and a reopened Set plays it", 
 	assert.deepEqual(pair(w2.log), pair(w.log));
 });
 
+test("Live's undo: the stored pattern before comes back; back to the empty Pattern is the default pattern", () => {
+	const cs = cases()[0];
+	const w = new World(3);
+	w.root = cs.host.root;
+	w.scale = cs.host.scale.slice();
+	const d = new Device(w, FILE, "corral"); // a new device: the Pattern is empty
+	d.load(valuesOf(cs));
+	const a: State = { parts: [{ hubs: [[0, 0], [1, 0], [0, 1]], start: null }], hold: -1 };
+	const b: State = { parts: [{ hubs: [[0, 0], [1, 0], [0, 1]], start: null }, { hubs: [[4, 0]], start: null }], hold: -1 };
+	d.fromFace(FACE, "edit", 1, encodeState(a));
+	d.fromFace(FACE, "edit", 1, encodeState(b));
+	w.wait(20);
+	const shown = () => d.faces.get(FACE)!.filter((m) => m.s === "state").at(-1)!.a[0];
+	const plays = (s: State) => {
+		w.log.length = 0;
+		w.start(0);
+		w.run(48 * 8 * 10);
+		w.stop();
+		assert.deepEqual(pair(w.log), track(coreEvents({ ...cs, state: s }, 0, 48 * 8), 48 * 8 * 10));
+	};
+	// the edit before: Live puts the older value back into the dict
+	d.restoreBlob("Pattern", { state: encodeState(a) });
+	w.wait(20);
+	assert.equal(shown(), encodeState(a));
+	plays(a);
+	// back to before the first edit: the empty value, which is the default pattern (check 95)
+	d.restoreBlob("Pattern", {});
+	w.wait(20);
+	assert.equal(shown(), encodeState(core.init()));
+	plays(core.init());
+	// and the next edit is stored again
+	d.fromFace(FACE, "edit", 1, encodeState(a));
+	w.wait(20);
+	assert.ok([...d.dicts.entries()].some(([k, v]) => k.endsWith("crstate") && v?.state === encodeState(a)), "stored after the undo");
+});
+
 test("Live's scale: a change while it plays is followed; Scale Mode off plays chromatic", () => {
 	const cs = cases()[0];
 	const { w } = setup(cs);

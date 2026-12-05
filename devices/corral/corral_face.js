@@ -37,7 +37,16 @@ var MgCanvas = class {
     this.size = 9.5;
     this.face = FONT;
     this.fontText = "";
+    /** the font mgraphics has now, in this picture ("" = none yet): select_font_face only when it changes */
+    this.applied = "";
+    /** text widths by font and text, kept across pictures (the fonts do not change) */
+    this.widths = /* @__PURE__ */ new Map();
+    this.colours = /* @__PURE__ */ new Map();
     this.g = g3;
+  }
+  /** a new picture: mgraphics starts it with its own state */
+  reset() {
+    this.applied = "";
   }
   get font() {
     return this.fontText;
@@ -50,12 +59,31 @@ var MgCanvas = class {
     this.face = FONTS[m && m[1] ? m[1] : "500"] ?? FONT;
   }
   source(c) {
-    const [r, g3, b, a] = parseColor(c);
-    this.g.set_source_rgba(r, g3, b, a * this.globalAlpha);
+    let rgba = this.colours.get(c);
+    if (!rgba) {
+      rgba = parseColor(c);
+      if (this.colours.size > 512) this.colours.clear();
+      this.colours.set(c, rgba);
+    }
+    this.g.set_source_rgba(rgba[0], rgba[1], rgba[2], rgba[3] * this.globalAlpha);
   }
   setFont() {
+    const key = this.face + "|" + this.size;
+    if (key === this.applied) return;
+    this.applied = key;
     this.g.select_font_face(this.face);
     this.g.set_font_size(this.size);
+  }
+  width(s) {
+    const key = this.face + "|" + this.size + "|" + s;
+    let w = this.widths.get(key);
+    if (w === void 0) {
+      this.setFont();
+      w = Number(this.g.text_measure(s)[0]);
+      if (this.widths.size > 4096) this.widths.clear();
+      this.widths.set(key, w);
+    }
+    return w;
   }
   fillRect(x, y, w, h) {
     this.source(this.fillStyle);
@@ -134,16 +162,15 @@ var MgCanvas = class {
     this.g.stroke();
   }
   measureText(s) {
-    this.setFont();
-    return { width: Number(this.g.text_measure(String(s))[0]) };
+    return { width: this.width(String(s)) };
   }
   fillText(s, x, y) {
-    this.setFont();
     let dx = 0;
     if (this.textAlign === "center" || this.textAlign === "right" || this.textAlign === "end") {
-      const w = Number(this.g.text_measure(String(s))[0]);
+      const w = this.width(String(s));
       dx = this.textAlign === "center" ? -w / 2 : -w;
     }
+    this.setFont();
     this.source(this.fillStyle);
     this.g.move_to(x + dx, y);
     this.g.show_text(String(s));
@@ -3655,8 +3682,14 @@ function look() {
   } catch (e) {
   }
 }
+var looked = 0;
 function paint_() {
-  look();
+  const now = Date.now();
+  if (now - looked > 1e3) {
+    looked = now;
+    look();
+  }
+  g2.reset();
   drawFace(kit, view, colours);
   const open = !!view.ui.menu;
   if (open !== menuShown) {

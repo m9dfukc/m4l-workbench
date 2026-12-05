@@ -119,6 +119,16 @@ thread ("do not name it with a random `---` name or Live cannot find it again"),
 resolved name for a parameter-enabled dict is Live's concern, **[open]** whether the forum remark applies to a
 named parameter dict (aliasing t5 shows it).
 
+**Update 2026-12-05 [measured: Live 12.4.16, bundled Max 9.1.5, store probe `devices/corral/test/probe/store-probe.amxd`,
+testlog/corral/2026-12-05.md "t1, follow-up: check 95"; root `TODO.md` check 105]:** the forum remark does not hold for a
+parameter dict. M1 with `dict ---name` fed `dictionary <scratch>` lands in the saved Set, and so do a fixed-name dict, a dict
+written by name and banged, a dict fed `parse <json>`, a `v8` in Parameter Mode (`getvalueof` + `notifyclients`, M3 without a
+pattr) and a `pattr` (M2). JSON inside a string survives with its escaped quotes. One Cmd-Z restores the older value of all six
+written in one go, and each object then sends it (a dict its own name, `v8` `setvalueof`). Undo back to before the first write
+restores the **empty** value, so a device must treat an empty restore as its default state (Corral B6). A device that writes
+once at mouse-up gets one undo step per gesture (Corral: a click, a drag, an Alt-click). Still open: a real close and reopen,
+presets (P3), periodic writes (P1 (b)).
+
 ## 1.2 When to capture
 
 **Is there a save-time notification? No documented one.**

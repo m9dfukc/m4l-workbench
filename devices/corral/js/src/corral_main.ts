@@ -78,10 +78,16 @@ function store(): void {
 	outlet(2, "dictionary", storeDict.name);
 	expectEcho = false;
 }
+/** the stored pattern into s. An empty store is the default pattern: a new device has one, and Live's undo back to before
+ *  the first edit restores one; keeping the loops then would show a pattern that the Set does not keep (check 95). */
 function restore(name: string): boolean {
 	const d = new Dict(name);
 	const raw: any = d.get("state");
-	if (raw === null || raw === undefined) return false;
+	if (raw === null || raw === undefined) {
+		s = core.init();
+		stored = "";
+		return true;
+	}
 	const text = Array.isArray(raw) ? raw.join(" ") : String(raw);
 	const t = decodeState(text);
 	if (!t) {
