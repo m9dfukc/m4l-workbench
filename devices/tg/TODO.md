@@ -32,6 +32,18 @@ checks in Max/Live, then the done log. Evidence markers as in `AGENTS.md`.
 
 ## Next
 
+- [ ] **Face review against the style guide (the first of all devices; user, 2026-12-05):** the items of
+      `docs/style/style-guide.md` §13 "Tangled Geometry" (decisions in §14): the monochrome kit (value-tone
+      arcs, the quiet ring, light value tone `#080808`, rest tones as alpha, the true minus), from a tokens
+      module generated from `tokens.json` (Q3, built with this review); the sync flash in the text tone (G6
+      changed); the hero arc (Damping) and a modulated dial drawn in light against the quiet ring, where
+      the accent and the modulation colour fall under 3 : 1, and decided (guide F1); the read heads light
+      (freq) and dark (amp) at full band height, with the band's brightness range and the parked head drawn
+      first; whether a Sync menu can flash while inactive (guide §7.3); row labels painted instead of
+      `live.comment`; captions at the baseline of their height (13 px: 10, today 11); the resets' hit zones
+      13 px; new README images. Drawn at 1x, light and dark, before it is built; `check_face.py` warnings
+      for tg at zero or excepted afterwards.
+
 - [ ] **The sound against the original: more metallic (user's A/B, 2026-12-01).** With the same snapshot
       in Live, the device sounds more metallic, the Reaktor original fuller, rounder, "simply better" —
       also with AA 4× (so aliasing in the voices is not the main cause). Suspects, in order [hypothesis]:

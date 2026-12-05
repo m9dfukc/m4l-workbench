@@ -702,10 +702,11 @@ FIG.roles = (root) => {
 	d.className = "fig";
 	let h = `<div class="fighead"><span class="t">Roles</span><span class="m">one meaning each; "theme" roles come from Live at paint time (fallback shown)</span></div><div class="swatches swrow">`;
 	for (const [k, v] of Object.entries(T.roles)) if (!k.startsWith("$")) h += swatch(k + (v.theme ? ` (${v.theme})` : ""), v.dark, v.light, v.use);
-	h += `<div class="sw"><div class="c" style="background:#ff5a00"><span>#ff5a00</span></div><div class="c" style="background:#ff5a00"><span>#ff5a00</span></div><div><div class="n">orange (Automata 10 T)</div><div class="u">the readout window only; the same in both themes</div></div></div>`;
-	h += `</div><div class="sub-h">Mixed tones of the glyphs (panel → text)</div><div class="swatches swrow">`;
+	h += `</div><div class="sub-h">Rest tones of the glyphs: the text tone at an alpha over the real panel (black at 7 % over the surface)</div><div class="swatches swrow">`;
 	const g = T.glyphs;
-	const tone = (t) => [toHex(mix(PAL.dark.panel, PAL.dark.text, t)), toHex(mix(PAL.light.panel, PAL.light.text, t))];
+	const pa = T.frame.panel.bgcolor[3];
+	const realPanel = (th) => mix(PAL[th].bg, [0, 0, 0, 1], pa);
+	const tone = (t) => [toHex(mix(realPanel("dark"), PAL.dark.text, t)), toHex(mix(realPanel("light"), PAL.light.text, t))];
 	for (const [n, t, use] of [["die at rest", g.die.rest, "DICE_REST"], ["reset at rest", g.reset.rest, "RESET_REST"], ["power off", g.power.off, "POWER_OFF"]]) {
 		const [a, b] = tone(t);
 		h += swatch(`${n} (${t})`, a, b, use);

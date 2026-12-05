@@ -4,7 +4,7 @@
 Reads docs/style/tokens.json (the measurable half of docs/style/style-guide.md) and checks every
 .amxd face of a device folder: frame, whole pixels, type, panels, painters, control heights, the
 house dial width, info texts on labels, near misses of the shared grid lines, the README images'
-size, and the painter kits' palette against the tokens.
+size, the painter kits' palette against the tokens, and the palette against the contrast minimums.
 
   errors   rules every face holds today; one fails the check (exit 1)
   warnings deviations to look at; deliberate ones are listed under "exceptions" in tokens.json
@@ -16,7 +16,7 @@ Usage (repo root):
   python3 tools/check_face.py DEVICE [DEVICE ...]     e.g. tg, devices/tg
   python3 tools/check_face.py --all                   every device folder
   options: --json OUT (the analysis for tools/style_page.py), --strict (warnings fail too),
-           --quiet (only the summary line per face and errors)
+           --quiet (only the summary line per face and errors), --contrast (the palette's ratios)
 """
 
 from __future__ import annotations
@@ -441,6 +441,81 @@ def check_kits(tokens: dict, device: str | None) -> dict:
     return {"face": "kits", "findings": F.items}
 
 
+# ---- palette contrast ------------------------------------------------------------------------------
+
+
+def _lum(rgb: tuple[float, float, float]) -> float:
+    c = [x / 12.92 if x <= 0.04045 else ((x + 0.055) / 1.055) ** 2.4 for x in rgb]
+    return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]
+
+
+def _rgb(h: str) -> tuple[float, float, float]:
+    h = h.lstrip("#")
+    return (int(h[0:2], 16) / 255, int(h[2:4], 16) / 255, int(h[4:6], 16) / 255)
+
+
+def _over(fg: tuple, bg: tuple, a: float) -> tuple[float, float, float]:
+    return tuple(f * a + b * (1 - a) for f, b in zip(fg, bg))  # type: ignore[return-value]
+
+
+def contrast(a: tuple, b: tuple) -> float:
+    la, lb = _lum(a), _lum(b)
+    return (max(la, lb) + 0.05) / (min(la, lb) + 0.05)
+
+
+def check_palette(tokens: dict) -> dict:
+    """The palette against the contrast minimums (guide 7.3), on Live's surface and on the panel (black
+    at the panel's alpha over the surface), both themes: value and arc tones, labels, the arc against
+    its ring, inactive text. A minimum broken is an error: the tokens are the target."""
+    F = Findings("palette", tokens.get("exceptions", []))
+    cmin = tokens.get("contrast")
+    if not cmin:
+        return {"face": "palette", "findings": F.items}
+    pal = tokens["palette"]
+    pa = tokens["frame"]["panel"]["bgcolor"][3]
+    ia = tokens["glyphs"]["inactive_alpha"]
+    lo, hi = cmin["inactive"]
+    for th in ("dark", "light"):
+        bg = _rgb(pal["bg"][th])
+        grounds = {"surface": bg, "panel": _over((0, 0, 0), bg, pa)}
+        for gname, gr in grounds.items():
+            for key, kind in (("text", "value"), ("dialArc", "mark"), ("label", "label")):
+                r = contrast(_rgb(pal[key][th]), gr)
+                if r < cmin[kind]:
+                    F.add("error", "contrast", f"{th}: {key} {pal[key][th]} on the {gname} is {r:.1f}:1 (minimum {cmin[kind]:g}, {kind})", [key])
+            r = contrast(_over(_rgb(pal["text"][th]), gr, ia[th]), gr)
+            if not lo <= r <= hi:
+                F.add("warning", "contrast", f"{th}: inactive text (alpha {ia[th]}) on the {gname} is {r:.1f}:1 (target {lo:g} … {hi:g})", ["inactive"])
+        r = contrast(_rgb(pal["dialArc"][th]), _rgb(pal["dialTrack"][th]))
+        if r < cmin["mark"]:
+            F.add("error", "contrast", f"{th}: the arc {pal['dialArc'][th]} on its ring {pal['dialTrack'][th]} is {r:.1f}:1 (minimum {cmin['mark']:g})", ["dialArc"])
+        # the theme colours (Live's, read at paint time): their fallbacks as marks, a warning (guide 7.2, F1)
+        for role, v in tokens["roles"].items():
+            if role.startswith("$") or not isinstance(v, dict) or "theme" not in v:
+                continue
+            for gname, gr in (("ring", _rgb(pal["dialTrack"][th])), ("panel", grounds["panel"])):
+                r = contrast(_rgb(v[th]), gr)
+                if r < cmin["mark"]:
+                    F.add("warning", "contrast", f"{th}: {role} fallback {v[th]} on the {gname} is {r:.1f}:1 (marks {cmin['mark']:g}; Live's theme colour, decided in tg's face review)", [role])
+    return {"face": "palette", "findings": F.items}
+
+
+def contrast_table(tokens: dict) -> list[str]:
+    """The palette's contrast ratios, both themes, on the surface and the panel (guide 7.3)."""
+    pal = tokens["palette"]
+    pa = tokens["frame"]["panel"]["bgcolor"][3]
+    ia = tokens["glyphs"]["inactive_alpha"]
+    out = ["theme  ground   value  label  arc   arc/ring  inactive"]
+    for th in ("dark", "light"):
+        bg = _rgb(pal["bg"][th])
+        for gname, gr in (("surface", bg), ("panel", _over((0, 0, 0), bg, pa))):
+            vals = [contrast(_rgb(pal[k][th]), gr) for k in ("text", "label", "dialArc")]
+            ring = contrast(_rgb(pal["dialArc"][th]), _rgb(pal["dialTrack"][th]))
+            inact = contrast(_over(_rgb(pal["text"][th]), gr, ia[th]), gr)
+            out.append(f"{th:6} {gname:8} {vals[0]:5.1f}  {vals[1]:5.1f}  {vals[2]:4.1f}  {ring:8.1f}  {inact:8.1f}")
+    return out
+
+
 # ---- driver ----------------------------------------------------------------------------------------
 
 
@@ -489,9 +564,13 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--strict", action="store_true", help="warnings fail the check too")
     ap.add_argument("--quiet", action="store_true", help="print only summaries and errors")
     ap.add_argument("--tokens", default=str(TOKENS), help="tokens file (default docs/style/tokens.json)")
+    ap.add_argument("--contrast", action="store_true", help="print the palette's contrast ratios and exit")
     a = ap.parse_args(argv)
 
     tokens = load_tokens(Path(a.tokens))
+    if a.contrast:
+        print("\n".join(contrast_table(tokens)))
+        return 0
     if a.all:
         dirs = sorted(p for p in (ROOT / "devices").iterdir() if p.is_dir() and not p.name.startswith((".", "_")))
     else:
@@ -514,6 +593,7 @@ def main(argv: list[str] | None = None) -> int:
             except Exception as ex:  # a face that cannot be read is an error, not a crash
                 results.append({"face": key, "findings": [{"level": "error", "rule": "read", "msg": str(ex), "boxes": []}]})
     results.append(check_kits(tokens, None if a.all or len(dirs) != 1 else dirs[0].name))
+    results.append(check_palette(tokens))
 
     for r in results:
         report(r, a.quiet)

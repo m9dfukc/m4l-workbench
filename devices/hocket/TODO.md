@@ -23,6 +23,11 @@ log. Evidence markers as in `AGENTS.md`.
 
 ## Next
 
+- [ ] **Later: face review against the style guide (user, 2026-12-05):** the items of
+      `docs/style/style-guide.md` §13 "Hocket": as tg's review (monochrome kit, read heads light and dark,
+      painted labels, captions' baseline) and Run's bottom edge onto the bottom line; after tg's review, and only if this face is
+      not replaced by the concepts first (O4).
+
 - [ ] **1. A device of its own:** ~~prefixes, self-contained generator, build scripts, README,
       `tools/check.sh hocket` green~~ (done 2026-12-01; tg B and its files moved to `devices/tg/_legacy/`
       the same day). Left: port `test/smoke/`, `test/smoke_b/`, `test/host/`, `test/preview/` to Hocket's

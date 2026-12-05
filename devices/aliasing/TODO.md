@@ -17,7 +17,11 @@ Max/Live, then the done log. Evidence markers as in `AGENTS.md`.
 
 ## Next
 
-- [ ] **Later: a face review for consistency** (user, 2026-12-04): Anti's column grid (D76) does not hold
+- [ ] **Later: a face review for consistency** (user, 2026-12-04; since 2026-12-05 against the style
+      guide, after tg's review): the items of `docs/style/style-guide.md` §13 "aliasing" (monochrome kit,
+      write and read by place only with D39 replaced, dials 52 px on the 54-px pitch, no bold, painted
+      labels, one dial layout, the meters, type rows for the page settings, the matrix's hit zones, Rungler's
+      lower panels 49 px high (now 50, 1 px into the margin), the display at 10–15 fps (now 30)). Anti's column grid (D76) does not hold
       everywhere (the left column's dials stand at other spacings than the page columns), and dropping the
       Global page's output meter (Live's title bar shows the level; done in tg and Hocket on branch
       `mod-ring`) left a large gap at the right. Remove the meter only together with that review; until

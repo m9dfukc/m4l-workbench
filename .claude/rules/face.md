@@ -31,10 +31,14 @@ face review, and an improvement found while working goes into the guide as a mar
   16-px module); a face may combine them, as Automata 10 and FSM do. Experiments are welcome inside
   the guardrails of section 9.
 - **Check:** `tools/check.sh <device>` runs `tools/check_face.py` (step 5b). Errors fail. A
-  deliberate deviation goes into `tokens.json` `exceptions` with its reason and the decision it comes
-  from; every other warning is the gap to the target (guide section 13): fixed or raised with the user.
-- **Palette:** each device keeps its own kit (runtime names must not collide), with the tokens'
-  values; `check_face.py` compares them. A new colour needs a role in the guide first.
+  deliberate deviation, a grid break included (the grid may break where the face reads better, guide
+  §5.4), goes into `tokens.json` `exceptions` with its reason and the decision it comes from; every
+  other warning is the gap to the target (guide section 13): fixed or raised with the user.
+- **Palette:** faces are monochrome (user, 2026-12-05): values, arcs and needles in the value tone;
+  a colour only for the player's hand (the accent, one hero per face) and Live's modulation. Each
+  device keeps its own kit (runtime names must not collide), with the tokens' values;
+  `check_face.py` compares them and checks the palette's contrast minimums. A new colour needs a
+  role in the guide first.
 - **Record:** the device's `docs/gui.md` records its face and names where it departs from the
   guide. A decision that changes the house style changes the guide and `tokens.json` in the same
   commit.

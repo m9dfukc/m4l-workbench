@@ -45,6 +45,13 @@ log. Evidence markers as in `AGENTS.md`.
 
 ## Next
 
+- [ ] **Later: face review against the style guide (user, 2026-12-05):** the items of
+      `docs/style/style-guide.md` §13 "Automata 10": the monochrome kit (value-tone arcs, the quiet ring,
+      light value tone `#080808`, the true minus), the text column's label and "off" tones by alpha instead
+      of a mix toward the surface (now 3.6 : 1 and 2.1 : 1, under the label's 4.5), Dir's chosen direction in
+      `sel` (R3), `automata_paint_settings.ts` calling `enableAutomationDots()`, the jacks' hit zones 13 px;
+      the text column keeps its 12-px gutter (guide F19); after tg's review.
+
 - [x] **0. Feedback after t2** (user, 2026-12-02), built the same day, G48–G58; in Live since t3.
 - [x] **0a. t5 in Live:** all fine so far (user). Not reported: CPU, Max version.
 - [x] **0d. G67:** Pitch and Smooth no longer grey in Size; info texts, README, design.

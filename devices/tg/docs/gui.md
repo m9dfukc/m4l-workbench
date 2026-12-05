@@ -252,7 +252,9 @@ shares the FreqTable's data, `inventory.md` §5); r2 keeps one band of 5 px and 
 ### 4.3 Sync flash (Q5, Q6a)
 
 - On every sync pulse of a voice (note value, or Manual by MIDI; r2: Trig is gone), its Sync menu's
-  **outline** lights in the theme accent for about 80 ms; nothing else (no dot).
+  **outline** lights in the theme accent for about 80 ms; nothing else (no dot). **Changed (user,
+  2026-12-05, style guide §14 Q1):** the flash is a clock event, not the player's hand, so the outline
+  lights in the text tone; built in tg's face review (`TODO.md`).
 - How: the shell (or a v8 helper) watches the reset counters in `---tgstate` and sets an otherwise
   unused colour attribute of that `live.menu` for 80 ms; the change repaints the box and the painter
   draws the outline from it. No parameter changes, so no undo entries [hypothesis, check 14].
@@ -272,8 +274,9 @@ shares the FreqTable's data, `inventory.md` §5); r2 keeps one band of 5 px and 
 - **Rand:** dragging bar i moves it by the delta and every other bar k by `w_k · delta`, `w_k ∈ [−1, 1]`
   drawn at mouse-down (some up, some down, more or less); fold at the edges.
 - **Write policy:** during a drag the display sends the values to gen~ directly, so the sound follows
-  at once; at mouse-up it writes each changed twin `live.numbox` once (research summary 6) [hypothesis,
-  check 13].
+  at once; at mouse-up it writes each changed twin `live.numbox` once (research summary 6) [measured:
+  one undo step for a one-bar drag, a NET drag and a dice roll on the standalone Max 9.2.1, check 13;
+  Morph / Rand drags, drags over automation, aborted drags and the bundled Max: [open], checks 13, 29].
 - The Value row edits the same parameters directly (type, drag, map); Level dials and Sync menus are
   ordinary `live.*` controls.
 - **Dice (r2, R6):** a die right of each row, drawn without a button frame (pips: 2 Value, 3 Level,
@@ -348,7 +351,7 @@ parameter needs a place there (2026-12-01, F7); the table above is the state unt
 | G3 | Level as Tiny dials without a value; the value shows in the scope footer and Live's status bar | Q2 |
 | G4 | No Mult controls; X/Y act on all four channels in gen~; the page's factor is shown read-only. **Where it shows: replaced by G25** | Q3, Q3a |
 | G5 | X/Y pad = plain drag in the scope view; Center / double-click resets; network view clicks only select; links default on (moot with G4) | Q4 |
-| G6 | Sync as a drop-down (`live.menu` + painter); the sync flash is the menu's outline only. **Choices: extended by G20** | Q5, feedback "outline or dot" |
+| G6 | Sync as a drop-down (`live.menu` + painter); the sync flash is the menu's outline only. **Choices: extended by G20. Flash tone: the text tone, not the accent (user, 2026-12-05, style guide §14 Q1; built in the face review)** | Q5, feedback "outline or dot" |
 | G7 | MIDI pitch classes C–G fire voices 1–8 on Man, A fires all; a voice on Man shows its note. **The Trig button: removed by G23** | Q6, Q6a |
 | G8 | Fixed width (864 px with G15), no fold-out in v0.1. **Width: replaced by G22 (852 px)** | Q7 |
 | G9 | The original's Boost (fixed +9 dB shelves before the reverb, no panel control) is decided by A/B in the reverb round; no face element now | Q8 |
