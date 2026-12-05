@@ -81,6 +81,12 @@ The open checks carry the numbers 91 to 104. They count on across all TODO files
 - [ ] A scene list on the face or in the settings (the prototype's 18 scenes).
 - [ ] The own track's clip scale as the scale (Q6, later).
 - [ ] Step while Live is stopped (concept §21.7: recommended yes).
+- [ ] **Corral as a target of FSM** (user, 2026-12-05: makes sense, later). A slot holds the whole pattern and the settings, so a
+      click, a note or automation of Slot changes the song section at the grid line (the pattern is a Blob and cannot be automated
+      otherwise; Hold already switches among the four loops). A reduced target: Store, Clear, jump and perhaps Dice; Glide has no
+      meaning for notes, Morph and Index only for the continuous settings (Swing, Accent), so they stay grey. The jump: the script
+      writes the slot's score into the free bank ahead, the player flips at the grid line (B3). Watch FSM's slot-note range against
+      Keys (First Note). After Keys, the Port and presets, and once FSM is in main; then its own question round.
 
 ## Done log
 
