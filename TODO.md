@@ -29,7 +29,7 @@ device checks, done log. Which item goes where: `AGENTS.md` "TODO files". Eviden
 - [ ] **Face style: the checker's backlog** (`tools/check_face.py`, 2026-12-04):
       z-order occlusion of controls, completeness of `annotation` / `parameter_info`, `live.tab` `livemode 1`,
       `live.text` `outputmode`, `parameter_enable 0` on parameterless glyphs, the registers' named lines,
-      stricter kit checks (missing keys, single-theme matches), derived text tones in the kits (a `mixColor` on a text or label tone; style guide review F5), the gutter between a type column and its field (F19), a word button no wider than its chip (V1; needs the font's widths). Some exist in the devices'
+      stricter kit checks (missing keys, single-theme matches), derived text tones in the kits (a `mixColor` on a text or label tone; style guide review F5), the gutter between a type column and its field (F19), a word button no wider than its chip (V1; needs the font's widths), shared edges (E1, guide §5.5: box edges exactly now, blind to `v8ui` surfaces, edges inside one painted row and oversized `live.comment` boxes; ink edges within 1 px once the painters are rendered). Some exist in the devices'
       `scripts/check_shell.py`: move them rather than duplicate.
 
 - [ ] **Feature for aliasing and tg (user, 2026-12-01, for later): the voices as modulators for other

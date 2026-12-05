@@ -24,7 +24,7 @@ fresh review the same day (`docs/reviews/`, local) tightened its claims and mark
 **Markers** as in `AGENTS.md`, plus **[proposal]**: a target rule proposed while working on a face and
 not yet decided by the user. It is the target unless the user rejects it; the devices it touches are
 listed in section 13. Section 14 records the user's decisions. The bare ids in this file (Q1–Q14,
-R1–R7, F1, F19, F32, V1) are its own; other documents cite them as "style guide Q1" (tg and aliasing use
+R1–R7, E1, F1, F19, F32, V1) are its own; other documents cite them as "style guide Q1" (tg and aliasing use
 Q- and R-ids of their own).
 
 **Sources on other branches:** the Hocket concepts (`devices/hocket/docs/concepts/family.md`, cited as
@@ -69,7 +69,7 @@ by a designer, before anyone listens to it.
    that show a direction are not decoration), no frames that carry nothing, no title where a control
    can name itself (tg r2: the "Reverb" title became the Reverb On toggle).
 6. **On the grid, and off it on purpose.** Everything stands on the 4-px quantum and the shared
-   lines; large "hero" controls are welcome, but they sit on the shared lines, never floating (tg G15,
+   lines, and every text shares an edge with its group (section 5.5); large "hero" controls are welcome, but they sit on the shared lines, never floating (tg G15,
    Damping). The grid serves the face: where a face reads better with a closer or wider distance, it
    may break a convention, deliberately and recorded (section 5.4; F19).
 7. **Words over icons, short over long.** A word says more than a glyph the font lacks; face words
@@ -189,9 +189,36 @@ A face may break a convention where the picture reads better for it, deliberatel
 - **The hero:** a large control may break the size of its neighbours, but stands on the shared lines.
 
 What does not break: whole pixels, the frame (169 px, the 4-px margin), the shared lines and
-baselines, and the 4-px quantum outside optical corrections; they are what lets the faces sit together
+baselines; the shared edges (section 5.5) and the 4-px quantum hold outside optical corrections. They are what lets the faces sit together
 in a set and stay crisp at 1x. Every break goes into `tokens.json` `exceptions` with its reason and the
 decision it comes from; `check_face.py` then reports it as excepted instead of as a warning.
+
+### 5.5 Shared edges
+
+Every text on a face shares its alignment edge with at least one other element of its group; a text
+whose edge lines up with nothing floats, even when it sits on the 4-px grid (user, 2026-12-05, E1;
+found in Corral, branch `hocket-2`).
+
+- **The alignment edge:** the left edge of a left-aligned text, the right edge of a right-aligned one
+  (a value on its value edge; the other edge moves with the value and its unit), the centre axis of a
+  centred one (a dial's caption shares its centre with its dial). A text of several lines counts by
+  its alignment edge.
+- **Partners:** another text of the group (a title, a value column, a verb above or below it) or the
+  structure: a column edge, a value edge, a panel's content edge (its inset, section 5.1), the box of a
+  control or a field. A chain of texts reaches the structure somewhere: two texts that line up only
+  with each other still float. The group is the panel or the column the text stands in; an edge in
+  another group does not count.
+- **Text in a box:** a framed control (a number field, a menu, a pill, a tab segment) holds the edge
+  with its box, and its text is centred or padded inside. A word with an inverted chip (a verb, a
+  latch) counts by its word; the chip's 4-px pad stays inside the column.
+- **Not covered:** text that a field places by its data (a note on a lattice, a readout that follows
+  a head) belongs to the field's drawing (section 5.3).
+- **When an edge goes:** when a column loses the element that gave it its edge, its remaining words
+  move to an edge that still holds (Corral, 2026-12-05: with the column title "Loops" gone, "Clear
+  all loops" moved from x 508 to the sheet's right content edge, under "Close").
+- **Checked:** not yet (root `TODO.md`, the checker's backlog). Box edges are compared exactly, since
+  boxes stand on whole pixels; ink edges within 1 px once the painters are rendered, since a glyph's
+  ink may hang up to 1 px over the advance by which Max and the painters align text.
 
 ## 6. Type
 
@@ -414,7 +441,7 @@ carry the device's idea, and they stay inside the frame.
 |---|---|
 | 1 | The idea is visible at the first glance; the hero is obvious, the rest is quiet |
 | 2 | One-minute test passed; empty states say what to do |
-| 3 | Every edge on the quantum, rows on shared lines; deliberate breaks recorded (section 5.4) |
+| 3 | Every edge on the quantum, rows on shared lines, every text on a shared edge (section 5.5); deliberate breaks recorded (section 5.4) |
 | 4 | One cue per signal; monochrome: warm only for the hand and the one hero, Live's modulation colour for the mod ring, fields with colours of their own; no ornament |
 | 5 | Every state drawn: idle, hover (fields), focus, pressed, on, inactive, modulated, automated, empty |
 | 6 | Contrast minimums in light and dark |
@@ -479,6 +506,7 @@ as recommended ("alle ja").
 | Q14 | Contrast minimums as a house rule: value ≥ 7 : 1, label ≥ 4.5 : 1, marks ≥ 3 : 1, inactive about 2.5 : 1; the light value tone becomes `#080808` for it | accepted as recommended |
 | R5 | Section 13 goes into the devices' `TODO.md` as their face-review items; the kit generator and the checker backlog into the root `TODO.md` | accepted as recommended |
 | R7 | The guide, the tokens and the checker set the target now; the devices' kits, painters and displays follow in their face reviews, and `check_face.py` reports the gap as warnings until then | accepted as recommended |
+| E1 | Shared edges: every text shares its alignment edge (left, right or centre) with another element of its group, and its chain reaches the face's structure; a framed control holds the edge with its box; text a field places by its data is not covered; checked on boxes exactly, on ink within 1 px (section 5.5) | user: "ja, trag es ein" on the rule found in Corral (branch `hocket-2`), with Claude's amendments and Gemini's cross-check |
 | F1 | The accent and the modulation colour under 3 : 1 against the quiet ring in light: drawn and decided in tg's face review | user: "im tg-review" |
 | F19 | Automata 10's text column keeps its 12-px distance to the picture; the gutter rule allows a column that describes its field to stand closer, in whole quanta; the grid may break where the face reads better (section 5.4) | user: "rein visuell gefällt mir das etwas enger anliegend besser"; "das nicht immer gleich sein muss und auch mal brechen darf" |
 | F32 | Warm means the hand or the one hero; Automata 10's read window stays permanently orange, as its hero | user: "f32 bleibt dauerhaft orange" |
