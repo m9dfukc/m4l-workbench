@@ -24,7 +24,7 @@ fresh review the same day (`docs/reviews/`, local) tightened its claims and mark
 **Markers** as in `AGENTS.md`, plus **[proposal]**: a target rule proposed while working on a face and
 not yet decided by the user. It is the target unless the user rejects it; the devices it touches are
 listed in section 13. Section 14 records the user's decisions. The bare ids in this file (Q1–Q14,
-R1–R7, F1, F19, F32) are its own; other documents cite them as "style guide Q1" (tg and aliasing use
+R1–R7, F1, F19, F32, V1) are its own; other documents cite them as "style guide Q1" (tg and aliasing use
 Q- and R-ids of their own).
 
 **Sources on other branches:** the Hocket concepts (`devices/hocket/docs/concepts/family.md`, cited as
@@ -203,7 +203,7 @@ decision it comes from; `check_face.py` then reports it as excepted instead of a
   (tg's "×1.12"), and a device's central word in multiples of the module (section 5.2). The font files
   are in `/Applications/Max.app/Contents/Resources/C74/fonts/`; in Live the painters ask for the font
   by name [measured: tg's painted face text and the ♯ render legibly on the bundled Max 9.1.5, check
-  17; that the font resolves by name there: [open], check 27].
+  17; that the font resolves by name there: [open], check 35].
 - **Baselines on whole pixels:** `(h + 8) >> 1`: a 15-px box at 11, a 13-px box at 10.
 - **Words:** Title Case, one word where possible; up to 6 letters in full, longer words cut to 3–4
   letters at a syllable (Dir, Surv, Expo) unless they fit their control (tg's "Damping" fits its
@@ -212,7 +212,7 @@ decision it comes from; `check_face.py` then reports it as excepted instead of a
   type register they stand right-aligned on a value edge so they never jitter (tabular figures,
   590/1000 em); instrument fields centre them. Negative values take the **true minus "−"** in every
   register; a value that rounds to zero prints without a sign, and minus infinity is "−inf" (Q9; the
-  instrument kits print ASCII "-" until their face review; "−" on the bundled Max: [open], check 27).
+  instrument kits print ASCII "-" until their face review; "−" on the bundled Max: [open], check 35).
 - **Glyphs the font lacks:** every arrow, ▶ ▲ ■ □ ● ○ ✕, ≥ ≈ [measured: the font's character map,
   Automata design system §2.1]; ∅ is drawn as a slashed circle [code: tg's displays]. Present: × − ♯ ♭
   · … ‹ › ½ % – [same source; ♯ also in Live, check 17]. Directions are words (N NE E …).
@@ -227,7 +227,7 @@ Every painter draws from one palette, dark or light, chosen from Live's `live_co
 time (`themePalette` in tg's, Hocket's and Automata 10's kits, `themeIsDark` in aliasing's). Its
 values are **mock-up values** for Live 12's Neutral Medium themes [hypothesis: Live's real surfaces
 are `#363636` / `#a5a5a5`; other themes, Live's brightness setting and a theme switch while a device
-is open: [open], check 28]. Panels are not in the palette (black at 7 %), so they follow any theme.
+is open: [open], check 36]. Panels are not in the palette (black at 7 %), so they follow any theme.
 Each device keeps its own kit (`kit.ts`, `paint_kit.ts`, `paint_model.ts`); `check_face.py` compares
 every kit with the tokens and lists the gap as `kit` warnings until each device's face review.
 
@@ -275,7 +275,7 @@ modulated dial in light and decides (F1).
 | State | How | Why |
 |---|---|---|
 | on, active | an **inverted chip**: the selection tone filled, text in `selFg` | Live's toggle idiom; FSM's active cell; "on or playing now, nothing else" (family rule 8, branch `hocket-2`) |
-| inactive | the painter draws at 40 % / 45 % alpha; the shell sets `tricolor 0 1 1 1` | `active 0` would block the mouse; the cyan signature never comes from a theme (tg r3). [open, check 27: `tricolor` is not in the refpages of `live.text` and `live.tab`; whether their inactive look works on Max 9.1.5 and 9.2.1] |
+| inactive | the painter draws at 40 % / 45 % alpha; the shell sets `tricolor 0 1 1 1` | `active 0` would block the mouse; the cyan signature never comes from a theme (tg r3). [open, check 35: `tricolor` is not in the refpages of `live.text` and `live.tab`; whether their inactive look works on Max 9.1.5 and 9.2.1] |
 | selected (focus) | a 1-px line under the value while the row has focus (type register; the painter API reports no hover); the accent at 12 % behind a column (fields: hover, drawn by the `v8ui`) | Automata 10 (`automata_paint_row.ts`); tg G18 |
 | flash | `tricolor 1 0 1 <a>` on a painted menu | magenta signature, repaints the box (check 14) |
 | modulation base | `bordercolor <travel> 0.25 0.75 1`, on a `live.slider` `tricolor` (`kit.ts` `carrierAttr`), written by `<device>_modbase.js` | a painter only sees the modulated value (G126, `devices/automata/docs/evaluation-2026-12-02.md`) |
@@ -304,7 +304,7 @@ own drawing [measured: `check_face.py` rule `painter`, for `live.dial`, `live.nu
 `js/src/<device>_paint_*.ts` and call `enableAutomationDots()` [code: the build's ES5 target; every
 painter but `automata_paint_settings.ts`, a gap in section 13]. On the bundled Max 9.1.5 the
 automation dot and the mod ring rest on Max 9.2 attributes (`jspainterautomation`, `ismodulated`):
-[open], check 27. Painters are per device: same-named runtime files in two devices can collide while
+[open], check 35. Painters are per device: same-named runtime files in two devices can collide while
 the devices are unfrozen [hypothesis: the search path finds one copy first; the settling test is
 open, `docs/research/notes/m4l-presets-names-steps-2026-11-29.md` §2, O5].
 
@@ -330,8 +330,13 @@ open, `docs/research/notes/m4l-presets-names-steps-2026-11-29.md` §2, O5].
 |---|---|---|
 | Value row | label left (label tone), value right on the value edge (value tone); the whole row is one control | Automata 10, FSM |
 | Two-state word | only the current state; a click flips it | Automata 10 T |
-| Verb | a word in the value tone (Store, Reseed); flashes while pressed | FSM, Automata 10 |
-| Latch | a word; on = inverted chip | Automata 10 Hold |
+| Verb | a word in the value tone (Store, Reseed); flashes while pressed; clickable only on its chip (below) | FSM, Automata 10 |
+| Latch | a word; on = inverted chip; clickable only on its chip | Automata 10 Hold |
+
+**A word is clickable only on its chip** (V1): the hit zone of a verb or a latch is the chip it inverts
+into, the word plus 4 px on each side and at least 13 px wide, never the whole row; a click beside the
+word does nothing, so a word like Clear is not hit by accident. A value row stays one control over the
+whole row, since a drag is less easily set off than a click.
 | Jack | a square beside a verb: a trigger input; its hit zone at least 13 px wide | Automata 10 |
 | Settings glyph + surface | a sliders glyph (18 x 18 to 24 x 18 click area) opens a near-black surface in fixed LCD colours (slate ground, amber values; R6) over the middle of the face; inverted while open | Automata 10, FSM |
 | Name | the target's name in the label tone, beside the settings glyph | FSM |
@@ -341,7 +346,7 @@ open, `docs/research/notes/m4l-presets-names-steps-2026-11-29.md` §2, O5].
 
 | Component | Look |
 |---|---|
-| Mod ring | under Live's modulation a dial's or slider's pointer stays at the base, the stretch to the modulated value in Live's modulation colour; a number field shows the base value, no stretch. Until the base has arrived (first load, a control the modbase script does not match) the pointer follows the modulated value and no ring shows [code: `tg_paint_dial.ts`, `tg_modbase.ts`; first load: [open], check 29] |
+| Mod ring | under Live's modulation a dial's or slider's pointer stays at the base, the stretch to the modulated value in Live's modulation colour; a number field shows the base value, no stretch. Until the base has arrived (first load, a control the modbase script does not match) the pointer follows the modulated value and no ring shows [code: `tg_paint_dial.ts`, `tg_modbase.ts`; first load: [open], check 37] |
 | Cells | squares with states (empty outline, stored grey, active inverted, changed with a hole, chosen: a 2-px outline in the accent, R2) |
 | Displays | `v8ui`, borderless, their own drawing at 10–15 fps from the engine (`devices/tg/docs/display-cost.md`, measured in standalone Max; the cost in Live and with several instances is open there); aliasing's display at 30 fps is a gap (section 13) |
 | Hit targets | **at least 13 px** in both directions for everything clickable; a small glyph gets a larger hit zone, never a larger glyph (family rule 12, branch `hocket-2`; Q10, every face) |
@@ -380,7 +385,7 @@ carry the device's idea, and they stay inside the frame.
 - **Writes:** during a drag a display sends to gen~ directly; at mouse-up each changed parameter is
   written once, so a gesture is one undo step [measured: check 13, root `TODO.md`, for a one-bar
   drag, a NET rewiring drag and a dice roll, on the standalone Max 9.2.1; drags that change many
-  parameters, drags over automation, aborted drags and the bundled Max: [open], checks 13 and 29].
+  parameters, drags over automation, aborted drags and the bundled Max: [open], checks 13 and 37].
 - **Shell rules that shape a face:** info texts in all four attributes and every painter and display
   script in the device project (Freeze) are in `max-patch.md`; `live.text` toggles on mouse-up and
   `live.tab` in Live mode are in the Production Guidelines (`reference/m4l-production-guidelines.md`
@@ -440,8 +445,8 @@ when that work resumes.
 | **Tangled Geometry** (first) | the monochrome kit; the sync flash in the text tone (Q1, G6 changed); the hero arc and a modulated dial drawn in light against the quiet ring, and decided (F1); the read heads light and dark at full band height, and in the review: the band's brightness range (a dark mark vanishes on an empty cell, a light one on a full cell; about 30–60 % keeps both at 2 : 1, about 37–55 % at Q14's 3 : 1) and how a parked head looks, now that tone no longer dims the heads (the focused voice: 2 px wide, as today) (R4″); whether a Sync menu can flash while inactive (section 7.3); row labels (Osc, Table, Value, Level, Sync) painted instead of `live.comment`; captions at the baseline of their height (13 px: 10, today 11); the resets' hit zones 13 px wide; the true minus; regenerate the README images (they show the 852-px face of before G42) |
 | **aliasing** (both faces) | the monochrome kit: write and read told apart by place only, arcs, pills and the matrix's role markers without role colours (D39 replaced, Q2′); tall dials to 52 px on the 54-px pitch (now 34, 42, 48, 51); no bold titles, sections named in the label tone; every label painted with an info `ubutton`; Rungler's lower panels 49 px high (now 50, they reach 1 px into the margin); one dial layout for all panels; drop the meters; the page area's settings as type rows; the matrix cells' hit zones to 13 px; the display at 10–15 fps (now 30) |
 | **Hocket** (`main`) | as tg (kit, read heads, painted labels, captions' baseline); Run's bottom edge onto the bottom line (its face is replaced by the concepts, O4) |
-| **Automata 10** | the monochrome kit; the text column's label and "off" tones by alpha, not mixed (now 3.6 : 1 and 2.1 : 1 dark, 3.5 : 1 and 1.9 : 1 light; section 7.1); Dir's chosen direction in `sel` (R3); `automata_paint_settings.ts` calls `enableAutomationDots()`; the jacks' hit zones to 13 px; the true minus; the 12-px gutter of the text column stays (F19, recorded as an exception) |
-| **FSM** (branch `fsm`) | the chosen cell as a 2-px outline in the accent (R2); the black field stays as the cells' mat in the margin, made symmetric (now 2 left, 1 top and bottom) and recorded as an exception (Q5); a 4-px right margin, devicewidth 183 (now 10, 189); the text column in whole quanta (now 85: 84 or 88) |
+| **Automata 10** | the monochrome kit; the text column's label and "off" tones by alpha, not mixed (now 3.6 : 1 and 2.1 : 1 dark, 3.5 : 1 and 1.9 : 1 light; section 7.1); Dir's chosen direction in `sel` (R3); `automata_paint_settings.ts` calls `enableAutomationDots()`; the jacks' hit zones to 13 px; Hold and Step clickable only on their chip (now 38-px boxes, V1); the true minus; the 12-px gutter of the text column stays (F19, recorded as an exception) |
+| **FSM** (branch `fsm`) | Store, Clear and Dice clickable only on their chip, the width computed from the word by the shell generator (now the whole 89-px row, V1); the chosen cell as a 2-px outline in the accent (R2); the black field stays as the cells' mat in the margin, made symmetric (now 2 left, 1 top and bottom) and recorded as an exception (Q5); a 4-px right margin, devicewidth 183 (now 10, 189); the text column in whole quanta (now 85: 84 or 88) |
 | **Hocket concepts** (branch `hocket-2`) | the one-minute test for each concept before it is built; rows as 15-px controls on the 16-px pitch (Q13); Riffle's right margin 4 (now 8); orange only for "held by hand"; monochrome read heads |
 
 ## 14. Decisions
@@ -477,3 +482,4 @@ as recommended ("alle ja").
 | F1 | The accent and the modulation colour under 3 : 1 against the quiet ring in light: drawn and decided in tg's face review | user: "im tg-review" |
 | F19 | Automata 10's text column keeps its 12-px distance to the picture; the gutter rule allows a column that describes its field to stand closer, in whole quanta; the grid may break where the face reads better (section 5.4) | user: "rein visuell gefällt mir das etwas enger anliegend besser"; "das nicht immer gleich sein muss und auch mal brechen darf" |
 | F32 | Warm means the hand or the one hero; Automata 10's read window stays permanently orange, as its hero | user: "f32 bleibt dauerhaft orange" |
+| V1 | A verb or latch is clickable only on its chip (the word plus 4 px each side, at least 13 px), never the whole row; value rows stay draggable over the row. FSM's Store, Clear and Dice change when the work on branch `fsm-tg` resumes | user, on FSM's full-width words: "so klickt man zu schnell ausversehen, was besonders bei clear natürlich doof ist"; accepted as drawn |

@@ -276,7 +276,7 @@ shares the FreqTable's data, `inventory.md` §5); r2 keeps one band of 5 px and 
 - **Write policy:** during a drag the display sends the values to gen~ directly, so the sound follows
   at once; at mouse-up it writes each changed twin `live.numbox` once (research summary 6) [measured:
   one undo step for a one-bar drag, a NET drag and a dice roll on the standalone Max 9.2.1, check 13;
-  Morph / Rand drags, drags over automation, aborted drags and the bundled Max: [open], checks 13, 29].
+  Morph / Rand drags, drags over automation, aborted drags and the bundled Max: [open], checks 13, 37].
 - The Value row edits the same parameters directly (type, drag, map); Level dials and Sync menus are
   ordinary `live.*` controls.
 - **Dice (r2, R6):** a die right of each row, drawn without a button frame (pips: 2 Value, 3 Level,

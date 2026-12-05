@@ -29,7 +29,7 @@ device checks, done log. Which item goes where: `AGENTS.md` "TODO files". Eviden
 - [ ] **Face style: the checker's backlog** (`tools/check_face.py`, 2026-12-04):
       z-order occlusion of controls, completeness of `annotation` / `parameter_info`, `live.tab` `livemode 1`,
       `live.text` `outputmode`, `parameter_enable 0` on parameterless glyphs, the registers' named lines,
-      stricter kit checks (missing keys, single-theme matches), derived text tones in the kits (a `mixColor` on a text or label tone; style guide review F5), the gutter between a type column and its field (F19). Some exist in the devices'
+      stricter kit checks (missing keys, single-theme matches), derived text tones in the kits (a `mixColor` on a text or label tone; style guide review F5), the gutter between a type column and its field (F19), a word button no wider than its chip (V1; needs the font's widths). Some exist in the devices'
       `scripts/check_shell.py`: move them rather than duplicate.
 
 - [ ] **Feature for aliasing and tg (user, 2026-12-01, for later): the voices as modulators for other
@@ -121,7 +121,7 @@ device checks, done log. Which item goes where: `AGENTS.md` "TODO files". Eviden
 Max and Live behaviour every device relies on; device-specific checks are in the device's `TODO.md`.
 Answer these with the first `live-test` sessions; each needs a log reference when closed. The
 numbers are shared with the device files (aliasing: 6, 8, 12; tg: 17–21, 23–26) and docs cite them; a
-new check takes the next free number (30).
+new check takes the next free number (38; 27–34 are taken on branch `fsm-tg`).
 
 | # | Check | Why |
 |---|---|---|
@@ -139,9 +139,9 @@ new check takes the next free number (30).
 | 15 | ~~A painter on a vertical `live.slider` with `relative 1` as a large knob~~ — **dropped**: tg's Damping became a regular dial (`devices/tg/docs/gui.md` G15) | — |
 | 16 | A `v8ui` scope at 30 fps: points per frame in a 130-px square, gen~ ring writes every D samples, Live's CPU meter; does a `v8ui` load on Push 3 standalone (research P12, P13) — partly: tg's DSP is about 5 % on Live's meter; its two displays in view add about 23 points of one core to Live's process (UI thread, not on Live's meter), about 18 after redrawing only on change at 20 fps, and go idle with Run off [measured: Live harness 2026-12-01, `devices/tg/docs/live-test-2026-12-01.md` §2.6, "Round 2"]; tg's ring writes every 16 samples at 48 kHz [measured: host, `devices/tg/docs/port-decisions.md` §9.4]. Open: points per frame in Live, Push 3 standalone; tg's further display round: `devices/tg/TODO.md` | tg's scope |
 | 22 | A `live.text` in button mode **without a parameter** (`parameter_enable 0`) with a `jspainterfile`: does a real click in Live send its bang (as a parameter button does, aliasing D74), does its painter get value 1 while pressed, and does it stay out of Live's parameter list, undo history and Push? Standalone Max 9.2.1 with the box fed `bang` [measured: `devices/tg/test/smoke/` run 2026-12-01, `build/tg/smoke/summary.txt` dice.*]. **Answered for the click and the parameter list:** in Live a real click on each of tg's three dice sent its bang (each changed its row once), and the device's parameter list holds 65 of 65 as defined, without the dice [measured: Live harness 2026-12-01, Live 12.4.16 on the standalone Max 9.2.1, `devices/tg/docs/live-test-2026-12-01.md` "Round 6" §6.1, §6.5 (c), `build/tg/live/16-r2/clicks/log.json`]; the roll's writes are one undo step (check 13). Open: the painter's pressed state, Push, the bundled Max 9.1.5 | tg's dice (`devices/tg/TODO.md` check 23) |
-| 27 | Faces on the bundled Max 9.1.5 (style guide review F3, F6, F7): does a painted `live.dial` show Live's automation dot (`jspainterautomation` is Max 9.2) and the mod ring (`ismodulated` is Max 9.2)? Does the inactive look reach `live.text` and `live.tab` (`tricolor` is not in their refpages; Automata 10's code says `live.text` has none on 9.1.5)? Does the painted text resolve as Ableton Sans, and does a painted value render the true minus "−"? The same on the standalone Max 9.2.1 for comparison | `docs/style/style-guide.md` §7.3, §8 |
-| 28 | Faces in other Live themes (review F2): each face in Live's darkest and lightest stock theme, and Live's theme switched while the device is open: do painters and `v8ui` displays pick the right palette and repaint, and do the panel (black at 7 %) and the fixed tones still read? | `docs/style/style-guide.md` §7.1 |
-| 29 | Field gestures beyond check 13 (review F9, F28): one undo step for a drag that changes eight parameters (Morph, Rand), a drag over running automation, a drag whose mouse-up never arrives; and the first load of a Set with Live's modulation already running (the mod ring before the base arrives) | `docs/style/style-guide.md` §8.3, §10 |
+| 35 | Faces on the bundled Max 9.1.5 (style guide review F3, F6, F7): does a painted `live.dial` show Live's automation dot (`jspainterautomation` is Max 9.2) and the mod ring (`ismodulated` is Max 9.2)? Does the inactive look reach `live.text` and `live.tab` (`tricolor` is not in their refpages; Automata 10's code says `live.text` has none on 9.1.5)? Does the painted text resolve as Ableton Sans, and does a painted value render the true minus "−"? The same on the standalone Max 9.2.1 for comparison | `docs/style/style-guide.md` §7.3, §8 |
+| 36 | Faces in other Live themes (review F2): each face in Live's darkest and lightest stock theme, and Live's theme switched while the device is open: do painters and `v8ui` displays pick the right palette and repaint, and do the panel (black at 7 %) and the fixed tones still read? | `docs/style/style-guide.md` §7.1 |
+| 37 | Field gestures beyond check 13 (review F9, F28): one undo step for a drag that changes eight parameters (Morph, Rand), a drag over running automation, a drag whose mouse-up never arrives; and the first load of a Set with Live's modulation already running (the mod ring before the base arrives) | `docs/style/style-guide.md` §8.3, §10 |
 
 ## Done
 
