@@ -52,6 +52,7 @@ C = Claude or a house rule, recorded here only. "Check" names what holds the dec
 | U30 | Lanes: the window (pages at bar lines); the tape is gone from the prototype | 12-05, user | `sheet.ts` `shownOf` | `layout.test.mjs` 3 |
 | U31 | One Voice back on the face, in the Play row: Play's state on the left (a click flips it), "One Voice" on the right, no chip: on = the value tone, off = the inactive tone. Swing and Turn stay in the settings (Feel) | 12-05, user | `grid.ts` `A.rows`; `sheet.ts` `playOneRow` | `layout.test.mjs` 5; state `one-on` |
 | U32 | The voice table shows each voice's note as text (D3, B♭2), the note it sounds now; drag up or down = octave. Replaces the octave number | 12-05, user | `grid.ts` `noteText`; `sheet.ts` `drawTable` | `layout.test.mjs` 5 |
+| U33 | Form shows its four places at all times: an empty place is a quiet block (light: the slot tone; dark: the panel tone, since the dark slot tone does not show on the device background), 1 px apart, no number; no hole at the top of the column (from an earlier round's look) | 12-05, user | `sheet.ts` `drawForm` | eye (`A-single-*`) |
 | O30 | Settings hold what is set once and not played: Notes, Round, Keys, Out + Group, Accent, Clear all | 12-04, Claude, Out by the user | `grid.ts` `menu` | layout check `air`, `contrast` |
 | C7 | Swing: odd 1/16 by the swing, odd 1/32 by half of it, triplets stay | 12-05, Claude | `core.ts` | tests "swing …" |
 | C12 | Play (In turn / Together) and Hold stay on the face | 12-04, Claude after Gemini | `grid.ts` `A.rows` | — |

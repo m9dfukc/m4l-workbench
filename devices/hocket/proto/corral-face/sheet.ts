@@ -957,7 +957,12 @@ export function makeFace(G: Cfg): Face<State, Compiled, Ui> {
 					v.redraw();
 				},
 			});
-			if (!has) continue;
+			if (!has) {
+				// an empty place: a quiet block, 1 px apart, so the row always shows its four places and never a hole (U33). Light: the
+				// slot tone; dark: the panel tone, since the dark slot tone is not visible on the device's background (1.04 : 1)
+				k.rect(x + (i > 0 ? 1 : 0), TOP, w - (i > 0 ? 1 : 0), 2 * M, t.dark ? t.panel : t.slot);
+				continue;
+			}
 			// The cell's body. Paper: the four cells are one strip of the picture's paper. Outline: a 1-px line around each,
 			// shared between neighbours. Plays: inverted. On show without playing: a 1-px ink frame (paper) or a paper fill
 			// (outline). Muted: the number in the inactive tone. One cue each.

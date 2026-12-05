@@ -1507,7 +1507,10 @@ h2 { font-size: 13px; line-height: 20px; font-weight: 600; margin: 0 0 6px; }
             v.ui.look = i, v.ui.follow = c.together || L.ghost || L.size <= WIN, v.ui.off = Math.min(maxOff(L.size), Math.floor(r0 / BEAT2) * BEAT2), v.redraw();
           }
         });
-        if (!has) continue;
+        if (!has) {
+          k.rect(x + (i > 0 ? 1 : 0), 4, w - (i > 0 ? 1 : 0), 32, t.dark ? t.panel : t.slot);
+          continue;
+        }
         let paper = v.ui.form === "paper" && !!G.col, outline = !paper && !!G.col, fill = now ? held ? t.accent : muted ? k.mix(t.paper, t.ink, 0.45) : t.ink : paper || onShow ? t.paper : null;
         fill && k.rect(x, 4, w, 32, fill), paper && onShow && !now && k.frame(x, 4, w, 32, t.ink), outline && !now && k.frame(x, 4, i < 3 && i + 1 < v.s.parts.length && c.parts[i + 1].ring.length > 0 ? w + 1 : w, 32, onShow ? t.ink : t.label);
         let col = now ? t.paper : held ? t.accent : muted ? paper ? k.mix(t.paper, t.ink, 0.35) : t.inactive : G.col ? paper || onShow ? t.ink : t.text : t.ink;
