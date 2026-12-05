@@ -14,6 +14,8 @@ device checks, done log. Which item goes where: `AGENTS.md` "TODO files". Eviden
 | `tg` (Tangled Geometry, `tg.amxd`; inspired by the Reaktor ensemble TG-1S): **0.1.0-beta.1 released** (2026-12-01, face revision 5; tested in Live 12.4.16 on the bundled Max 9.1.5 and the standalone Max 9.2.1); 310 presets; the user's A/B against the original started (more metallic); the variants tg B and tg D frozen in `devices/tg/_legacy/` | [`devices/tg/TODO.md`](devices/tg/TODO.md) |
 | `hocket` (Hocket: tg's variant B "Step" as a device of its own): built from tg B under its own names, `tools/check.sh hocket` OK; tests not yet ported, not loaded in Max or Live | [`devices/hocket/TODO.md`](devices/hocket/TODO.md) |
 | `automata` (Automata 10: an instrument on the user's own cellular automaton; a classical and a text device planned on one engine): the classical device is released as 0.1.0-alpha.1 (2026-12-03); next: the checks that were not done before it | [`devices/automata/TODO.md`](devices/automata/TODO.md) |
+| `stringline` (Stringline: an instrument for eight voices that take turns; the picture is a train timetable): built in the night of 2026-12-03, `tools/check.sh stringline` OK; **never loaded in Max or Live** | [`devices/stringline/TODO.md`](devices/stringline/TODO.md) |
+| `riffle` (Riffle and Riffle Port: a MIDI sequencer that deals one tune out to up to eight synths): built in the night of 2026-12-03, `tools/check.sh riffle` OK; **never loaded in Max or Live** | [`devices/riffle/TODO.md`](devices/riffle/TODO.md) |
 
 - **Next:** `tg`: the sound against the original (A/B, `devices/tg/TODO.md`), then Key / quantisation. Workbench: check which Max Live runs
   (item "Live's Max" below). Faces: the style guide is decided (`docs/style/style-guide.md` §14,
@@ -120,8 +122,9 @@ device checks, done log. Which item goes where: `AGENTS.md` "TODO files". Eviden
 
 Max and Live behaviour every device relies on; device-specific checks are in the device's `TODO.md`.
 Answer these with the first `live-test` sessions; each needs a log reference when closed. The
-numbers are shared with the device files (aliasing: 6, 8, 12; tg: 17–21, 23–26) and docs cite them; a
-new check takes the next free number (38; 27–34 are taken on branch `fsm-tg`).
+numbers are shared with the device files (aliasing: 6, 8, 12; tg: 17–21, 23–26; Stringline: 38–58;
+Riffle: 59–84) and docs cite them; a new check takes the next free number (91; 27–36 are taken on
+branches `fsm` and `fsm-tg`).
 
 | # | Check | Why |
 |---|---|---|
@@ -142,6 +145,12 @@ new check takes the next free number (38; 27–34 are taken on branch `fsm-tg`).
 | 35 | Faces on the bundled Max 9.1.5 (style guide review F3, F6, F7): does a painted `live.dial` show Live's automation dot (`jspainterautomation` is Max 9.2) and the mod ring (`ismodulated` is Max 9.2)? Does the inactive look reach `live.text` and `live.tab` (`tricolor` is not in their refpages; Automata 10's code says `live.text` has none on 9.1.5)? Does the painted text resolve as Ableton Sans, and does a painted value render the true minus "−"? The same on the standalone Max 9.2.1 for comparison | `docs/style/style-guide.md` §7.3, §8 |
 | 36 | Faces in other Live themes (review F2): each face in Live's darkest and lightest stock theme, and Live's theme switched while the device is open: do painters and `v8ui` displays pick the right palette and repaint, and do the panel (black at 7 %) and the fixed tones still read? | `docs/style/style-guide.md` §7.1 |
 | 37 | Field gestures beyond check 13 (review F9, F28): one undo step for a drag that changes eight parameters (Morph, Rand), a drag over running automation, a drag whose mouse-up never arrives; and the first load of a Set with Live's modulation already running (the mod ring before the base arrives) | `docs/style/style-guide.md` §8.3, §10 |
+| 85 | Live's scale while a device plays (Riffle, later Corral): change root, scale and Scale Mode in the Control Bar. Do the observers on `live_set` `root_note`, `scale_intervals`, `scale_mode` fire, and how late does the next step use the new scale? (research note `live-scale-title-bar-2026-12-05.md` S1) | whether a scale change waits for the step or the round |
+| 86 | Scale Mode off: what do `root_note`, `scale_name`, `scale_intervals` report, the last scale or chromatic? (S2) | whether devices must observe `scale_mode` |
+| 87 | Two tracks with clips in different scales: launch one without selecting it, select one that does not play, press Stop. Which scale does `live_set` report, and which does a native Arpeggiator on each track use? (S3) | following the Set or the own track's clip |
+| 88 | Clip `root_note`, `scale_name`, `scale_mode`, `scale_intervals` (Live 12.4.15): get and observe on a Session clip and on arrangement clips (S4) | per-track following |
+| 89 | A tuning system loaded: what do the Song's scale properties report? (S5) | the fallback rule |
+| 90 | A `live.text` whose colour is bound to `themecolor.live_scale_awareness` in the bundled Max 9.1.5: does it follow Live's theme? (S6; only if a device ever shows Live's scale toggle, which Corral does not, U25) | colour of a scale toggle |
 
 ## Done
 

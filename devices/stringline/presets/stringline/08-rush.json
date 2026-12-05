@@ -1,0 +1,13 @@
+{
+ "name": "Rush",
+ "info": "More trains in every part. One voice. 122 BPM.",
+ "values": {
+  "Line": "Rush",
+  "One Voice": 1,
+  "Tone": 60.0,
+  "Strike": 45.0,
+  "Decay": 0.6,
+  "Scale": "Minor",
+  "Root": "C"
+ }
+}

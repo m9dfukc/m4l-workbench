@@ -1,0 +1,3238 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hocket: stringline</title>
+<style>
+:root { --back: #262626; --ink: #e2e2e2; --mute: #9b9b9b; --line: #3d3d3d; --field: #161616; --bar: #4a4a4a; --barfg: #d8d8d8; --sel: #d6d6d6; --selfg: #1b1b1b; --accent: #ffad56; --bad: #ff6b5e; color-scheme: dark; }
+:root[data-theme="light"] { --back: #c2c2c2; --ink: #161616; --mute: #4c4c4c; --line: #a3a3a3; --field: #e9e9e9; --bar: #8b8b8b; --barfg: #161616; --sel: #1f1f1f; --selfg: #efefef; --accent: #c47800; --bad: #b3261e; color-scheme: light; }
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--back); color: var(--ink); }
+body { font: 13px/20px "Ableton Sans", "Inter", "Helvetica Neue", Arial, sans-serif; font-variant-numeric: tabular-nums; -webkit-font-smoothing: antialiased; }
+canvas { display: block; touch-action: none; }
+body.faceonly { overflow: hidden; }
+body.faceonly main, body.faceonly header { display: none; }
+#only { display: none; }
+body.faceonly #only { display: block; }
+
+header { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; padding: 12px 40px; border-bottom: 1px solid var(--line); }
+header .grp { display: flex; align-items: center; gap: 6px; }
+header .end { margin-left: auto; }
+.lab { color: var(--mute); }
+button, select, input[type="number"], output { font: inherit; font-size: 12px; line-height: 16px; height: 24px; color: var(--ink); background: var(--field); border: 0; border-radius: 3px; padding: 4px 8px; margin: 0; }
+button { cursor: default; }
+button:focus-visible, select:focus-visible, input:focus-visible { outline: 1px solid var(--accent); outline-offset: 1px; }
+select { appearance: none; -webkit-appearance: none; padding-right: 18px; background-image: linear-gradient(45deg, transparent 50%, var(--mute) 50%), linear-gradient(135deg, var(--mute) 50%, transparent 50%); background-size: 4px 4px; background-position: right 9px top 10px, right 5px top 10px; background-repeat: no-repeat; }
+input[type="number"] { width: 52px; text-align: center; appearance: textfield; -moz-appearance: textfield; }
+input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; }
+output { min-width: 74px; text-align: center; }
+input[type="range"] { width: 96px; height: 24px; margin: 0; background: transparent; appearance: none; -webkit-appearance: none; }
+input[type="range"]::-webkit-slider-runnable-track { height: 3px; background: var(--bar); border-radius: 1.5px; }
+input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 9px; height: 15px; margin-top: -6px; border-radius: 2px; background: var(--barfg); }
+#play { width: 76px; display: flex; align-items: center; justify-content: center; gap: 7px; font-weight: 600; }
+#play svg { width: 10px; height: 10px; fill: currentColor; }
+#play.on { background: var(--sel); color: var(--selfg); }
+#sound { display: flex; align-items: center; gap: 6px; min-width: 92px; color: var(--mute); }
+#sound i { width: 8px; height: 8px; border-radius: 50%; border: 1px solid currentColor; }
+#sound.on { color: var(--ink); }
+#sound.on i { background: var(--accent); border-color: var(--accent); }
+#sound.bad { color: var(--bad); }
+#meter { width: 56px; height: 4px; background: var(--field); border-radius: 2px; overflow: hidden; }
+#meter i { display: block; height: 100%; width: 0; background: var(--barfg); }
+#meter.lim i { background: var(--accent); }
+
+main { padding: 28px 40px 48px; }
+h1 { font-size: 22px; line-height: 28px; font-weight: 600; letter-spacing: -0.01em; margin: 0; }
+.line { color: var(--mute); margin: 2px 0 24px; max-width: 70ch; }
+.row { display: flex; flex-wrap: wrap; gap: 28px 48px; align-items: flex-start; }
+.dev { --z: 1; display: inline-block; border-radius: calc(4px * var(--z)); overflow: hidden; }
+.dev .bar { height: calc(18px * var(--z)); display: flex; align-items: center; gap: calc(5px * var(--z)); padding: 0 calc(6px * var(--z)); background: var(--bar); color: var(--barfg); font-size: calc(10px * var(--z)); line-height: 1; font-weight: 600; }
+.dev .bar i { width: calc(8px * var(--z)); height: calc(8px * var(--z)); border-radius: 50%; background: var(--accent); }
+.info { height: 36px; margin-top: 8px; font-size: 12px; line-height: 18px; color: var(--mute); overflow: hidden; }
+.info b { color: var(--ink); font-weight: 600; margin-right: 8px; }
+.side { flex: 1 1 280px; max-width: 460px; }
+h2 { font-size: 13px; line-height: 20px; font-weight: 600; margin: 0 0 6px; }
+.side ol { margin: 0; padding: 0; list-style: none; counter-reset: n; }
+.side li { counter-increment: n; display: grid; grid-template-columns: 20px 1fr; margin-bottom: 4px; }
+.side li::before { content: counter(n); color: var(--mute); }
+.guard { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); }
+.guard .state { color: var(--mute); }
+.guard.bad .state { color: var(--bad); }
+.big { margin-top: 20px; overflow-x: auto; }
+.keys { margin-top: 24px; display: flex; align-items: flex-end; gap: 16px; }
+.keys[hidden] { display: none; }
+#piano { position: relative; height: 56px; }
+#piano div { position: absolute; top: 0; border-radius: 0 0 2px 2px; }
+#piano .w { height: 56px; background: #f1f1f1; }
+#piano .b { height: 34px; background: #1a1a1a; z-index: 1; }
+#piano .on { background: var(--accent); }
+</style>
+</head>
+<body>
+<canvas id="only"></canvas>
+<header>
+  <div class="grp"><button id="play" type="button" title="Space"></button><div id="sound" role="status"><i></i><span></span></div></div>
+  <div class="grp"><input id="bpm" type="number" min="40" max="240" step="1" aria-label="Tempo"><span class="lab">BPM</span></div>
+  <div class="grp"><output id="pos" aria-label="Position"></output><span class="lab" id="loop"></span></div>
+  <div class="grp"><select id="root" aria-label="Root"></select><select id="scale" aria-label="Scale"></select></div>
+  <div class="grp"><select id="scene" aria-label="Scene"></select></div>
+  <div class="grp end"><span class="lab">Volume</span><input id="vol" type="range" min="-40" max="0" step="0.5" value="-6" aria-label="Volume"><div id="meter" title="Output level; coloured while the limiter works"><i></i></div></div>
+  <button id="theme" type="button"></button>
+</header>
+<main>
+  <h1 id="title"></h1>
+  <p class="line" id="line"></p>
+  <div class="row">
+    <div>
+      <div class="dev" id="dev1"><div class="bar"><i></i><span></span></div><canvas id="face1"></canvas></div>
+      <div class="info" id="info"></div>
+    </div>
+    <div class="side">
+      <h2>How to play it</h2>
+      <ol id="how"></ol>
+      <div class="guard" id="guard"><div class="claim"></div><div class="state"></div></div>
+    </div>
+  </div>
+  <div class="big"><div class="dev" id="dev2" style="--z:2"><div class="bar"><i></i><span></span></div><canvas id="face2"></canvas></div></div>
+  <div class="keys" id="keys" hidden><div id="piano"></div><div><button id="hold" type="button">Hold</button><div class="lab">Click keys, or play A W S E D F … K. Hold keeps the chord.</div></div></div>
+</main>
+<script>(() => {
+  // devices/hocket/proto/frame/util.ts
+  var SCALES = {
+    Major: [0, 2, 4, 5, 7, 9, 11],
+    Minor: [0, 2, 3, 5, 7, 8, 10],
+    Dorian: [0, 2, 3, 5, 7, 9, 10],
+    Mixolydian: [0, 2, 4, 5, 7, 9, 10],
+    Lydian: [0, 2, 4, 6, 7, 9, 11],
+    Phrygian: [0, 1, 3, 5, 7, 8, 10],
+    Locrian: [0, 1, 3, 5, 6, 8, 10],
+    "Whole Tone": [0, 2, 4, 6, 8, 10],
+    "Minor Blues": [0, 3, 5, 6, 7, 10],
+    "Minor Pentatonic": [0, 3, 5, 7, 10],
+    "Major Pentatonic": [0, 2, 4, 7, 9],
+    "Harmonic Minor": [0, 2, 3, 5, 7, 8, 11],
+    "Melodic Minor": [0, 2, 3, 5, 7, 9, 11],
+    Hirajoshi: [0, 2, 3, 7, 8],
+    "In-Sen": [0, 1, 5, 7, 10],
+    Iwato: [0, 1, 5, 6, 10],
+    Kumoi: [0, 2, 3, 7, 9],
+    "Pelog Selisir": [0, 1, 3, 7, 8],
+    Chromatic: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
+  }, NOTE_NAMES = ["C", "C♯", "D", "D♯", "E", "F", "F♯", "G", "G♯", "A", "A♯", "B"], BASE_MIDI = 48;
+  function degreeToMidi(degree, octave, host) {
+    let n = host.scale.length, d = Math.round(degree), o = Math.floor(d / n);
+    return BASE_MIDI + host.root + host.scale[d - o * n] + 12 * (o + octave);
+  }
+  function inScale(midi, host) {
+    let pc = ((Math.round(midi) - host.root) % 12 + 12) % 12;
+    return host.scale.indexOf(pc) >= 0;
+  }
+  function noteName(midi) {
+    let m = Math.round(midi);
+    return NOTE_NAMES[(m % 12 + 12) % 12] + (Math.floor(m / 12) - 2);
+  }
+  var clip = (x, lo, hi) => x < lo ? lo : x > hi ? hi : x, mix = (a, b, t) => a + (b - a) * t;
+  var mtof = (m) => 440 * Math.pow(2, (m - 69) / 12), dbtoa = (d) => Math.pow(10, d / 20), wrap = (x, n) => x - n * Math.floor(x / n), fixdenorm = (x) => x < 1e-18 && x > -1e-18 ? 0 : x, t60 = (n) => Math.exp(-6.907755278982137 / Math.max(1, n)), smoothK = (ms, sr) => 1 - Math.exp(-1e3 / (Math.max(0.01, ms) * sr)), TWO_PI = 6.283185307179586, pMin = (d) => d.labels ? 0 : d.min ?? 0, pMax = (d) => d.labels ? d.labels.length - 1 : d.max ?? 1, pInt = (d) => !!(d.labels || d.int || d.unit === "int" || d.unit === "st" || d.unit === "oct");
+  function pClamp(d, v) {
+    let x = clip(Number.isFinite(v) ? v : d.def, pMin(d), pMax(d));
+    return pInt(d) ? Math.round(x) : x;
+  }
+  function pNorm(d, v) {
+    let lo = pMin(d), hi = pMax(d);
+    return hi > lo ? Math.pow(clip((v - lo) / (hi - lo), 0, 1), 1 / (d.exp ?? 1)) : 0;
+  }
+  function pDenorm(d, n) {
+    let lo = pMin(d);
+    return lo + (pMax(d) - lo) * Math.pow(clip(n, 0, 1), d.exp ?? 1);
+  }
+  function pDefaults(defs2) {
+    let p = {};
+    for (let d of defs2) p[d.id] = pClamp(d, d.def);
+    return p;
+  }
+  var signed = (v) => (v > 0 ? "+" : v < 0 ? "−" : "") + Math.abs(Math.round(v));
+  function pText(d, v) {
+    if (d.fmt) return d.fmt(v);
+    if (d.labels) return d.labels[clip(Math.round(v), 0, d.labels.length - 1)];
+    switch (d.unit) {
+      case "int":
+        return String(Math.round(v)).replace("-", "−");
+      case "%":
+        return Math.round(v * 100) + " %";
+      case "dB":
+        return (v <= -69.95 ? "−inf" : v.toFixed(1).replace("-", "−")) + " dB";
+      case "Hz":
+        return v >= 1e3 ? (v / 1e3).toFixed(v >= 1e4 ? 1 : 2) + " kHz" : v >= 100 ? Math.round(v) + " Hz" : v.toFixed(v >= 10 ? 1 : 2) + " Hz";
+      case "ms":
+        return v >= 1e3 ? (v / 1e3).toFixed(2) + " s" : v.toFixed(v < 10 ? 1 : 0) + " ms";
+      case "st":
+        return signed(v) + " st";
+      case "oct":
+        return signed(v);
+      default:
+        return d.int ? String(Math.round(v)).replace("-", "−") : v.toFixed(2).replace("-", "−");
+    }
+  }
+
+  // devices/hocket/proto/stringline/plan.ts
+  var isUp = (i) => i % 2 === 1;
+  function toNext(p, k) {
+    let a = (k % p.H + p.H) % p.H;
+    for (let q2 of p.arrivals) if (q2 > a) return q2 - a;
+    return p.arrivals.length ? p.arrivals[0] + p.H - a : p.H;
+  }
+  var periodOf = (trains) => {
+    for (let p of [1, 2]) {
+      let same = !0;
+      for (let t of trains) for (let d = 0; d < 4; d++) (t.parts >> d & 1) !== (t.parts >> d % p & 1) && (same = !1);
+      if (same) return p;
+    }
+    return 4;
+  };
+  function routeOf(t, up, st) {
+    let lo = Math.min(t.from, t.to), hi = Math.max(t.from, t.to), r = [];
+    for (let i = 0; i < st.length; i++) st[i] >= lo && st[i] <= hi && r.push(i);
+    return up || r.reverse(), r.length < 2 ? [] : r;
+  }
+  function makePlan(inp) {
+    let { trains, order, stations, L } = inp, parts = periodOf(trains), H2 = parts * L, st = [];
+    for (let r = 0; r < 8; r++) stations[r].tracks > 0 && st.push(r);
+    let nSec = Math.max(0, st.length - 1), tracks = st.map((r) => stations[r].tracks), grid = () => new Int16Array(H2).fill(-1), secOcc = Array.from({ length: nSec }, grid), trkOcc = st.map(() => [grid(), grid()]), slot = grid(), voice = Array.from({ length: 8 }, grid), w = (t) => (t % H2 + H2) % H2, free2 = (a, t0, t1) => {
+      for (let t = t0; t < t1; t++) if (a[w(t)] >= 0) return !1;
+      return !0;
+    }, fill = (a, t0, t1, id) => {
+      for (let t = t0; t < t1; t++) a[w(t)] = id;
+    }, insts = [], lost = [];
+    for (let ti of order) {
+      let tr = trains[ti], up = isUp(ti), route = routeOf(tr, up, st);
+      for (let part = 0; part < parts; part++) {
+        if (!(tr.parts >> part & 1)) continue;
+        let id = insts.length, done = null, base2 = part * L + tr.start % L;
+        for (let shift = 0; route.length && !done && shift < L / 2; shift++) {
+          let t0 = base2 + shift, min0 = Math.max(1, tr.stops[st[route[0]]]);
+          if (!(slot[w(t0)] >= 0 || !free2(voice[ti], t0, t0 + min0)))
+            for (let n = route.length - 1; n >= 1 && !done; n--) {
+              let nodes = solve(ti, route.slice(0, n + 1), t0, min0);
+              nodes && (done = { id, train: ti, part, shift, cut: n < route.length - 1, nodes });
+            }
+        }
+        if (!done) {
+          lost.push([ti, part]);
+          continue;
+        }
+        insts.push(done);
+        let N2 = done.nodes;
+        fill(voice[ti], N2[0].arr, N2[N2.length - 1].dep, id);
+        for (let q2 = 0; q2 < N2.length; q2++) {
+          let acq = q2 ? N2[q2 - 1].dep : N2[q2].arr;
+          fill(trkOcc[N2[q2].st][N2[q2].track], acq, N2[q2].dep, id), q2 + 1 < N2.length && fill(secOcc[Math.min(N2[q2].st, N2[q2 + 1].st)], N2[q2].dep, N2[q2 + 1].arr, id), N2[q2].halt && (slot[w(N2[q2].arr)] = id);
+        }
+      }
+    }
+    function solve(ti, route, t0, min0) {
+      let tr = trains[ti], n = route.length - 1, last = t0 + L - 1, W3 = L + 2, memo = new Int32Array(n * W3 * 2).fill(-1), INF = 1 << 28, own = route.map((s, i) => i === 0 || i === n || tr.stops[st[s]] > 0), min = route.map((s, i) => own[i] ? Math.max(1, tr.stops[st[s]]) : 1), sec = route.slice(0, n).map((s, i) => Math.min(s, route[i + 1])), len = route.slice(0, n).map((s, i) => Math.abs(st[route[i + 1]] - st[s]) * tr.pace), V = voice[ti], run = (i, k, t) => {
+        let tt = t;
+        for (let m = i; m < k; m++) {
+          let e = tt + len[m];
+          if (e > last || !free2(secOcc[sec[m]], tt, e) || m + 1 < k && freeTrack(route[m + 1], tt, e) < 0) return -1;
+          tt = e;
+        }
+        return slot[w(tt)] < 0 ? tt : -1;
+      }, freeTrack = (s, a, b) => {
+        for (let j = 0; j < tracks[s]; j++) if (free2(trkOcc[s][j], a, b)) return j;
+        return -1;
+      }, nextOwn = (i) => {
+        let k = i + 1;
+        for (; !own[k]; ) k++;
+        return k;
+      }, goCost = (i, k, t, j) => {
+        let a = run(i, k, t);
+        if (a < 0) return INF;
+        let enter = a - len[k - 1];
+        if (j >= tracks[route[k]] || !free2(trkOcc[route[k]][j], enter, a + min[k]) || a + min[k] > last || !free2(V, t, a + min[k])) return INF;
+        let extra = own[k] ? 0 : 1;
+        if (k === n) return a * 64 + extra;
+        let c = ctg(k, a + min[k], j);
+        return c >= INF ? INF : c + extra;
+      }, ctg = (i, t, j) => {
+        if (t > last) return INF;
+        let key = (i * W3 + (t - t0)) * 2 + j;
+        if (memo[key] >= 0) return memo[key];
+        let best = INF;
+        for (let k = nextOwn(i); k > i; k--) for (let g = 0; g < 2; g++) best = Math.min(best, goCost(i, k, t, g));
+        return trkOcc[route[i]][j][w(t)] < 0 && V[w(t)] < 0 && (best = Math.min(best, ctg(i, t + 1, j))), memo[key] = best;
+      };
+      for (let j0 = 0; j0 < tracks[route[0]]; j0++) {
+        let note = function(nd, i0, at) {
+          let k = nextOwn(i0), tt = at, set = (id, why) => {
+            nd.waitFor = id >= 0 ? insts[id].train : -1, nd.why = why;
+          }, first = (a, x, y) => {
+            for (let q2 = x; q2 < y; q2++) if (a[w(q2)] >= 0) return a[w(q2)];
+            return -1;
+          };
+          for (let m = i0; m < k; m++) {
+            let e = tt + len[m], o = first(secOcc[sec[m]], tt, e);
+            if (o >= 0) return set(o, m === i0 ? "section" : "later");
+            let s = route[m + 1];
+            if (freeTrack(s, tt, e + (m + 1 === k ? min[k] : 0)) < 0) return set(first(trkOcc[s][0], tt, e + min[m + 1]), "track");
+            tt = e;
+          }
+          if (slot[w(tt)] >= 0) return set(slot[w(tt)], "slot");
+          set(-1, "ahead");
+        };
+        if (!free2(trkOcc[route[0]][j0], t0, t0 + min0)) continue;
+        let want = ctg(0, t0 + min0, j0);
+        if (want >= INF) continue;
+        let mk = (i2, track, arr, dep, halt, run2) => ({ st: route[i2], row: st[route[i2]], track, arr, dep, halt, own: own[i2], min: min[i2], run: run2, waitFor: -1, why: "" }), nodes = [mk(0, j0, t0, 0, !0, 0)], i = 0, t = t0 + min0, j = j0, cost = want;
+        for (; ; ) {
+          let k = nextOwn(i), g = 0, hit = -1;
+          for (; k > i && hit < 0; k--)
+            for (g = 0; g < 2; g++)
+              if (goCost(i, k, t, g) === cost) {
+                hit = k;
+                break;
+              }
+          if (hit < 0) {
+            note(nodes[nodes.length - 1], i, t), t++;
+            continue;
+          }
+          nodes[nodes.length - 1].dep = t;
+          let tt = t;
+          for (let m = i; m < hit; m++) {
+            let e = tt + len[m], s = route[m + 1], far = Math.abs(st[s] - st[route[i]]);
+            m + 1 < hit ? nodes.push(mk(m + 1, freeTrack(s, tt, e), e, e, !1, far)) : nodes.push(mk(m + 1, g, e, e + min[m + 1], !0, far)), tt = e;
+          }
+          if (cost -= own[hit] ? 0 : 1, i = hit, j = g, t = tt + min[hit], i === n) return nodes;
+        }
+      }
+      return null;
+    }
+    for (let it of insts) {
+      let o = Math.floor(it.nodes[0].arr / H2) * H2;
+      if (o) for (let n of it.nodes)
+        n.arr -= o, n.dep -= o;
+    }
+    let uses = Array.from({ length: nSec + 2 * st.length }, () => []);
+    for (let it of insts)
+      for (let q2 = 0; q2 < it.nodes.length; q2++) {
+        let a = it.nodes[q2], b = it.nodes[q2 + 1], acq = q2 ? it.nodes[q2 - 1].dep : a.arr, put = (r, x, y) => uses[r].push({ inst: it.id, node: q2, acq: w(x), rel: w(x) + (y - x) });
+        put(nSec + 2 * a.st + a.track, acq, a.dep), b && put(Math.min(a.st, b.st), a.dep, b.arr);
+      }
+    let secPos = insts.map((it) => it.nodes.map(() => -1)), trkPos = insts.map((it) => it.nodes.map(() => -1));
+    uses.forEach((u, r) => {
+      u.sort((a, b) => a.acq - b.acq), u.forEach((e, i) => (r < nSec ? secPos : trkPos)[e.inst][e.node] = i);
+    });
+    let byTrain = Array.from({ length: 8 }, (_, ti) => insts.filter((it) => it.train === ti).sort((a, b) => a.nodes[0].arr - b.nodes[0].arr).map((it) => it.id)), arrivals = insts.flatMap((it) => it.nodes.filter((n) => n.halt).map((n) => w(n.arr))).sort((a, b) => a - b);
+    return { L, parts, H: H2, st, nSec, insts, byTrain, uses, secPos, trkPos, lost, order: order.slice(), arrivals };
+  }
+  function faults(p) {
+    let bad = [], w = (t) => (t % p.H + p.H) % p.H, claim = (name) => {
+      let m = /* @__PURE__ */ new Map();
+      return (t0, t1, id) => {
+        for (let t = t0; t < t1; t++)
+          m.has(w(t)) && bad.push(`${name} at step ${w(t)}: runs ${m.get(w(t))} and ${id}`), m.set(w(t), id);
+      };
+    }, sec = Array.from({ length: p.nSec }, (_, i) => claim("section " + i)), trk = p.st.flatMap((_, i) => [claim(`station ${i} track 0`), claim(`station ${i} track 1`)]), voice = Array.from({ length: 8 }, (_, i) => claim("train " + (i + 1))), slot = claim("arrivals");
+    for (let it of p.insts) {
+      let N2 = it.nodes;
+      voice[it.train](N2[0].arr, N2[N2.length - 1].dep, it.id), N2.forEach((n, q2) => {
+        n.halt && slot(n.arr, n.arr + 1, it.id), n.halt && n.dep - n.arr < n.min && bad.push(`run ${it.id} stands too short`), trk[2 * n.st + n.track](q2 ? N2[q2 - 1].dep : n.arr, n.dep, it.id);
+        let b = N2[q2 + 1];
+        b && sec[Math.min(n.st, b.st)](n.dep, b.arr, it.id);
+      });
+    }
+    return bad;
+  }
+
+  // devices/hocket/proto/stringline/ops.ts
+  var NEXT = -2, SHORT = 2, newSim = () => ({ plan: null, k: -1, tr: [], ptr: [], cyc: [], busy: [], skip: /* @__PURE__ */ new Set(), booked: /* @__PURE__ */ new Map(), cancelled: 0, sick: 0, knob: 0, live: [], last: -1 });
+  function cloneSim(s) {
+    return { plan: s.plan, k: s.k, tr: s.tr.map((t) => ({ ...t })), ptr: s.ptr.slice(), cyc: s.cyc.slice(), busy: s.busy.slice(), skip: new Set(s.skip), booked: new Map(s.booked), cancelled: s.cancelled, sick: s.sick, knob: s.knob, live: s.live.map((h) => ({ ...h })), last: s.last };
+  }
+  function sync(s, p, k) {
+    s.plan = p, s.k = k - 1, s.skip.clear(), s.booked.clear(), s.cancelled = 0, s.sick = 0;
+    let c0 = Math.floor(k / p.H), at = k - c0 * p.H;
+    s.ptr = p.uses.map(() => 0), s.cyc = p.uses.map(() => c0), s.busy = p.uses.map(() => !1), p.uses.forEach((u, r) => {
+      if (!u.length) return;
+      let next = u.findIndex((e) => e.acq >= at);
+      next < 0 && (next = u.length);
+      let prev = next > 0 ? next - 1 : u.length - 1, rel = next > 0 ? u[prev].rel : u[prev].rel - p.H, set = (i, c) => {
+        s.ptr[r] = i, s.cyc[r] = c;
+      };
+      rel >= at && (!(next > 0) || u[prev].acq < at) ? (s.busy[r] = !0, set(prev, next > 0 ? c0 : c0 - 1)) : next === u.length ? set(0, c0 + 1) : set(next, c0);
+    }), s.tr = [];
+    for (let i = 0; i < 8; i++) {
+      let t = { mode: 0, inst: -1, base: 0, q: 0, end: 0, door: 0, gate: 0, run: 0, book: -1, nextI: 0, nextC: c0, leftRow: -1, leftAt: 0 };
+      s.tr.push(t);
+      let list = p.byTrain[i];
+      if (!list.length) continue;
+      let n = list.findIndex((id) => p.insts[id].nodes[0].arr >= at);
+      n < 0 && (n = 0, t.nextC = c0 + 1), t.nextI = n;
+      let pi = n > 0 ? n - 1 : list.length - 1, base2 = (n > 0 ? t.nextC : t.nextC - 1) * p.H, N2 = p.insts[list[pi]].nodes;
+      if (base2 + N2[0].arr >= k || base2 + N2[N2.length - 1].dep < k) continue;
+      t.inst = list[pi], t.base = base2;
+      let q2 = 0;
+      for (; q2 < N2.length - 1 && base2 + N2[q2].dep < k; ) q2++;
+      if (base2 + N2[q2].arr < k)
+        t.mode = 1, t.q = q2, t.door = base2 + N2[q2].arr, t.gate = base2 + N2[q2].dep, t.run = 0;
+      else {
+        t.mode = 2, t.q = q2, t.end = base2 + N2[q2].arr;
+        let h = q2;
+        for (; !N2[h].halt; ) h++;
+        t.book = base2 + N2[h].arr, s.booked.set(t.book, i);
+        let a = q2 - 1;
+        for (; !N2[a].halt; ) a--;
+        t.run = Math.abs(N2[q2 - 1].row - N2[a].row), t.leftRow = N2[a].row, t.leftAt = base2 + N2[a].dep;
+      }
+    }
+  }
+  function nextToLeave(s, p, k) {
+    let best = -1, at = 1 << 28;
+    for (let i of p.order) {
+      let t = s.tr[i];
+      if (!t || s.live.some((h) => h.train === i || h.train === -1)) continue;
+      let list = p.byTrain[i], e = 1 << 28, N2 = t.mode ? p.insts[t.inst].nodes : null;
+      N2 && t.mode === 1 && t.q < N2.length - 1 ? e = Math.max(k, t.door + 1, t.base + N2[t.q].dep) : N2 && t.mode === 2 && !N2[t.q].halt ? e = t.end : N2 && t.mode === 2 && t.q < N2.length - 1 ? e = Math.max(t.end + 1, t.base + N2[t.q].dep) : list.length && (e = t.nextC * p.H + p.insts[list[t.nextI]].nodes[0].dep), e < at && e >= k && (at = e, best = i);
+    }
+    return best;
+  }
+  function press(s, p, train2, n, k, until = -1) {
+    (s.plan !== p || s.k !== k - 1) && sync(s, p, k);
+    let i = train2 === NEXT ? nextToLeave(s, p, k) : train2;
+    i === NEXT || train2 === NEXT && i < 0 || s.live.push({ train: i, from: k, n, up: -1, caught: -1, end: -1, until });
+  }
+  function letGo(h, k) {
+    h.up = k, h.n === 0 && h.caught >= 0 && (h.end = Math.max(k, h.caught + SHORT));
+  }
+  function knob(s, p, value2, n, k) {
+    if (value2 !== s.knob) {
+      for (let h of s.live) h.up < 0 && h.until < 0 && letGo(h, k);
+      s.knob = value2, value2 > 0 && press(s, p, value2 > 9 ? -1 : value2 === 1 ? NEXT : value2 - 2, n, k);
+    }
+  }
+  function advance(s, p, written, pace, k, out, oneVoice = !1) {
+    (s.plan !== p || s.k !== k - 1) && sync(s, p, k);
+    for (let h of written) h.from === k && press(s, p, h.train, 0, k, h.to);
+    for (let h of s.live) h.until === k && h.up < 0 && letGo(h, k);
+    s.k = k, s.live = s.live.filter((h) => (h.end < 0 || h.end > k) && (h.caught >= 0 || k < h.from + 2 * p.L));
+    let held = (i) => s.live.some((h) => (h.train < 0 || h.train === i) && k >= h.from && (h.end < 0 || k < h.end)), caught = (i) => {
+      for (let h of s.live)
+        (h.train < 0 || h.train === i) && h.caught < 0 && (h.caught = k, h.n > 0 ? h.end = k + h.n : h.up >= 0 && (h.end = Math.max(h.up, k + SHORT)));
+    }, trkRes = (n) => p.nSec + 2 * n.st + n.track, key = (inst, c) => inst * 4096 + c, skipOn = (r) => {
+      let u = p.uses[r];
+      for (let guard = 0; guard < 4096 && s.skip.size && s.skip.has(key(u[s.ptr[r]].inst, instCycle(r, s.ptr[r], s.cyc[r]))); guard++) next(r);
+    }, instCycle = (r, i, c) => {
+      let e = p.uses[r][i], n = p.insts[e.inst].nodes[e.node], real = r < p.nSec ? n.dep : e.node ? p.insts[e.inst].nodes[e.node - 1].dep : n.arr;
+      return c - Math.floor(real / p.H);
+    }, next = (r) => {
+      ++s.ptr[r] >= p.uses[r].length && (s.ptr[r] = 0, s.cyc[r]++);
+    }, may = (r, pos, inst, base2) => (skipOn(r), !s.busy[r] && s.ptr[r] === pos && instCycle(r, pos, s.cyc[r]) * p.H === base2), release = (r) => {
+      s.busy[r] = !1, next(r);
+    }, nodesOf = (t) => p.insts[t.inst].nodes, freeStep = (from) => {
+      let x = from;
+      for (; s.booked.has(x); ) x++;
+      return x;
+    }, unbook = (t) => {
+      t.book >= 0 && s.booked.delete(t.book), t.book = -1;
+    }, stand = (i, t, forced) => {
+      t.mode = 1, forced ? (unbook(t), t.door = freeStep(k), s.booked.set(t.door, i)) : t.door = k, t.book = -1, t.gate = -1;
+    }, open = (t) => {
+      let N2 = nodesOf(t), a = N2[t.q], b = N2[t.q + 1], sec = Math.min(a.st, b.st);
+      return may(sec, p.secPos[t.inst][t.q], t.inst, t.base) && may(trkRes(b), p.trkPos[t.inst][t.q + 1], t.inst, t.base);
+    }, enter = (i, t) => {
+      let N2 = nodesOf(t), a = N2[t.q], b = N2[t.q + 1];
+      s.busy[Math.min(a.st, b.st)] = !0, s.busy[trkRes(b)] = !0, release(trkRes(a)), t.mode = 2, t.q++, t.end = k + runTime(t, t.q - 1, k);
+    }, runTime = (t, q2, x) => {
+      let N2 = nodesOf(t), late = Math.max(0, x - t.base - N2[q2].dep);
+      return Math.max(Math.abs(N2[q2 + 1].row - N2[q2].row), N2[q2 + 1].arr - N2[q2].dep - late);
+    }, arrivalFrom = (t) => {
+      let N2 = nodesOf(t), x = k;
+      for (let q2 = t.q; ; q2++)
+        if (x += runTime(t, q2, x), N2[q2 + 1].halt) return x;
+    }, edge = [];
+    for (let i of p.order) {
+      let t = s.tr[i];
+      if (t.mode !== 2 || t.end !== k) continue;
+      let N2 = nodesOf(t);
+      release(Math.min(N2[t.q - 1].st, N2[t.q].st)), t.run += Math.abs(N2[t.q].row - N2[t.q - 1].row), edge.push(i);
+    }
+    for (let i of edge.slice()) {
+      let t = s.tr[i], halt = nodesOf(t)[t.q].halt;
+      !halt && !held(i) || (halt || caught(i), stand(i, t, !halt), edge.splice(edge.indexOf(i), 1));
+    }
+    let done = /* @__PURE__ */ new Set();
+    for (let again = !0; again; ) {
+      again = !1;
+      for (let i of p.order) {
+        let t = s.tr[i];
+        if (!done.has(i)) {
+          if (edge.indexOf(i) >= 0) {
+            if (!open(t)) continue;
+            enter(i, t), edge.splice(edge.indexOf(i), 1), done.add(i), again = !0;
+          } else if (t.mode === 1) {
+            let N2 = nodesOf(t), n = N2[t.q];
+            if (k < t.door + 1 || k < t.base + n.dep) continue;
+            if (t.q === N2.length - 1) {
+              if (held(i)) {
+                caught(i);
+                continue;
+              }
+              release(trkRes(n)), t.mode = 0, t.inst = -1, done.add(i), again = !0;
+              continue;
+            }
+            let a = arrivalFrom(t);
+            if (s.booked.has(a) || !open(t)) continue;
+            if (held(i)) {
+              caught(i);
+              continue;
+            }
+            t.leftRow = n.row, t.leftAt = k, t.run = 0, enter(i, t), t.book = a, s.booked.set(a, i), done.add(i), again = !0;
+          }
+        }
+      }
+      for (let i of p.order) {
+        let t = s.tr[i], list = p.byTrain[i];
+        if (t.mode !== 0 || !list.length) continue;
+        let id = list[t.nextI], base2 = t.nextC * p.H, due = base2 + p.insts[id].nodes[0].arr, forth = () => {
+          ++t.nextI >= list.length && (t.nextI = 0, t.nextC++);
+        };
+        if (k < due) continue;
+        let rank = p.order.indexOf(i);
+        if (k > due + p.L / 2 || s.sick > 3 * p.L || s.sick > 2 * p.L && rank * 2 >= p.order.length) {
+          s.skip.add(key(id, t.nextC)), s.cancelled++, forth(), again = !0;
+          continue;
+        }
+        if (s.booked.has(k)) continue;
+        let r = trkRes(p.insts[id].nodes[0]);
+        may(r, p.trkPos[id][0], id, base2) && (s.busy[r] = !0, t.inst = id, t.base = base2, t.q = 0, t.run = 0, stand(i, t, !1), s.booked.set(k, i), forth(), done.add(i), again = !0);
+      }
+    }
+    for (let i of edge) stand(i, s.tr[i], !0);
+    let off2 = s.live.some((h) => h.caught >= 0);
+    for (let i = 0; i < 8; i++) {
+      let t = s.tr[i];
+      t.mode === 1 ? off2 ||= t.door > t.base + nodesOf(t)[t.q].arr || k >= t.base + nodesOf(t)[t.q].dep : t.mode === 2 ? off2 ||= t.end > t.base + nodesOf(t)[t.q].arr : p.byTrain[i].length && (off2 ||= k >= t.nextC * p.H + p.insts[p.byTrain[i][t.nextI]].nodes[0].arr);
+    }
+    for (let i = 0; i < 8; i++) s.tr[i].mode === 1 && s.tr[i].door === k && (s.last = i);
+    for (let i = 0; i < 8; i++) {
+      let t = s.tr[i];
+      if (t.mode !== 1 || k < t.door) continue;
+      let n = nodesOf(t)[t.q], planned2 = t.base + n.dep, [pc, cars] = pace(i);
+      if (k === t.door) {
+        let len = Math.max(1, n.halt ? planned2 - k : 1);
+        oneVoice && (len = off2 ? 1 : Math.min(len, toNext(p, k))), t.gate = k + len, out({ step: k, train: i, row: n.row, len, tie: !1, run: t.run, late: Math.max(0, k - (t.base + n.arr)), pace: pc, cars });
+      } else k >= t.gate && (!oneVoice || s.last === i && k === t.gate) && (t.gate = k + 1, out({ step: k, train: i, row: n.row, len: 1, tie: !0, run: t.run, late: Math.max(0, k + 1 - planned2), pace: pc, cars }));
+    }
+    if (s.booked.delete(k), off2 ? s.live.some((h) => h.caught >= 0 && (h.end < 0 || k < h.end)) || s.sick++ : s.sick = 0, s.booked.size > 16) for (let x of [...s.booked.keys()]) x < k && s.booked.delete(x);
+  }
+
+  // devices/hocket/proto/stringline/scenes.ts
+  var ALL = 15;
+  function train(start3, from, to, pace, cars, parts, stops) {
+    return { start: start3, from, to, pace, cars, parts, stops: Array.from({ length: 8 }, (_, r) => Number(stops[r] ?? ".") || 0) };
+  }
+  var off = (up) => train(0, up ? 0 : 7, up ? 7 : 0, 1, 2, 0, "2.1.1.12");
+  function line(degs, tracks, list, order, holds = []) {
+    let trains = Array.from({ length: 8 }, (_, i) => list[i] ?? off(i % 2 === 1)), all = Array.from({ length: 8 }, (_, i) => i), first = (order ?? all).filter((i) => i >= 0 && i < 8);
+    return {
+      trains,
+      order: [...first, ...all.filter((i) => first.indexOf(i) < 0)],
+      stations: Array.from({ length: 8 }, (_, r) => ({ deg: degs[r], tracks: Number(tracks[r]) })),
+      holds
+    };
+  }
+  var start = () => line(
+    [4, 5, 6, 7, 8, 9, 11, 12],
+    "22121212",
+    [
+      train(56, 6, 1, 1, 1, ALL, ".333.12."),
+      train(47, 0, 7, 1, 2, ALL, "12.224.1"),
+      train(10, 7, 1, 2, 3, ALL, ".1126.31"),
+      train(16, 0, 6, 1, 1, ALL, "1122211."),
+      train(44, 5, 3, 1, 2, 5, "...211.."),
+      train(61, 3, 7, 2, 4, 10, "...2..45"),
+      train(3, 7, 0, 1, 2, 10, "1.3.2..2"),
+      train(58, 5, 7, 1, 1, 8, ".....113")
+    ],
+    [7, 4, 5, 2, 0, 3, 6, 1]
+  ), scenes = {
+    express: {
+      note: "Express: fast trains, few stops, one voice",
+      host: { bpm: 124, root: 9, scaleName: "Minor Pentatonic" },
+      params: { steps: 2, decay: 0.6, tone: 0.62, strike: 0.55, voice: 1 },
+      t: 9.4,
+      state: line(
+        [0, 1, 3, 4, 5, 6, 7, 8],
+        "20221022",
+        [
+          train(56, 7, 0, 1, 1, ALL, "1.523.41"),
+          train(19, 1, 7, 1, 1, ALL, "..221.22"),
+          train(20, 7, 0, 1, 2, ALL, "2.131.11"),
+          train(62, 0, 5, 1, 2, ALL, "4.112..."),
+          train(28, 7, 2, 1, 1, ALL, "..134.12"),
+          train(42, 1, 4, 1, 1, 5, "...35..."),
+          train(51, 7, 0, 1, 3, 10, "3.235..1"),
+          train(36, 1, 6, 1, 3, 12, "..612.2.")
+        ],
+        [6, 3, 5, 0, 7, 4, 2, 1]
+      )
+    },
+    freight: {
+      note: "Freight: heavy trains on eighths, long notes",
+      host: { bpm: 116, root: 4, scaleName: "Phrygian" },
+      params: { steps: 1, grid: 0, decay: 2.2, tone: 0.35, strike: 0.5 },
+      t: 9,
+      state: line(
+        [-5, -4, -3, -2, -1, 0, 2, 3],
+        "12121221",
+        [
+          train(29, 5, 4, 1, 4, ALL, "....15.."),
+          train(9, 0, 4, 1, 4, ALL, "31631..."),
+          train(18, 4, 3, 1, 3, ALL, "...13..."),
+          train(21, 1, 6, 1, 2, ALL, ".4..321."),
+          train(1, 6, 3, 1, 3, 10, "...2..4."),
+          train(14, 5, 7, 1, 1, 12, ".....231"),
+          null,
+          null
+        ],
+        [3, 5, 1, 4, 0, 2, 7, 6]
+      )
+    },
+    oneloop: {
+      note: "One Loop: few double lines, so all trains meet at the same pitches",
+      host: { bpm: 120, root: 1, scaleName: "Hirajoshi" },
+      params: { steps: 2, decay: 0.9, tone: 0.45, strike: 0.6 },
+      t: 7.1,
+      state: line(
+        [-4, -2, -1, 0, 1, 2, 3, 6],
+        "21121122",
+        [
+          train(51, 7, 0, 1, 1, ALL, "11322321"),
+          train(3, 2, 3, 1, 1, ALL, "..51...."),
+          train(9, 6, 2, 1, 2, ALL, "..13.12."),
+          train(28, 1, 5, 1, 2, ALL, ".51214.."),
+          train(55, 6, 1, 2, 3, ALL, ".11.414."),
+          train(44, 2, 4, 1, 1, 12, "..4.2..."),
+          train(31, 7, 0, 1, 1, 5, "2315...1"),
+          train(31, 0, 3, 1, 2, 10, "1112....")
+        ],
+        [2, 1, 5, 0, 6, 3, 4, 7]
+      )
+    },
+    call: {
+      note: "Call: low trains ask for one bar, high trains answer for one bar",
+      host: { bpm: 108, root: 2, scaleName: "Minor" },
+      params: { steps: 2, decay: 1.6, tone: 0.48, strike: 0.4 },
+      t: 6.2,
+      state: line(
+        [0, 2, 3, 4, 7, 8, 9, 11],
+        "12212221",
+        [
+          train(16, 7, 5, 1, 1, ALL, ".....311"),
+          train(0, 0, 5, 2, 4, ALL, "14.411.."),
+          train(49, 7, 3, 1, 1, ALL, "...35.32"),
+          train(32, 0, 5, 2, 4, ALL, "2224.1.."),
+          train(54, 5, 4, 1, 2, 12, "....53.."),
+          train(12, 1, 2, 2, 3, 12, ".11....."),
+          train(18, 6, 5, 1, 2, 10, ".....21."),
+          train(33, 2, 3, 2, 3, 10, "..32....")
+        ],
+        [1, 6, 3, 2, 5, 4, 0, 7]
+      )
+    },
+    shuttles: {
+      note: "Shuttles: the same in half bars, one voice",
+      host: { bpm: 126, root: 7, scaleName: "Mixolydian" },
+      params: { steps: 1, decay: 0.7, tone: 0.55, strike: 0.35, voice: 1 },
+      t: 4.4,
+      state: line(
+        [0, 2, 3, 4, 7, 8, 9, 11],
+        "22212112",
+        [
+          train(8, 7, 4, 1, 1, ALL, "....11.2"),
+          train(1, 1, 2, 1, 3, ALL, ".21....."),
+          train(24, 5, 3, 1, 1, ALL, "...161.."),
+          train(17, 1, 4, 1, 3, ALL, ".2111..."),
+          train(28, 5, 4, 1, 2, 12, "....22.."),
+          train(31, 0, 1, 1, 2, 12, "13......"),
+          train(10, 7, 6, 1, 2, 10, "......31"),
+          train(18, 1, 2, 1, 2, 10, ".31.....")
+        ],
+        [1, 2, 3, 7, 4, 0, 5, 6]
+      )
+    },
+    sunday: {
+      note: "Sunday: few trains, much silence",
+      host: { bpm: 110, root: 5, scaleName: "Lydian" },
+      params: { steps: 2, decay: 1.8, tone: 0.4, strike: 0.25 },
+      t: 20.3,
+      state: line(
+        [-1, 5, 7, 9, 10, 11, 12, 14],
+        "12112212",
+        [
+          train(0, 2, 1, 1, 1, ALL, ".13....."),
+          train(25, 1, 5, 1, 1, ALL, ".2.232.."),
+          train(26, 6, 3, 1, 2, ALL, "...4512."),
+          train(46, 3, 5, 1, 2, 5, "...312.."),
+          train(48, 6, 0, 1, 1, ALL, "126..32."),
+          train(15, 1, 2, 2, 3, 8, ".35....."),
+          null,
+          null
+        ],
+        [7, 0, 6, 5, 4, 1, 3, 2]
+      )
+    },
+    rush: {
+      note: "Rush: more trains in every part, one voice",
+      host: { bpm: 122, root: 0, scaleName: "Minor" },
+      params: { steps: 2, decay: 0.6, tone: 0.6, strike: 0.45, voice: 1 },
+      t: 57.2,
+      state: line(
+        [4, 5, 6, 7, 8, 9, 11, 14],
+        "12222222",
+        [
+          train(38, 7, 0, 1, 1, ALL, "6.261.24"),
+          train(16, 1, 6, 1, 1, ALL, ".2.2211."),
+          train(36, 6, 0, 1, 2, ALL, "1643524."),
+          train(28, 0, 7, 1, 2, ALL, "4..32335"),
+          train(63, 3, 0, 1, 2, ALL, "1314...."),
+          train(4, 2, 7, 1, 3, 12, "..224134"),
+          train(56, 6, 0, 1, 1, 12, "6.25.31."),
+          train(36, 0, 3, 1, 1, 8, "2.26....")
+        ],
+        [3, 7, 5, 0, 6, 4, 1, 2]
+      )
+    },
+    signal: {
+      note: "Signal: two holds are written into the line: they spread and heal",
+      host: { bpm: 118, root: 3, scaleName: "Major" },
+      params: { steps: 2, decay: 1.5, tone: 0.42, strike: 0.35 },
+      t: 20.4,
+      state: line(
+        [1, 4, 7, 8, 9, 11, 12, 13],
+        "21222221",
+        [
+          train(14, 6, 0, 1, 2, ALL, "12.2.32."),
+          train(11, 2, 4, 1, 1, ALL, "..311..."),
+          train(0, 5, 1, 2, 4, ALL, ".112.4.."),
+          train(31, 0, 7, 1, 1, ALL, "222.32.5"),
+          train(48, 6, 1, 1, 1, ALL, ".142.62."),
+          train(37, 0, 4, 2, 3, ALL, "23311..."),
+          train(13, 4, 3, 1, 2, 5, "...26..."),
+          train(12, 3, 5, 1, 1, 10, "...411..")
+        ],
+        [6, 5, 4, 1, 3, 7, 2, 0],
+        [{ train: 2, from: 74, to: 90 }, { train: -1, from: 206, to: 214 }]
+      )
+    }
+  };
+
+  // devices/hocket/proto/stringline/core.ts
+  var LOOP_STEPS = [16, 32, 64];
+  function pitches(s, host) {
+    let own = s.stations.map((r) => degreeToMidi(r.deg, 0, host)), pcs = [...new Set(host.held.map((m2) => (m2 % 12 + 12) % 12))];
+    if (!pcs.length) return own;
+    let out = [], m = Math.max(BASE_MIDI - 12, Math.min(...own) - 2);
+    for (; out.length < 8; )
+      pcs.indexOf(m % 12) >= 0 && out.push(m), m++;
+    return out;
+  }
+  function velocity(run) {
+    return run <= 1 ? 0.42 : run <= 2 ? 0.68 : 1;
+  }
+  var cacheKey = "", cachePlan = null;
+  function planOf(s, L) {
+    let key = JSON.stringify([s.trains.map((t) => [t.start, t.from, t.to, t.pace, t.parts, t.stops]), s.order, s.stations.map((x) => x.tracks), L]);
+    return (key !== cacheKey || !cachePlan) && (cacheKey = key, cachePlan = makePlan({ trains: s.trains, order: s.order, stations: s.stations, L })), cachePlan;
+  }
+  var loopSteps = (x) => LOOP_STEPS[x.p.steps], core = {
+    voices: 8,
+    host: { bpm: 112, root: 2, scaleName: "Dorian" },
+    params: [
+      { id: "steps", name: "Steps", labels: ["16", "32", "64"], def: 2, info: "Steps from the left edge to the right edge: one part of the form. What leaves at the right comes back at the left." },
+      { id: "grid", name: "Grid", labels: ["1/8", "1/16", "1/32"], def: 1, info: "Length of one step. Every train arrives and leaves on this grid." },
+      { id: "voice", name: "One voice", labels: ["off", "on"], def: 0, info: "On: each note ends when the next one starts. The train still stands, but silent: its block is open there." },
+      { id: "hlen", name: "Hold for", long: "Hold for", def: 0, min: 0, max: 32, int: !0, fmt: (v) => v ? `${Math.round(v)} steps` : "press", info: "press: a train is held as long as you press. A number: one tap holds it for that many steps." },
+      { id: "tone", name: "Tone", def: 0.5, min: 0, max: 1, unit: "%", info: "Brightness. Fast trains are brighter than slow ones." },
+      { id: "strike", name: "Strike", def: 0.4, min: 0, max: 1, unit: "%", info: "How loud the wheels strike the rail when a train arrives. A thick train strikes more often." },
+      { id: "decay", name: "Decay", def: 1.4, min: 0.12, max: 6, exp: 3, fmt: (v) => v.toFixed(2) + " s", info: "How fast a standing train fades away. A train that leaves stops sounding at once." },
+      { id: "hold", name: "Hold", labels: ["Off", "Next", "1", "2", "3", "4", "5", "6", "7", "8", "All"], def: 0, info: "Stops a train: for a pad, a key or automation. Next = the train that leaves next. The others wait for it." }
+    ],
+    init: start,
+    compile(s, x) {
+      return { plan: planOf(s, loopSteps(x)), trains: s.trains, holds: s.holds, midi: pitches(s, x.host), keys: x.host.held.length > 0, stations: s.stations };
+    },
+    grid: (_c, x) => [0.5, 0.25, 0.125][x.p.grid],
+    loop(c, x) {
+      return c.plan.H * this.grid(c, x);
+    },
+    memory: newSim,
+    step(c, k, emit, x, m) {
+      let g = this.grid(c, x);
+      knob(m, c.plan, x.p.hold, x.p.hlen, k);
+      let one2 = x.p.voice > 0;
+      advance(m, c.plan, c.holds, (i) => [c.trains[i].pace, c.trains[i].cars], k, (e) => {
+        emit({
+          voice: e.train,
+          degree: c.stations[e.row].deg,
+          midi: c.keys ? c.midi[e.row] : void 0,
+          len: e.len * g,
+          // velocity 0 = the note goes on (a tie); only when a train stands longer than planned
+          vel: e.tie ? 0 : velocity(e.run),
+          x: [e.row, e.late, e.pace, e.cars, isUp(e.train) ? 1 : 0, e.run, one2 ? 1 : 0]
+        });
+      }, one2);
+    },
+    check(notes, c, x) {
+      let g = this.grid(c, x), on = notes.filter((n) => n.vel > 0), steps2 = /* @__PURE__ */ new Map();
+      for (let n of on) steps2.set(n.step, (steps2.get(n.step) ?? 0) + 1);
+      let twice = [...steps2.values()].filter((q2) => q2 > 1).length, over = 0;
+      for (let v = 0; v < 8; v++) {
+        let l = on.filter((n) => n.voice === v);
+        for (let i = 1; i < l.length; i++) l[i].beat <= l[i - 1].beat + l[i - 1].len - g * 0.5 && over++;
+      }
+      let bad = faults(c.plan);
+      return [
+        { rule: "one arrival per step", ok: twice === 0, detail: `${on.length} arrivals, ${twice} steps with more than one` },
+        { rule: "single track", ok: bad.length === 0, detail: bad.length ? bad[0] : `${c.plan.insts.length} runs, no section or track used twice` },
+        ...x.p.voice > 0 && !c.holds.length ? [{ rule: "one voice", ok: sounding(on, g) === 0, detail: `${sounding(on, g)} notes sound into the next one` }] : [],
+        { rule: "a running train is silent", ok: over === 0, detail: `${over} overlaps within one train` }
+      ];
+    },
+    scenes
+  };
+  function sounding(on, g) {
+    let n = 0;
+    for (let i = 1; i < on.length; i++) on[i - 1].beat + on[i - 1].len > on[i].beat + g * 0.1 && n++;
+    return n;
+  }
+
+  // devices/hocket/proto/stringline/dsp.ts
+  var N = 8, H = 5, RING = 12, SPREAD = [0, 0.14, 4.88, 5.15, 5.84, 0, 5.73, 1.03, 5.06, 6.19], BAR1 = 2.756, BAR2 = 5.404, dsp = {
+    displaySize: N + 1 + 2 * RING,
+    // level per train; number of Hold changes; the last RING changes: beat, code
+    create(sr, p) {
+      let F = () => new Float64Array(N), phase = F(), inc = F(), ph1 = F(), ph2 = F(), gate = F(), amp = F(), fast = F(), slow = F(), bright = F(), open = F(), vel = F(), up = F(), strike = F(), hit = F(), left = F(), wait = F(), gap = F(), force = F(), tick = F(), level = F(), panL = F(), panR = F(), seed = new Int32Array(N), last = F();
+      for (let v = 0; v < N; v++) seed[v] = 12345 + v * 7919;
+      let num = [1, 2, 4, 6, 8, 1, 3, 5, 7, 9], kOn = smoothK(1.4, sr), kOff = smoothK(16, sr), kHit = smoothK(0.35, sr), kPan = smoothK(20, sr), ring = new Float64Array(2 * RING), changes = 0, knob2 = 0, load = new Float64Array(4096);
+      return {
+        noteOn(n) {
+          let v = n.voice, x = n.x;
+          if (gate[v] = n.samples, n.vel <= 0) return;
+          if (x[6] > 0) for (let u = 0; u < N; u++) u !== v && (gate[u] = 0);
+          let hz = n.hz;
+          inc[v] = hz / sr, vel[v] = 0.5 + 0.5 * n.vel, up[v] = x[4], fast[v] = 1, slow[v] = 1, bright[v] = 1, open[v] = clip(0.2 + 0.17 * (4 - x[2]) / 3 + 0.16 * n.vel, 0, 0.6), left[v] = x[3], wait[v] = 0, gap[v] = (0.016 + 7e-3 * x[2]) * sr, force[v] = 0.35 + 0.65 * n.vel, level[v] = 0.58 * Math.pow(clip(hz, 60, 1500) / 260, hz < 260 ? 0.1 : -0.28);
+        },
+        stop() {
+          gate.fill(0), left.fill(0), changes = 0, knob2 = 0;
+        },
+        process(L, R, i0, i1, beat, step) {
+          if (step > 0 && p.hold !== knob2) {
+            knob2 = p.hold;
+            let o = 2 * (changes++ % RING);
+            ring[o] = beat, ring[o + 1] = p.hold + 16 * p.hlen;
+          }
+          let tone = p.tone, rail = p.strike * 0.34, kFast = t60(p.decay * sr), kSlow = t60((2.4 + 5 * p.decay) * sr), kBright = t60(0.8 * p.decay * sr), kRing = t60(0.11 * sr), kTick = t60(0.012 * sr), nyq = 0.42;
+          for (let v = 0; v < N; v++) {
+            let f = inc[v], b1 = BAR1 * f < nyq ? 1 : 0, b2 = BAR2 * f < nyq ? 1 : 0, set = up[v] > 0.5 ? H : 0, side = (v % 2 ? -1 : 1) * 0.7 * (0.45 + 0.18 * (v >> 1)), tl = Math.cos((side + 1) * Math.PI * 0.25) * 1.2, tr = Math.sin((side + 1) * Math.PI * 0.25) * 1.2;
+            for (let i = i0; i < i1; i++) {
+              v === 0 && (L[i] = 0, R[i] = 0, load[i - i0] = 0), panL[v] += (tl - panL[v]) * kPan, panR[v] += (tr - panR[v]) * kPan;
+              let on = gate[v] > 0 ? 1 : 0;
+              gate[v] -= on, amp[v] = fixdenorm(amp[v] + (on - amp[v]) * (on ? kOn : kOff)), fast[v] = fixdenorm(fast[v] * kFast), slow[v] = fixdenorm(slow[v] * kSlow), bright[v] = fixdenorm(bright[v] * kBright), left[v] > 0 && (wait[v] <= 0 && (hit[v] = force[v], tick[v] = force[v], force[v] *= 0.72, left[v] -= 1, wait[v] = gap[v]), wait[v] -= 1), hit[v] = fixdenorm(hit[v] * kRing), tick[v] = fixdenorm(tick[v] * kTick), strike[v] = fixdenorm(strike[v] + (hit[v] - strike[v]) * kHit), phase[v] += f, phase[v] >= 1 && (phase[v] -= 1), ph1[v] += BAR1 * f, ph1[v] >= 1 && (ph1[v] -= 1), ph2[v] += BAR2 * f, ph2[v] >= 1 && (ph2[v] -= 1);
+              let ratio = mix(0.16, 0.2 + open[v] + 0.28 * (tone - 0.5) + 0.12 * tone, 0.3 + 0.7 * bright[v]) * (0.55 + 0.9 * tone), q2 = ratio > 0.86 ? 0.86 : ratio, a = 1, s = 0, sum = 0;
+              for (let h = 0; h < H; h++) {
+                let m = num[set + h], g = m * f < nyq ? a : 0;
+                s += Math.sin(phase[v] * m * TWO_PI + SPREAD[set + h]) * g, sum += a * a, a *= q2;
+              }
+              s /= Math.sqrt(sum);
+              let env = amp[v] * vel[v] * (0.78 + 0.22 * fast[v]) * slow[v];
+              seed[v] = Math.imul(seed[v], 1664525) + 1013904223 | 0;
+              let ns = seed[v] / 2147483648, hp = ns - last[v];
+              last[v] = ns;
+              let st = strike[v] * (b1 * Math.sin(ph1[v] * TWO_PI) + b2 * 0.5 * strike[v] * Math.sin(ph2[v] * TWO_PI)) * 0.7 + tick[v] * hp * 0.5, y = (s * env + st * rail * (0.25 + 0.75 * amp[v])) * level[v];
+              load[i - i0] += env * env, L[i] += y * panL[v], R[i] += y * panR[v];
+            }
+          }
+          for (let i = i0; i < i1; i++) {
+            let a = load[i - i0], g = 1 / Math.sqrt(Math.sqrt(1 + a * a * 5));
+            L[i] *= g, R[i] *= g;
+          }
+        },
+        display(out) {
+          for (let v = 0; v < N; v++) out[v] = amp[v] * slow[v];
+          out[N] = changes;
+          for (let i = 0; i < 2 * RING; i++) out[N + 1 + i] = ring[i];
+        }
+      };
+    }
+  };
+
+  // devices/hocket/proto/stringline/graph.ts
+  function neighbours(paths) {
+    let all = paths.flatMap((p) => p.stands.map((s) => ({ s, t: p.train })));
+    for (let x of all) {
+      x.s.lane = 0, x.s.cut = !1;
+      for (let y of all)
+        x.t === y.t || x.s.row !== y.s.row || (x.s.a < y.s.b && y.s.a < x.s.b && (x.s.lane = x.s.a < y.s.a || x.s.a === y.s.a && x.t < y.t ? -1 : 1), y.s.a === x.s.b && (x.s.cut = !0));
+    }
+  }
+  function planned(p, part, oneVoice = !1) {
+    let t0 = part % p.parts * p.L, out = [];
+    for (let it of p.insts)
+      for (let shift of [0, -p.H, p.H]) {
+        let N2 = it.nodes, o = shift - t0;
+        if (N2[0].arr + o >= p.L || N2[N2.length - 1].dep + o <= 0) continue;
+        let path2 = { train: it.train, inst: it, stands: [], passes: [], late: !1, head: !0, tail: !0 };
+        N2.forEach((n, q2) => {
+          let e = oneVoice ? Math.min(n.dep, n.arr + toNext(p, n.arr)) : n.dep;
+          n.halt ? path2.stands.push({ row: n.row, a: n.arr + o, b: n.dep + o, e: e + o, m: n.dep + o, node: q2, lane: 0, cut: !1 }) : path2.passes.push({ row: n.row, at: n.arr + o, node: q2 });
+        }), out.push(path2);
+      }
+    return neighbours(out), out;
+  }
+  var Mirror = class {
+    sim = newSim();
+    ev = [];
+    paths = null;
+    key = "";
+    /**
+     * Real graph of the part that holds step k; null when nothing in it is late.
+     * change(q) = [Hold, Hold for] as the engine saw them in step q.
+     */
+    update(c, k, change2, oneVoice = !1) {
+      let p = c.plan, pace = (i) => [c.trains[i].pace, c.trains[i].cars], first = c.holds.length ? Math.min(...c.holds.map((h) => h.from)) : k;
+      (this.sim.plan !== p || this.sim.k > k) && (this.sim = newSim(), this.ev = []);
+      let fresh = this.sim.k < 0, from = this.sim.k + 1;
+      fresh && (from = Math.max(0, Math.min(first, k) - p.L)), k - from > 6 * p.H && (from = k - 6 * p.H);
+      for (let q2 = from; q2 <= k; q2++) {
+        let [value2, length] = change2(q2);
+        knob(this.sim, p, value2, length, q2), advance(this.sim, p, c.holds, pace, q2, (e) => {
+          this.ev.push(e);
+        });
+      }
+      let t0 = Math.floor(k / p.L) * p.L;
+      this.ev.length > 400 && (this.ev = this.ev.filter((e) => e.step + 2 * p.L > t0));
+      let key = k + ":" + t0 + ":" + oneVoice;
+      if (!fresh && key === this.key) return this.paths;
+      this.key = key;
+      let any = this.sim.live.length > 0 || this.sim.sick > 0 || this.ev.some((e) => e.late > 0 && e.step + p.L > t0);
+      return this.paths = any ? this.build(c, this.forecast(), k, t0, oneVoice) : null;
+    }
+    /** holds that are set now, for the pads: value per train and for all: 0 free, 1 waits for its train, 2 holds it */
+    pads() {
+      let r = new Array(9).fill(0);
+      for (let h of this.sim.live) r[h.train < 0 ? 8 : h.train] = h.caught >= 0 ? 2 : 1;
+      return r;
+    }
+    /** the train that Hold would catch if it were pressed now (in step k + 1) */
+    target(p, k) {
+      return nextToLeave(this.at(p, k), p, k + 1);
+    }
+    at(p, k) {
+      if (this.sim.plan === p && this.sim.k === k) return this.sim;
+      let s = newSim();
+      return sync(s, p, k + 1), s;
+    }
+    /** Graph of the part if train i (-1 = all) is held now for n steps. */
+    preview(c, k, i, n, oneVoice = !1) {
+      let f = cloneSim(this.at(c.plan, k));
+      return press(f, c.plan, i, n, k + 1), this.build(c, f, k, Math.floor(k / c.plan.L) * c.plan.L, oneVoice);
+    }
+    /** a copy in which every hand lets go now */
+    forecast() {
+      let f = cloneSim(this.sim);
+      for (let h of f.live)
+        h.n === 0 && h.up < 0 && letGo(h, f.k + 1);
+      return f;
+    }
+    build(c, f, k, t0, oneVoice) {
+      let p = c.plan, pace = (i) => [c.trains[i].pace, c.trains[i].cars], ev = this.sim.plan === p && this.sim.k === k ? this.ev.slice() : [];
+      for (let q2 = f.k + 1; q2 < t0 + 2 * p.L; q2++) advance(f, p, [], pace, q2, (e) => {
+        ev.push(e);
+      });
+      ev.sort((a, b) => a.step - b.step);
+      let due = /* @__PURE__ */ new Map();
+      for (let it of p.insts) for (let n of it.nodes) n.halt && due.set([it.train, n.row, (n.arr % p.H + p.H) % p.H].join(), n.dep - n.arr);
+      let last = Array.from({ length: 8 }, () => null), out = [];
+      for (let e of ev) {
+        let path2 = last[e.train];
+        if (e.tie) {
+          let s = path2?.stands[path2.stands.length - 1];
+          s && s.row === e.row && (s.b = Math.max(s.b, e.step + e.len - t0));
+          continue;
+        }
+        (!path2 || e.run === 0) && (path2 = last[e.train] = { train: e.train, inst: null, stands: [], passes: [], late: !1, head: e.run === 0, tail: !0 }, out.push(path2));
+        let a = e.step - t0, plan = due.get([e.train, e.row, (e.step % p.H + p.H) % p.H].join());
+        path2.stands.push({ row: e.row, a, b: a + e.len, e: a + e.len, m: plan === void 0 ? a : a + plan, node: -1, lane: 0, cut: !1 });
+      }
+      let any = !1, shown = out.filter((q2) => q2.stands[0].a < p.L && q2.stands[q2.stands.length - 1].b > 0), starts = out.flatMap((q2) => q2.stands.map((s) => s.a)).sort((a, b) => a - b);
+      for (let q2 of shown)
+        for (let s of q2.stands) {
+          if (s.m = Math.min(s.m, s.b), s.e = s.b, oneVoice) for (let a of starts) a > s.a && a < s.e && (s.e = a);
+          s.m < s.b && s.b > 0 && s.a < p.L && (q2.late = any = !0);
+        }
+      return neighbours(shown), any ? shown : null;
+    }
+  };
+
+  // devices/hocket/proto/stringline/face.ts
+  var W = 720, ROW = 16, PX = 4, PY = 4, PW = 584, NX = 44, GX = 60, GW = 512, CX = 604, CW = 112, ORANGE = "#ff5a00", LEVELS = 8, RING2 = 12, HOLD_ALL = 10, top = (row) => PY + ROW * row, TOP = top(1), BOTTOM = top(9), Y = (r) => top(8 - r) + 8, base = (row) => top(row) + 11, none = { kind: "none", train: -1, row: -1 }, mirror = new Mirror(), steps = (v) => v.c.plan.L, dxOf = (v) => GW / steps(v), playing = (v) => v.step >= 0 ? Math.floor(v.step / steps(v)) % 4 : -1, shownPart = (v) => v.ui.follow && playing(v) >= 0 ? playing(v) : v.ui.part, isNow = (v) => v.step >= 0 && shownPart(v) === playing(v), nowAt = (v) => isNow(v) ? wrap(v.beat / v.grid, steps(v)) : -1, one = (v) => v.p.voice > 0, barH = (cars) => 2 + 2 * cars;
+  function pictures(v) {
+    let plan = planned(v.c.plan, shownPart(v), one(v));
+    if (v.step < 0) return { plan, real: null };
+    let n = v.disp[LEVELS], seen = [];
+    for (let i = Math.max(0, n - RING2); i < n; i++) {
+      let o = LEVELS + 1 + 2 * (i % RING2);
+      seen.push([Math.ceil(v.disp[o] / v.grid - 1e-3), v.disp[o + 1]]);
+    }
+    let change2 = (q2) => {
+      let c = 0;
+      for (let s of seen) s[0] <= q2 && (c = s[1]);
+      return [c % 16, Math.floor(c / 16)];
+    }, real = mirror.update(v.c, v.step, change2, one(v));
+    return { plan, real: isNow(v) ? real : null };
+  }
+  var midY = (s) => Y(s.row) + s.lane * 4, thick = (s, cars) => s.lane ? Math.min(6, barH(cars)) : barH(cars);
+  function drawPath(k, v, p, color, lateColor, w, open = !1) {
+    let dx = dxOf(v), L = steps(v), cars = v.c.trains[p.train].cars, block = (x0, x1, y, h, c, filled) => {
+      x1 <= x0 || (filled ? k.rect(x0, y, x1 - x0, h, c) : (k.rect(x0, y, x1 - x0, h, k.t.paper), k.frame(x0, y, x1 - x0, h, c)));
+    };
+    p.stands.forEach((s, i) => {
+      let t = p.stands[i + 1];
+      t && runLine(k, v, s, t, s.m < s.b ? lateColor : color, w);
+    }), p.stands.forEach((s) => {
+      let a = Math.max(0, s.a), b = Math.min(L, s.b);
+      if (b <= a) return;
+      let h = thick(s, cars), y = midY(s) - h / 2, x = (q2) => Math.round(GX + clip(q2, a, b) * dx), x1 = x(b) - (s.cut && s.b <= L ? 1 : 0), at = (q2) => Math.min(x(q2), x1), cuts = [a, clip(s.m, a, b), clip(s.e, a, b), b].sort((q2, r) => q2 - r);
+      for (let j = 0; j < 3; j++) block(at(cuts[j]), at(cuts[j + 1]), y, h, cuts[j] >= s.m ? lateColor : color, cuts[j] < s.e && !open);
+    });
+  }
+  function runLine(k, v, s, t, color, w) {
+    let dx = dxOf(v), a = Math.max(s.b, 0), b = Math.min(t.a, steps(v));
+    if (b <= a || t.a <= s.b) return;
+    let f = (x) => midY(s) + (midY(t) - midY(s)) * (x - s.b) / (t.a - s.b);
+    k.poly([GX + a * dx, f(a), GX + b * dx, f(b)], color, w);
+  }
+  function ghost(k, v, p, color) {
+    let dx = dxOf(v), L = steps(v);
+    p.stands.forEach((s, i) => {
+      let a = Math.max(0, s.a), b = Math.min(L, s.b);
+      b > a && k.hline(GX + a * dx, GX + b * dx, Y(s.row), color);
+      let t = p.stands[i + 1];
+      t && runLine(k, v, { ...s, lane: 0 }, { ...t, lane: 0 }, color, 1);
+    });
+  }
+  var pathKey = (p) => p.stands.map((s) => [s.row, s.a, s.b].join()).join(";");
+  function drawGraph(k, v) {
+    let ink = k.t.ink, paper = k.t.paper, tone = (a) => k.mix(paper, ink, a), L = steps(v), dx = dxOf(v), ui = v.ui, now = nowAt(v), perBar = Math.round(4 / v.grid), beat = Math.round(1 / v.grid);
+    for (let s = 0; s <= L; s += beat) k.vline(GX + s * dx, TOP, BOTTOM, tone(s % perBar === 0 ? 0.2 : 0.08));
+    for (let s = 0; s < L; s += perBar) k.text(String(shownPart(v) * Math.ceil(L / perBar) + s / perBar + 1), GX + s * dx, base(0), tone(0.6));
+    for (let r of v.c.plan.st)
+      v.c.stations[r].tracks === 2 ? (k.hline(GX, GX + GW + 1, Y(r) - 2, tone(0.15)), k.hline(GX, GX + GW + 1, Y(r) + 1, tone(0.15))) : k.hline(GX, GX + GW + 1, Y(r), tone(0.15));
+    let { plan, real } = pictures(v), lateTrains = /* @__PURE__ */ new Set();
+    if (real) for (let p of real) p.late && lateTrains.add(p.train);
+    let shown = real ? plan.filter((p) => !lateTrains.has(p.train)).concat(real.filter((p) => lateTrains.has(p.train))) : plan, faded = (t) => ui.sel >= 0 && ui.sel !== t;
+    if (ui.was) {
+      let keys = new Set(plan.map(pathKey));
+      if (ui.was.plan.L === L) for (let p of planned(ui.was.plan, shownPart(v))) keys.has(pathKey(p)) || ghost(k, v, p, tone(0.5));
+    }
+    for (let p of plan) lateTrains.has(p.train) && ghost(k, v, p, tone(0.4));
+    for (let pass of [!0, !1])
+      for (let p of shown) faded(p.train) === pass && drawPath(k, v, p, pass ? tone(0.3) : ink, pass ? k.mix(paper, ORANGE, 0.45) : ORANGE, 2);
+    if (ui.over && !ui.pad && now >= 0) {
+      let t = ui.over === 1 ? mirror.target(v.c.plan, v.step) : ui.over === HOLD_ALL ? -1 : ui.over - 2, would = t >= -1 && !(ui.over === 1 && t < 0) ? mirror.preview(v.c, v.step, t, v.p.hlen || 8, one(v)) : null;
+      for (let p of would ?? []) p.late && drawPath(k, v, { ...p, stands: p.stands.filter((s) => s.b > now) }, ORANGE, ORANGE, 1, !0);
+    }
+    for (let b of labels(v, shown)) b.ok && k.text(String(b.train + 1), b.x, b.y, faded(b.train) ? tone(0.3) : ink);
+    if (ui.sel >= 0) for (let b of tails(v, plan)) b.train === ui.sel && handle(k, b.x, b.y, ink, paper);
+    ui.hover && !ui.drag && underline(k, v, ui.hover, shown, ink);
+    let d = ui.drag?.draw;
+    d && k.poly([GX + d.a * dx, Y(d.rowA), GX + d.b * dx, Y(d.rowB)], ink, 1);
+    let hint = !v.c.plan.st.length || v.c.plan.st.length < 2 ? "Click station names: trains need two open stations" : v.s.trains.every((t) => !t.parts) ? "Draw a line from one station to another: a new train" : "";
+    if (hint) {
+      let w = Math.ceil(k.measure(hint));
+      k.rect(GX + (GW - w) / 2 - 8, top(4), w + 16, ROW, paper), k.text(hint, GX + GW / 2, base(4), ink, "center");
+    }
+    if (ui.say) {
+      let w = Math.ceil(k.measure(ui.say.text)), x = clip(Math.round(ui.say.x - w / 2), GX, GX + GW - w), y = clip(ui.say.y - 10, TOP + 12, BOTTOM - 6);
+      k.rect(x - 4, y - 11, w + 8, ROW, paper), k.text(ui.say.text, x, y, ink);
+    }
+    now >= 0 && k.vline(Math.min(GX + now * dx, GX + GW), top(0) + 2, BOTTOM, ink);
+  }
+  function underline(k, v, h, shown, color) {
+    let dx = dxOf(v);
+    if (h.kind === "stand" && h.stand) {
+      let y = midY(h.stand) + thick(h.stand, v.c.trains[h.train].cars) / 2 + 1;
+      k.hline(GX + Math.max(0, h.stand.a) * dx, GX + Math.min(steps(v), h.stand.b) * dx, y, color);
+    } else if (h.kind === "pass" && h.at !== void 0) k.hline(GX + h.at * dx - 5, GX + h.at * dx + 6, Y(h.row) + 6, color);
+    else if ((h.kind === "line" || h.kind === "head") && h.path) {
+      let b = labels(v, shown).find((q2) => q2.train === h.train && q2.ok);
+      b && k.hline(b.x, b.x + 6, b.y + 2, color);
+    }
+  }
+  function handle(k, x, y, ink, paper) {
+    k.rect(x - 4, y - 4, 9, 9, paper), k.frame(x - 4, y - 4, 9, 9, ink);
+  }
+  function labels(v, paths) {
+    let dx = dxOf(v), out = [], bad = (x, y) => {
+      let q2 = x < GX - 1 || x + 6 > GX + GW + 14 || y - 8 < top(0) + 11 || y > BOTTOM - 2 ? 30 : 0;
+      for (let o of out) Math.abs(o.x - x) < 9 && Math.abs(o.y - y) < 10 && (q2 += 30);
+      for (let p of paths) {
+        let cars = v.c.trains[p.train].cars;
+        p.stands.forEach((s, i) => {
+          let h = thick(s, cars) / 2;
+          x + 7 > GX + s.a * dx && x - 1 < GX + s.b * dx && y > midY(s) - h - 0.5 && y - 8 < midY(s) + h && (q2 += 12);
+          let t = p.stands[i + 1];
+          if (t)
+            for (let z = -1; z <= 7; z += 2) {
+              let at = (x + z - GX) / dx;
+              if (at <= s.b || at >= t.a) continue;
+              let ly = midY(s) + (midY(t) - midY(s)) * (at - s.b) / (t.a - s.b);
+              ly > y - 9 && ly < y + 1 && (q2 += 3);
+            }
+        });
+      }
+      return q2;
+    };
+    for (let p of paths) {
+      let s = p.stands[0];
+      if (!p.head || s.a < 0 || s.a > steps(v)) continue;
+      let x = GX + s.a * dx, h = thick(s, v.c.trains[p.train].cars) / 2 + 2, best = [x - 9, midY(s) + 4], q2 = 1e9;
+      for (let c of [[x - 9, midY(s) + 4], [x, midY(s) - h], [x, midY(s) + h + 8]]) {
+        let b = bad(Math.round(c[0]), c[1]);
+        b < q2 && (q2 = b, best = c);
+      }
+      out.push({ x: Math.round(best[0]), y: best[1], train: p.train, path: p, ok: q2 < 12 });
+    }
+    return out;
+  }
+  function tails(v, paths) {
+    return paths.filter((p) => p.tail).map((p) => {
+      let s = p.stands[p.stands.length - 1];
+      return { x: Math.round(GX + s.b * dxOf(v)), y: midY(s), train: p.train, path: p, ok: s.b <= steps(v) };
+    }).filter((b) => b.ok);
+  }
+  function drawStations(k, v) {
+    let ink = k.t.ink, paper = k.t.paper, now = nowAt(v), on = /* @__PURE__ */ new Set(), next = null, who = -1;
+    if (now >= 0) {
+      let { plan, real } = pictures(v);
+      for (let p of real ?? plan)
+        for (let s of p.stands)
+          s.a <= now && now < s.e && on.add(s.row), s.a > now && (!next || s.a < next.a) && (next = s, who = p.train);
+    }
+    let kinds = ["closed", "one track", "two tracks"];
+    for (let r = 0; r < 8; r++) {
+      let s = v.c.stations[r], name = noteName(v.c.midi[r]), y = Y(r) - 8, st = k.zone({
+        id: "name" + r,
+        x: PX + 2,
+        y,
+        w: 42,
+        h: ROW,
+        title: `${name}: ${kinds[s.tracks]}`,
+        text: "Double line: trains can pass here. Single line: one train at a time. No line: closed, all run through. Click to change. Drag up or down to retune.",
+        down: () => {
+          v.ui.acc = 0, v.ui.moved = !1;
+        },
+        drag: (e) => {
+          v.ui.acc -= e.dy / 6;
+          let n = Math.trunc(v.ui.acc);
+          n && (v.ui.acc -= n, v.ui.moved = !0, v.edit((q2) => {
+            q2.stations[r].deg = clip(q2.stations[r].deg + n, -14, 24);
+          }));
+        },
+        up: (e) => {
+          v.ui.moved || change(v, e.x, e.y, (q2) => {
+            q2.stations[r].tracks = (q2.stations[r].tracks + 2) % 3;
+          });
+        }
+      }), lit = s.tracks > 0 && on.has(r), w = Math.ceil(k.measure(name));
+      lit && k.rect(NX - w - 4, y + 2, w + 8, 12, ink), next && next.row === r && (k.frame(NX - w - 5, y + 1, w + 10, 14, ink), k.text(String(who + 1), NX + 8, y + 11, ink)), k.text(name, NX, y + 11, lit ? paper : k.mix(paper, ink, s.tracks ? 0.85 : 0.3), "right"), st.hover && k.hline(NX - w, NX, y + 13, lit ? paper : ink);
+    }
+  }
+  function drawPads(k, v) {
+    let ink = k.t.ink, paper = k.t.paper, tone = (a) => k.mix(paper, ink, a), ui = v.ui, y = top(9), d = shownPart(v), set = mirror.pads(), goal = v.step >= 0 ? mirror.target(v.c.plan, v.step) : -1;
+    k.text("Trains", NX, y + 11, tone(0.6), "right"), v.s.order.forEach((ti, i) => {
+      let x = GX + 64 * i, runs = (v.s.trains[ti].parts >> d & 1) === 1, lost = runs && v.c.plan.lost.some((l) => l[0] === ti && l[1] === d % v.c.plan.parts), nm = k.zone({
+        id: "chip" + ti,
+        x,
+        y,
+        w: 18,
+        h: ROW,
+        title: `Train ${ti + 1}: ${lost ? "finds no free way" : runs ? "runs in this part" : "does not run in this part"}`,
+        text: `It is number ${i + 1} in the order: it waits only for the trains left of it. Drag sideways: other order. Click: on or off in this part. Double-click: look at this train.`,
+        down: (e) => {
+          ui.list = { from: i, to: i, x: e.x };
+        },
+        drag: (e) => {
+          ui.list && (ui.list.to = clip(ui.list.from + Math.round((e.x - ui.list.x) / 64), 0, 7));
+        },
+        up: (e) => {
+          let l = ui.list;
+          ui.list = null, l && (l.to === l.from ? change(v, e.x, e.y, (s) => {
+            s.trains[ti].parts ^= 1 << d;
+          }) : change(v, e.x, e.y, (s) => {
+            s.order.splice(l.to, 0, s.order.splice(l.from, 1)[0]);
+          }));
+        },
+        dbl: () => {
+          ui.sel = ui.sel === ti ? -1 : ti;
+        }
+      });
+      runs && !lost ? k.rect(x + 1, y + 1, 13, 13, ink) : lost && k.frame(x + 1, y + 1, 13, 13, ink), k.text(String(ti + 1), x + 7.5, y + 11, runs && !lost ? paper : lost ? ink : tone(0.35), "center"), nm.hover && k.hline(x + 1, x + 14, y + 15, ink);
+      let can = v.c.plan.byTrain[ti].length > 0;
+      pad(k, v, ti + 2, x + 18, y, 42, 14, set[ti], can ? goal === ti ? ink : tone(0.45) : tone(0.2), `Hold train ${ti + 1}`, "Press: the train stops at the next station it wants to leave. The others wait for it. Let go: they catch up.");
+    }), ui.list && ui.list.to !== ui.list.from && k.vline(GX + 64 * (ui.list.to + (ui.list.to > ui.list.from ? 1 : 0)) - 3, y, y + ROW, ink, 2);
+  }
+  function pad(k, v, value2, x, y, w, h, state, color, title, text) {
+    let z = k.zone({ id: "pad" + value2, x, y: y - 1, w, h: h + 2, title, text, down: () => presses(v, value2), up: () => lets(v) }), held = state === 2 || v.p.hold === value2;
+    return held ? k.rect(x, y + 1, w, h, ORANGE) : k.frame(x, y + 1, w, h, state === 1 ? ORANGE : color), held;
+  }
+  function drawColumn(k, v) {
+    let t = k.t, ui = v.ui, play2 = playing(v), bars = steps(v) * v.grid / 4;
+    for (let d = 0; d < 4; d++) {
+      let x = CX + 28 * d, silent = v.s.trains.every((q2) => !(q2.parts >> d & 1)), st = k.zone({
+        id: "part" + d,
+        x,
+        y: top(0),
+        w: 28,
+        h: 32,
+        title: `Part ${"ABCD"[d]}${bars >= 1 ? `, bars ${d * bars + 1} to ${(d + 1) * bars}` : ""}`,
+        text: "Click: look at this part. While the song runs, click the playing letter to follow the song again.",
+        down: () => {
+          ui.follow = d === play2, ui.part = d, ui.was = null;
+        }
+      }), on2 = d === play2;
+      on2 ? k.rect(x + 1, top(0), 26, 32, t.sel) : d === shownPart(v) && k.frame(x + 1, top(0), 26, 32, t.text), k.text("ABCD"[d], x + 14, top(0) + 24, on2 ? t.selFg : silent ? t.inactive : t.text, "center", 22), st.hover && k.hline(x + 7, x + 21, top(0) + 28, on2 ? t.selFg : t.text);
+    }
+    let goal = v.step >= 0 ? mirror.target(v.c.plan, v.step) : -1, set = mirror.pads(), y = top(2) + 2, fg = pad(k, v, 1, CX, y, 72, 28, 0, t.text, "Hold the next train", "Press: the train that is about to leave stays. The number shows which one. The others wait for it. Let go: they catch up.") ? "#000000" : v.step < 0 ? t.inactive : t.text;
+    k.text("Hold", CX + 8, y + 19, fg);
+    let now = v.p.hold === 1 ? set.findIndex((q2, i) => q2 > 0 && i < 8) : goal;
+    now >= 0 && k.text(String(now + 1), CX + 62, y + 22, fg, "right", 22);
+    let all = pad(k, v, HOLD_ALL, CX + 76, y, 36, 28, set[8], t.text, "Hold all trains", "Press: every train stays at its next station, a chord builds up. Let go: they all catch up.");
+    k.text("All", CX + 94, y + 19, all ? "#000000" : v.step < 0 ? t.inactive : t.text, "center"), label(k, "Steps", 4);
+    let g = pText(defOf("grid"), v.p.grid), gw = Math.ceil(k.measure(g)), sw = Math.ceil(k.measure(" × "));
+    value(k, v, "grid", 4, CX + CW - gw - 3, gw + 5, CX + CW, g), k.text("×", CX + CW - gw - sw / 2, base(4), t.label, "center"), value(k, v, "steps", 4, CX + CW - gw - sw - 22, 24, CX + CW - gw - sw, pText(defOf("steps"), v.p.steps)), label(k, "One voice", 5);
+    let def = defOf("voice"), on = one(v), z = k.zone({ id: "voice", x: CX, y: top(5), w: CW, h: ROW, title: def.name, text: def.info, down: () => v.set("voice", on ? 0 : 1) }), word = on ? "on" : "off", ww = Math.ceil(k.measure(word)), wx = CX + CW - (on ? 4 : 0);
+    on && k.rect(wx - ww - 4, top(5) + 1, ww + 8, 14, t.sel), k.text(word, wx, base(5), on ? t.selFg : t.text, "right"), z.hover && k.hline(wx - ww, wx, top(5) + 13, on ? t.selFg : t.text), ["hlen", "tone", "strike", "decay"].forEach((id, i) => {
+      label(k, defOf(id).name, 6 + i), value(k, v, id, 6 + i, CX, CW, CX + CW, pText(defOf(id), v.p[id]));
+    });
+  }
+  var defOf = (id) => core.params.find((d) => d.id === id), label = (k, s, row) => k.text(s, CX, base(row), k.t.label);
+  function value(k, v, id, row, x, w, right, s) {
+    let def = defOf(id), st = k.zone({
+      id,
+      x,
+      y: top(row),
+      w,
+      h: ROW,
+      title: def.long ?? def.name,
+      text: def.info,
+      down: () => {
+        v.ui.acc = pNorm(def, v.p[id]);
+      },
+      drag: (e) => {
+        v.ui.acc = clip(v.ui.acc - e.dy / (def.labels ? 36 : 120) * (e.shift || e.cmd ? 0.1 : 1), 0, 1), v.set(id, pClamp(def, pDenorm(def, v.ui.acc)));
+      },
+      dbl: () => v.set(id, def.def)
+    });
+    k.text(s, right, base(row), k.t.text, "right"), (st.hover || st.active) && k.hline(right - Math.round(k.measure(s)), right, top(row) + 13, k.t.text);
+  }
+  function presses(v, value2) {
+    v.ui.pad = value2, v.ui.padStep = v.step, v.ui.freeing = !1, v.playing ? v.set("hold", value2) : v.ui.say = { text: "Hold works while the song runs", x: GX + GW / 2, y: BOTTOM };
+  }
+  function lets(v) {
+    v.ui.pad = 0, v.ui.freeing = !0, free(v);
+  }
+  function free(v) {
+    !v.ui.freeing || v.playing && v.step >= v.ui.padStep && v.step < v.ui.padStep + 2 || (v.ui.freeing = !1, v.set("hold", 0));
+  }
+  var planOf2 = (v) => makePlan({ trains: v.s.trains, order: v.s.order, stations: v.s.stations, L: steps(v) });
+  function change(v, x, y, fn) {
+    let was = v.c.plan, before = JSON.stringify(was.insts.map((i) => [i.train, i.part, i.nodes.map((n) => [n.row, n.arr, n.dep, n.halt])]));
+    v.edit(fn);
+    let after = JSON.stringify(planOf2(v).insts.map((i) => [i.train, i.part, i.nodes.map((n) => [n.row, n.arr, n.dep, n.halt])]));
+    v.ui.was = { plan: was, x, y }, v.ui.say = null, before === after && (v.ui.say = { text: "nothing moves", x, y });
+  }
+  var inGraph = (e) => e.x >= GX - 12 && e.x < GX + GW + 12 && e.y >= TOP && e.y < BOTTOM, timeAt = (v, x) => (x - GX) / dxOf(v), rowAt = (y) => clip(Math.round((Y(0) - y) / ROW), 0, 7);
+  function find(v, x, y) {
+    let plan = planned(v.c.plan, shownPart(v), one(v)), dx = dxOf(v);
+    if (v.ui.sel >= 0) {
+      for (let b of tails(v, plan)) if (b.train === v.ui.sel && Math.abs(x - b.x) < 7 && Math.abs(y - b.y) < 7) return { kind: "tail", train: b.train, row: b.path.stands[0].row, path: b.path };
+    }
+    for (let b of labels(v, plan)) if (b.ok && x >= b.x - 4 && x < b.x + 10 && y >= b.y - 11 && y < b.y + 3) return { kind: "head", train: b.train, row: b.path.stands[0].row, path: b.path };
+    let best = none, dist = 8, better = (q2, h) => {
+      let z = q2 - (h.train === v.ui.sel ? 1 : 0);
+      z < dist && (dist = z, best = h);
+    };
+    for (let path2 of plan)
+      for (let stand of path2.stands) {
+        let x0 = GX + Math.max(0, stand.a) * dx, x1 = GX + Math.min(steps(v), stand.b) * dx;
+        x >= x0 - 2 && x <= x1 + 2 && Math.abs(y - midY(stand)) <= 7 && better(Math.abs(y - midY(stand)), { kind: "stand", train: path2.train, row: stand.row, path: path2, stand });
+      }
+    if (best.kind !== "none") return best;
+    for (let path2 of plan)
+      for (let p of path2.passes) {
+        let q2 = Math.hypot(x - (GX + p.at * dx), y - Y(p.row));
+        q2 < 7 && better(q2, { kind: "pass", train: path2.train, row: p.row, path: path2, at: p.at });
+      }
+    if (best.kind !== "none") return best;
+    dist = 7;
+    for (let path2 of plan)
+      path2.stands.forEach((s, i) => {
+        let t = path2.stands[i + 1];
+        if (!t) return;
+        let x0 = GX + s.b * dx, x1 = GX + t.a * dx, f = clip(((x - x0) * (x1 - x0) + (y - midY(s)) * (midY(t) - midY(s))) / ((x1 - x0) ** 2 + (midY(t) - midY(s)) ** 2 || 1), 0, 1);
+        better(Math.hypot(x - x0 - f * (x1 - x0), y - midY(s) - f * (midY(t) - midY(s))), { kind: "line", train: path2.train, row: rowAt(y), path: path2 });
+      });
+    return best;
+  }
+  function tell(v, h) {
+    let t = `Train ${h.train + 1}`, name = h.row >= 0 ? noteName(v.c.midi[h.row]) : "";
+    if (h.kind === "none") return v.info("Graph", "Draw a line from one station to another: a new train. Steep is fast.");
+    if (h.kind === "stand" && h.stand && h.path?.inst) {
+      let n = h.path.inst.nodes[h.stand.node], w = n.dep - n.arr - n.min, why = w <= 0 ? "" : n.waitFor >= 0 ? ` It waits ${w} of them for train ${n.waitFor + 1}.` : ` It waits ${w} of them: the way ahead is taken.`;
+      return v.info(`${t} stands at ${name} for ${n.dep - n.arr} steps`, `${why} Drag sideways: longer. Drag up: thicker, more wheels. Click: it runs through.`.trim());
+    }
+    if (h.kind === "pass") return v.info(`${t} runs through ${name}`, "Click: it stops here and sounds.");
+    if (h.kind === "head") return v.info(`${t} starts here`, "Drag: another time, another first station. Click: look at this train.");
+    if (h.kind === "tail") return v.info(`${t} ends here`, "Drag up or down: another last station.");
+    v.info(`${t} runs, silent`, "Drag sideways: earlier or later. Drag up or down: faster or slower. Click: look at this train. Double-click: off in this part.");
+  }
+  function dragGraph(v, e, d) {
+    let dx = dxOf(v), L = steps(v), h = d.hit, sx = e.x - e.x0, sy = e.y - e.y0;
+    if (!d.moved) {
+      if (Math.hypot(sx, sy) < 4) return;
+      d.moved = !0, d.axis = Math.abs(sx) >= Math.abs(sy) ? "x" : "y";
+    }
+    if (h.kind === "none") {
+      let a = clip(Math.round(timeAt(v, e.x0)), 0, L - 1), ra = rowAt(e.y0), rb = rowAt(e.y);
+      if (d.draw = null, v.ui.say = null, ra !== rb) {
+        let pace = clip(Math.round(Math.max(1, timeAt(v, e.x) - a) / Math.abs(rb - ra)), 1, 4);
+        d.draw = { a, rowA: ra, b: a + pace * Math.abs(rb - ra), rowB: rb }, freeTrain(v, rb > ra) < 0 && (v.ui.say = { text: `all four trains that run ${rb > ra ? "up" : "down"} are in use`, x: e.x, y: e.y });
+      }
+      return;
+    }
+    let was = d.before.trains[h.train], put = (fn) => v.edit((s) => {
+      s.trains[h.train] = structuredClone(was), fn(s.trains[h.train]);
+    }), up = isUp(h.train), dSteps = Math.round(sx / dx), dRows = -Math.round(sy / ROW);
+    if (h.kind === "head")
+      put((t) => {
+        t.start = wrap(was.start + dSteps, L), t.from = up ? clip(was.from + dRows, 0, was.to - 1) : clip(was.from + dRows, was.to + 1, 7);
+      });
+    else if (h.kind === "tail") put((t) => {
+      t.to = up ? clip(was.to + dRows, was.from + 1, 7) : clip(was.to + dRows, 0, was.from - 1);
+    });
+    else if (h.kind === "stand" && h.stand && h.path?.inst) {
+      let n = h.path.inst.nodes[h.stand.node];
+      d.axis === "x" ? put((t) => {
+        t.stops[h.row] = clip((n.own ? Math.max(1, was.stops[h.row]) : n.dep - n.arr) + dSteps, 1, 16);
+      }) : put((t) => {
+        t.cars = clip(was.cars - Math.round(sy / 10), 1, 4);
+      });
+    } else d.axis === "x" ? put((t) => {
+      t.start = wrap(was.start + dSteps, L);
+    }) : put((t) => {
+      t.pace = clip(was.pace + Math.round(sy / 16), 1, 4);
+    });
+    v.ui.was = { plan: d.plan, x: e.x, y: e.y };
+  }
+  var freeTrain = (v, up) => v.s.trains.findIndex((t, q2) => isUp(q2) === up && !t.parts);
+  function newTrain(v, d) {
+    let i = freeTrain(v, d.rowB > d.rowA);
+    if (i < 0) return;
+    let pace = clip(Math.round((d.b - d.a) / Math.abs(d.rowB - d.rowA)), 1, 4);
+    v.edit((s) => {
+      let stops = s.stations.map((q2) => q2.tracks > 0 ? 1 : 0);
+      stops[d.rowA] = 2, stops[d.rowB] = 2, s.trains[i] = { ...s.trains[i], start: d.a, from: d.rowA, to: d.rowB, pace, parts: 15, stops };
+    }), v.ui.sel = -1;
+  }
+  function mouse(e, v) {
+    let ui = v.ui;
+    if (e.type === "move" || e.type === "out") {
+      ui.hover = e.type === "move" && inGraph(e) ? find(v, e.x, e.y) : null, ui.was && Math.hypot(e.x - ui.was.x, e.y - ui.was.y) > 24 && (ui.was = null), ui.say && Math.hypot(e.x - ui.say.x, e.y - ui.say.y) > 24 && (ui.say = null), ui.hover ? tell(v, ui.hover) : v.info(null);
+      return;
+    }
+    (e.type === "down" || e.type === "dbl") && (ui.was = ui.say = null);
+    let at = (e.type === "down" || e.type === "dbl") && inGraph(e) ? find(v, e.x, e.y) : null;
+    if (e.type === "dbl" && at && (at.kind === "line" || at.kind === "head"))
+      change(v, e.x, e.y, (s) => {
+        s.trains[at.train].parts &= ~(1 << shownPart(v));
+      }), ui.drag = ui.hover = null, ui.sel = -1;
+    else if (at)
+      ui.drag = { hit: at, moved: !1, axis: "", before: structuredClone(v.s), plan: v.c.plan }, ui.hover = at;
+    else if (e.type === "drag" && ui.drag) dragGraph(v, e, ui.drag);
+    else if (e.type === "up" && ui.drag) {
+      let d = ui.drag, h = d.hit;
+      if (ui.drag = null, d.moved)
+        h.kind === "none" && d.draw ? newTrain(v, d.draw) : h.train >= 0 && (ui.hover = inGraph(e) ? find(v, e.x, e.y) : null);
+      else if (h.kind === "pass") change(v, e.x, e.y, (s) => {
+        s.trains[h.train].stops[h.row] = 2;
+      });
+      else if (h.kind === "stand" && h.stand && h.path?.inst) {
+        let n = h.path.inst.nodes[h.stand.node];
+        h.stand.node > 0 && h.stand.node < h.path.inst.nodes.length - 1 ? change(v, e.x, e.y, (s) => {
+          s.trains[h.train].stops[h.row] = n.own ? 0 : 2;
+        }) : ui.say = { text: "a train must stop at both ends", x: e.x, y: e.y };
+      } else ui.sel = h.train === ui.sel ? -1 : h.train;
+    }
+  }
+  var face = {
+    width: W,
+    page: {
+      title: "Stringline",
+      line: "Trains on one track. A train that runs is silent. A train that stands at a station sounds.",
+      how: [
+        "Left to right is time, bottom to top is pitch. Follow one line: where it lies flat and thick, you hear its note.",
+        "There is only one track. Trains pass each other only on double lines, so one waits there until the other is in.",
+        "Press Hold while it plays: the train that leaves next stays (its number is on the pad). The others wait, late is orange. Let go: it heals.",
+        "Every train has its own pad under the picture. Put the mouse on a pad to see in orange what would happen.",
+        "Draw a line: a new train. Drag a line: earlier, later, faster, slower. Click where it crosses a station: it stops there. Click a block: the stop is gone.",
+        "A B C D are the parts of the song. Click a letter to look at a part; click a train's number to switch it on or off there."
+      ],
+      guarantee: "one arrival per step, one train per section of track, every note on the scale and on the grid.",
+      keys: !0
+    },
+    ui: () => ({ sel: -1, part: 0, follow: !0, hover: null, drag: null, over: 0, pad: 0, padStep: 0, freeing: !1, list: null, acc: 0, moved: !1, was: null, say: null }),
+    draw(k, v) {
+      free(v);
+      let over = k.inter.hover;
+      for (let key of ["was", "say"]) {
+        let n = v.ui[key];
+        !n || v.ui.drag || (n.id === void 0 ? n.id = over : n.id !== over && (v.ui[key] = null));
+      }
+      v.ui.over = over && over.slice(0, 3) === "pad" ? Number(over.slice(3)) : 0, k.rect(PX, PY, PW, 10 * ROW, k.t.paper), drawGraph(k, v), drawStations(k, v), drawPads(k, v), drawColumn(k, v);
+    },
+    mouse
+  };
+
+  // devices/hocket/proto/frame/engine.ts
+  var EPS = 1e-7;
+  function makeHost(core2, over) {
+    let o = { ...core2.host, ...over }, name = o.scaleName && SCALES[o.scaleName] ? o.scaleName : "Minor Pentatonic";
+    return { bpm: o.bpm ?? 120, root: o.root ?? 0, scaleName: name, scale: SCALES[name], held: [...o.held ?? []].sort((a, b) => a - b) };
+  }
+  function setupOf(core2, sceneName) {
+    let sc = sceneName && core2.scenes?.[sceneName] || {}, params = pDefaults(core2.params);
+    for (let d of core2.params) sc.params && d.id in sc.params && (params[d.id] = pClamp(d, sc.params[d.id]));
+    return { state: structuredClone(sc.state ?? core2.init()), params, host: makeHost(core2, sc.host) };
+  }
+  function resolve(n, k, grid, host) {
+    let octave = n.octave ?? 0, midi = n.midi ?? degreeToMidi(n.degree, octave, host);
+    return { voice: n.voice, degree: n.degree, octave, midi, hz: mtof(midi), beat: k * grid + (n.delay ?? 0), step: k, len: n.len, vel: n.vel, x: n.x ? n.x.slice() : [], samples: 0, at: 0 };
+  }
+  function enumerate(core2, c, x, beats) {
+    let out = [], grid = core2.grid(c, x), m = core2.memory ? core2.memory(c, x) : void 0, n = Math.min(2e4, Math.ceil(beats / grid - EPS));
+    for (let k = 0; k < n; k++) core2.step(c, k, (o) => out.push(resolve(o, k, grid, x.host)), x, m);
+    return out.filter((o) => o.beat < beats - EPS).sort((a, b) => a.beat - b.beat || a.voice - b.voice);
+  }
+  function runChecks(core2, c, x, notes, loopNotes = notes) {
+    let grid = core2.grid(c, x), own = x.host.held.map((m) => (m % 12 + 12) % 12), off2 = notes.filter((n) => !inScale(n.midi, x.host) && own.indexOf((n.midi % 12 + 12) % 12) < 0).length, frac = notes.filter((n) => Math.abs(n.beat / grid - Math.round(n.beat / grid)) > 1e-6).length, bad = notes.filter((n) => !(n.len > 0) || !(n.vel >= 0 && n.vel <= 1) || n.voice < 0 || n.voice >= core2.voices || !Number.isInteger(n.voice) || !Number.isFinite(n.hz)).length, r = [
+      { rule: "pitch on scale", ok: off2 === 0, detail: `${notes.length - off2} of ${notes.length} notes on ${x.host.scaleName}${own.length ? " or held notes" : ""}` },
+      { rule: "onset on grid", ok: frac === 0, detail: `${notes.length - frac} of ${notes.length} onsets on the ${grid}-beat grid` },
+      { rule: "valid notes", ok: bad === 0, detail: `${bad} with bad length, velocity, voice or pitch` }
+    ];
+    return core2.check ? r.concat(core2.check(loopNotes, c, x)) : r;
+  }
+  var VW = 6, Engine = class {
+    core;
+    sr;
+    state;
+    p;
+    host;
+    c;
+    m;
+    dsp;
+    playing = !1;
+    beat = 0;
+    /** samples since play */
+    pos = 0;
+    grid = 0.25;
+    nextStep = 0;
+    voices;
+    disp;
+    /** notes started since the last takeNotes() */
+    fresh = [];
+    /** every note, when log is on (offline) */
+    log = null;
+    /** later notes of the current step (delay > 0), sorted by beat */
+    queue = [];
+    emit;
+    k = 0;
+    constructor(core2, dspDef, sr, setup) {
+      this.core = core2, this.sr = sr, this.state = setup.state, this.p = setup.params, this.host = setup.host, this.dsp = dspDef.create(sr, this.p, core2.voices), this.voices = new Float64Array(core2.voices * VW), this.disp = new Float32Array(dspDef.displaySize), this.emit = (o) => {
+        let n = resolve(o, this.k, this.grid, this.host);
+        n.beat <= this.beat + EPS ? this.fire(n) : this.queue.push(n);
+      }, this.compile(), this.reset();
+    }
+    get x() {
+      return { p: this.p, host: this.host };
+    }
+    compile() {
+      let x = this.x;
+      this.c = this.core.compile(this.state, x);
+      let g = Math.max(1 / 64, this.core.grid(this.c, x));
+      g !== this.grid && (this.grid = g, this.playing && (this.nextStep = Math.floor(this.beat / g + EPS) + 1));
+    }
+    setState(s) {
+      this.state = s, this.compile();
+    }
+    setParams(p) {
+      for (let id in p) this.p[id] = p[id];
+      this.compile();
+    }
+    setHost(h) {
+      this.host = h, this.compile();
+    }
+    reset() {
+      this.m = this.core.memory ? this.core.memory(this.c, this.x) : void 0, this.queue.length = 0, this.fresh.length = 0;
+      for (let v = 0; v < this.core.voices; v++) this.voices[v * VW + 3] = -1;
+    }
+    /** Start at a beat. Cores with memory are replayed silently up to it. */
+    play(from = 0) {
+      if (this.voices.fill(0), this.reset(), this.beat = from, this.pos = 0, this.nextStep = Math.max(0, Math.ceil(from / this.grid - EPS)), this.core.memory) {
+        let x = this.x, sink = () => {
+        };
+        for (let k = Math.max(0, this.nextStep - 8192); k < this.nextStep; k++) this.core.step(this.c, k, sink, x, this.m);
+      }
+      this.playing = !0;
+    }
+    stop() {
+      this.playing = !1, this.beat = 0, this.queue.length = 0, this.voices.fill(0);
+      for (let v = 0; v < this.core.voices; v++) this.voices[v * VW + 3] = -1;
+      this.dsp.stop();
+    }
+    fire(n) {
+      n.samples = Math.max(1, Math.round(n.len * 60 * this.sr / this.host.bpm)), n.at = this.pos;
+      let o = n.voice * VW;
+      this.voices[o] = 1, this.voices[o + 1] = n.degree, this.voices[o + 2] = n.midi, this.voices[o + 3] = n.beat, this.voices[o + 4] = n.len, this.voices[o + 5] = n.vel, this.dsp.noteOn(n), this.fresh.length < 256 && this.fresh.push(n), this.log && this.log.push(n);
+    }
+    /** Samples until a beat is reached (0 = now). */
+    until(b, inc) {
+      return Math.max(0, Math.ceil((b - this.beat - EPS) / inc));
+    }
+    /** Raw dsp output, no limiter. */
+    process(L, R, n) {
+      if (!this.playing) {
+        this.dsp.process(L, R, 0, n, this.beat, 0);
+        return;
+      }
+      let inc = this.host.bpm / 60 / this.sr, i = 0;
+      for (; i < n; ) {
+        for (; this.queue.length && this.until(this.queue[0].beat, inc) === 0; ) this.fire(this.queue.shift());
+        for (; this.until(this.nextStep * this.grid, inc) === 0; )
+          this.k = this.nextStep++, this.core.step(this.c, this.k, this.emit, this.x, this.m), this.queue.length > 1 && this.queue.sort((a, b) => a.beat - b.beat);
+        let m = Math.min(n - i, this.until(this.nextStep * this.grid, inc));
+        this.queue.length && (m = Math.min(m, Math.max(1, this.until(this.queue[0].beat, inc)))), this.dsp.process(L, R, i, i + m, this.beat, inc), this.beat += inc * m, this.pos += m, i += m;
+      }
+    }
+    /** Refresh `on` flags and the dsp's display floats. */
+    snapshot() {
+      for (let v = 0; v < this.core.voices; v++) {
+        let o = v * VW;
+        this.voices[o] && this.beat >= this.voices[o + 3] + this.voices[o + 4] && (this.voices[o] = 0);
+      }
+      this.dsp.display && this.dsp.display(this.disp);
+    }
+  }, Chain = class {
+    volume = 0.5;
+    peak = 0;
+    /** strongest gain reduction since the last read (1 = none) */
+    gr = 1;
+    /** number of non-finite samples seen */
+    bad = 0;
+    latency;
+    ceil = Math.pow(10, -3 / 20);
+    pre = Math.pow(10, -12 / 20);
+    N;
+    dl;
+    dr;
+    need;
+    avg;
+    dq;
+    h = 0;
+    t = 0;
+    w = 0;
+    sum;
+    rel = 1;
+    kRel;
+    vol = 0;
+    kVol;
+    fade = 0;
+    fadeInc = 0;
+    constructor(sr) {
+      let N2 = this.N = this.latency = Math.round(sr * 5e-3);
+      this.dl = new Float32Array(N2), this.dr = new Float32Array(N2), this.need = new Float32Array(N2 + 1).fill(1), this.avg = new Float32Array(N2).fill(1), this.dq = new Int32Array(N2 + 2), this.sum = N2, this.kRel = 1 - Math.exp(-1 / (0.08 * sr)), this.kVol = 1 - Math.exp(-1 / (0.02 * sr));
+    }
+    /** fade in from silence over this many samples */
+    start(samples) {
+      this.fade = 0, this.fadeInc = 1 / Math.max(1, samples);
+    }
+    process(L, R, n) {
+      let { N: N2, dl, dr, need, avg, dq, ceil, pre } = this, W3 = N2 + 1, Q = N2 + 2;
+      for (let i = 0; i < n; i++) {
+        let l = L[i] * pre, r = R[i] * pre;
+        (l - l !== 0 || r - r !== 0) && (l = r = 0, this.bad++);
+        let a = Math.max(Math.abs(l), Math.abs(r)), g = a > ceil ? ceil / a : 1, w = this.w;
+        for (need[w % W3] = g; this.t !== this.h && need[dq[(this.t + Q - 1) % Q] % W3] >= g; ) this.t = (this.t + Q - 1) % Q;
+        dq[this.t] = w, this.t = (this.t + 1) % Q, dq[this.h] <= w - W3 && (this.h = (this.h + 1) % Q);
+        let lo = need[dq[this.h] % W3];
+        this.rel = lo < this.rel ? lo : this.rel + (lo - this.rel) * this.kRel;
+        let j = w % N2;
+        this.sum += this.rel - avg[j], avg[j] = this.rel;
+        let gain = Math.min(1, this.sum / N2);
+        gain < this.gr && (this.gr = gain);
+        let ol = dl[j], or = dr[j];
+        dl[j] = l, dr[j] = r, this.vol += (this.volume - this.vol) * this.kVol, this.fade < 1 && (this.fade = Math.min(1, this.fade + this.fadeInc));
+        let f = gain * this.vol * this.fade * this.fade, yl = Math.max(-1, Math.min(1, ol * f)), yr = Math.max(-1, Math.min(1, or * f));
+        L[i] = yl, R[i] = yr;
+        let pk = Math.max(Math.abs(yl), Math.abs(yr));
+        pk > this.peak && (this.peak = pk), this.w = w + 1, this.w >= 1073741823 - 1073741823 % (W3 * N2) && this.rebase();
+      }
+    }
+    rebase() {
+      let d = this.w - this.w % (this.N * (this.N + 1)) - this.N * (this.N + 1);
+      this.w -= d;
+      for (let i = 0; i < this.dq.length; i++) this.dq[i] -= d;
+    }
+  };
+
+  // devices/hocket/proto/frame/kit.ts
+  var DARK = {
+    dark: !0,
+    bg: "#363636",
+    panel: "#424242",
+    text: "#d2d2d2",
+    label: "#b0b0b0",
+    inactive: "#707070",
+    track: "#5c5c5c",
+    dialTrack: "#747474",
+    dialArc: "#8fb0c4",
+    field: "#262626",
+    disp: "#161616",
+    sel: "#d6d6d6",
+    selFg: "#1b1b1b",
+    slot: "#393939",
+    meter: "#9a9a9a",
+    accent: "#ffad56",
+    blue: "#3cc6f0",
+    pink: "#ff5c8a",
+    ink: "#ffffff",
+    paper: "#000000"
+  }, LIGHT = {
+    dark: !1,
+    bg: "#a5a5a5",
+    panel: "#989898",
+    text: "#111111",
+    label: "#262626",
+    inactive: "#606060",
+    track: "#6e6e6e",
+    dialTrack: "#5a5a5a",
+    dialArc: "#2f5873",
+    field: "#dedede",
+    disp: "#ececec",
+    sel: "#1f1f1f",
+    selFg: "#efefef",
+    slot: "#8c8c8c",
+    meter: "#3c3c3c",
+    accent: "#c47800",
+    blue: "#1f78a0",
+    pink: "#c43060",
+    ink: "#000000",
+    paper: "#ffffff"
+  }, FONT = '"Ableton Sans", "Inter", "Helvetica Neue", Arial, sans-serif', HEIGHT = 169, baselineOf = (h) => Math.round(h) + 8 >> 1, newInter = () => ({ hover: null, active: null, popup: null, acc: 0 }), px = Math.round, bipolar = (d) => !d.labels && d.unit !== "dB" && pMin(d) < 0 && pMax(d) > 0, parse = (h) => parseInt(h.slice(1), 16);
+  function mixHex(a, b, t) {
+    let A = parse(a), B = parse(b), ch = (s) => px((A >> s & 255) + ((B >> s & 255) - (A >> s & 255)) * clip(t, 0, 1));
+    return "#" + (1 << 24 | ch(16) << 16 | ch(8) << 8 | ch(0)).toString(16).slice(1);
+  }
+  var Kit = class {
+    g;
+    v;
+    t = DARK;
+    w;
+    h = HEIGHT;
+    inter;
+    zones = [];
+    constructor(g, v, w, inter2) {
+      this.g = g, this.v = v, this.w = w, this.inter = inter2;
+    }
+    // ---- primitives -------------------------------------------------------------------------------------------
+    mix(a, b, t) {
+      return mixHex(a, b, t);
+    }
+    /** filled rectangle on whole pixels */
+    rect(x, y, w, h, color) {
+      let x0 = px(x), y0 = px(y);
+      this.g.fillStyle = color, this.g.fillRect(x0, y0, px(x + w) - x0, px(y + h) - y0);
+    }
+    /** many rectangles [x, y, w, h, x, y, w, h, ...] in one path (cheap in Max) */
+    rects(a, color) {
+      let g = this.g;
+      g.beginPath();
+      for (let i = 0; i + 3 < a.length; i += 4) g.rect(a[i], a[i + 1], a[i + 2], a[i + 3]);
+      g.fillStyle = color, g.fill();
+    }
+    /** horizontal 1-px line covering pixel row y */
+    hline(x0, x1, y, color, w = 1) {
+      this.rect(x0, px(y), x1 - x0, w, color);
+    }
+    /** vertical 1-px line covering pixel column x */
+    vline(x, y0, y1, color, w = 1) {
+      this.rect(px(x), y0, w, y1 - y0, color);
+    }
+    /** 1-px frame inside the box */
+    frame(x, y, w, h, color) {
+      this.hline(x, x + w, y, color), this.hline(x, x + w, y + h - 1, color), this.vline(x, y + 1, y + h - 1, color), this.vline(x + w - 1, y + 1, y + h - 1, color);
+    }
+    line(x0, y0, x1, y1, color, w = 1) {
+      this.poly([x0, y0, x1, y1], color, w);
+    }
+    /** open polyline [x, y, x, y, ...] */
+    poly(a, color, w = 1, close = !1) {
+      let g = this.g;
+      this.path(a), close && g.closePath(), g.strokeStyle = color, g.lineWidth = w, g.stroke();
+    }
+    fillPoly(a, color) {
+      this.path(a), this.g.closePath(), this.g.fillStyle = color, this.g.fill();
+    }
+    path(a) {
+      let g = this.g;
+      g.beginPath(), g.lineCap = "butt", g.lineJoin = "miter";
+      for (let i = 0; i + 1 < a.length; i += 2) i ? g.lineTo(a[i], a[i + 1]) : g.moveTo(a[0], a[1]);
+    }
+    circle(x, y, r, fill, stroke = null, w = 1) {
+      let g = this.g;
+      g.beginPath(), g.arc(x, y, r, 0, Math.PI * 2), fill && (g.fillStyle = fill, g.fill()), stroke && (g.strokeStyle = stroke, g.lineWidth = w, g.stroke());
+    }
+    arc(x, y, r, a0, a1, color, w = 1, cap = "butt") {
+      let g = this.g;
+      g.beginPath(), g.lineCap = cap, g.arc(x, y, r, a0, a1), g.strokeStyle = color, g.lineWidth = w, g.stroke();
+    }
+    rrect(x, y, w, h, r, fill, stroke = null) {
+      let g = this.g;
+      g.beginPath(), stroke && !fill ? g.roundRect(x + 0.5, y + 0.5, w - 1, h - 1, r) : g.roundRect(x, y, w, h, r), fill && (g.fillStyle = fill, g.fill()), stroke && (g.strokeStyle = stroke, g.lineWidth = 1, g.stroke());
+    }
+    setFont(size = 9.5, weight = 500) {
+      this.g.font = `${weight} ${size}px ${FONT}`;
+    }
+    measure(s, size = 9.5, weight = 500) {
+      return this.setFont(size, weight), this.g.measureText(s).width;
+    }
+    /** One line of text; x is the left edge, centre or right edge, y the baseline; both land on whole pixels. */
+    text(s, x, y, color = this.t.text, align = "left", size = 9.5, weight = 500) {
+      let g = this.g;
+      this.setFont(size, weight);
+      let w = align === "left" ? 0 : g.measureText(s).width;
+      g.textAlign = "left", g.textBaseline = "alphabetic", g.fillStyle = color, g.fillText(s, px(align === "left" ? x : align === "center" ? x - w / 2 : x - w), px(y));
+    }
+    /** text shortened with a final "." when it is too wide */
+    fit(s, maxw, size = 9.5, weight = 500) {
+      if (this.measure(s, size, weight) <= maxw) return s;
+      let t = s;
+      for (; t.length > 1 && this.measure(t + ".", size, weight) > maxw; ) t = t.slice(0, -1);
+      return t + ".";
+    }
+    /** value text that fits: first the space before the unit goes, then letters */
+    fitValue(s, maxw) {
+      return this.measure(s) <= maxw ? s : this.fit(s.replace(/(\d) (?=\D)/, "$1"), maxw);
+    }
+    // ---- surfaces ----------------------------------------------------------------------------------------------
+    /** device background; call it first (or fill your own) */
+    background(color = this.t.bg) {
+      this.rect(0, 0, this.w, this.h, color);
+    }
+    /** rounded panel; house geometry: x/gutter 4, y 4, h 161 */
+    panel(x, w, y = 4, h = 161) {
+      this.rrect(x, y, w, h, 4, this.t.panel);
+    }
+    /** display well */
+    well(x, y, w, h) {
+      this.rrect(x, y, w, h, 3, this.t.disp);
+    }
+    /** hairline between sections */
+    section(x, y0 = 8, y1 = 161) {
+      this.vline(x, y0, y1, this.t.track);
+    }
+    caption(s, x, baseline, align = "left") {
+      this.text(s, x, baseline, this.t.label, align);
+    }
+    // ---- zones and bindings ------------------------------------------------------------------------------------
+    /** Make an area clickable. Later zones lie on top. Returns its state for drawing. */
+    zone(z) {
+      return this.zones.push(z), { hover: this.inter.hover === z.id, active: this.inter.active === z.id };
+    }
+    bind(b) {
+      if (typeof b != "string") return { id: b.def.id, ...b };
+      let def = this.v.defs[b];
+      if (!def) throw new Error(`kit: no parameter "${b}"`);
+      return { id: b, def, get: () => this.v.p[b], set: (v) => this.v.set(b, v) };
+    }
+    /** Vertical drag over the parameter's range, Shift (or Cmd) fine, double-click resets. */
+    dragZone(b, x, y, w, h, span = 150) {
+      let i = this.inter, n = pInt(b.def) ? pMax(b.def) - pMin(b.def) : 0, s = n ? Math.min(span, n * 12) : span;
+      return this.zone({
+        id: b.id,
+        x,
+        y,
+        w,
+        h,
+        title: b.def.long ?? b.def.name,
+        text: b.def.info,
+        down: () => {
+          i.acc = pNorm(b.def, b.get());
+        },
+        drag: (e) => {
+          i.acc = clip(i.acc - e.dy / s * (e.shift || e.cmd ? 0.1 : 1), 0, 1), b.set(pClamp(b.def, pDenorm(b.def, i.acc)));
+        },
+        dbl: () => b.set(b.def.def)
+      });
+    }
+    // ---- controls ----------------------------------------------------------------------------------------------
+    /** live.dial, box 52 x 48: name, ring r 12.5, value. Columns on a 54-px pitch, rows at y 6 and y 58. */
+    dial(x, y, bind, o = {}) {
+      let b = this.bind(bind), t = this.t, st = this.dragZone(b, x, y, 52, 48), cx = x + 26;
+      this.text(this.fit(o.name ?? b.def.name, 52), cx, y + 10, this.tone(t.label, o, st), "center"), this.ring(cx, y + 26, 12.5, 2.5, 1.5, b.def, b.get(), o), this.text(this.fitValue(pText(b.def, b.get()), 50), cx, y + 47, this.tone(t.text, o, st), "center");
+    }
+    /** tiny dial without texts, box 25 x 23 */
+    tinyDial(x, y, bind, o = {}) {
+      let b = this.bind(bind);
+      this.dragZone(b, x, y, 25, 23), this.ring(x + 12.5, y + 12, 8.5, 2, 1.3, b.def, b.get(), o);
+    }
+    ring(cx, cy, r, lw, nw, def, v, o) {
+      let t = this.t, A0 = Math.PI * 0.75, SW = Math.PI * 1.5, a = A0 + SW * pNorm(def, v), z = bipolar(def) ? A0 + SW * pNorm(def, 0) : A0, col = o.inactive ? mixHex(t.panel, o.color ?? t.dialArc, 0.4) : o.color ?? t.dialArc;
+      this.arc(cx, cy, r, A0, A0 + SW, o.inactive ? mixHex(t.panel, t.dialTrack, 0.5) : t.dialTrack, lw, "round"), Math.abs(a - z) > 0.01 && this.arc(cx, cy, r, Math.min(a, z), Math.max(a, z), col, lw, "round");
+      let g = this.g;
+      g.beginPath(), g.lineCap = "round", g.moveTo(cx, cy), g.lineTo(cx + Math.cos(a) * r * 0.71, cy + Math.sin(a) * r * 0.71), g.strokeStyle = col, g.lineWidth = nw, g.stroke();
+    }
+    /** text tone of a control: dimmed when inactive, one step stronger under the mouse */
+    tone(c, o, st) {
+      return o.inactive ? this.t.inactive : st.hover || st.active ? mixHex(c, this.t.ink, 0.6) : c;
+    }
+    /** number box, 15 high */
+    number(x, y, w, bind, o = {}) {
+      let b = this.bind(bind), st = this.dragZone(b, x, y, w, 15);
+      this.rrect(x, y, w, 15, 3, this.t.field), this.valueIn(x, y, w, b, o, st);
+    }
+    /** number box with a level bar behind the value */
+    slider(x, y, w, bind, o = {}) {
+      let b = this.bind(bind), i = this.inter, st = this.zone({
+        id: b.id,
+        x,
+        y,
+        w,
+        h: 15,
+        title: b.def.long ?? b.def.name,
+        text: b.def.info,
+        down: () => {
+          i.acc = pNorm(b.def, b.get());
+        },
+        drag: (e) => {
+          i.acc = clip(i.acc + e.dx / w * (e.shift || e.cmd ? 0.1 : 1), 0, 1), b.set(pClamp(b.def, pDenorm(b.def, i.acc)));
+        },
+        dbl: () => b.set(b.def.def)
+      });
+      this.rrect(x, y, w, 15, 3, this.t.field);
+      let lo = bipolar(b.def) ? pNorm(b.def, 0) : 0, n = pNorm(b.def, b.get()), c = mixHex(this.t.field, o.color ?? this.t.dialArc, o.inactive ? 0.2 : 0.5), x0 = px(x + Math.min(lo, n) * w), x1 = px(x + Math.max(lo, n) * w);
+      if (x1 > x0) {
+        let g = this.g;
+        g.beginPath(), g.roundRect(x0, y, x1 - x0, 15, [x0 <= x ? 3 : 0, x1 >= x + w ? 3 : 0, x1 >= x + w ? 3 : 0, x0 <= x ? 3 : 0]), g.fillStyle = c, g.fill();
+      }
+      this.valueIn(x, y, w, b, o, st);
+    }
+    valueIn(x, y, w, b, o, st) {
+      let s = this.fitValue(pText(b.def, b.get()), w - 6);
+      this.text(s, o.align === "left" ? x + 5 : x + w / 2, y + 11, this.tone(this.t.text, o, st), o.align ?? "center");
+    }
+    /** pill toggle for a 0/1 parameter, 15 high */
+    toggle(x, y, w, bind, o = {}) {
+      let b = this.bind(bind), on = b.get() > 0.5, st = this.zone({ id: b.id, x, y, w, h: 15, title: b.def.long ?? b.def.name, text: b.def.info, down: () => b.set(on ? 0 : 1) });
+      this.pill(x, y, w, o.name ?? b.def.name, on, st.hover, o);
+    }
+    /** momentary pill button */
+    button(x, y, w, label2, press2, info = "", o = {}) {
+      let st = this.zone({ id: "button:" + label2, x, y, w, h: 15, title: label2, text: info, down: press2 });
+      this.pill(x, y, w, label2, st.active, st.hover, o);
+    }
+    pill(x, y, w, label2, on, hover, o) {
+      let t = this.t, sel = o.inactive ? mixHex(t.panel, t.sel, 0.5) : t.sel;
+      on ? this.rrect(x, y, w, 15, 7.5, sel) : this.rrect(x, y, w, 15, 7, null, hover ? mixHex(t.track, t.text, 0.5) : t.track), this.text(this.fit(label2, w - 8), x + w / 2, y + 11, on ? t.selFg : o.inactive ? t.inactive : t.text, "center");
+    }
+    /** tab row (or column) for an enum parameter; cells 15 high when vertical */
+    tabs(x, y, w, h, bind, vertical = !1, o = {}) {
+      let b = this.bind(bind), t = this.t, L = b.def.labels ?? [], n = L.length, cell = (i) => {
+        let a = vertical ? y + px(i * (h - 1) / n) : x + px(i * (w - 1) / n), e = vertical ? y + px((i + 1) * (h - 1) / n) : x + px((i + 1) * (w - 1) / n);
+        return vertical ? [x + 1, a + 1, w - 2, e - a - 1] : [a + 1, y + 1, e - a - 1, h - 2];
+      }, pick = (e) => b.set(clip(Math.floor(vertical ? (e.y - y) / h * n : (e.x - x) / w * n), 0, n - 1)), st = this.zone({ id: b.id, x, y, w, h, title: b.def.long ?? b.def.name, text: b.def.info, down: pick, drag: pick }), sel = clip(Math.round(b.get()), 0, n - 1);
+      this.rrect(x, y, w, h, 4, null, st.hover ? mixHex(t.track, t.text, 0.35) : t.track);
+      for (let i = 0; i < n; i++) {
+        let [cx, cy, cw, ch] = cell(i);
+        i === sel && this.rrect(cx, cy, cw, ch, 3, o.inactive ? mixHex(t.panel, t.sel, 0.5) : t.sel), this.text(this.fit(L[i], cw - 2), cx + cw / 2, cy + baselineOf(ch), i === sel ? t.selFg : o.inactive ? t.inactive : t.text, "center");
+      }
+    }
+    /** menu for an enum parameter, 15 high. Click opens the list (or press, drag, release); Shift-click steps on. */
+    menu(x, y, w, bind, o = {}) {
+      let b = this.bind(bind), t = this.t, L = b.def.labels ?? [], i = this.inter, st = this.zone({
+        id: b.id,
+        x,
+        y,
+        w,
+        h: 15,
+        title: b.def.long ?? b.def.name,
+        text: b.def.info,
+        down: (e) => {
+          let cur = Math.round(b.get());
+          if (e.shift) return b.set((cur + 1) % L.length);
+          let cols = Math.ceil(L.length / 10), rows = Math.ceil(L.length / cols), pw = w;
+          for (let s of L) pw = Math.max(pw, Math.ceil(this.measure(s)) + 14);
+          let r = cur % rows, c2 = Math.floor(cur / rows);
+          i.popup = {
+            id: b.id,
+            labels: L,
+            value: cur,
+            cols,
+            rows,
+            w: pw,
+            hot: -1,
+            moved: !1,
+            set: b.set,
+            x: clip(x - c2 * pw, 2, Math.max(2, this.w - pw * cols - 2)),
+            y: clip(y - 1 - r * 15, 2, HEIGHT - rows * 15 - 4)
+          };
+        },
+        drag: (e) => this.popupMove(e.x, e.y),
+        up: () => {
+          i.popup && i.popup.moved && this.popupPick();
+        }
+      });
+      this.rrect(x, y, w, 15, 3, t.field);
+      let c = this.tone(t.text, o, st);
+      this.text(this.fit(pText(b.def, b.get()), w - 17), x + 5, y + 11, c, "left"), this.fillPoly([x + w - 11, y + 6, x + w - 5, y + 6, x + w - 8, y + 9.5], o.inactive ? t.inactive : t.label);
+    }
+    popupMove(x, y) {
+      let p = this.inter.popup;
+      if (!p) return;
+      let c = Math.floor((x - p.x) / p.w), r = Math.floor((y - p.y - 1) / 15), k = c * p.rows + r, hot = c >= 0 && c < p.cols && r >= 0 && r < p.rows && k < p.labels.length ? k : -1;
+      hot !== p.value && hot >= 0 && (p.moved = !0), p.hot = hot;
+    }
+    popupPick() {
+      let p = this.inter.popup;
+      this.inter.popup = null, p && p.hot >= 0 && p.set(p.hot);
+    }
+    /** drawn last, on top of everything (called by the frame) */
+    drawPopup() {
+      let p = this.inter.popup;
+      if (!p) return;
+      let t = this.t, W3 = p.w * p.cols, H2 = p.rows * 15 + 2;
+      this.rrect(p.x, p.y, W3, H2, 3, t.field), this.rrect(p.x, p.y, W3, H2, 3, null, t.track);
+      for (let k = 0; k < p.labels.length; k++) {
+        let x = p.x + Math.floor(k / p.rows) * p.w, y = p.y + 1 + k % p.rows * 15, hot = k === p.hot;
+        hot && this.rect(x + 1, y, p.w - 2, 15, t.sel), k === p.value && this.rect(x + 4, y + 6, 3, 3, hot ? t.selFg : t.accent), this.text(p.labels[k], x + 10, y + 11, hot ? t.selFg : t.text);
+      }
+    }
+    /** topmost zone under the mouse */
+    hit(x, y) {
+      for (let i = this.zones.length - 1; i >= 0; i--) {
+        let z = this.zones[i];
+        if (x >= z.x && y >= z.y && x < z.x + z.w && y < z.y + z.h) return z;
+      }
+      return null;
+    }
+  };
+
+  // devices/hocket/proto/frame/worklet.ts
+  var Player = class {
+    engine;
+    chain;
+    post;
+    sinceView = 0;
+    every;
+    first = !0;
+    constructor(sr, setup, post2) {
+      this.engine = new Engine(core, dsp, sr, setup), this.chain = new Chain(sr), this.post = post2, this.every = sr / 30;
+    }
+    message(m) {
+      let e = this.engine;
+      m.t === "state" ? e.setState(m.state) : m.t === "params" ? e.setParams(m.params) : m.t === "host" ? e.setHost(m.host) : m.t === "volume" ? this.chain.volume = m.v : m.t === "play" ? (this.chain.start(e.sr * (this.first ? 0.6 : 0.01)), this.first = !1, e.play(m.from ?? 0)) : m.t === "stop" && (e.stop(), this.view());
+    }
+    render(L, R, n) {
+      this.engine.process(L, R, n), this.chain.process(L, R, n), this.sinceView += n, this.sinceView >= this.every && (this.sinceView = 0, this.view());
+    }
+    view() {
+      let e = this.engine;
+      e.snapshot(), this.post({ t: "view", beat: e.beat, playing: e.playing, voices: e.voices.slice(), disp: e.disp.slice(), notes: e.fresh.length, peak: this.chain.peak, gr: this.chain.gr, bad: this.chain.bad }), e.fresh.length = 0, this.chain.peak = 0, this.chain.gr = 1;
+    }
+  };
+  if (typeof registerProcessor == "function") {
+    class P extends AudioWorkletProcessor {
+      player;
+      constructor(o) {
+        super();
+        let port = this.port;
+        this.player = new Player(sampleRate, o.processorOptions.setup, (m) => port.postMessage(m));
+        for (let m of o.processorOptions.first ?? []) this.player.message(m);
+        port.onmessage = (ev) => this.player.message(ev.data);
+      }
+      process(_in, out) {
+        let o = out[0];
+        return this.player.render(o[0], o[1] ?? o[0], o[0].length), !0;
+      }
+    }
+    registerProcessor("hocket", P);
+  }
+
+  // devices/hocket/proto/frame/page.ts
+  var $ = (id) => document.getElementById(id), q = new URLSearchParams(location.search), only = q.get("face") === "1", W2 = face.width, start2 = setupOf(core, q.get("scene") ?? void 0), defs = {};
+  for (let d of core.params) defs[d.id] = d;
+  var blank = () => Array.from({ length: core.voices }, () => ({ on: !1, degree: 0, midi: 0, start: -1, len: 0, vel: 0, age: 0 })), view = {
+    s: start2.state,
+    c: null,
+    p: start2.params,
+    host: start2.host,
+    ui: face.ui ? face.ui() : {},
+    defs,
+    dark: !0,
+    playing: !1,
+    beat: 0,
+    step: -1,
+    grid: 0.25,
+    loop: 4,
+    voices: blank(),
+    disp: new Float32Array(dsp.displaySize),
+    notes: [],
+    checks: [],
+    set(id, v) {
+      let d = defs[id];
+      if (!d) throw new Error(`no parameter "${id}"`);
+      let x = pClamp(d, v);
+      view.p[id] !== x && (view.p[id] = x, changed("params"));
+    },
+    edit(fn) {
+      let s = structuredClone(view.s);
+      fn(s), JSON.stringify(s) !== JSON.stringify(view.s) && ((!history.pressing || history.press !== history.lastPress) && (history.undo.push(view.s), history.undo.length > 200 && history.undo.shift(), history.redo.length = 0), history.lastPress = history.pressing ? history.press : -1, view.s = s, changed("state"));
+    },
+    info(title, text = "") {
+      faceInfo = title === null ? null : [title, text], showInfo();
+    },
+    redraw: () => redraw()
+  }, history = { undo: [], redo: [], press: 0, pressing: !1, lastPress: -1 };
+  function undo(back) {
+    let from = back ? history.undo : history.redo, to = back ? history.redo : history.undo;
+    return from.length ? (to.push(view.s), view.s = from.pop(), history.lastPress = -1, changed("state"), !0) : !1;
+  }
+  var ctx = () => ({ p: view.p, host: view.host });
+  function compile() {
+    view.c = core.compile(view.s, ctx()), view.grid = core.grid(view.c, ctx()), view.loop = core.loop(view.c, ctx()), view.notes = enumerate(core, view.c, ctx(), Math.min(view.loop, 512)), view.checks = runChecks(core, view.c, ctx(), view.notes);
+  }
+  var dirty = /* @__PURE__ */ new Set(), frozen = null;
+  function changed(what) {
+    dirty.add(what), compile(), redraw();
+  }
+  function flush() {
+    dirty.size && (dirty.has("state") && send({ t: "state", state: view.s }), dirty.has("params") && send({ t: "params", params: { ...view.p } }), dirty.has("host") && send({ t: "host", host: structuredClone(view.host) }), dirty.clear(), !view.playing && frozen !== null && freeze(frozen, 4), chrome());
+  }
+  var raf = 0;
+  function redraw() {
+    raf || (raf = requestAnimationFrame(frame));
+  }
+  function frame() {
+    raf = 0, flush();
+    for (let s of surfaces) s.draw();
+  }
+  function freeze(beat, prelude = 16) {
+    frozen = beat;
+    let e = new Engine(core, dsp, 48e3, structuredClone({ state: view.s, params: view.p, host: view.host })), from = Math.max(0, beat - prelude);
+    e.play(from);
+    let n = Math.round((beat - from) * 60 * 48e3 / view.host.bpm), L = new Float32Array(512), R = new Float32Array(512);
+    for (let i = 0; i < n; i += 512) e.process(L, R, Math.min(512, n - i));
+    e.snapshot(), take(beat, e.voices, e.disp);
+  }
+  function take(beat, voices, disp) {
+    view.beat = beat, view.step = beat > 0 || view.playing || frozen !== null ? Math.floor(beat / view.grid + 1e-6) : -1;
+    for (let i = 0; i < core.voices; i++) {
+      let o = i * VW, v = view.voices[i];
+      v.on = voices[o] > 0, v.degree = voices[o + 1], v.midi = voices[o + 2], v.start = voices[o + 3], v.len = voices[o + 4], v.vel = voices[o + 5], v.age = v.start < 0 ? 1e9 : beat - v.start;
+    }
+    view.disp.set(disp);
+  }
+  function rest() {
+    view.beat = 0, view.step = -1, view.voices = blank(), view.disp.fill(0);
+  }
+  var inter = newInter(), faceInfo = null, hoverZone = null, Surface = class {
+    cv;
+    kit;
+    zoom;
+    zone = null;
+    down = !1;
+    last = { x: 0, y: 0 };
+    from = { x: 0, y: 0 };
+    lastDown = { t: -1e9, x: 0, y: 0 };
+    constructor(cv, zoom) {
+      this.cv = cv, this.zoom = zoom, this.kit = new Kit(cv.getContext("2d", { alpha: !1 }), view, W2, inter), cv.style.width = W2 * zoom + "px", cv.style.height = HEIGHT * zoom + "px", cv.addEventListener("pointerdown", (e) => this.onDown(e)), cv.addEventListener("pointermove", (e) => this.onMove(e)), cv.addEventListener("pointerup", (e) => this.onUp(e)), cv.addEventListener("pointercancel", (e) => this.onUp(e)), cv.addEventListener("pointerleave", () => {
+        this.down || (inter.hover = null, hoverZone = null, this.toFace(this.ev("out", this.last.x, this.last.y)), showInfo(), redraw());
+      }), cv.addEventListener("contextmenu", (e) => e.preventDefault());
+    }
+    draw() {
+      let s = (devicePixelRatio || 1) * this.zoom, cw = Math.round(W2 * s), ch = Math.round(HEIGHT * s);
+      (this.cv.width !== cw || this.cv.height !== ch) && (this.cv.width = cw, this.cv.height = ch);
+      let g = this.kit.g;
+      g.setTransform(s, 0, 0, s, 0, 0), g.globalAlpha = 1, this.kit.t = view.dark ? DARK : LIGHT, this.kit.zones = [], this.kit.background(), face.draw(this.kit, view), this.kit.drawPopup();
+    }
+    ev(type, x, y, e) {
+      return { type, x, y, x0: this.from.x, y0: this.from.y, dx: x - this.last.x, dy: y - this.last.y, shift: !!e?.shiftKey, alt: !!e?.altKey, cmd: !!(e?.metaKey || e?.ctrlKey) };
+    }
+    at(e) {
+      let b = this.cv.getBoundingClientRect();
+      return { x: (e.clientX - b.left) / this.zoom, y: (e.clientY - b.top) / this.zoom };
+    }
+    toFace(m) {
+      face.mouse && face.mouse(m, view);
+    }
+    onDown(e) {
+      if (e.button !== 0) return;
+      let { x, y } = this.at(e);
+      try {
+        this.cv.setPointerCapture(e.pointerId);
+      } catch {
+      }
+      if (inter.popup)
+        return this.kit.popupMove(x, y), inter.popup.hot >= 0 ? this.kit.popupPick() : inter.popup = null, redraw();
+      let twice = e.timeStamp - this.lastDown.t < 320 && Math.abs(x - this.lastDown.x) < 4 && Math.abs(y - this.lastDown.y) < 4;
+      this.lastDown = { t: twice ? -1e9 : e.timeStamp, x, y }, this.down = !0, history.press++, history.pressing = !0, this.from = { x, y }, this.last = { x, y };
+      let z = this.zone = this.kit.hit(x, y), type = twice ? "dbl" : "down", m = this.ev(type, x, y, e);
+      z ? (inter.active = z.id, twice && z.dbl ? z.dbl(m) : z.down?.(m)) : this.toFace(m), redraw();
+    }
+    onMove(e) {
+      let { x, y } = this.at(e), m = this.ev(this.down ? "drag" : "move", x, y, e);
+      if (this.down)
+        this.zone ? this.zone.drag?.(m) : this.toFace(m);
+      else if (inter.popup) this.kit.popupMove(x, y);
+      else {
+        let z = this.kit.hit(x, y);
+        hoverZone = z, inter.hover = z ? z.id : null, z?.move?.(m), z || this.toFace(m), showInfo();
+      }
+      this.last = { x, y }, redraw();
+    }
+    onUp(e) {
+      if (!this.down) return;
+      let { x, y } = this.at(e), m = this.ev("up", x, y, e);
+      this.zone ? this.zone.up?.(m) : this.toFace(m), this.down = !1, history.pressing = !1, this.zone = null, inter.active = null, redraw();
+    }
+  }, surfaces = only ? [new Surface($("only"), 1)] : [new Surface($("face1"), 1), new Surface($("face2"), 2)], ac = null, post = null, path = "none", sleepTimer = 0, send = (m) => post?.(m), initial = () => structuredClone({ state: view.s, params: view.p, host: view.host });
+  async function makeNode(a, first, onMsg) {
+    try {
+      if (q.get("audio") === "script") throw new Error("asked for by ?audio=script");
+      let url = URL.createObjectURL(new Blob([`(() => {
+  // devices/hocket/proto/frame/util.ts
+  var BASE_MIDI = 48;
+  function degreeToMidi(degree, octave, host) {
+    let n = host.scale.length, d = Math.round(degree), o = Math.floor(d / n);
+    return BASE_MIDI + host.root + host.scale[d - o * n] + 12 * (o + octave);
+  }
+  var clip = (x, lo, hi) => x < lo ? lo : x > hi ? hi : x, mix = (a, b, t) => a + (b - a) * t;
+  var mtof = (m) => 440 * Math.pow(2, (m - 69) / 12);
+  var fixdenorm = (x) => x < 1e-18 && x > -1e-18 ? 0 : x, t60 = (n) => Math.exp(-6.907755278982137 / Math.max(1, n)), smoothK = (ms, sr) => 1 - Math.exp(-1e3 / (Math.max(0.01, ms) * sr)), TWO_PI = 6.283185307179586;
+
+  // devices/hocket/proto/stringline/plan.ts
+  var isUp = (i) => i % 2 === 1;
+  function toNext(p, k) {
+    let a = (k % p.H + p.H) % p.H;
+    for (let q of p.arrivals) if (q > a) return q - a;
+    return p.arrivals.length ? p.arrivals[0] + p.H - a : p.H;
+  }
+  var periodOf = (trains) => {
+    for (let p of [1, 2]) {
+      let same = !0;
+      for (let t of trains) for (let d = 0; d < 4; d++) (t.parts >> d & 1) !== (t.parts >> d % p & 1) && (same = !1);
+      if (same) return p;
+    }
+    return 4;
+  };
+  function routeOf(t, up, st) {
+    let lo = Math.min(t.from, t.to), hi = Math.max(t.from, t.to), r = [];
+    for (let i = 0; i < st.length; i++) st[i] >= lo && st[i] <= hi && r.push(i);
+    return up || r.reverse(), r.length < 2 ? [] : r;
+  }
+  function makePlan(inp) {
+    let { trains, order, stations, L } = inp, parts = periodOf(trains), H2 = parts * L, st = [];
+    for (let r = 0; r < 8; r++) stations[r].tracks > 0 && st.push(r);
+    let nSec = Math.max(0, st.length - 1), tracks = st.map((r) => stations[r].tracks), grid = () => new Int16Array(H2).fill(-1), secOcc = Array.from({ length: nSec }, grid), trkOcc = st.map(() => [grid(), grid()]), slot = grid(), voice = Array.from({ length: 8 }, grid), w = (t) => (t % H2 + H2) % H2, free = (a, t0, t1) => {
+      for (let t = t0; t < t1; t++) if (a[w(t)] >= 0) return !1;
+      return !0;
+    }, fill = (a, t0, t1, id) => {
+      for (let t = t0; t < t1; t++) a[w(t)] = id;
+    }, insts = [], lost = [];
+    for (let ti of order) {
+      let tr = trains[ti], up = isUp(ti), route = routeOf(tr, up, st);
+      for (let part = 0; part < parts; part++) {
+        if (!(tr.parts >> part & 1)) continue;
+        let id = insts.length, done = null, base = part * L + tr.start % L;
+        for (let shift = 0; route.length && !done && shift < L / 2; shift++) {
+          let t0 = base + shift, min0 = Math.max(1, tr.stops[st[route[0]]]);
+          if (!(slot[w(t0)] >= 0 || !free(voice[ti], t0, t0 + min0)))
+            for (let n = route.length - 1; n >= 1 && !done; n--) {
+              let nodes = solve(ti, route.slice(0, n + 1), t0, min0);
+              nodes && (done = { id, train: ti, part, shift, cut: n < route.length - 1, nodes });
+            }
+        }
+        if (!done) {
+          lost.push([ti, part]);
+          continue;
+        }
+        insts.push(done);
+        let N2 = done.nodes;
+        fill(voice[ti], N2[0].arr, N2[N2.length - 1].dep, id);
+        for (let q = 0; q < N2.length; q++) {
+          let acq = q ? N2[q - 1].dep : N2[q].arr;
+          fill(trkOcc[N2[q].st][N2[q].track], acq, N2[q].dep, id), q + 1 < N2.length && fill(secOcc[Math.min(N2[q].st, N2[q + 1].st)], N2[q].dep, N2[q + 1].arr, id), N2[q].halt && (slot[w(N2[q].arr)] = id);
+        }
+      }
+    }
+    function solve(ti, route, t0, min0) {
+      let tr = trains[ti], n = route.length - 1, last = t0 + L - 1, W = L + 2, memo = new Int32Array(n * W * 2).fill(-1), INF = 1 << 28, own = route.map((s, i) => i === 0 || i === n || tr.stops[st[s]] > 0), min = route.map((s, i) => own[i] ? Math.max(1, tr.stops[st[s]]) : 1), sec = route.slice(0, n).map((s, i) => Math.min(s, route[i + 1])), len = route.slice(0, n).map((s, i) => Math.abs(st[route[i + 1]] - st[s]) * tr.pace), V = voice[ti], run = (i, k, t) => {
+        let tt = t;
+        for (let m = i; m < k; m++) {
+          let e = tt + len[m];
+          if (e > last || !free(secOcc[sec[m]], tt, e) || m + 1 < k && freeTrack(route[m + 1], tt, e) < 0) return -1;
+          tt = e;
+        }
+        return slot[w(tt)] < 0 ? tt : -1;
+      }, freeTrack = (s, a, b) => {
+        for (let j = 0; j < tracks[s]; j++) if (free(trkOcc[s][j], a, b)) return j;
+        return -1;
+      }, nextOwn = (i) => {
+        let k = i + 1;
+        for (; !own[k]; ) k++;
+        return k;
+      }, goCost = (i, k, t, j) => {
+        let a = run(i, k, t);
+        if (a < 0) return INF;
+        let enter = a - len[k - 1];
+        if (j >= tracks[route[k]] || !free(trkOcc[route[k]][j], enter, a + min[k]) || a + min[k] > last || !free(V, t, a + min[k])) return INF;
+        let extra = own[k] ? 0 : 1;
+        if (k === n) return a * 64 + extra;
+        let c = ctg(k, a + min[k], j);
+        return c >= INF ? INF : c + extra;
+      }, ctg = (i, t, j) => {
+        if (t > last) return INF;
+        let key = (i * W + (t - t0)) * 2 + j;
+        if (memo[key] >= 0) return memo[key];
+        let best = INF;
+        for (let k = nextOwn(i); k > i; k--) for (let g = 0; g < 2; g++) best = Math.min(best, goCost(i, k, t, g));
+        return trkOcc[route[i]][j][w(t)] < 0 && V[w(t)] < 0 && (best = Math.min(best, ctg(i, t + 1, j))), memo[key] = best;
+      };
+      for (let j0 = 0; j0 < tracks[route[0]]; j0++) {
+        let note = function(nd, i0, at) {
+          let k = nextOwn(i0), tt = at, set = (id, why) => {
+            nd.waitFor = id >= 0 ? insts[id].train : -1, nd.why = why;
+          }, first = (a, x, y) => {
+            for (let q = x; q < y; q++) if (a[w(q)] >= 0) return a[w(q)];
+            return -1;
+          };
+          for (let m = i0; m < k; m++) {
+            let e = tt + len[m], o = first(secOcc[sec[m]], tt, e);
+            if (o >= 0) return set(o, m === i0 ? "section" : "later");
+            let s = route[m + 1];
+            if (freeTrack(s, tt, e + (m + 1 === k ? min[k] : 0)) < 0) return set(first(trkOcc[s][0], tt, e + min[m + 1]), "track");
+            tt = e;
+          }
+          if (slot[w(tt)] >= 0) return set(slot[w(tt)], "slot");
+          set(-1, "ahead");
+        };
+        if (!free(trkOcc[route[0]][j0], t0, t0 + min0)) continue;
+        let want = ctg(0, t0 + min0, j0);
+        if (want >= INF) continue;
+        let mk = (i2, track, arr, dep, halt, run2) => ({ st: route[i2], row: st[route[i2]], track, arr, dep, halt, own: own[i2], min: min[i2], run: run2, waitFor: -1, why: "" }), nodes = [mk(0, j0, t0, 0, !0, 0)], i = 0, t = t0 + min0, j = j0, cost = want;
+        for (; ; ) {
+          let k = nextOwn(i), g = 0, hit = -1;
+          for (; k > i && hit < 0; k--)
+            for (g = 0; g < 2; g++)
+              if (goCost(i, k, t, g) === cost) {
+                hit = k;
+                break;
+              }
+          if (hit < 0) {
+            note(nodes[nodes.length - 1], i, t), t++;
+            continue;
+          }
+          nodes[nodes.length - 1].dep = t;
+          let tt = t;
+          for (let m = i; m < hit; m++) {
+            let e = tt + len[m], s = route[m + 1], far = Math.abs(st[s] - st[route[i]]);
+            m + 1 < hit ? nodes.push(mk(m + 1, freeTrack(s, tt, e), e, e, !1, far)) : nodes.push(mk(m + 1, g, e, e + min[m + 1], !0, far)), tt = e;
+          }
+          if (cost -= own[hit] ? 0 : 1, i = hit, j = g, t = tt + min[hit], i === n) return nodes;
+        }
+      }
+      return null;
+    }
+    for (let it of insts) {
+      let o = Math.floor(it.nodes[0].arr / H2) * H2;
+      if (o) for (let n of it.nodes)
+        n.arr -= o, n.dep -= o;
+    }
+    let uses = Array.from({ length: nSec + 2 * st.length }, () => []);
+    for (let it of insts)
+      for (let q = 0; q < it.nodes.length; q++) {
+        let a = it.nodes[q], b = it.nodes[q + 1], acq = q ? it.nodes[q - 1].dep : a.arr, put = (r, x, y) => uses[r].push({ inst: it.id, node: q, acq: w(x), rel: w(x) + (y - x) });
+        put(nSec + 2 * a.st + a.track, acq, a.dep), b && put(Math.min(a.st, b.st), a.dep, b.arr);
+      }
+    let secPos = insts.map((it) => it.nodes.map(() => -1)), trkPos = insts.map((it) => it.nodes.map(() => -1));
+    uses.forEach((u, r) => {
+      u.sort((a, b) => a.acq - b.acq), u.forEach((e, i) => (r < nSec ? secPos : trkPos)[e.inst][e.node] = i);
+    });
+    let byTrain = Array.from({ length: 8 }, (_, ti) => insts.filter((it) => it.train === ti).sort((a, b) => a.nodes[0].arr - b.nodes[0].arr).map((it) => it.id)), arrivals = insts.flatMap((it) => it.nodes.filter((n) => n.halt).map((n) => w(n.arr))).sort((a, b) => a - b);
+    return { L, parts, H: H2, st, nSec, insts, byTrain, uses, secPos, trkPos, lost, order: order.slice(), arrivals };
+  }
+  function faults(p) {
+    let bad = [], w = (t) => (t % p.H + p.H) % p.H, claim = (name) => {
+      let m = /* @__PURE__ */ new Map();
+      return (t0, t1, id) => {
+        for (let t = t0; t < t1; t++)
+          m.has(w(t)) && bad.push(\`\${name} at step \${w(t)}: runs \${m.get(w(t))} and \${id}\`), m.set(w(t), id);
+      };
+    }, sec = Array.from({ length: p.nSec }, (_, i) => claim("section " + i)), trk = p.st.flatMap((_, i) => [claim(\`station \${i} track 0\`), claim(\`station \${i} track 1\`)]), voice = Array.from({ length: 8 }, (_, i) => claim("train " + (i + 1))), slot = claim("arrivals");
+    for (let it of p.insts) {
+      let N2 = it.nodes;
+      voice[it.train](N2[0].arr, N2[N2.length - 1].dep, it.id), N2.forEach((n, q) => {
+        n.halt && slot(n.arr, n.arr + 1, it.id), n.halt && n.dep - n.arr < n.min && bad.push(\`run \${it.id} stands too short\`), trk[2 * n.st + n.track](q ? N2[q - 1].dep : n.arr, n.dep, it.id);
+        let b = N2[q + 1];
+        b && sec[Math.min(n.st, b.st)](n.dep, b.arr, it.id);
+      });
+    }
+    return bad;
+  }
+
+  // devices/hocket/proto/stringline/ops.ts
+  var NEXT = -2, SHORT = 2, newSim = () => ({ plan: null, k: -1, tr: [], ptr: [], cyc: [], busy: [], skip: /* @__PURE__ */ new Set(), booked: /* @__PURE__ */ new Map(), cancelled: 0, sick: 0, knob: 0, live: [], last: -1 });
+  function sync(s, p, k) {
+    s.plan = p, s.k = k - 1, s.skip.clear(), s.booked.clear(), s.cancelled = 0, s.sick = 0;
+    let c0 = Math.floor(k / p.H), at = k - c0 * p.H;
+    s.ptr = p.uses.map(() => 0), s.cyc = p.uses.map(() => c0), s.busy = p.uses.map(() => !1), p.uses.forEach((u, r) => {
+      if (!u.length) return;
+      let next = u.findIndex((e) => e.acq >= at);
+      next < 0 && (next = u.length);
+      let prev = next > 0 ? next - 1 : u.length - 1, rel = next > 0 ? u[prev].rel : u[prev].rel - p.H, set = (i, c) => {
+        s.ptr[r] = i, s.cyc[r] = c;
+      };
+      rel >= at && (!(next > 0) || u[prev].acq < at) ? (s.busy[r] = !0, set(prev, next > 0 ? c0 : c0 - 1)) : next === u.length ? set(0, c0 + 1) : set(next, c0);
+    }), s.tr = [];
+    for (let i = 0; i < 8; i++) {
+      let t = { mode: 0, inst: -1, base: 0, q: 0, end: 0, door: 0, gate: 0, run: 0, book: -1, nextI: 0, nextC: c0, leftRow: -1, leftAt: 0 };
+      s.tr.push(t);
+      let list = p.byTrain[i];
+      if (!list.length) continue;
+      let n = list.findIndex((id) => p.insts[id].nodes[0].arr >= at);
+      n < 0 && (n = 0, t.nextC = c0 + 1), t.nextI = n;
+      let pi = n > 0 ? n - 1 : list.length - 1, base = (n > 0 ? t.nextC : t.nextC - 1) * p.H, N2 = p.insts[list[pi]].nodes;
+      if (base + N2[0].arr >= k || base + N2[N2.length - 1].dep < k) continue;
+      t.inst = list[pi], t.base = base;
+      let q = 0;
+      for (; q < N2.length - 1 && base + N2[q].dep < k; ) q++;
+      if (base + N2[q].arr < k)
+        t.mode = 1, t.q = q, t.door = base + N2[q].arr, t.gate = base + N2[q].dep, t.run = 0;
+      else {
+        t.mode = 2, t.q = q, t.end = base + N2[q].arr;
+        let h = q;
+        for (; !N2[h].halt; ) h++;
+        t.book = base + N2[h].arr, s.booked.set(t.book, i);
+        let a = q - 1;
+        for (; !N2[a].halt; ) a--;
+        t.run = Math.abs(N2[q - 1].row - N2[a].row), t.leftRow = N2[a].row, t.leftAt = base + N2[a].dep;
+      }
+    }
+  }
+  function nextToLeave(s, p, k) {
+    let best = -1, at = 1 << 28;
+    for (let i of p.order) {
+      let t = s.tr[i];
+      if (!t || s.live.some((h) => h.train === i || h.train === -1)) continue;
+      let list = p.byTrain[i], e = 1 << 28, N2 = t.mode ? p.insts[t.inst].nodes : null;
+      N2 && t.mode === 1 && t.q < N2.length - 1 ? e = Math.max(k, t.door + 1, t.base + N2[t.q].dep) : N2 && t.mode === 2 && !N2[t.q].halt ? e = t.end : N2 && t.mode === 2 && t.q < N2.length - 1 ? e = Math.max(t.end + 1, t.base + N2[t.q].dep) : list.length && (e = t.nextC * p.H + p.insts[list[t.nextI]].nodes[0].dep), e < at && e >= k && (at = e, best = i);
+    }
+    return best;
+  }
+  function press(s, p, train2, n, k, until = -1) {
+    (s.plan !== p || s.k !== k - 1) && sync(s, p, k);
+    let i = train2 === NEXT ? nextToLeave(s, p, k) : train2;
+    i === NEXT || train2 === NEXT && i < 0 || s.live.push({ train: i, from: k, n, up: -1, caught: -1, end: -1, until });
+  }
+  function letGo(h, k) {
+    h.up = k, h.n === 0 && h.caught >= 0 && (h.end = Math.max(k, h.caught + SHORT));
+  }
+  function knob(s, p, value, n, k) {
+    if (value !== s.knob) {
+      for (let h of s.live) h.up < 0 && h.until < 0 && letGo(h, k);
+      s.knob = value, value > 0 && press(s, p, value > 9 ? -1 : value === 1 ? NEXT : value - 2, n, k);
+    }
+  }
+  function advance(s, p, written, pace, k, out, oneVoice = !1) {
+    (s.plan !== p || s.k !== k - 1) && sync(s, p, k);
+    for (let h of written) h.from === k && press(s, p, h.train, 0, k, h.to);
+    for (let h of s.live) h.until === k && h.up < 0 && letGo(h, k);
+    s.k = k, s.live = s.live.filter((h) => (h.end < 0 || h.end > k) && (h.caught >= 0 || k < h.from + 2 * p.L));
+    let held = (i) => s.live.some((h) => (h.train < 0 || h.train === i) && k >= h.from && (h.end < 0 || k < h.end)), caught = (i) => {
+      for (let h of s.live)
+        (h.train < 0 || h.train === i) && h.caught < 0 && (h.caught = k, h.n > 0 ? h.end = k + h.n : h.up >= 0 && (h.end = Math.max(h.up, k + SHORT)));
+    }, trkRes = (n) => p.nSec + 2 * n.st + n.track, key = (inst, c) => inst * 4096 + c, skipOn = (r) => {
+      let u = p.uses[r];
+      for (let guard = 0; guard < 4096 && s.skip.size && s.skip.has(key(u[s.ptr[r]].inst, instCycle(r, s.ptr[r], s.cyc[r]))); guard++) next(r);
+    }, instCycle = (r, i, c) => {
+      let e = p.uses[r][i], n = p.insts[e.inst].nodes[e.node], real = r < p.nSec ? n.dep : e.node ? p.insts[e.inst].nodes[e.node - 1].dep : n.arr;
+      return c - Math.floor(real / p.H);
+    }, next = (r) => {
+      ++s.ptr[r] >= p.uses[r].length && (s.ptr[r] = 0, s.cyc[r]++);
+    }, may = (r, pos, inst, base) => (skipOn(r), !s.busy[r] && s.ptr[r] === pos && instCycle(r, pos, s.cyc[r]) * p.H === base), release = (r) => {
+      s.busy[r] = !1, next(r);
+    }, nodesOf = (t) => p.insts[t.inst].nodes, freeStep = (from) => {
+      let x = from;
+      for (; s.booked.has(x); ) x++;
+      return x;
+    }, unbook = (t) => {
+      t.book >= 0 && s.booked.delete(t.book), t.book = -1;
+    }, stand = (i, t, forced) => {
+      t.mode = 1, forced ? (unbook(t), t.door = freeStep(k), s.booked.set(t.door, i)) : t.door = k, t.book = -1, t.gate = -1;
+    }, open = (t) => {
+      let N2 = nodesOf(t), a = N2[t.q], b = N2[t.q + 1], sec = Math.min(a.st, b.st);
+      return may(sec, p.secPos[t.inst][t.q], t.inst, t.base) && may(trkRes(b), p.trkPos[t.inst][t.q + 1], t.inst, t.base);
+    }, enter = (i, t) => {
+      let N2 = nodesOf(t), a = N2[t.q], b = N2[t.q + 1];
+      s.busy[Math.min(a.st, b.st)] = !0, s.busy[trkRes(b)] = !0, release(trkRes(a)), t.mode = 2, t.q++, t.end = k + runTime(t, t.q - 1, k);
+    }, runTime = (t, q, x) => {
+      let N2 = nodesOf(t), late = Math.max(0, x - t.base - N2[q].dep);
+      return Math.max(Math.abs(N2[q + 1].row - N2[q].row), N2[q + 1].arr - N2[q].dep - late);
+    }, arrivalFrom = (t) => {
+      let N2 = nodesOf(t), x = k;
+      for (let q = t.q; ; q++)
+        if (x += runTime(t, q, x), N2[q + 1].halt) return x;
+    }, edge = [];
+    for (let i of p.order) {
+      let t = s.tr[i];
+      if (t.mode !== 2 || t.end !== k) continue;
+      let N2 = nodesOf(t);
+      release(Math.min(N2[t.q - 1].st, N2[t.q].st)), t.run += Math.abs(N2[t.q].row - N2[t.q - 1].row), edge.push(i);
+    }
+    for (let i of edge.slice()) {
+      let t = s.tr[i], halt = nodesOf(t)[t.q].halt;
+      !halt && !held(i) || (halt || caught(i), stand(i, t, !halt), edge.splice(edge.indexOf(i), 1));
+    }
+    let done = /* @__PURE__ */ new Set();
+    for (let again = !0; again; ) {
+      again = !1;
+      for (let i of p.order) {
+        let t = s.tr[i];
+        if (!done.has(i)) {
+          if (edge.indexOf(i) >= 0) {
+            if (!open(t)) continue;
+            enter(i, t), edge.splice(edge.indexOf(i), 1), done.add(i), again = !0;
+          } else if (t.mode === 1) {
+            let N2 = nodesOf(t), n = N2[t.q];
+            if (k < t.door + 1 || k < t.base + n.dep) continue;
+            if (t.q === N2.length - 1) {
+              if (held(i)) {
+                caught(i);
+                continue;
+              }
+              release(trkRes(n)), t.mode = 0, t.inst = -1, done.add(i), again = !0;
+              continue;
+            }
+            let a = arrivalFrom(t);
+            if (s.booked.has(a) || !open(t)) continue;
+            if (held(i)) {
+              caught(i);
+              continue;
+            }
+            t.leftRow = n.row, t.leftAt = k, t.run = 0, enter(i, t), t.book = a, s.booked.set(a, i), done.add(i), again = !0;
+          }
+        }
+      }
+      for (let i of p.order) {
+        let t = s.tr[i], list = p.byTrain[i];
+        if (t.mode !== 0 || !list.length) continue;
+        let id = list[t.nextI], base = t.nextC * p.H, due = base + p.insts[id].nodes[0].arr, forth = () => {
+          ++t.nextI >= list.length && (t.nextI = 0, t.nextC++);
+        };
+        if (k < due) continue;
+        let rank = p.order.indexOf(i);
+        if (k > due + p.L / 2 || s.sick > 3 * p.L || s.sick > 2 * p.L && rank * 2 >= p.order.length) {
+          s.skip.add(key(id, t.nextC)), s.cancelled++, forth(), again = !0;
+          continue;
+        }
+        if (s.booked.has(k)) continue;
+        let r = trkRes(p.insts[id].nodes[0]);
+        may(r, p.trkPos[id][0], id, base) && (s.busy[r] = !0, t.inst = id, t.base = base, t.q = 0, t.run = 0, stand(i, t, !1), s.booked.set(k, i), forth(), done.add(i), again = !0);
+      }
+    }
+    for (let i of edge) stand(i, s.tr[i], !0);
+    let off2 = s.live.some((h) => h.caught >= 0);
+    for (let i = 0; i < 8; i++) {
+      let t = s.tr[i];
+      t.mode === 1 ? off2 ||= t.door > t.base + nodesOf(t)[t.q].arr || k >= t.base + nodesOf(t)[t.q].dep : t.mode === 2 ? off2 ||= t.end > t.base + nodesOf(t)[t.q].arr : p.byTrain[i].length && (off2 ||= k >= t.nextC * p.H + p.insts[p.byTrain[i][t.nextI]].nodes[0].arr);
+    }
+    for (let i = 0; i < 8; i++) s.tr[i].mode === 1 && s.tr[i].door === k && (s.last = i);
+    for (let i = 0; i < 8; i++) {
+      let t = s.tr[i];
+      if (t.mode !== 1 || k < t.door) continue;
+      let n = nodesOf(t)[t.q], planned = t.base + n.dep, [pc, cars] = pace(i);
+      if (k === t.door) {
+        let len = Math.max(1, n.halt ? planned - k : 1);
+        oneVoice && (len = off2 ? 1 : Math.min(len, toNext(p, k))), t.gate = k + len, out({ step: k, train: i, row: n.row, len, tie: !1, run: t.run, late: Math.max(0, k - (t.base + n.arr)), pace: pc, cars });
+      } else k >= t.gate && (!oneVoice || s.last === i && k === t.gate) && (t.gate = k + 1, out({ step: k, train: i, row: n.row, len: 1, tie: !0, run: t.run, late: Math.max(0, k + 1 - planned), pace: pc, cars }));
+    }
+    if (s.booked.delete(k), off2 ? s.live.some((h) => h.caught >= 0 && (h.end < 0 || k < h.end)) || s.sick++ : s.sick = 0, s.booked.size > 16) for (let x of [...s.booked.keys()]) x < k && s.booked.delete(x);
+  }
+
+  // devices/hocket/proto/stringline/scenes.ts
+  var ALL = 15;
+  function train(start2, from, to, pace, cars, parts, stops) {
+    return { start: start2, from, to, pace, cars, parts, stops: Array.from({ length: 8 }, (_, r) => Number(stops[r] ?? ".") || 0) };
+  }
+  var off = (up) => train(0, up ? 0 : 7, up ? 7 : 0, 1, 2, 0, "2.1.1.12");
+  function line(degs, tracks, list, order, holds = []) {
+    let trains = Array.from({ length: 8 }, (_, i) => list[i] ?? off(i % 2 === 1)), all = Array.from({ length: 8 }, (_, i) => i), first = (order ?? all).filter((i) => i >= 0 && i < 8);
+    return {
+      trains,
+      order: [...first, ...all.filter((i) => first.indexOf(i) < 0)],
+      stations: Array.from({ length: 8 }, (_, r) => ({ deg: degs[r], tracks: Number(tracks[r]) })),
+      holds
+    };
+  }
+  var start = () => line(
+    [4, 5, 6, 7, 8, 9, 11, 12],
+    "22121212",
+    [
+      train(56, 6, 1, 1, 1, ALL, ".333.12."),
+      train(47, 0, 7, 1, 2, ALL, "12.224.1"),
+      train(10, 7, 1, 2, 3, ALL, ".1126.31"),
+      train(16, 0, 6, 1, 1, ALL, "1122211."),
+      train(44, 5, 3, 1, 2, 5, "...211.."),
+      train(61, 3, 7, 2, 4, 10, "...2..45"),
+      train(3, 7, 0, 1, 2, 10, "1.3.2..2"),
+      train(58, 5, 7, 1, 1, 8, ".....113")
+    ],
+    [7, 4, 5, 2, 0, 3, 6, 1]
+  ), scenes = {
+    express: {
+      note: "Express: fast trains, few stops, one voice",
+      host: { bpm: 124, root: 9, scaleName: "Minor Pentatonic" },
+      params: { steps: 2, decay: 0.6, tone: 0.62, strike: 0.55, voice: 1 },
+      t: 9.4,
+      state: line(
+        [0, 1, 3, 4, 5, 6, 7, 8],
+        "20221022",
+        [
+          train(56, 7, 0, 1, 1, ALL, "1.523.41"),
+          train(19, 1, 7, 1, 1, ALL, "..221.22"),
+          train(20, 7, 0, 1, 2, ALL, "2.131.11"),
+          train(62, 0, 5, 1, 2, ALL, "4.112..."),
+          train(28, 7, 2, 1, 1, ALL, "..134.12"),
+          train(42, 1, 4, 1, 1, 5, "...35..."),
+          train(51, 7, 0, 1, 3, 10, "3.235..1"),
+          train(36, 1, 6, 1, 3, 12, "..612.2.")
+        ],
+        [6, 3, 5, 0, 7, 4, 2, 1]
+      )
+    },
+    freight: {
+      note: "Freight: heavy trains on eighths, long notes",
+      host: { bpm: 116, root: 4, scaleName: "Phrygian" },
+      params: { steps: 1, grid: 0, decay: 2.2, tone: 0.35, strike: 0.5 },
+      t: 9,
+      state: line(
+        [-5, -4, -3, -2, -1, 0, 2, 3],
+        "12121221",
+        [
+          train(29, 5, 4, 1, 4, ALL, "....15.."),
+          train(9, 0, 4, 1, 4, ALL, "31631..."),
+          train(18, 4, 3, 1, 3, ALL, "...13..."),
+          train(21, 1, 6, 1, 2, ALL, ".4..321."),
+          train(1, 6, 3, 1, 3, 10, "...2..4."),
+          train(14, 5, 7, 1, 1, 12, ".....231"),
+          null,
+          null
+        ],
+        [3, 5, 1, 4, 0, 2, 7, 6]
+      )
+    },
+    oneloop: {
+      note: "One Loop: few double lines, so all trains meet at the same pitches",
+      host: { bpm: 120, root: 1, scaleName: "Hirajoshi" },
+      params: { steps: 2, decay: 0.9, tone: 0.45, strike: 0.6 },
+      t: 7.1,
+      state: line(
+        [-4, -2, -1, 0, 1, 2, 3, 6],
+        "21121122",
+        [
+          train(51, 7, 0, 1, 1, ALL, "11322321"),
+          train(3, 2, 3, 1, 1, ALL, "..51...."),
+          train(9, 6, 2, 1, 2, ALL, "..13.12."),
+          train(28, 1, 5, 1, 2, ALL, ".51214.."),
+          train(55, 6, 1, 2, 3, ALL, ".11.414."),
+          train(44, 2, 4, 1, 1, 12, "..4.2..."),
+          train(31, 7, 0, 1, 1, 5, "2315...1"),
+          train(31, 0, 3, 1, 2, 10, "1112....")
+        ],
+        [2, 1, 5, 0, 6, 3, 4, 7]
+      )
+    },
+    call: {
+      note: "Call: low trains ask for one bar, high trains answer for one bar",
+      host: { bpm: 108, root: 2, scaleName: "Minor" },
+      params: { steps: 2, decay: 1.6, tone: 0.48, strike: 0.4 },
+      t: 6.2,
+      state: line(
+        [0, 2, 3, 4, 7, 8, 9, 11],
+        "12212221",
+        [
+          train(16, 7, 5, 1, 1, ALL, ".....311"),
+          train(0, 0, 5, 2, 4, ALL, "14.411.."),
+          train(49, 7, 3, 1, 1, ALL, "...35.32"),
+          train(32, 0, 5, 2, 4, ALL, "2224.1.."),
+          train(54, 5, 4, 1, 2, 12, "....53.."),
+          train(12, 1, 2, 2, 3, 12, ".11....."),
+          train(18, 6, 5, 1, 2, 10, ".....21."),
+          train(33, 2, 3, 2, 3, 10, "..32....")
+        ],
+        [1, 6, 3, 2, 5, 4, 0, 7]
+      )
+    },
+    shuttles: {
+      note: "Shuttles: the same in half bars, one voice",
+      host: { bpm: 126, root: 7, scaleName: "Mixolydian" },
+      params: { steps: 1, decay: 0.7, tone: 0.55, strike: 0.35, voice: 1 },
+      t: 4.4,
+      state: line(
+        [0, 2, 3, 4, 7, 8, 9, 11],
+        "22212112",
+        [
+          train(8, 7, 4, 1, 1, ALL, "....11.2"),
+          train(1, 1, 2, 1, 3, ALL, ".21....."),
+          train(24, 5, 3, 1, 1, ALL, "...161.."),
+          train(17, 1, 4, 1, 3, ALL, ".2111..."),
+          train(28, 5, 4, 1, 2, 12, "....22.."),
+          train(31, 0, 1, 1, 2, 12, "13......"),
+          train(10, 7, 6, 1, 2, 10, "......31"),
+          train(18, 1, 2, 1, 2, 10, ".31.....")
+        ],
+        [1, 2, 3, 7, 4, 0, 5, 6]
+      )
+    },
+    sunday: {
+      note: "Sunday: few trains, much silence",
+      host: { bpm: 110, root: 5, scaleName: "Lydian" },
+      params: { steps: 2, decay: 1.8, tone: 0.4, strike: 0.25 },
+      t: 20.3,
+      state: line(
+        [-1, 5, 7, 9, 10, 11, 12, 14],
+        "12112212",
+        [
+          train(0, 2, 1, 1, 1, ALL, ".13....."),
+          train(25, 1, 5, 1, 1, ALL, ".2.232.."),
+          train(26, 6, 3, 1, 2, ALL, "...4512."),
+          train(46, 3, 5, 1, 2, 5, "...312.."),
+          train(48, 6, 0, 1, 1, ALL, "126..32."),
+          train(15, 1, 2, 2, 3, 8, ".35....."),
+          null,
+          null
+        ],
+        [7, 0, 6, 5, 4, 1, 3, 2]
+      )
+    },
+    rush: {
+      note: "Rush: more trains in every part, one voice",
+      host: { bpm: 122, root: 0, scaleName: "Minor" },
+      params: { steps: 2, decay: 0.6, tone: 0.6, strike: 0.45, voice: 1 },
+      t: 57.2,
+      state: line(
+        [4, 5, 6, 7, 8, 9, 11, 14],
+        "12222222",
+        [
+          train(38, 7, 0, 1, 1, ALL, "6.261.24"),
+          train(16, 1, 6, 1, 1, ALL, ".2.2211."),
+          train(36, 6, 0, 1, 2, ALL, "1643524."),
+          train(28, 0, 7, 1, 2, ALL, "4..32335"),
+          train(63, 3, 0, 1, 2, ALL, "1314...."),
+          train(4, 2, 7, 1, 3, 12, "..224134"),
+          train(56, 6, 0, 1, 1, 12, "6.25.31."),
+          train(36, 0, 3, 1, 1, 8, "2.26....")
+        ],
+        [3, 7, 5, 0, 6, 4, 1, 2]
+      )
+    },
+    signal: {
+      note: "Signal: two holds are written into the line: they spread and heal",
+      host: { bpm: 118, root: 3, scaleName: "Major" },
+      params: { steps: 2, decay: 1.5, tone: 0.42, strike: 0.35 },
+      t: 20.4,
+      state: line(
+        [1, 4, 7, 8, 9, 11, 12, 13],
+        "21222221",
+        [
+          train(14, 6, 0, 1, 2, ALL, "12.2.32."),
+          train(11, 2, 4, 1, 1, ALL, "..311..."),
+          train(0, 5, 1, 2, 4, ALL, ".112.4.."),
+          train(31, 0, 7, 1, 1, ALL, "222.32.5"),
+          train(48, 6, 1, 1, 1, ALL, ".142.62."),
+          train(37, 0, 4, 2, 3, ALL, "23311..."),
+          train(13, 4, 3, 1, 2, 5, "...26..."),
+          train(12, 3, 5, 1, 1, 10, "...411..")
+        ],
+        [6, 5, 4, 1, 3, 7, 2, 0],
+        [{ train: 2, from: 74, to: 90 }, { train: -1, from: 206, to: 214 }]
+      )
+    }
+  };
+
+  // devices/hocket/proto/stringline/core.ts
+  var LOOP_STEPS = [16, 32, 64];
+  function pitches(s, host) {
+    let own = s.stations.map((r) => degreeToMidi(r.deg, 0, host)), pcs = [...new Set(host.held.map((m2) => (m2 % 12 + 12) % 12))];
+    if (!pcs.length) return own;
+    let out = [], m = Math.max(BASE_MIDI - 12, Math.min(...own) - 2);
+    for (; out.length < 8; )
+      pcs.indexOf(m % 12) >= 0 && out.push(m), m++;
+    return out;
+  }
+  function velocity(run) {
+    return run <= 1 ? 0.42 : run <= 2 ? 0.68 : 1;
+  }
+  var cacheKey = "", cachePlan = null;
+  function planOf(s, L) {
+    let key = JSON.stringify([s.trains.map((t) => [t.start, t.from, t.to, t.pace, t.parts, t.stops]), s.order, s.stations.map((x) => x.tracks), L]);
+    return (key !== cacheKey || !cachePlan) && (cacheKey = key, cachePlan = makePlan({ trains: s.trains, order: s.order, stations: s.stations, L })), cachePlan;
+  }
+  var loopSteps = (x) => LOOP_STEPS[x.p.steps], core = {
+    voices: 8,
+    host: { bpm: 112, root: 2, scaleName: "Dorian" },
+    params: [
+      { id: "steps", name: "Steps", labels: ["16", "32", "64"], def: 2, info: "Steps from the left edge to the right edge: one part of the form. What leaves at the right comes back at the left." },
+      { id: "grid", name: "Grid", labels: ["1/8", "1/16", "1/32"], def: 1, info: "Length of one step. Every train arrives and leaves on this grid." },
+      { id: "voice", name: "One voice", labels: ["off", "on"], def: 0, info: "On: each note ends when the next one starts. The train still stands, but silent: its block is open there." },
+      { id: "hlen", name: "Hold for", long: "Hold for", def: 0, min: 0, max: 32, int: !0, fmt: (v) => v ? \`\${Math.round(v)} steps\` : "press", info: "press: a train is held as long as you press. A number: one tap holds it for that many steps." },
+      { id: "tone", name: "Tone", def: 0.5, min: 0, max: 1, unit: "%", info: "Brightness. Fast trains are brighter than slow ones." },
+      { id: "strike", name: "Strike", def: 0.4, min: 0, max: 1, unit: "%", info: "How loud the wheels strike the rail when a train arrives. A thick train strikes more often." },
+      { id: "decay", name: "Decay", def: 1.4, min: 0.12, max: 6, exp: 3, fmt: (v) => v.toFixed(2) + " s", info: "How fast a standing train fades away. A train that leaves stops sounding at once." },
+      { id: "hold", name: "Hold", labels: ["Off", "Next", "1", "2", "3", "4", "5", "6", "7", "8", "All"], def: 0, info: "Stops a train: for a pad, a key or automation. Next = the train that leaves next. The others wait for it." }
+    ],
+    init: start,
+    compile(s, x) {
+      return { plan: planOf(s, loopSteps(x)), trains: s.trains, holds: s.holds, midi: pitches(s, x.host), keys: x.host.held.length > 0, stations: s.stations };
+    },
+    grid: (_c, x) => [0.5, 0.25, 0.125][x.p.grid],
+    loop(c, x) {
+      return c.plan.H * this.grid(c, x);
+    },
+    memory: newSim,
+    step(c, k, emit, x, m) {
+      let g = this.grid(c, x);
+      knob(m, c.plan, x.p.hold, x.p.hlen, k);
+      let one = x.p.voice > 0;
+      advance(m, c.plan, c.holds, (i) => [c.trains[i].pace, c.trains[i].cars], k, (e) => {
+        emit({
+          voice: e.train,
+          degree: c.stations[e.row].deg,
+          midi: c.keys ? c.midi[e.row] : void 0,
+          len: e.len * g,
+          // velocity 0 = the note goes on (a tie); only when a train stands longer than planned
+          vel: e.tie ? 0 : velocity(e.run),
+          x: [e.row, e.late, e.pace, e.cars, isUp(e.train) ? 1 : 0, e.run, one ? 1 : 0]
+        });
+      }, one);
+    },
+    check(notes, c, x) {
+      let g = this.grid(c, x), on = notes.filter((n) => n.vel > 0), steps = /* @__PURE__ */ new Map();
+      for (let n of on) steps.set(n.step, (steps.get(n.step) ?? 0) + 1);
+      let twice = [...steps.values()].filter((q) => q > 1).length, over = 0;
+      for (let v = 0; v < 8; v++) {
+        let l = on.filter((n) => n.voice === v);
+        for (let i = 1; i < l.length; i++) l[i].beat <= l[i - 1].beat + l[i - 1].len - g * 0.5 && over++;
+      }
+      let bad = faults(c.plan);
+      return [
+        { rule: "one arrival per step", ok: twice === 0, detail: \`\${on.length} arrivals, \${twice} steps with more than one\` },
+        { rule: "single track", ok: bad.length === 0, detail: bad.length ? bad[0] : \`\${c.plan.insts.length} runs, no section or track used twice\` },
+        ...x.p.voice > 0 && !c.holds.length ? [{ rule: "one voice", ok: sounding(on, g) === 0, detail: \`\${sounding(on, g)} notes sound into the next one\` }] : [],
+        { rule: "a running train is silent", ok: over === 0, detail: \`\${over} overlaps within one train\` }
+      ];
+    },
+    scenes
+  };
+  function sounding(on, g) {
+    let n = 0;
+    for (let i = 1; i < on.length; i++) on[i - 1].beat + on[i - 1].len > on[i].beat + g * 0.1 && n++;
+    return n;
+  }
+
+  // devices/hocket/proto/stringline/dsp.ts
+  var N = 8, H = 5, RING = 12, SPREAD = [0, 0.14, 4.88, 5.15, 5.84, 0, 5.73, 1.03, 5.06, 6.19], BAR1 = 2.756, BAR2 = 5.404, dsp = {
+    displaySize: N + 1 + 2 * RING,
+    // level per train; number of Hold changes; the last RING changes: beat, code
+    create(sr, p) {
+      let F = () => new Float64Array(N), phase = F(), inc = F(), ph1 = F(), ph2 = F(), gate = F(), amp = F(), fast = F(), slow = F(), bright = F(), open = F(), vel = F(), up = F(), strike = F(), hit = F(), left = F(), wait = F(), gap = F(), force = F(), tick = F(), level = F(), panL = F(), panR = F(), seed = new Int32Array(N), last = F();
+      for (let v = 0; v < N; v++) seed[v] = 12345 + v * 7919;
+      let num = [1, 2, 4, 6, 8, 1, 3, 5, 7, 9], kOn = smoothK(1.4, sr), kOff = smoothK(16, sr), kHit = smoothK(0.35, sr), kPan = smoothK(20, sr), ring = new Float64Array(2 * RING), changes = 0, knob2 = 0, load = new Float64Array(4096);
+      return {
+        noteOn(n) {
+          let v = n.voice, x = n.x;
+          if (gate[v] = n.samples, n.vel <= 0) return;
+          if (x[6] > 0) for (let u = 0; u < N; u++) u !== v && (gate[u] = 0);
+          let hz = n.hz;
+          inc[v] = hz / sr, vel[v] = 0.5 + 0.5 * n.vel, up[v] = x[4], fast[v] = 1, slow[v] = 1, bright[v] = 1, open[v] = clip(0.2 + 0.17 * (4 - x[2]) / 3 + 0.16 * n.vel, 0, 0.6), left[v] = x[3], wait[v] = 0, gap[v] = (0.016 + 7e-3 * x[2]) * sr, force[v] = 0.35 + 0.65 * n.vel, level[v] = 0.58 * Math.pow(clip(hz, 60, 1500) / 260, hz < 260 ? 0.1 : -0.28);
+        },
+        stop() {
+          gate.fill(0), left.fill(0), changes = 0, knob2 = 0;
+        },
+        process(L, R, i0, i1, beat, step) {
+          if (step > 0 && p.hold !== knob2) {
+            knob2 = p.hold;
+            let o = 2 * (changes++ % RING);
+            ring[o] = beat, ring[o + 1] = p.hold + 16 * p.hlen;
+          }
+          let tone = p.tone, rail = p.strike * 0.34, kFast = t60(p.decay * sr), kSlow = t60((2.4 + 5 * p.decay) * sr), kBright = t60(0.8 * p.decay * sr), kRing = t60(0.11 * sr), kTick = t60(0.012 * sr), nyq = 0.42;
+          for (let v = 0; v < N; v++) {
+            let f = inc[v], b1 = BAR1 * f < nyq ? 1 : 0, b2 = BAR2 * f < nyq ? 1 : 0, set = up[v] > 0.5 ? H : 0, side = (v % 2 ? -1 : 1) * 0.7 * (0.45 + 0.18 * (v >> 1)), tl = Math.cos((side + 1) * Math.PI * 0.25) * 1.2, tr = Math.sin((side + 1) * Math.PI * 0.25) * 1.2;
+            for (let i = i0; i < i1; i++) {
+              v === 0 && (L[i] = 0, R[i] = 0, load[i - i0] = 0), panL[v] += (tl - panL[v]) * kPan, panR[v] += (tr - panR[v]) * kPan;
+              let on = gate[v] > 0 ? 1 : 0;
+              gate[v] -= on, amp[v] = fixdenorm(amp[v] + (on - amp[v]) * (on ? kOn : kOff)), fast[v] = fixdenorm(fast[v] * kFast), slow[v] = fixdenorm(slow[v] * kSlow), bright[v] = fixdenorm(bright[v] * kBright), left[v] > 0 && (wait[v] <= 0 && (hit[v] = force[v], tick[v] = force[v], force[v] *= 0.72, left[v] -= 1, wait[v] = gap[v]), wait[v] -= 1), hit[v] = fixdenorm(hit[v] * kRing), tick[v] = fixdenorm(tick[v] * kTick), strike[v] = fixdenorm(strike[v] + (hit[v] - strike[v]) * kHit), phase[v] += f, phase[v] >= 1 && (phase[v] -= 1), ph1[v] += BAR1 * f, ph1[v] >= 1 && (ph1[v] -= 1), ph2[v] += BAR2 * f, ph2[v] >= 1 && (ph2[v] -= 1);
+              let ratio = mix(0.16, 0.2 + open[v] + 0.28 * (tone - 0.5) + 0.12 * tone, 0.3 + 0.7 * bright[v]) * (0.55 + 0.9 * tone), q = ratio > 0.86 ? 0.86 : ratio, a = 1, s = 0, sum = 0;
+              for (let h = 0; h < H; h++) {
+                let m = num[set + h], g = m * f < nyq ? a : 0;
+                s += Math.sin(phase[v] * m * TWO_PI + SPREAD[set + h]) * g, sum += a * a, a *= q;
+              }
+              s /= Math.sqrt(sum);
+              let env = amp[v] * vel[v] * (0.78 + 0.22 * fast[v]) * slow[v];
+              seed[v] = Math.imul(seed[v], 1664525) + 1013904223 | 0;
+              let ns = seed[v] / 2147483648, hp = ns - last[v];
+              last[v] = ns;
+              let st = strike[v] * (b1 * Math.sin(ph1[v] * TWO_PI) + b2 * 0.5 * strike[v] * Math.sin(ph2[v] * TWO_PI)) * 0.7 + tick[v] * hp * 0.5, y = (s * env + st * rail * (0.25 + 0.75 * amp[v])) * level[v];
+              load[i - i0] += env * env, L[i] += y * panL[v], R[i] += y * panR[v];
+            }
+          }
+          for (let i = i0; i < i1; i++) {
+            let a = load[i - i0], g = 1 / Math.sqrt(Math.sqrt(1 + a * a * 5));
+            L[i] *= g, R[i] *= g;
+          }
+        },
+        display(out) {
+          for (let v = 0; v < N; v++) out[v] = amp[v] * slow[v];
+          out[N] = changes;
+          for (let i = 0; i < 2 * RING; i++) out[N + 1 + i] = ring[i];
+        }
+      };
+    }
+  };
+
+  // devices/hocket/proto/frame/engine.ts
+  var EPS = 1e-7;
+  function resolve(n, k, grid, host) {
+    let octave = n.octave ?? 0, midi = n.midi ?? degreeToMidi(n.degree, octave, host);
+    return { voice: n.voice, degree: n.degree, octave, midi, hz: mtof(midi), beat: k * grid + (n.delay ?? 0), step: k, len: n.len, vel: n.vel, x: n.x ? n.x.slice() : [], samples: 0, at: 0 };
+  }
+  var VW = 6, Engine = class {
+    core;
+    sr;
+    state;
+    p;
+    host;
+    c;
+    m;
+    dsp;
+    playing = !1;
+    beat = 0;
+    /** samples since play */
+    pos = 0;
+    grid = 0.25;
+    nextStep = 0;
+    voices;
+    disp;
+    /** notes started since the last takeNotes() */
+    fresh = [];
+    /** every note, when log is on (offline) */
+    log = null;
+    /** later notes of the current step (delay > 0), sorted by beat */
+    queue = [];
+    emit;
+    k = 0;
+    constructor(core2, dspDef, sr, setup) {
+      this.core = core2, this.sr = sr, this.state = setup.state, this.p = setup.params, this.host = setup.host, this.dsp = dspDef.create(sr, this.p, core2.voices), this.voices = new Float64Array(core2.voices * VW), this.disp = new Float32Array(dspDef.displaySize), this.emit = (o) => {
+        let n = resolve(o, this.k, this.grid, this.host);
+        n.beat <= this.beat + EPS ? this.fire(n) : this.queue.push(n);
+      }, this.compile(), this.reset();
+    }
+    get x() {
+      return { p: this.p, host: this.host };
+    }
+    compile() {
+      let x = this.x;
+      this.c = this.core.compile(this.state, x);
+      let g = Math.max(1 / 64, this.core.grid(this.c, x));
+      g !== this.grid && (this.grid = g, this.playing && (this.nextStep = Math.floor(this.beat / g + EPS) + 1));
+    }
+    setState(s) {
+      this.state = s, this.compile();
+    }
+    setParams(p) {
+      for (let id in p) this.p[id] = p[id];
+      this.compile();
+    }
+    setHost(h) {
+      this.host = h, this.compile();
+    }
+    reset() {
+      this.m = this.core.memory ? this.core.memory(this.c, this.x) : void 0, this.queue.length = 0, this.fresh.length = 0;
+      for (let v = 0; v < this.core.voices; v++) this.voices[v * VW + 3] = -1;
+    }
+    /** Start at a beat. Cores with memory are replayed silently up to it. */
+    play(from = 0) {
+      if (this.voices.fill(0), this.reset(), this.beat = from, this.pos = 0, this.nextStep = Math.max(0, Math.ceil(from / this.grid - EPS)), this.core.memory) {
+        let x = this.x, sink = () => {
+        };
+        for (let k = Math.max(0, this.nextStep - 8192); k < this.nextStep; k++) this.core.step(this.c, k, sink, x, this.m);
+      }
+      this.playing = !0;
+    }
+    stop() {
+      this.playing = !1, this.beat = 0, this.queue.length = 0, this.voices.fill(0);
+      for (let v = 0; v < this.core.voices; v++) this.voices[v * VW + 3] = -1;
+      this.dsp.stop();
+    }
+    fire(n) {
+      n.samples = Math.max(1, Math.round(n.len * 60 * this.sr / this.host.bpm)), n.at = this.pos;
+      let o = n.voice * VW;
+      this.voices[o] = 1, this.voices[o + 1] = n.degree, this.voices[o + 2] = n.midi, this.voices[o + 3] = n.beat, this.voices[o + 4] = n.len, this.voices[o + 5] = n.vel, this.dsp.noteOn(n), this.fresh.length < 256 && this.fresh.push(n), this.log && this.log.push(n);
+    }
+    /** Samples until a beat is reached (0 = now). */
+    until(b, inc) {
+      return Math.max(0, Math.ceil((b - this.beat - EPS) / inc));
+    }
+    /** Raw dsp output, no limiter. */
+    process(L, R, n) {
+      if (!this.playing) {
+        this.dsp.process(L, R, 0, n, this.beat, 0);
+        return;
+      }
+      let inc = this.host.bpm / 60 / this.sr, i = 0;
+      for (; i < n; ) {
+        for (; this.queue.length && this.until(this.queue[0].beat, inc) === 0; ) this.fire(this.queue.shift());
+        for (; this.until(this.nextStep * this.grid, inc) === 0; )
+          this.k = this.nextStep++, this.core.step(this.c, this.k, this.emit, this.x, this.m), this.queue.length > 1 && this.queue.sort((a, b) => a.beat - b.beat);
+        let m = Math.min(n - i, this.until(this.nextStep * this.grid, inc));
+        this.queue.length && (m = Math.min(m, Math.max(1, this.until(this.queue[0].beat, inc)))), this.dsp.process(L, R, i, i + m, this.beat, inc), this.beat += inc * m, this.pos += m, i += m;
+      }
+    }
+    /** Refresh \`on\` flags and the dsp's display floats. */
+    snapshot() {
+      for (let v = 0; v < this.core.voices; v++) {
+        let o = v * VW;
+        this.voices[o] && this.beat >= this.voices[o + 3] + this.voices[o + 4] && (this.voices[o] = 0);
+      }
+      this.dsp.display && this.dsp.display(this.disp);
+    }
+  }, Chain = class {
+    volume = 0.5;
+    peak = 0;
+    /** strongest gain reduction since the last read (1 = none) */
+    gr = 1;
+    /** number of non-finite samples seen */
+    bad = 0;
+    latency;
+    ceil = Math.pow(10, -3 / 20);
+    pre = Math.pow(10, -12 / 20);
+    N;
+    dl;
+    dr;
+    need;
+    avg;
+    dq;
+    h = 0;
+    t = 0;
+    w = 0;
+    sum;
+    rel = 1;
+    kRel;
+    vol = 0;
+    kVol;
+    fade = 0;
+    fadeInc = 0;
+    constructor(sr) {
+      let N2 = this.N = this.latency = Math.round(sr * 5e-3);
+      this.dl = new Float32Array(N2), this.dr = new Float32Array(N2), this.need = new Float32Array(N2 + 1).fill(1), this.avg = new Float32Array(N2).fill(1), this.dq = new Int32Array(N2 + 2), this.sum = N2, this.kRel = 1 - Math.exp(-1 / (0.08 * sr)), this.kVol = 1 - Math.exp(-1 / (0.02 * sr));
+    }
+    /** fade in from silence over this many samples */
+    start(samples) {
+      this.fade = 0, this.fadeInc = 1 / Math.max(1, samples);
+    }
+    process(L, R, n) {
+      let { N: N2, dl, dr, need, avg, dq, ceil, pre } = this, W = N2 + 1, Q = N2 + 2;
+      for (let i = 0; i < n; i++) {
+        let l = L[i] * pre, r = R[i] * pre;
+        (l - l !== 0 || r - r !== 0) && (l = r = 0, this.bad++);
+        let a = Math.max(Math.abs(l), Math.abs(r)), g = a > ceil ? ceil / a : 1, w = this.w;
+        for (need[w % W] = g; this.t !== this.h && need[dq[(this.t + Q - 1) % Q] % W] >= g; ) this.t = (this.t + Q - 1) % Q;
+        dq[this.t] = w, this.t = (this.t + 1) % Q, dq[this.h] <= w - W && (this.h = (this.h + 1) % Q);
+        let lo = need[dq[this.h] % W];
+        this.rel = lo < this.rel ? lo : this.rel + (lo - this.rel) * this.kRel;
+        let j = w % N2;
+        this.sum += this.rel - avg[j], avg[j] = this.rel;
+        let gain = Math.min(1, this.sum / N2);
+        gain < this.gr && (this.gr = gain);
+        let ol = dl[j], or = dr[j];
+        dl[j] = l, dr[j] = r, this.vol += (this.volume - this.vol) * this.kVol, this.fade < 1 && (this.fade = Math.min(1, this.fade + this.fadeInc));
+        let f = gain * this.vol * this.fade * this.fade, yl = Math.max(-1, Math.min(1, ol * f)), yr = Math.max(-1, Math.min(1, or * f));
+        L[i] = yl, R[i] = yr;
+        let pk = Math.max(Math.abs(yl), Math.abs(yr));
+        pk > this.peak && (this.peak = pk), this.w = w + 1, this.w >= 1073741823 - 1073741823 % (W * N2) && this.rebase();
+      }
+    }
+    rebase() {
+      let d = this.w - this.w % (this.N * (this.N + 1)) - this.N * (this.N + 1);
+      this.w -= d;
+      for (let i = 0; i < this.dq.length; i++) this.dq[i] -= d;
+    }
+  };
+
+  // devices/hocket/proto/frame/worklet.ts
+  var Player = class {
+    engine;
+    chain;
+    post;
+    sinceView = 0;
+    every;
+    first = !0;
+    constructor(sr, setup, post) {
+      this.engine = new Engine(core, dsp, sr, setup), this.chain = new Chain(sr), this.post = post, this.every = sr / 30;
+    }
+    message(m) {
+      let e = this.engine;
+      m.t === "state" ? e.setState(m.state) : m.t === "params" ? e.setParams(m.params) : m.t === "host" ? e.setHost(m.host) : m.t === "volume" ? this.chain.volume = m.v : m.t === "play" ? (this.chain.start(e.sr * (this.first ? 0.6 : 0.01)), this.first = !1, e.play(m.from ?? 0)) : m.t === "stop" && (e.stop(), this.view());
+    }
+    render(L, R, n) {
+      this.engine.process(L, R, n), this.chain.process(L, R, n), this.sinceView += n, this.sinceView >= this.every && (this.sinceView = 0, this.view());
+    }
+    view() {
+      let e = this.engine;
+      e.snapshot(), this.post({ t: "view", beat: e.beat, playing: e.playing, voices: e.voices.slice(), disp: e.disp.slice(), notes: e.fresh.length, peak: this.chain.peak, gr: this.chain.gr, bad: this.chain.bad }), e.fresh.length = 0, this.chain.peak = 0, this.chain.gr = 1;
+    }
+  };
+  if (typeof registerProcessor == "function") {
+    class P extends AudioWorkletProcessor {
+      player;
+      constructor(o) {
+        super();
+        let port = this.port;
+        this.player = new Player(sampleRate, o.processorOptions.setup, (m) => port.postMessage(m));
+        for (let m of o.processorOptions.first ?? []) this.player.message(m);
+        port.onmessage = (ev) => this.player.message(ev.data);
+      }
+      process(_in, out) {
+        let o = out[0];
+        return this.player.render(o[0], o[1] ?? o[0], o[0].length), !0;
+      }
+    }
+    registerProcessor("hocket", P);
+  }
+})();
+`], { type: "text/javascript" }));
+      await a.audioWorklet.addModule(url), URL.revokeObjectURL(url);
+      let n = new AudioWorkletNode(a, "hocket", { numberOfInputs: 0, numberOfOutputs: 1, outputChannelCount: [2], processorOptions: { setup: initial(), first } });
+      return n.port.onmessage = (e) => onMsg(e.data), n.onprocessorerror = () => soundState("bad", "Audio error"), { node: n, post: (m) => n.port.postMessage(m), path: "worklet" };
+    } catch (err) {
+      console.warn("no AudioWorklet, using ScriptProcessor: " + err);
+      let pl = new Player(a.sampleRate, initial(), onMsg);
+      for (let m of first) pl.message(m);
+      let n = a.createScriptProcessor(2048, 0, 2);
+      return n.onaudioprocess = (e) => pl.render(e.outputBuffer.getChannelData(0), e.outputBuffer.getChannelData(1), e.outputBuffer.length), { node: n, post: (m) => pl.message(m), path: "script" };
+    }
+  }
+  var volume = () => {
+    let v = Number($("vol").value);
+    return v <= -40 ? 0 : dbtoa(v);
+  };
+  async function play() {
+    if (clearTimeout(sleepTimer), frozen = null, ac)
+      ac.resume();
+    else {
+      ac = new AudioContext({ latencyHint: "interactive" }), ac.onstatechange = chrome, ac.resume();
+      let r = await makeNode(ac, [{ t: "volume", v: volume() }], onView);
+      r.node.connect(ac.destination), post = r.post, path = r.path;
+    }
+    view.playing = !0, send({ t: "play", from: 0 }), chrome();
+  }
+  function stop() {
+    view.playing = !1, send({ t: "stop" }), rest(), sleepTimer = window.setTimeout(() => {
+      view.playing || ac?.suspend();
+    }, 4e3), chrome(), redraw();
+  }
+  var meter = 0;
+  function onView(m) {
+    if (m.t !== "view") return;
+    meter = Math.max(m.peak, meter * 0.8);
+    let el = $("meter");
+    el.firstElementChild.style.width = clip((20 * Math.log10(Math.max(1e-6, meter)) + 48) / 48, 0, 1) * 100 + "%", el.classList.toggle("lim", m.gr < 0.95), m.bad && soundState("bad", "Bad samples muted"), !(!view.playing || !m.playing) && (take(m.beat, m.voices, m.disp), position(), redraw());
+  }
+  var PLAY = '<svg viewBox="0 0 10 10"><path d="M1.5 0.5 9 5 1.5 9.5z"/></svg>Play', STOP = '<svg viewBox="0 0 10 10"><path d="M1 1h8v8H1z"/></svg>Stop', sounding2 = () => view.playing && ac?.state === "running";
+  function soundState(cls, s) {
+    let el = $("sound");
+    el.className = cls, el.lastElementChild.textContent = s;
+  }
+  function position() {
+    let b = Math.max(0, view.beat);
+    $("pos").textContent = `${Math.floor(b / 4) + 1}.${Math.floor(b) % 4 + 1}.${Math.floor(b * 4 + 1e-6) % 4 + 1}`;
+  }
+  var htmlInfo = "-";
+  function showInfo() {
+    if (only) return;
+    let t = hoverZone && hoverZone.title ? [hoverZone.title, hoverZone.text ?? ""] : faceInfo, key = t ? t.join(`
+`) : "";
+    if (key === htmlInfo) return;
+    htmlInfo = key;
+    let el = $("info");
+    if (el.textContent = t ? t[1] : "Move the mouse over a control to read what it does.", t) {
+      let b = document.createElement("b");
+      b.textContent = t[0], el.prepend(b);
+    }
+  }
+  function chrome() {
+    if (only) return;
+    let pb = $("play"), want = view.playing ? STOP : PLAY;
+    pb.dataset.k !== (view.playing ? "1" : "0") && (pb.innerHTML = want, pb.dataset.k = view.playing ? "1" : "0", pb.classList.toggle("on", view.playing)), $("sound").classList.contains("bad") || soundState(sounding2() ? "on" : "", sounding2() ? "Sound on" : view.playing ? "Audio is blocked" : "Sound off");
+    let bars = view.loop / 4;
+    $("loop").textContent = `Loop ${Number.isInteger(bars) ? bars : bars.toFixed(2).replace(/0$/, "")} ${bars === 1 ? "bar" : "bars"}`, position();
+    let g = $("guard"), broken = view.checks.filter((c) => !c.ok), own = view.checks.slice(3);
+    g.classList.toggle("bad", broken.length > 0), g.lastElementChild.textContent = broken.length ? "Broken: " + broken.map((c) => `${c.rule} (${c.detail})`).join("; ") : `Checked now for ${view.notes.length} notes: ` + [...own, ...view.checks.slice(0, 2)].map((c) => c.rule).join(", ") + ".", $("bpm").value = String(view.host.bpm), $("root").value = String(view.host.root), $("scale").value = view.host.scaleName, $("theme").textContent = view.dark ? "Light" : "Dark";
+  }
+  function setTheme(dark) {
+    view.dark = dark, document.documentElement.dataset.theme = dark ? "dark" : "light", chrome(), redraw();
+  }
+  function setHost(over) {
+    view.host = { ...view.host, ...over }, over.scaleName && (view.host.scale = SCALES[over.scaleName]), changed("host");
+  }
+  function loadScene(name) {
+    let s = setupOf(core, name);
+    view.s = s.state, Object.assign(view.p, s.params), view.host = s.host, history.undo.length = 0, history.redo.length = 0, Object.assign(view.ui, face.ui ? face.ui() : {}, core.scenes?.[name]?.ui ?? {}), compile(), dirty.add("state").add("params").add("host"), $("scene").value = name, redraw();
+  }
+  function select(id, items, on) {
+    let el = $(id);
+    for (let [v, s] of items) el.add(new Option(s, v));
+    el.addEventListener("change", () => {
+      on(el.value), el.blur();
+    });
+  }
+  function keyboard() {
+    if (!face.page.keys) return;
+    $("keys").hidden = !1;
+    let phys = /* @__PURE__ */ new Set(), latch = /* @__PURE__ */ new Set(), hold = !0, el = $("piano"), keys = /* @__PURE__ */ new Map(), x = 0;
+    for (let n = 48; n <= 72; n++) {
+      let black = [1, 3, 6, 8, 10].includes(n % 12), d = document.createElement("div");
+      d.className = black ? "b" : "w", d.style.left = (black ? x - 5 : x) + "px", d.style.width = (black ? 10 : 15) + "px", black || (x += 16), d.addEventListener("pointerdown", () => {
+        latch.has(n) ? latch.delete(n) : latch.add(n), update();
+      }), keys.set(n, d), el.append(d);
+    }
+    el.style.width = x + "px";
+    let update = () => {
+      let held = [.../* @__PURE__ */ new Set([...phys, ...latch])].sort((a, b) => a - b);
+      keys.forEach((d, n) => d.classList.toggle("on", held.includes(n))), setHost({ held });
+    };
+    for (let n of view.host.held) latch.add(n);
+    keys.forEach((d, n) => d.classList.toggle("on", latch.has(n)));
+    let hb = $("hold"), mark = () => hb.style.cssText = hold ? "background:var(--sel);color:var(--selfg)" : "";
+    mark(), hb.addEventListener("click", () => {
+      hold = !hold, hold || latch.clear(), mark(), update();
+    });
+    let MAP = "awsedftgyhujkolp";
+    addEventListener("keydown", (e) => {
+      let i = MAP.indexOf(e.key.toLowerCase());
+      i < 0 || e.repeat || e.metaKey || e.ctrlKey || e.altKey || e.target.tagName === "INPUT" || (hold && !phys.size && latch.clear(), phys.add(60 + i), hold && latch.add(60 + i), update());
+    }), addEventListener("keyup", (e) => {
+      let i = MAP.indexOf(e.key.toLowerCase());
+      i >= 0 && phys.delete(60 + i) && update();
+    });
+  }
+  var pause = () => new Promise((r) => setTimeout(r, 40)), pe = (type, x, y, o = {}) => {
+    let cv = surfaces[0].cv, b = cv.getBoundingClientRect();
+    cv.dispatchEvent(new PointerEvent(type, { clientX: b.left + x, clientY: b.top + y, button: 0, pointerId: 1, bubbles: !0, ...o }));
+  };
+  window.HK = {
+    view,
+    core,
+    face,
+    set: (id, v) => view.set(id, v),
+    scene: loadScene,
+    host: setHost,
+    undo: async () => {
+      let r = undo(!0);
+      return await pause(), r;
+    },
+    redo: async () => {
+      let r = undo(!1);
+      return await pause(), r;
+    },
+    theme: (s) => setTheme(s !== "light"),
+    goto: async (beat) => {
+      compile(), dirty.clear(), freeze(beat), chrome(), redraw(), await pause();
+    },
+    hover: async (x, y) => {
+      pe("pointermove", x, y), await pause();
+    },
+    click: async (x, y, o) => {
+      pe("pointermove", x, y, o), pe("pointerdown", x, y, o), pe("pointerup", x, y, o), await pause();
+    },
+    dbl: async (x, y) => {
+      for (let i = 0; i < 2; i++)
+        pe("pointerdown", x, y), pe("pointerup", x, y);
+      await pause();
+    },
+    drag: async (x0, y0, x1, y1, o, release = !0) => {
+      pe("pointermove", x0, y0, o), pe("pointerdown", x0, y0, o);
+      for (let i = 1; i <= 8; i++) pe("pointermove", x0 + (x1 - x0) * i / 8, y0 + (y1 - y0) * i / 8, o);
+      release && pe("pointerup", x1, y1, o), await pause();
+    },
+    /** Render through the real audio node into memory (no sound): proves worklet, Blob URL and limiter. */
+    selfTest: async (seconds = 3) => {
+      let a = new OfflineAudioContext(2, 48e3 * seconds, 48e3), views = 0, r = await makeNode(a, [{ t: "volume", v: 1 }, { t: "play", from: 0 }], () => views++);
+      r.node.connect(a.destination);
+      let buf = await a.startRendering();
+      await pause();
+      let d = buf.getChannelData(0), peak = 0, sum = 0;
+      for (let v of d)
+        peak = Math.max(peak, Math.abs(v)), sum += v * v;
+      return { path: r.path, peak: +peak.toFixed(4), rms: +Math.sqrt(sum / d.length).toFixed(4), views };
+    },
+    info: () => ({ path, beat: view.beat, playing: view.playing, p: { ...view.p }, checks: view.checks, info: htmlInfo })
+  };
+  async function boot() {
+    if (q.get("font") === "live") {
+      let f = new FontFace("Ableton Sans", "url(file:///Applications/Max.app/Contents/Resources/C74/fonts/AbletonSans-Medium.otf)", { weight: "500" });
+      try {
+        document.fonts.add(await f.load());
+      } catch (e) {
+        console.warn("font=live: " + e);
+      }
+    }
+    let sceneName = q.get("scene") ?? "default";
+    if (Object.assign(view.ui, core.scenes?.[sceneName]?.ui ?? {}), compile(), only) document.body.classList.add("faceonly");
+    else {
+      document.title = face.page.title + " — Hocket prototype", $("title").textContent = face.page.title, $("line").textContent = face.page.line;
+      for (let s of ["dev1", "dev2"]) $(s).querySelector("span").textContent = face.page.title;
+      $("info").style.width = W2 + "px";
+      for (let s of face.page.how.slice(0, 6)) {
+        let li = document.createElement("li"), sp = document.createElement("span");
+        sp.textContent = s, li.append(sp), $("how").append(li);
+      }
+      $("guard").firstElementChild.textContent = "Guaranteed: " + face.page.guarantee, select("root", NOTE_NAMES.map((s, i) => [String(i), s]), (v) => setHost({ root: Number(v) })), select("scale", Object.keys(SCALES).map((s) => [s, s]), (v) => setHost({ scaleName: v }));
+      let names = ["default", ...Object.keys(core.scenes ?? {}).filter((s) => s !== "default")];
+      select("scene", names.map((s) => [s, "Scene: " + (core.scenes?.[s]?.note ?? s)]), (v) => loadScene(v)), $("scene").value = names.includes(sceneName) ? sceneName : "default", $("play").addEventListener("click", () => {
+        $("play").blur(), view.playing ? stop() : play();
+      }), $("theme").addEventListener("click", () => setTheme(!view.dark)), $("vol").addEventListener("input", () => send({ t: "volume", v: volume() })), $("bpm").addEventListener("change", () => setHost({ bpm: clip(Number($("bpm").value) || 120, 40, 240) })), addEventListener("keydown", (e) => {
+        let tag = e.target.tagName;
+        e.code === "Space" && tag !== "INPUT" && tag !== "SELECT" && (e.preventDefault(), view.playing ? stop() : play()), (e.metaKey || e.ctrlKey) && (e.key.toLowerCase() === "z" || e.key.toLowerCase() === "y") && tag !== "INPUT" && (e.preventDefault(), undo(e.key.toLowerCase() === "z" && !e.shiftKey));
+      }), keyboard();
+    }
+    let sc = core.scenes?.[sceneName], t = q.has("t") ? Number(q.get("t")) : q.has("scene") ? sc?.t ?? 0 : NaN, th = q.get("theme");
+    setTheme(th ? th !== "light" : !matchMedia("(prefers-color-scheme: light)").matches), Number.isFinite(t) && freeze(t), showInfo(), chrome(), frame(), addEventListener("resize", redraw), matchMedia(`(resolution: ${devicePixelRatio}dppx)`).addEventListener("change", redraw);
+  }
+  boot();
+})();
+</script>
+</body>
+</html>

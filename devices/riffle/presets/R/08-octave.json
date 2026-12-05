@@ -1,0 +1,9 @@
+{
+  "name": "Octave",
+  "info": "The tune inside one octave: the smoothest line, four synths, 8 notes per bar. Made for Dorian, about 108 bpm; the Set decides both.",
+  "values": {
+    "Synths": 4,
+    "Ring Right Hand": "2",
+    "Accents": 90
+  }
+}

@@ -1,0 +1,2901 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hocket: lasso</title>
+<style>
+:root { --back: #262626; --ink: #e2e2e2; --mute: #9b9b9b; --line: #3d3d3d; --field: #161616; --bar: #4a4a4a; --barfg: #d8d8d8; --sel: #d6d6d6; --selfg: #1b1b1b; --accent: #ffad56; --bad: #ff6b5e; color-scheme: dark; }
+:root[data-theme="light"] { --back: #c2c2c2; --ink: #161616; --mute: #4c4c4c; --line: #a3a3a3; --field: #e9e9e9; --bar: #8b8b8b; --barfg: #161616; --sel: #1f1f1f; --selfg: #efefef; --accent: #c47800; --bad: #b3261e; color-scheme: light; }
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--back); color: var(--ink); }
+body { font: 13px/20px "Ableton Sans", "Inter", "Helvetica Neue", Arial, sans-serif; font-variant-numeric: tabular-nums; -webkit-font-smoothing: antialiased; }
+canvas { display: block; touch-action: none; }
+body.faceonly { overflow: hidden; }
+body.faceonly main, body.faceonly header { display: none; }
+#only { display: none; }
+body.faceonly #only { display: block; }
+
+header { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; padding: 12px 40px; border-bottom: 1px solid var(--line); }
+header .grp { display: flex; align-items: center; gap: 6px; }
+header .end { margin-left: auto; }
+.lab { color: var(--mute); }
+button, select, input[type="number"], output { font: inherit; font-size: 12px; line-height: 16px; height: 24px; color: var(--ink); background: var(--field); border: 0; border-radius: 3px; padding: 4px 8px; margin: 0; }
+button { cursor: default; }
+button:focus-visible, select:focus-visible, input:focus-visible { outline: 1px solid var(--accent); outline-offset: 1px; }
+select { appearance: none; -webkit-appearance: none; padding-right: 18px; background-image: linear-gradient(45deg, transparent 50%, var(--mute) 50%), linear-gradient(135deg, var(--mute) 50%, transparent 50%); background-size: 4px 4px; background-position: right 9px top 10px, right 5px top 10px; background-repeat: no-repeat; }
+input[type="number"] { width: 52px; text-align: center; appearance: textfield; -moz-appearance: textfield; }
+input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; }
+output { min-width: 74px; text-align: center; }
+input[type="range"] { width: 96px; height: 24px; margin: 0; background: transparent; appearance: none; -webkit-appearance: none; }
+input[type="range"]::-webkit-slider-runnable-track { height: 3px; background: var(--bar); border-radius: 1.5px; }
+input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 9px; height: 15px; margin-top: -6px; border-radius: 2px; background: var(--barfg); }
+#play { width: 76px; display: flex; align-items: center; justify-content: center; gap: 7px; font-weight: 600; }
+#play svg { width: 10px; height: 10px; fill: currentColor; }
+#play.on { background: var(--sel); color: var(--selfg); }
+#sound { display: flex; align-items: center; gap: 6px; min-width: 92px; color: var(--mute); }
+#sound i { width: 8px; height: 8px; border-radius: 50%; border: 1px solid currentColor; }
+#sound.on { color: var(--ink); }
+#sound.on i { background: var(--accent); border-color: var(--accent); }
+#sound.bad { color: var(--bad); }
+#meter { width: 56px; height: 4px; background: var(--field); border-radius: 2px; overflow: hidden; }
+#meter i { display: block; height: 100%; width: 0; background: var(--barfg); }
+#meter.lim i { background: var(--accent); }
+
+main { padding: 28px 40px 48px; }
+h1 { font-size: 22px; line-height: 28px; font-weight: 600; letter-spacing: -0.01em; margin: 0; }
+.line { color: var(--mute); margin: 2px 0 24px; max-width: 70ch; }
+.row { display: flex; flex-wrap: wrap; gap: 28px 48px; align-items: flex-start; }
+.dev { --z: 1; display: inline-block; border-radius: calc(4px * var(--z)); overflow: hidden; }
+.dev .bar { height: calc(18px * var(--z)); display: flex; align-items: center; gap: calc(5px * var(--z)); padding: 0 calc(6px * var(--z)); background: var(--bar); color: var(--barfg); font-size: calc(10px * var(--z)); line-height: 1; font-weight: 600; }
+.dev .bar i { width: calc(8px * var(--z)); height: calc(8px * var(--z)); border-radius: 50%; background: var(--accent); }
+.info { height: 36px; margin-top: 8px; font-size: 12px; line-height: 18px; color: var(--mute); overflow: hidden; }
+.info b { color: var(--ink); font-weight: 600; margin-right: 8px; }
+.side { flex: 1 1 280px; max-width: 460px; }
+h2 { font-size: 13px; line-height: 20px; font-weight: 600; margin: 0 0 6px; }
+.side ol { margin: 0; padding: 0; list-style: none; counter-reset: n; }
+.side li { counter-increment: n; display: grid; grid-template-columns: 20px 1fr; margin-bottom: 4px; }
+.side li::before { content: counter(n); color: var(--mute); }
+.guard { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); }
+.guard .state { color: var(--mute); }
+.guard.bad .state { color: var(--bad); }
+.big { margin-top: 20px; overflow-x: auto; }
+.keys { margin-top: 24px; display: flex; align-items: flex-end; gap: 16px; }
+.keys[hidden] { display: none; }
+#piano { position: relative; height: 56px; }
+#piano div { position: absolute; top: 0; border-radius: 0 0 2px 2px; }
+#piano .w { height: 56px; background: #f1f1f1; }
+#piano .b { height: 34px; background: #1a1a1a; z-index: 1; }
+#piano .on { background: var(--accent); }
+</style>
+</head>
+<body>
+<canvas id="only"></canvas>
+<header>
+  <div class="grp"><button id="play" type="button" title="Space"></button><div id="sound" role="status"><i></i><span></span></div></div>
+  <div class="grp"><input id="bpm" type="number" min="40" max="240" step="1" aria-label="Tempo"><span class="lab">BPM</span></div>
+  <div class="grp"><output id="pos" aria-label="Position"></output><span class="lab" id="loop"></span></div>
+  <div class="grp"><select id="root" aria-label="Root"></select><select id="scale" aria-label="Scale"></select></div>
+  <div class="grp"><select id="scene" aria-label="Scene"></select></div>
+  <div class="grp end"><span class="lab">Volume</span><input id="vol" type="range" min="-40" max="0" step="0.5" value="-6" aria-label="Volume"><div id="meter" title="Output level; coloured while the limiter works"><i></i></div></div>
+  <button id="theme" type="button"></button>
+</header>
+<main>
+  <h1 id="title"></h1>
+  <p class="line" id="line"></p>
+  <div class="row">
+    <div>
+      <div class="dev" id="dev1"><div class="bar"><i></i><span></span></div><canvas id="face1"></canvas></div>
+      <div class="info" id="info"></div>
+    </div>
+    <div class="side">
+      <h2>How to play it</h2>
+      <ol id="how"></ol>
+      <div class="guard" id="guard"><div class="claim"></div><div class="state"></div></div>
+    </div>
+  </div>
+  <div class="big"><div class="dev" id="dev2" style="--z:2"><div class="bar"><i></i><span></span></div><canvas id="face2"></canvas></div></div>
+  <div class="keys" id="keys" hidden><div id="piano"></div><div><button id="hold" type="button">Hold</button><div class="lab">Click keys, or play A W S E D F … K. Hold keeps the chord.</div></div></div>
+</main>
+<script>(() => {
+  // devices/hocket/proto/frame/util.ts
+  var SCALES = {
+    Major: [0, 2, 4, 5, 7, 9, 11],
+    Minor: [0, 2, 3, 5, 7, 8, 10],
+    Dorian: [0, 2, 3, 5, 7, 9, 10],
+    Mixolydian: [0, 2, 4, 5, 7, 9, 10],
+    Lydian: [0, 2, 4, 6, 7, 9, 11],
+    Phrygian: [0, 1, 3, 5, 7, 8, 10],
+    Locrian: [0, 1, 3, 5, 6, 8, 10],
+    "Whole Tone": [0, 2, 4, 6, 8, 10],
+    "Minor Blues": [0, 3, 5, 6, 7, 10],
+    "Minor Pentatonic": [0, 3, 5, 7, 10],
+    "Major Pentatonic": [0, 2, 4, 7, 9],
+    "Harmonic Minor": [0, 2, 3, 5, 7, 8, 11],
+    "Melodic Minor": [0, 2, 3, 5, 7, 9, 11],
+    Hirajoshi: [0, 2, 3, 7, 8],
+    "In-Sen": [0, 1, 5, 7, 10],
+    Iwato: [0, 1, 5, 6, 10],
+    Kumoi: [0, 2, 3, 7, 9],
+    "Pelog Selisir": [0, 1, 3, 7, 8],
+    Chromatic: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
+  }, NOTE_NAMES = ["C", "C♯", "D", "D♯", "E", "F", "F♯", "G", "G♯", "A", "A♯", "B"], BASE_MIDI = 48;
+  function degreeToMidi(degree, octave, host) {
+    let n = host.scale.length, d = Math.round(degree), o = Math.floor(d / n);
+    return BASE_MIDI + host.root + host.scale[d - o * n] + 12 * (o + octave);
+  }
+  function inScale(midi, host) {
+    let pc = ((Math.round(midi) - host.root) % 12 + 12) % 12;
+    return host.scale.indexOf(pc) >= 0;
+  }
+  function noteName(midi) {
+    let m = Math.round(midi);
+    return NOTE_NAMES[(m % 12 + 12) % 12] + (Math.floor(m / 12) - 2);
+  }
+  var clip = (x, lo, hi) => x < lo ? lo : x > hi ? hi : x;
+  var mtof = (m) => 440 * Math.pow(2, (m - 69) / 12), dbtoa = (d) => Math.pow(10, d / 20);
+  var fixdenorm = (x) => x < 1e-18 && x > -1e-18 ? 0 : x, t60 = (n) => Math.exp(-6.907755278982137 / Math.max(1, n)), smoothK = (ms, sr) => 1 - Math.exp(-1e3 / (Math.max(0.01, ms) * sr)), TWO_PI = 6.283185307179586, pMin = (d) => d.labels ? 0 : d.min ?? 0, pMax = (d) => d.labels ? d.labels.length - 1 : d.max ?? 1, pInt = (d) => !!(d.labels || d.int || d.unit === "int" || d.unit === "st" || d.unit === "oct");
+  function pClamp(d, v) {
+    let x = clip(Number.isFinite(v) ? v : d.def, pMin(d), pMax(d));
+    return pInt(d) ? Math.round(x) : x;
+  }
+  function pNorm(d, v) {
+    let lo = pMin(d), hi = pMax(d);
+    return hi > lo ? Math.pow(clip((v - lo) / (hi - lo), 0, 1), 1 / (d.exp ?? 1)) : 0;
+  }
+  function pDenorm(d, n) {
+    let lo = pMin(d);
+    return lo + (pMax(d) - lo) * Math.pow(clip(n, 0, 1), d.exp ?? 1);
+  }
+  function pDefaults(defs2) {
+    let p = {};
+    for (let d of defs2) p[d.id] = pClamp(d, d.def);
+    return p;
+  }
+  var signed = (v) => (v > 0 ? "+" : v < 0 ? "−" : "") + Math.abs(Math.round(v));
+  function pText(d, v) {
+    if (d.fmt) return d.fmt(v);
+    if (d.labels) return d.labels[clip(Math.round(v), 0, d.labels.length - 1)];
+    switch (d.unit) {
+      case "int":
+        return String(Math.round(v)).replace("-", "−");
+      case "%":
+        return Math.round(v * 100) + " %";
+      case "dB":
+        return (v <= -69.95 ? "−inf" : v.toFixed(1).replace("-", "−")) + " dB";
+      case "Hz":
+        return v >= 1e3 ? (v / 1e3).toFixed(v >= 1e4 ? 1 : 2) + " kHz" : v >= 100 ? Math.round(v) + " Hz" : v.toFixed(v >= 10 ? 1 : 2) + " Hz";
+      case "ms":
+        return v >= 1e3 ? (v / 1e3).toFixed(2) + " s" : v.toFixed(v < 10 ? 1 : 0) + " ms";
+      case "st":
+        return signed(v) + " st";
+      case "oct":
+        return signed(v);
+      default:
+        return d.int ? String(Math.round(v)).replace("-", "−") : v.toFixed(2).replace("-", "−");
+    }
+  }
+
+  // devices/hocket/proto/lasso/geom.ts
+  var DIRS = [[1, 0], [3, 1], [2, 1], [4, 3], [1, 1], [3, 4], [1, 2], [1, 3], [0, 1], [-1, 3], [-1, 2], [-3, 4], [-1, 1], [-4, 3], [-2, 1], [-3, 1]];
+  function family(dir, pitch, shift) {
+    let [a, b] = DIRS[dir], len = Math.hypot(a, b), nx = -b / len, ny = -a / len;
+    (ny > 0 || ny === 0 && nx < 0) && (nx = -nx, ny = -ny);
+    let st = steep(dir), d = pitch * Math.abs(st ? nx : ny);
+    return { nx, ny, d, off: 0.5 + (st ? -shift * nx : shift * ny) / d };
+  }
+  var steep = (dir) => Math.abs(DIRS[dir][1]) > Math.abs(DIRS[dir][0]), heightOf = (f, x, y) => (x * f.nx + y * f.ny) / f.d + f.off;
+  function length(p) {
+    let l = 0;
+    for (let i = 0; i < p.length; i++) l += Math.hypot(p[(i + 1) % p.length][0] - p[i][0], p[(i + 1) % p.length][1] - p[i][1]);
+    return l;
+  }
+  function resample(p, n) {
+    let m = p.length, L = length(p), out = [], i = 0, acc = 0, seg = Math.hypot(p[1 % m][0] - p[0][0], p[1 % m][1] - p[0][1]);
+    for (let k = 0; k < n; k++) {
+      let want = k * L / n;
+      for (; acc + seg < want && i < m - 1; )
+        acc += seg, i++, seg = Math.hypot(p[(i + 1) % m][0] - p[i][0], p[(i + 1) % m][1] - p[i][1]);
+      let t = seg > 0 ? Math.min(1, (want - acc) / seg) : 0;
+      out.push([p[i][0] + (p[(i + 1) % m][0] - p[i][0]) * t, p[i][1] + (p[(i + 1) % m][1] - p[i][1]) * t]);
+    }
+    return out;
+  }
+  function smooth(p, rounds) {
+    let q2 = p;
+    for (let r = 0; r < rounds; r++) for (let w of [0.5, -0.52]) {
+      let s = q2;
+      q2 = s.map((c, i) => {
+        let a = s[(i + s.length - 1) % s.length], b = s[(i + 1) % s.length];
+        return [c[0] + w * ((a[0] + b[0]) / 2 - c[0]), c[1] + w * ((a[1] + b[1]) / 2 - c[1])];
+      });
+    }
+    return q2;
+  }
+  function spline(c, per = 16) {
+    let n = c.length, out = [], D = (a, b) => Math.max(1e-6, Math.sqrt(Math.hypot(a[0] - b[0], a[1] - b[1])));
+    for (let i = 0; i < n; i++) {
+      let p = [c[(i + n - 1) % n], c[i], c[(i + 1) % n], c[(i + 2) % n]], t0 = 0, t1 = t0 + D(p[0], p[1]), t2 = t1 + D(p[1], p[2]), t3 = t2 + D(p[2], p[3]);
+      for (let k = 0; k < per; k++) {
+        let t = t1 + (t2 - t1) * k / per, L = (a, b, ta, tb) => [0, 1].map((j) => (a[j] * (tb - t) + b[j] * (t - ta)) / (tb - ta)), a1 = L(p[0], p[1], t0, t1), a2 = L(p[1], p[2], t1, t2), a3 = L(p[2], p[3], t2, t3);
+        out.push(L(L(a1, a2, t0, t2), L(a2, a3, t1, t3), t1, t2));
+      }
+    }
+    return out;
+  }
+  function crossings(p, fam) {
+    let n = p.length, L = length(p), out = [], acc = 0;
+    for (let i = 0; i < n; i++) {
+      let a = p[i], b = p[(i + 1) % n], dx = b[0] - a[0], dy = b[1] - a[1], sl = Math.hypot(dx, dy);
+      if (sl > 0) for (let v = 0; v < fam.length; v++) {
+        let f = fam[v], fa = heightOf(f, a[0], a[1]), fb = heightOf(f, b[0], b[1]), ia = Math.floor(fa), ib = Math.floor(fb);
+        if (ia === ib) continue;
+        let up = ib > ia, ang = Math.abs((dx * f.nx + dy * f.ny) / sl);
+        for (let k = up ? ia + 1 : ia; up ? k <= ib : k > ib; k += up ? 1 : -1) {
+          let t = Math.min(1, Math.max(0, (k - fa) / (fb - fa)));
+          out.push({ u: (acc + sl * t) / L, voice: v, dir: up ? 1 : -1, h: up ? k : k - 1, x: a[0] + dx * t, y: a[1] + dy * t, angle: ang });
+        }
+      }
+      acc += sl;
+    }
+    return out.sort((a, b) => a.u - b.u || a.voice - b.voice), out;
+  }
+  function prune(c, p, fam, eps = 1.5) {
+    let list = c.slice(), n = p.length;
+    for (let v = 0; v < fam.length; v++) for (let again = !0; again; ) {
+      again = !1;
+      let own = list.filter((q2) => q2.voice === v);
+      for (let i = 0; i < own.length && own.length >= 2; i++) {
+        let a = own[i], b = own[(i + 1) % own.length];
+        if (a.dir === b.dir) continue;
+        let line = a.dir > 0 ? a.h : a.h + 1, deep = 0, i0 = Math.ceil(a.u * n), span = Math.ceil((b.u - a.u + 1) % 1 * n);
+        for (let k = 0; k < span; k++) {
+          let q2 = p[(i0 + k) % n];
+          deep = Math.max(deep, Math.abs(heightOf(fam[v], q2[0], q2[1]) - line) * fam[v].d);
+        }
+        if (!(deep >= eps)) {
+          list = list.filter((q2) => q2 !== a && q2 !== b), again = !0;
+          break;
+        }
+      }
+    }
+    return list;
+  }
+  function quantise(u, S) {
+    let n = u.length, val = [], cnt = [];
+    for (let i = 0; i < n; i++) {
+      let v = u[i] * S - i, c = 1;
+      for (; val.length && val[val.length - 1] > v; ) {
+        let c0 = cnt.pop();
+        v = (v * c + val.pop() * c0) / (c + c0), c += c0;
+      }
+      val.push(v), cnt.push(c);
+    }
+    let out = [];
+    for (let b = 0; b < val.length; b++) {
+      let t = Math.min(S - n, Math.max(0, Math.round(val[b])));
+      for (let k = 0; k < cnt[b]; k++) out.push(t + out.length);
+    }
+    return out;
+  }
+  function match(a, b) {
+    let n = a.length, m = b.length, out = new Array(n).fill(-1);
+    if (!n || !m) return out;
+    let W3 = m + 1, best = new Float64Array((n + 1) * W3).fill(1e18), how = new Int8Array((n + 1) * W3);
+    for (let j2 = 0; j2 <= m; j2++) (j2 === 0 || n <= m) && (best[j2] = 0);
+    for (let i2 = 0; i2 <= n; i2++) (i2 === 0 || n > m) && (best[i2 * W3] = 0);
+    for (let i2 = 1; i2 <= n; i2++) for (let j2 = 1; j2 <= m; j2++) {
+      let d = a[i2 - 1] - b[j2 - 1], v = best[(i2 - 1) * W3 + j2 - 1] + d * d, h = 1, s = n <= m ? best[i2 * W3 + j2 - 1] : best[(i2 - 1) * W3 + j2];
+      s < v && (v = s, h = 2), best[i2 * W3 + j2] = v, how[i2 * W3 + j2] = h;
+    }
+    let i = n, j = m;
+    for (; i > 0 && j > 0; )
+      how[i * W3 + j] === 1 ? out[--i] = --j : n <= m ? j-- : i--;
+    return out;
+  }
+  function chord(f, x, y) {
+    if (Math.abs(x) > 584 / 2 || Math.abs(y) > 160 / 2) return null;
+    let tx = -f.ny, ty = f.nx, lo = -1e9, hi = 1e9;
+    for (let [p, t, h] of [[x, tx, 584 / 2], [y, ty, 160 / 2]]) {
+      if (Math.abs(t) < 1e-9) continue;
+      let a = (-h - p) / t, b = (h - p) / t;
+      lo = Math.max(lo, Math.min(a, b)), hi = Math.min(hi, Math.max(a, b));
+    }
+    return { len: hi - lo, at: hi > lo ? -lo / (hi - lo) : 0.5 };
+  }
+  function linesOf(f) {
+    let out = [], hs = [[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([a, b]) => heightOf(f, a * 584 / 2, b * 160 / 2));
+    for (let k = Math.ceil(Math.min(...hs)); k <= Math.max(...hs); k++) {
+      let c = (k - f.off) * f.d, bx = f.nx * c, by = f.ny * c, tx = -f.ny, ty = f.nx, lo = -1e9, hi = 1e9;
+      for (let [p, t, h] of [[bx, tx, 584 / 2], [by, ty, 160 / 2]]) {
+        if (Math.abs(t) < 1e-9) {
+          Math.abs(p) >= h && (lo = 1e9);
+          continue;
+        }
+        let a = (-h - p) / t, b = (h - p) / t;
+        lo = Math.max(lo, Math.min(a, b)), hi = Math.min(hi, Math.max(a, b));
+      }
+      hi - lo > 4 && out.push({ k, x0: bx + tx * lo, y0: by + ty * lo, x1: bx + tx * hi, y1: by + ty * hi });
+    }
+    return out;
+  }
+  function selfCrossings(p) {
+    let n = p.length, out = [];
+    for (let i = 0; i < n; i++) {
+      let a = p[i], b = p[(i + 1) % n], x0 = Math.min(a[0], b[0]), x1 = Math.max(a[0], b[0]), y0 = Math.min(a[1], b[1]), y1 = Math.max(a[1], b[1]);
+      for (let j = i + 2; j < n; j++) {
+        if (i === 0 && j === n - 1) continue;
+        let c = p[j], d = p[(j + 1) % n];
+        if (Math.max(c[0], d[0]) < x0 || Math.min(c[0], d[0]) > x1 || Math.max(c[1], d[1]) < y0 || Math.min(c[1], d[1]) > y1) continue;
+        let rx = b[0] - a[0], ry = b[1] - a[1], qx = d[0] - c[0], qy = d[1] - c[1], det = rx * qy - ry * qx;
+        if (Math.abs(det) < 1e-9) continue;
+        let t = ((c[0] - a[0]) * qy - (c[1] - a[1]) * qx) / det, s = ((c[0] - a[0]) * ry - (c[1] - a[1]) * rx) / det;
+        t >= 0 && t < 1 && s >= 0 && s < 1 && out.push({ i, t, j, s, x: a[0] + rx * t, y: a[1] + ry * t });
+      }
+    }
+    return out;
+  }
+  function inside(p, x, y) {
+    let r = !1;
+    for (let i = 0, j = p.length - 1; i < p.length; j = i++) {
+      let a = p[i], b = p[j];
+      a[1] > y != b[1] > y && x < (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]) + a[0] && (r = !r);
+    }
+    return r;
+  }
+  function faces(p) {
+    let xs = selfCrossings(p);
+    if (!xs.length) return [p];
+    let n = p.length, visits = [];
+    xs.forEach((c, v) => {
+      visits.push({ u: c.i + c.t, v, x: c.x, y: c.y }, { u: c.j + c.s, v, x: c.x, y: c.y });
+    }), visits.sort((a, b) => a.u - b.u);
+    let M2 = visits.length, edge = visits.map((a, e) => {
+      let b = visits[(e + 1) % M2], pts2 = [[a.x, a.y]], end = b.u + (e === M2 - 1 ? n : 0);
+      for (let k = Math.floor(a.u) + 1; k <= end; k++) pts2.push(p[k % n]);
+      return pts2.push([b.x, b.y]), pts2;
+    }), out = xs.map(() => []), ang = [];
+    for (let e = 0; e < M2; e++) for (let back of [0, 1]) {
+      let pts2 = back ? edge[e].slice().reverse() : edge[e], k = 1;
+      for (; k < pts2.length - 1 && Math.hypot(pts2[k][0] - pts2[0][0], pts2[k][1] - pts2[0][1]) < 0.4; ) k++;
+      ang[2 * e + back] = Math.atan2(pts2[k][1] - pts2[0][1], pts2[k][0] - pts2[0][0]), out[visits[back ? (e + 1) % M2 : e].v].push(2 * e + back);
+    }
+    for (let o of out) o.sort((a, b) => ang[a] - ang[b]);
+    let used = /* @__PURE__ */ new Set(), res = [];
+    for (let h0 = 0; h0 < 2 * M2; h0++) {
+      if (used.has(h0)) continue;
+      let poly = [], h = h0;
+      for (; !used.has(h); ) {
+        used.add(h);
+        let e = h >> 1, pts2 = h & 1 ? edge[e].slice().reverse() : edge[e];
+        for (let k = 0; k < pts2.length - 1; k++) poly.push(pts2[k]);
+        let at = visits[h & 1 ? e : (e + 1) % M2].v, ring = out[at], twin = ring.indexOf(h ^ 1);
+        h = ring[(twin + ring.length - 1) % ring.length];
+      }
+      let best = 0, bl = 0;
+      for (let k = 0; k < poly.length; k++) {
+        let b2 = poly[(k + 1) % poly.length], l = Math.hypot(b2[0] - poly[k][0], b2[1] - poly[k][1]);
+        l > bl && (bl = l, best = k);
+      }
+      if (bl === 0) continue;
+      let a = poly[best], b = poly[(best + 1) % poly.length], sx = (a[0] + b[0]) / 2 - (b[1] - a[1]) / bl * 0.15, sy = (a[1] + b[1]) / 2 + (b[0] - a[0]) / bl * 0.15;
+      inside(p, sx, sy) && res.push(poly);
+    }
+    return res;
+  }
+  function pieces(p, fam) {
+    let list = faces(p).map((poly) => ({ poly, odd: !1 }));
+    for (let f of fam) {
+      let next2 = [];
+      for (let q2 of list) {
+        let hs = q2.poly.map((c) => heightOf(f, c[0], c[1])), lo = Math.floor(Math.min(...hs)), hi = Math.floor(Math.max(...hs));
+        for (let k = lo; k <= hi; k++) {
+          let poly = q2.poly;
+          poly = cut(poly, f, k, 1), poly.length > 2 && (poly = cut(poly, f, k + 1, -1)), poly.length > 2 && next2.push({ poly, odd: q2.odd !== ((k % 2 + 2) % 2 === 1) });
+        }
+      }
+      list = next2;
+    }
+    return list;
+  }
+  function cut(p, f, k, sign) {
+    let out = [];
+    for (let i = 0; i < p.length; i++) {
+      let a = p[i], b = p[(i + 1) % p.length], ha = (heightOf(f, a[0], a[1]) - k) * sign, hb = (heightOf(f, b[0], b[1]) - k) * sign;
+      if (ha >= 0 && out.push(a), ha >= 0 != hb >= 0) {
+        let t = ha / (ha - hb);
+        out.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]);
+      }
+    }
+    return out;
+  }
+
+  // devices/hocket/proto/lasso/loops.ts
+  var N = 144;
+
+  // devices/hocket/proto/lasso/scenes.ts
+  function pts(a) {
+    let out = [];
+    for (let i = 0; i < a.length; i += 2) out.push([a[i], a[i + 1]]);
+    return out;
+  }
+  var SCENES = {
+    bean: {
+      note: "The start. Two parts, each with a flipped answer: 16 bars.",
+      t: 5.3,
+      host: { bpm: 112, root: 2, scaleName: "Dorian" },
+      params: { lap: 4, answer: 1 },
+      state: {
+        rope: pts([92.9, 45.7, 87.4, 44.2, 81.9, 42.7, 76.4, 41.2, 70.9, 39.8, 65.4, 38.4, 59.7, 37.1, 54.2, 36, 48.4, 34.9, 42.8, 34.2, 36.9, 33.7, 31.1, 33.6, 25.2, 33.9, 19.5, 34.5, 13.8, 35.5, 8.1, 36.6, 2.6, 38, -3, 39.4, -8.4, 41, -13.8, 42.6, -19.2, 44.4, -24.6, 46, -30, 47.8, -35.2, 49.5, -40.7, 51.2, -46, 52.9, -51.6, 54.3, -57.1, 55.8, -62.7, 57, -68.4, 58, -74.1, 58.8, -79.9, 59, -85.8, 58.8, -91.5, 57.9, -97.1, 56.6, -102.4, 54.9, -107.7, 52.9, -112.6, 50.6, -117.6, 48.3, -122.2, 45.7, -126.9, 43, -131.2, 40.1, -135.4, 37.1, -139.5, 33.9, -143.2, 30.6, -146.7, 27, -149.9, 23.4, -152.5, 19.5, -154.6, 15.5, -156, 11.2, -156.1, 6.8, -155.5, 2.5, -154.4, -1.8, -152.7, -5.9, -150.7, -10.1, -148.4, -14, -145.8, -18, -143.1, -21.8, -140.1, -25.5, -136.9, -29.2, -133.6, -32.8, -130, -36.3, -126.1, -39.5, -122.1, -42.7, -117.7, -45.6, -113.1, -48.3, -108.1, -50.5, -102.6, -52, -96.9, -52.5, -91.1, -52.3, -85.3, -51.3, -79.8, -50, -74.4, -48.4, -69, -46.6, -63.7, -44.7, -58.5, -42.8, -53.4, -40.8, -48.2, -38.8, -42.9, -36.8, -37.7, -34.8, -32.4, -33, -27, -31.4, -21.6, -29.8, -16, -28.4, -10.4, -27.4, -4.5, -27, 1.4, -27, 7.1, -27.7, 12.8, -28.8, 18.3, -30.2, 23.5, -32, 28.8, -34, 33.8, -36.3, 38.8, -38.5, 43.7, -40.9, 48.6, -43.2, 53.6, -45.6, 58.7, -47.8, 63.6, -50, 68.9, -52, 74.3, -53.8, 79.8, -55.1, 85.5, -55.9, 91.4, -56.1, 97.1, -55.4, 102.8, -54.4, 108.3, -53, 113.7, -51.3, 119, -49.4, 124.1, -47.4, 129, -45.1, 134, -42.7, 138.6, -40.1, 143.3, -37.4, 147.6, -34.6, 151.8, -31.6, 155.9, -28.3, 159.6, -25, 162.9, -21.4, 165.8, -17.6, 167.9, -13.6, 169.2, -9.3, 169.6, -4.9, 169.5, -0.6, 168.9, 3.7, 168, 8.1, 166.8, 12.3, 165.3, 16.6, 163.5, 20.7, 161.6, 24.8, 159.3, 28.8, 156.6, 32.7, 153.8, 36.5, 150.6, 40.2, 147, 43.6, 142.8, 46.7, 138, 49.2, 132.8, 50.7, 126.9, 51.4, 121.1, 51.3, 115.4, 50.6, 109.7, 49.6, 104, 48.4, 98.4, 47.2]),
+        marks: {},
+        pins: [[63, 53], [-24, 36]],
+        fam: [{ dir: 0, pitch: 51, shift: -10, role: 2, home: -12, on: !0, zero: 0 }, { dir: 3, pitch: 63, shift: 0, role: 0, home: -5, on: !0, zero: -1 }, { dir: 13, pitch: 67, shift: -32, role: 0, home: 0, on: !0, zero: -1 }, { dir: 7, pitch: 75, shift: -17, role: 0, home: 4, on: !0, zero: 0 }, { dir: 9, pitch: 81, shift: 26, role: 0, home: 8, on: !0, zero: -1 }]
+      }
+    },
+    still: {
+      note: "About five notes per bar, long lines, much air. Four parts.",
+      t: 9.3,
+      host: { bpm: 84, root: 9, scaleName: "Minor" },
+      params: { lap: 4, ring: 2.2, pick: 0.3 },
+      state: {
+        rope: pts([-64, 67.4, -71.1, 68.2, -78.3, 69, -85.6, 69.6, -92.9, 70, -100, 70.3, -107.3, 70.4, -114.6, 70.3, -121.9, 69.9, -129.2, 69.4, -136.4, 68.8, -143.6, 68, -150.8, 67.2, -157.8, 66.1, -165, 64.9, -172, 63.6, -178.9, 62, -185.8, 60.2, -192.4, 58.1, -198.7, 55.6, -204, 52.2, -207.4, 47.7, -208.7, 42.8, -208.4, 37.4, -206.5, 32.3, -202.2, 29.1, -195.9, 29.1, -189.3, 31.5, -183.2, 34.7, -177.4, 37.7, -171.7, 40.9, -165.9, 44, -160, 47, -154, 49.9, -147.8, 52.5, -141.2, 54.8, -134.3, 56.4, -127.2, 57, -119.9, 56.8, -112.7, 56, -105.7, 54.7, -98.7, 53.1, -91.9, 51.2, -85.3, 49.1, -79, 46.6, -72.6, 44.1, -66.6, 41.2, -60.8, 38.2, -55.2, 35, -50.1, 31.3, -45.8, 27.2, -42.3, 22.7, -39.2, 18.1, -36.4, 13.3, -33.7, 8.5, -31.2, 3.7, -28.3, -1, -25.2, -5.6, -21.6, -10.1, -17.3, -14.2, -12.6, -18, -7.6, -21.8, -2.4, -25.5, 2.7, -29, 8.1, -32.5, 13.6, -35.7, 19.4, -38.9, 25.2, -42, 31.3, -44.7, 37.7, -47.3, 44.1, -49.6, 50.9, -51.5, 57.9, -52.9, 65.1, -53.9, 72.4, -54.3, 79.7, -54.3, 86.8, -54.1, 94.1, -53.6, 101.3, -52.8, 108.4, -51.8, 115.4, -50.4, 122.4, -49, 129.3, -47.3, 136.1, -45.4, 142.7, -43.2, 149, -40.8, 155.1, -38, 160.9, -35, 166.5, -31.5, 171.7, -28, 176.7, -24.3, 181.4, -20.4, 186, -16.4, 190.2, -12.2, 193.9, -7.7, 196.6, -2.9, 196.7, 2, 193.5, 6.3, 187.8, 9.7, 181.4, 12.3, 174.6, 14.2, 167.5, 15.2, 160.5, 14.7, 154.3, 12.3, 149.3, 8.5, 145, 4.3, 140.9, 0, 136.8, -4.2, 132.2, -8.2, 127, -11.7, 121.1, -14.7, 114.9, -17.3, 108.4, -19.8, 101.9, -21.9, 95, -23.7, 88, -25, 80.7, -25.3, 73.7, -24.1, 67.6, -21.4, 62.6, -17.7, 58.5, -13.5, 54.5, -9.1, 50.9, -4.7, 47.3, -0.3, 43.3, 4.1, 39.2, 8.3, 34.8, 12.4, 30.5, 16.4, 26.3, 20.7, 22.3, 24.9, 18.2, 29.2, 14, 33.3, 9.7, 37.5, 5.3, 41.5, 0.4, 45.3, -4.7, 48.9, -10.4, 52.3, -16.3, 55.1, -22.7, 57.7, -29.3, 59.9, -36, 61.8, -42.9, 63.5, -49.8, 65, -56.8, 66.2]),
+        marks: {},
+        pins: [[23, 58], [-94, 58], [-26, 67], [-138, 66]],
+        fam: [{ dir: 0, pitch: 75, shift: 25, role: 2, home: -12, on: !0, zero: 0 }, { dir: 2, pitch: 119, shift: 18, role: 0, home: -7, on: !0, zero: 0 }, { dir: 14, pitch: 127, shift: 3, role: 0, home: -2, on: !0, zero: -1 }, { dir: 7, pitch: 131, shift: 56, role: 0, home: 2, on: !0, zero: 1 }, { dir: 9, pitch: 139, shift: 63, role: 0, home: 6, on: !0, zero: -1 }]
+      }
+    },
+    dance: {
+      note: "Ten short notes per bar. Four parts share one rhythm.",
+      t: 6.3,
+      host: { bpm: 126, root: 4, scaleName: "Minor Pentatonic" },
+      params: { lap: 4, ring: 1.2, pick: 0.6 },
+      state: {
+        rope: pts([208.3, 30.3, 203.9, 36.1, 197.6, 40.9, 189.9, 44.3, 181.1, 46.4, 172.1, 47.5, 163, 48.2, 153.9, 48.4, 144.6, 48.3, 135.5, 48.2, 126.4, 47.9, 117.1, 47.6, 108, 47.3, 98.9, 47, 89.6, 46.8, 80.5, 46.8, 71.4, 46.9, 62.1, 47, 53, 47.1, 43.8, 47.1, 34.6, 47.1, 25.5, 47, 16.3, 46.9, 7.1, 46.8, -2, 46.6, -11.2, 46.5, -20.4, 46.4, -29.5, 46.1, -38.7, 45.9, -47.9, 45.6, -57, 45.4, -66.2, 45, -75.4, 44.7, -84.5, 44.4, -93.7, 44, -102.9, 43.7, -112, 43.2, -121.1, 43, -130.4, 42.9, -139.5, 43.1, -148.6, 43.4, -157.9, 43.7, -167, 43.8, -176.1, 43.8, -185.4, 43.5, -194.5, 42.5, -203, 40.1, -209.7, 35.9, -213.6, 30.1, -215.1, 23.5, -215.2, 16.8, -214.7, 10.3, -213.6, 3.7, -212.1, -2.8, -210.2, -9.3, -208, -15.7, -205.2, -22, -202.2, -28.2, -198.6, -34.3, -193.9, -40, -187.2, -44.4, -178.9, -46.7, -169.6, -46.9, -160.6, -45.4, -153.2, -41.7, -148.5, -36.3, -145.7, -29.9, -143.7, -23.4, -142, -16.9, -140.2, -10.4, -138.1, -3.9, -134.9, 2.3, -129.4, 7.2, -121.2, 9.9, -111.9, 10.3, -103.2, 8.4, -96.5, 4.2, -92.4, -1.6, -89.7, -8, -87.6, -14.4, -85.5, -20.9, -83.4, -27.4, -80.7, -33.7, -76.6, -39.6, -70.2, -44, -61.9, -46.3, -52.5, -46.7, -43.5, -45.4, -36, -41.9, -30.9, -36.6, -27.7, -30.3, -25.5, -23.9, -23.4, -17.5, -21.4, -11.1, -19, -4.6, -15.7, 1.6, -10.2, 6.7, -2.4, 9.6, 6.9, 10.4, 15.8, 8.7, 22.9, 5, 27.5, -0.6, 30.6, -6.9, 33.1, -13.3, 35.4, -19.7, 37.9, -26.1, 40.6, -32.5, 44.5, -38.4, 50.5, -43.2, 58.6, -45.9, 67.9, -46.7, 77, -45.8, 85, -42.9, 90.8, -38, 94.5, -31.9, 97.1, -25.6, 99.5, -19.2, 101.8, -12.8, 104.3, -6.4, 107.4, -0.1, 112.4, 5.3, 119.9, 8.5, 129, 9.2, 138.1, 7.9, 146.5, 5.2, 153.1, 0.9, 157.5, -4.9, 160.4, -11.2, 162.6, -17.5, 165, -24.1, 168.4, -30.4, 174, -35, 182.3, -36.4, 191.1, -34.6, 199.4, -31.4, 206.3, -27, 211.1, -21.5, 213.8, -15.3, 215, -8.6, 215.5, -2.1, 215.4, 4.5, 214.6, 11.1, 213.4, 17.6, 211.3, 24.1]),
+        marks: {},
+        pins: [[160, 26], [196, 44], [272, 8], [238, 29]],
+        fam: [{ dir: 0, pitch: 63, shift: 21, role: 2, home: 0, on: !0, zero: 0 }, { dir: 3, pitch: 79, shift: -28, role: 0, home: 5, on: !0, zero: -2 }, { dir: 13, pitch: 83, shift: -2, role: 0, home: 12, on: !0, zero: 0 }, { dir: 6, pitch: 85, shift: 6, role: 0, home: 16, on: !0, zero: -1 }, { dir: 10, pitch: 91, shift: -31, role: 0, home: 20, on: !0, zero: 1 }]
+      }
+    },
+    ground: {
+      note: "A knot. Few bass notes; each part is answered backwards.",
+      t: 7.3,
+      host: { bpm: 100, root: 0, scaleName: "Hirajoshi" },
+      params: { lap: 4, answer: 2, ring: 1.6, pick: 0.45 },
+      state: {
+        rope: pts([-72.6, 29.6, -72.4, 35.2, -71, 40.7, -68.4, 45.9, -64.8, 51, -60, 55.5, -54.4, 59.7, -47.8, 63.3, -40.8, 66.3, -33.2, 68.9, -25.2, 70.9, -17, 72.2, -8.6, 73.1, 0, 73.3, 8.6, 73.1, 17, 72.2, 25.2, 70.9, 33.2, 68.9, 40.8, 66.3, 47.8, 63.3, 54.4, 59.7, 60, 55.5, 64.8, 51, 68.4, 45.9, 71, 40.7, 72.4, 35.2, 72.6, 29.6, 71.8, 24.1, 70, 18.7, 67.4, 13.4, 64, 8.3, 60, 3.5, 55.2, -1.2, 50, -5.6, 44.4, -9.7, 38.4, -13.6, 32.2, -17.4, 25.6, -20.9, 18.8, -24.2, 11.6, -27.3, 4.4, -30.2, -3.2, -32.9, -10.8, -35.4, -18.6, -37.6, -26.4, -39.6, -34.6, -41.6, -42.6, -43.2, -51, -44.7, -59.2, -45.9, -67.6, -46.9, -76, -47.7, -84.6, -48.4, -93, -48.6, -101.6, -48.6, -110, -48.4, -118.6, -47.8, -127, -46.8, -135.2, -45.4, -143.2, -43.4, -150.8, -40.8, -157.4, -37.4, -162.8, -33.1, -165.6, -27.9, -165.6, -22.5, -162.8, -17.3, -158.2, -12.6, -152.6, -8.5, -146.2, -4.8, -139.2, -1.6, -132, 1.4, -124.4, 4, -116.8, 6.4, -108.8, 8.5, -100.8, 10.3, -92.6, 12, -84.4, 13.5, -76.2, 14.8, -67.8, 16, -59.4, 17, -51, 17.9, -42.6, 18.6, -34, 19.2, -25.6, 19.6, -17, 20, -8.6, 20.2, 0, 20.3, 8.6, 20.2, 17, 20, 25.6, 19.6, 34, 19.2, 42.6, 18.6, 51, 17.9, 59.4, 17, 67.8, 16, 76.2, 14.8, 84.4, 13.5, 92.6, 12, 100.8, 10.3, 108.8, 8.5, 116.8, 6.4, 124.4, 4, 132, 1.4, 139.2, -1.6, 146.2, -4.8, 152.6, -8.5, 158.2, -12.6, 162.8, -17.3, 165.6, -22.5, 165.6, -27.9, 162.8, -33.1, 157.4, -37.4, 150.8, -40.8, 143.2, -43.4, 135.2, -45.4, 127, -46.8, 118.6, -47.8, 110, -48.4, 101.6, -48.6, 93, -48.6, 84.6, -48.4, 76, -47.7, 67.6, -46.9, 59.2, -45.9, 51, -44.7, 42.6, -43.2, 34.6, -41.6, 26.4, -39.6, 18.6, -37.6, 10.8, -35.4, 3.2, -32.9, -4.4, -30.2, -11.6, -27.3, -18.8, -24.2, -25.6, -20.9, -32.2, -17.4, -38.4, -13.6, -44.4, -9.7, -50, -5.6, -55.2, -1.2, -60, 3.5, -64, 8.3, -67.4, 13.4, -70, 18.7, -71.8, 24.1]),
+        marks: {},
+        pins: [[41, 29], [-58, 20]],
+        fam: [{ dir: 0, pitch: 79, shift: 20, role: 2, home: -12, on: !0, zero: 0 }, { dir: 2, pitch: 111, shift: 53, role: 0, home: -5, on: !0, zero: -2 }, { dir: 14, pitch: 115, shift: 42, role: 0, home: 0, on: !0, zero: -1 }, { dir: 5, pitch: 121, shift: -12, role: 0, home: 7, on: !0, zero: -2 }, { dir: 11, pitch: 127, shift: 37, role: 0, home: 12, on: !0, zero: 1 }]
+      }
+    },
+    cadence: {
+      note: "Four places under a small eight: a chord progression of 16 bars.",
+      t: 10.3,
+      host: { bpm: 120, root: 5, scaleName: "Lydian" },
+      params: { lap: 4, answer: 0, ring: 1.2 },
+      state: {
+        rope: pts([-49.4, 25.4, -44.6, 23.2, -40, 21.1, -35.4, 18.9, -30.9, 16.5, -26.5, 14.2, -22, 11.8, -17.7, 9.4, -13.4, 7, -8.9, 4.6, -4.5, 2.3, 0, 0, 4.5, -2.3, 8.6, -4.8, 12.7, -7.3, 16.6, -10, 20.5, -12.6, 24.3, -15.4, 28.1, -18.1, 31.9, -20.7, 35.6, -23.5, 39.6, -26.1, 43.6, -28.6, 47.9, -31, 52.5, -33.4, 57.2, -35.5, 62.5, -37.2, 67.9, -38.5, 73.7, -39.5, 79.7, -40, 85.7, -40.2, 91.7, -40.2, 97.7, -40.1, 103.7, -39.8, 109.6, -39.3, 115.6, -38.6, 121.4, -37.8, 127.2, -36.9, 132.8, -35.8, 138.5, -34.6, 143.9, -33.1, 149.2, -31.4, 154, -29.3, 158.5, -27, 162.1, -24.3, 165.1, -21.3, 167.5, -18.1, 169.6, -14.7, 171, -11.4, 172.3, -8, 173.2, -4.6, 173.7, -1.1, 174, 2.3, 173.9, 5.9, 173.3, 9.3, 172.4, 12.7, 170.8, 16.1, 168.3, 19.3, 165, 22.1, 160.8, 24.6, 156.1, 26.7, 151.1, 28.6, 145.8, 30.3, 140.3, 31.7, 134.7, 33.1, 129.1, 34.2, 123.4, 35.3, 117.6, 36.1, 111.6, 36.8, 105.7, 37.4, 99.8, 37.8, 93.7, 37.9, 87.8, 37.9, 81.7, 37.5, 75.9, 36.7, 70.3, 35.5, 64.9, 33.9, 59.8, 32.1, 54.9, 30.1, 50.2, 27.9, 45.6, 25.7, 41.2, 23.3, 36.9, 20.9, 32.5, 18.5, 28.4, 16, 24.2, 13.5, 20, 11, 15.8, 8.6, 11.5, 6.1, 7.2, 3.7, 2.7, 1.3, -1.9, -0.9, -6.3, -3.3, -10.7, -5.7, -14.8, -8.2, -18.9, -10.7, -23, -13.3, -27.1, -15.8, -31.2, -18.3, -35.5, -20.7, -39.8, -23.2, -44.4, -25.4, -49.3, -27.5, -54.4, -29.3, -59.8, -30.7, -65.6, -31.7, -71.4, -32.4, -77.4, -32.8, -83.4, -33.1, -89.4, -33, -95.4, -32.8, -101.4, -32.3, -107.3, -31.6, -113, -30.5, -118.4, -29, -123.3, -27, -127.2, -24.4, -130.3, -21.4, -132.7, -18.3, -134.7, -15, -136.4, -11.6, -137.6, -8.2, -138.5, -4.8, -139, -1.3, -139.3, 2.2, -139.2, 5.6, -138.5, 9.1, -137.2, 12.5, -134.9, 15.7, -131.4, 18.5, -127.2, 20.9, -122.3, 23, -117.2, 24.9, -111.9, 26.4, -106.4, 27.8, -100.7, 29, -94.9, 30, -89.1, 30.7, -83.2, 31.2, -77.1, 31.4, -71.1, 31, -65.3, 30.2, -59.8, 28.9, -54.5, 27.2]),
+        marks: {},
+        pins: [[42, 29], [-91, 50], [-166, 45], [-99, 13]],
+        fam: [{ dir: 0, pitch: 43, shift: -17, role: 2, home: -12, on: !0, zero: 1 }, { dir: 3, pitch: 79, shift: 24, role: 0, home: -7, on: !0, zero: -2 }, { dir: 13, pitch: 83, shift: 10, role: 0, home: -3, on: !0, zero: 1 }, { dir: 7, pitch: 83, shift: 20, role: 0, home: 1, on: !0, zero: -1 }, { dir: 9, pitch: 89, shift: -8, role: 0, home: 8, on: !0, zero: 1 }]
+      }
+    },
+    spiral: {
+      note: "A band that winds in and comes back. Two parts of eight bars.",
+      t: 13.3,
+      host: { bpm: 118, root: 7, scaleName: "Mixolydian" },
+      params: { lap: 6, ring: 1.3 },
+      state: {
+        rope: pts([55.8, -42.2, 68, -39.5, 79.9, -36.1, 91.4, -32, 102.2, -26.9, 111.5, -20.4, 118, -12.3, 119.6, -3.3, 115.8, 5.4, 108, 12.7, 97.6, 18.4, 86.3, 22.7, 74.4, 26.1, 62.1, 28.7, 49.7, 30.6, 37, 31.8, 24.3, 32.5, 11.6, 32.7, -1.1, 32.2, -13.8, 31.2, -26.3, 29.5, -38.6, 27.1, -50.6, 23.7, -61.8, 18.7, -70.1, 11.7, -72.2, 3.1, -67.4, -5, -56.7, -9.9, -43.5, -10.5, -33.5, -8, -32.1, -3.4, -35.8, 2.9, -35, 10, -26.1, 15.7, -13.5, 19, -0.7, 20.5, 12, 21.1, 24.8, 20.9, 37.4, 19.8, 50, 17.7, 62.1, 14.6, 73.3, 9.9, 81.8, 3, 85.1, -5.4, 81.4, -13.9, 72.8, -20.8, 61.7, -25.8, 49.8, -29.5, 37.7, -32.2, 25.2, -34.3, 12.7, -35.7, 0, -36.6, -12.7, -36.9, -25.5, -36.7, -38.2, -36.1, -50.8, -34.9, -63.3, -33.2, -75.6, -30.9, -87.7, -28, -99.5, -24.2, -110.6, -19.6, -120.6, -13.6, -128.4, -6.2, -132.2, 2.6, -131, 11.7, -125.3, 20, -116.5, 26.9, -106.1, 32.5, -94.9, 37, -83.3, 40.8, -71.3, 43.9, -59, 46.4, -46.6, 48.5, -34, 50.1, -21.5, 51.4, -8.8, 52.2, 3.9, 52.7, 16.7, 52.8, 29.4, 52.6, 42.1, 52.1, 54.8, 51.1, 67.4, 49.8, 79.9, 48.1, 92.3, 46.1, 104.6, 43.6, 116.8, 40.6, 128.1, 36.6, 138.8, 31.4, 149, 25.7, 160.1, 21.3, 173.2, 19.4, 186.2, 20.6, 192.8, 24.6, 189, 30.3, 178.1, 35.9, 166.1, 40.6, 154.6, 44.7, 143, 48.4, 131, 51.7, 118.8, 54.4, 106.5, 56.8, 94.1, 58.8, 81.5, 60.6, 69, 62, 56.3, 63.1, 43.6, 63.8, 30.9, 64.3, 18.2, 64.5, 5.5, 64.5, -7.3, 64.1, -20, 63.5, -32.7, 62.5, -45.2, 61.2, -57.8, 59.6, -70.2, 57.7, -82.5, 55.4, -94.8, 52.6, -106.6, 49.4, -118.4, 45.7, -129.7, 41.3, -140.5, 36.3, -150.3, 30.3, -158.6, 23.1, -164.7, 14.8, -167.1, 5.7, -165.2, -3.4, -159.6, -11.8, -151.3, -19.1, -141.5, -25, -130.5, -29.9, -119.2, -34.1, -107.3, -37.7, -95.3, -40.5, -82.9, -42.9, -70.5, -44.9, -57.9, -46.4, -45.2, -47.5, -32.5, -48.2, -19.8, -48.5, -7.2, -48.5, 5.5, -48.1, 18.2, -47.3, 30.9, -46, 43.3, -44.3]),
+        marks: {},
+        pins: [[73, -57], [-29, -39]],
+        fam: [{ dir: 0, pitch: 79, shift: 17, role: 2, home: -12, on: !0, zero: 0 }, { dir: 4, pitch: 125, shift: -22, role: 0, home: -5, on: !0, zero: -1 }, { dir: 12, pitch: 131, shift: 60, role: 0, home: 0, on: !0, zero: 0 }, { dir: 8, pitch: 97, shift: 39, role: 0, home: 5, on: !0, zero: 1 }, { dir: 2, pitch: 119, shift: 7, role: 0, home: 10, on: !0, zero: -1 }]
+      }
+    }
+  };
+
+  // devices/hocket/proto/lasso/core.ts
+  var ROLES = ["Step", "Skip", "Fifth"], ANSWERS = ["None", "Flip", "Back", "Turn"], LAPS = [0, 1, 2, 3, 4, 6, 8], PACE = 185, MAX_PINS = 4, KEEP_IN = 24, LONGLINE = 440, FINE = 3;
+  function fams(s) {
+    return s.fam.map((f) => family(f.dir, f.pitch, f.shift));
+  }
+  function ladderOf(host) {
+    return host.held.length ? [...new Set(host.held.map((m) => ((m - host.root) % 12 + 12) % 12))].sort((a, b) => a - b) : host.scale;
+  }
+  function toMidi(deg, ladder, root) {
+    let n = ladder.length, o = Math.floor(deg / n), m = BASE_MIDI + root + ladder[deg - o * n] + 12 * o;
+    for (; m > 103; ) m -= 12;
+    for (; m < 28; ) m += 12;
+    return m;
+  }
+  function nearest(semi, ladder) {
+    let n = ladder.length, best = 0, err = 1e9;
+    for (let d = -5 * n; d <= 6 * n; d++) {
+      let o = Math.floor(d / n), e = Math.abs(ladder[d - o * n] + 12 * o - semi);
+      e < err && (err = e, best = d);
+    }
+    return best;
+  }
+  function rung(role, h, ladder) {
+    if (role === 0) return h;
+    if (role === 1) return 2 * h;
+    let n = ladder.length, k = 1, err = 1e9;
+    for (let d = 1; d < n; d++) Math.abs(ladder[d] - 7) < err && (err = Math.abs(ladder[d] - 7), k = d);
+    let r = (k * h % n + n) % n;
+    return r > n / 2 && (r -= n), r;
+  }
+  function hung(s, pin, variant, x, y) {
+    let [px2, py] = s.pins[pin], [sx, sy] = s.rope[0], ox = px2 + x, oy = py - y, put = ([a, b], fx, fy) => [(a - sx) * fx + ox, (b - sy) * fy + oy];
+    if (variant === 1) return s.rope.map((p) => put(p, -1, 1));
+    if (variant === 3) return s.rope.map((p) => put(p, -1, -1));
+    let r = s.rope.map((p) => put(p, 1, 1));
+    return variant === 2 ? [r[0], ...r.slice(1).reverse()] : r;
+  }
+  function push(p) {
+    let back = (lo, hi, half) => {
+      let need = Math.min(KEEP_IN, hi - lo);
+      return Math.max(0, -half + need - hi) - Math.max(0, lo - half + need);
+    }, xs = p.map((q2) => q2[0]), dx = back(Math.min(...xs), Math.max(...xs), 584 / 2), ys = p.filter((q2) => Math.abs(q2[0] + dx) <= 584 / 2).map((q2) => q2[1]);
+    return [dx, ys.length ? back(Math.min(...ys), Math.max(...ys), 160 / 2) : 0];
+  }
+  function settle(s, pin, variant, x, y) {
+    let [dx, dy] = push(hung(s, pin, variant, x, y));
+    return [x + dx, y - dy];
+  }
+  function hang(s, pin, variant, x, y) {
+    let p = hung(s, pin, variant, x, y), [dx, dy] = push(p);
+    return dx || dy ? p.map(([a, b]) => [a + dx, b + dy]) : p;
+  }
+  function bars(s, x) {
+    return LAPS[x.p.lap] || Math.max(1, Math.round(length(s.rope) / PACE));
+  }
+  var ringSteps = (size) => 1.1 + 5 * Math.pow(size, 1.2);
+  function walk(path2, fam) {
+    let nth = {};
+    return prune(crossings(path2, fam), path2, fam).map((c) => {
+      let id = `${c.voice}.${c.dir > 0 ? c.h : c.h + 1}.${c.dir}`;
+      return nth[id] = (nth[id] ?? -1) + 1, { ...c, out: Math.abs(c.x) > 584 / 2 || Math.abs(c.y) > 160 / 2, key: `${id}.${nth[id]}` };
+    });
+  }
+  function rhythm(cr, S, marks2) {
+    let inn = cr.filter((c) => !c.out), base = quantise(inn.map((c) => c.u), S), step = base.slice();
+    return inn.forEach((c, i) => {
+      let d = marks2[c.key]?.d;
+      if (!d) return;
+      let lo = i ? step[i - 1] + 1 : 0, hi = i + 1 < step.length ? step[i + 1] - 1 : S - 1;
+      step[i] = Math.max(lo, Math.min(hi, base[i] + d));
+    }), inn.map((c, i) => ({ key: c.key, base: base[i], step: step[i], off: !!marks2[c.key]?.off, hand: step[i] !== base[i] || !!marks2[c.key]?.off }));
+  }
+  function makeLap(path2, fam, S, s, x, ladder, home, beat) {
+    let cr = walk(path2, fam), inn = cr.filter((c) => !c.out), own = beat ?? rhythm(cr, S, s.marks), to = beat ? match(inn.map((c) => c.u * S), own.map((q2) => q2.base)) : inn.map((_, i) => i), n = -1, ev = cr.map((c) => {
+      let v = c.voice, slot = c.out ? void 0 : own[to[++n]], deg = home[v] + rung(s.fam[v].role, c.h - s.fam[v].zero, ladder), f = chord(fam[v], c.x, c.y), size = f ? Math.min(1, f.len / LONGLINE) : 0, at = f ? f.at : 0.5, pan = Math.min(1, Math.max(-1, c.x / (584 / 2))), vel = Math.min(1, 0.22 + 0.78 * Math.pow(c.angle, 1.4));
+      return {
+        step: slot ? slot.step : -1,
+        key: slot ? slot.key : "",
+        off: !!slot?.off,
+        hand: !!slot?.hand,
+        on: !!slot && !slot.off && s.fam[v].on,
+        x: c.x,
+        y: c.y,
+        voice: v,
+        degree: deg,
+        midi: toMidi(deg, ladder, x.host.root),
+        dir: c.dir,
+        h: c.h,
+        line: c.dir > 0 ? c.h : c.h + 1,
+        u: c.u,
+        vel,
+        len: 0,
+        at,
+        size,
+        out: c.out,
+        pan
+      };
+    }), byStep = [];
+    for (let e of ev) e.on && (byStep[e.step] = e);
+    let h0 = fam.map((f, v) => {
+      let e = ev.find((q2) => q2.voice === v);
+      return e ? e.h - e.dir : Math.floor(heightOf(f, path2[0][0], path2[0][1]));
+    });
+    return { path: path2, ev, timed: ev.filter((e) => e.step >= 0), byStep, h0 };
+  }
+  function lengths(laps, S, ring, one) {
+    let all = laps.flatMap((l, m) => l.ev.filter((e) => e.on).map((e) => ({ e, t: m * S + e.step }))), total = laps.length * S;
+    all.forEach(({ e, t }, i) => {
+      let gap = total;
+      for (let j = 1; j <= all.length; j++) {
+        let o = all[(i + j) % all.length];
+        if (!(!one && o.e.voice !== e.voice)) {
+          gap = ((o.t - t) % total + total) % total || total;
+          break;
+        }
+      }
+      e.len = Math.max(0.5, Math.min(gap, ringSteps(e.size) * ring)) * 0.25;
+    });
+  }
+  function lapIndex(c, m) {
+    return m % c.laps.length;
+  }
+  function forms(s, x) {
+    let a = x.p.answer;
+    return s.pins.flatMap((_, pin) => a > 0 ? [{ pin, variant: 0 }, { pin, variant: a }] : [{ pin, variant: 0 }]);
+  }
+  var core = {
+    voices: 5,
+    host: { bpm: 116, root: 2, scaleName: "Dorian" },
+    params: [
+      { id: "x", name: "X", long: "Loop X", def: 0, min: -584 / 2, max: 584 / 2, info: "Moves the loop sideways. Over the same bass the upper voices take new notes; bring it back and the old notes are there again." },
+      { id: "y", name: "Y", long: "Loop Y", def: 0, min: -160 / 2, max: 160 / 2, info: "Moves the loop up and down. Up: the bass goes round the circle of fifths and all other voices rise." },
+      { id: "lap", name: "Lap", labels: ["Auto", "1 bar", "2 bars", "3 bars", "4 bars", "6 bars", "8 bars"], def: 0, info: "How many bars the point needs for one round. Auto: a longer rope takes longer, always in whole bars." },
+      { id: "answer", name: "Answer", labels: ANSWERS, def: 0, info: "Every part is played a second time, changed. Flip: left and right swapped. Back: the point walks the other way. Turn: upside down." },
+      { id: "keep", name: "Keep beat", labels: ["Off", "On"], def: 1, info: "On: all parts share the rhythm of part A, and moving the loop changes only the notes. Off: every place has its own rhythm." },
+      { id: "one", name: "One voice", labels: ["Off", "On"], def: 1, info: "On: each note ends when the next one starts. Off: the notes ring on together." },
+      { id: "ring", name: "Ring", long: "Ring", def: 1, min: 0.2, max: 2.5, unit: "%", info: "How long notes ring. Long lines always ring longer than short ones." },
+      { id: "pick", name: "Pick", long: "Pick", def: 0.5, min: 0, max: 1, unit: "%", info: "Soft fingertip to hard pick: more high partials." }
+    ],
+    init: () => structuredClone(SCENES.bean.state),
+    compile(s, x) {
+      let fam = fams(s), ladder = ladderOf(x.host), home = s.fam.map((f) => nearest(f.home, ladder)), keep = x.p.keep > 0, path2 = (pin, variant, px2, py) => spline(hang(s, pin, variant, px2, py), FINE), first = walk(path2(0, 0, 0, 0), fam), paths = forms(s, x).map((f) => path2(f.pin, f.variant, x.p.x, x.p.y)), S = bars(s, x) * 16, need = (cr) => Math.ceil(cr.filter((q2) => !q2.out).length / 16) * 16;
+      if (S = Math.max(S, need(first)), !keep) for (let p of paths) S = Math.max(S, need(walk(p, fam)));
+      let slots = rhythm(first, S, s.marks), laps = paths.map((p) => makeLap(p, fam, S, s, x, ladder, home, keep ? slots : null));
+      return lengths(laps, S, x.p.ring, x.p.one > 0), { fam, bars: S / 16, S, laps, n: ladder.length, ladder, home, zero: s.fam.map((f) => f.zero), slots, one: x.p.one > 0, keep, roles: s.fam.map((f) => f.role), root: x.host.root, muted: s.fam.map((f) => !f.on) };
+    },
+    grid: () => 0.25,
+    loop: (c) => c.laps.length * c.S * 0.25,
+    step(c, k, emit) {
+      let m = Math.floor(k / c.S), e = c.laps[lapIndex(c, m)].byStep[k % c.S];
+      e && emit({ voice: e.voice, degree: e.degree, midi: e.midi, len: e.len, vel: e.vel, x: [e.at, e.size, e.pan, c.roles[e.voice]] });
+    },
+    check(notes, c) {
+      return rules(notes, c);
+    },
+    scenes: SCENES
+  };
+  function rules(notes, c) {
+    let away = 0, jump = 0, walked = 0, strange = 0, beats = new Set(c.slots.map((q2) => q2.step));
+    for (let l of c.laps) {
+      let sum = [0, 0, 0, 0, 0], prev = l.h0.slice(), last2 = -1;
+      for (let e of l.ev)
+        sum[e.voice] += e.dir, e.h - prev[e.voice] !== e.dir && jump++, prev[e.voice] = e.h, walked++, !(e.step < 0) && ((e.step <= last2 || e.step >= c.S || c.keep && !beats.has(e.step)) && strange++, last2 = e.step);
+      sum.some((q2) => q2 !== 0) && away++;
+    }
+    let same = new Set(notes.map((n) => n.step)).size, over = 0;
+    if (c.one) for (let i = 0; i + 1 < notes.length; i++) notes[i].beat + notes[i].len > notes[i + 1].beat + 1e-6 && over++;
+    return [
+      { rule: "one voice at a time", ok: same === notes.length && over === 0, detail: `${notes.length} notes on ${same} different steps, ${c.one ? over : "any number of"} may ring into the next` },
+      { rule: "one rung per crossing", ok: jump === 0, detail: `${jump} of ${walked} crossings moved more than one rung` },
+      { rule: "the loop comes home", ok: away === 0, detail: `${c.laps.length - away} of ${c.laps.length} rounds end on their first chord` },
+      { rule: c.keep ? "all rounds share one rhythm" : "steps rise along the rope", ok: strange === 0, detail: `${strange} crossings off the beat list` }
+    ];
+  }
+  function pull(s, i, dx, dy, reach) {
+    let n = s.rope.length;
+    for (let k = 0; k < n; k++) {
+      let d = Math.abs(k - i);
+      d = Math.min(d, n - d);
+      let w = Math.exp(-((d / reach) ** 2));
+      s.rope[k] = [round1(s.rope[k][0] + dx * w), round1(s.rope[k][1] + dy * w)];
+    }
+  }
+  var round1 = (v) => Math.round(v * 10) / 10;
+  var odd = (v, lo = 41, hi = 151) => Math.max(lo, Math.min(hi, 2 * Math.round((v - 1) / 2) + 1));
+  function spread(s, v, k, x, y) {
+    let f = s.fam[v], g = family(f.dir, f.pitch, f.shift), st = steep(f.dir), along2 = x * g.nx + y * g.ny, s0 = st ? -f.shift * g.nx : f.shift * g.ny, b = (k - 0.5) * Math.abs(st ? g.nx : g.ny);
+    if (Math.abs(b) < 1e-6) return;
+    let p = (along2 + s0) / b;
+    Number.isFinite(p) && (f.pitch = odd(p));
+  }
+  function widen(s, v, pitch) {
+    s.fam[v].pitch = odd(pitch);
+  }
+  function turn(s, v, dir) {
+    let f = s.fam[v], n = DIRS.length;
+    f.dir = (Math.round(dir) % n + n) % n;
+  }
+  function nudge(s, v, by) {
+    let f = s.fam[v], t = ((f.shift + Math.round(by)) % f.pitch + f.pitch) % f.pitch;
+    f.shift = t > f.pitch / 2 ? t - f.pitch : t;
+  }
+  function startAt(s, u) {
+    let fine = resample(spline(s.rope, FINE), N * 8), k = (Math.round(u * fine.length) % fine.length + fine.length) % fine.length, q2 = resample(fine.slice(k).concat(fine.slice(0, k)), N).map(([a, b]) => [round1(a), round1(b)]), dx = q2[0][0] - s.rope[0][0], dy = q2[0][1] - s.rope[0][1];
+    s.rope = q2;
+    for (let p of s.pins)
+      p[0] = round1(p[0] + dx), p[1] = round1(p[1] + dy);
+  }
+  function putLoop(s, loop, pin, x, y) {
+    let at = s.pins[pin], dx = loop[0][0] - x - at[0], dy = loop[0][1] + y - at[1];
+    s.rope = loop, s.marks = {};
+    for (let p of s.pins)
+      p[0] = round1(p[0] + dx), p[1] = round1(p[1] + dy);
+    let fam = fams(s), cr = prune(crossings(spline(loop, FINE), fam), spline(loop, FINE), fam), near2 = (u) => Math.min(u, 1 - u), bass = cr.filter((c) => c.voice === 0 && s.fam[0].on && near2(c.u) < 0.3), pool = bass.length ? bass : cr;
+    if (pool.length) {
+      let best = pool.reduce((a, b) => near2(b.u) < near2(a.u) ? b : a);
+      startAt(s, best.u - 1.5 / Math.max(100, length(loop)));
+    }
+    anchor(s);
+  }
+  function anchor(s) {
+    let fam = fams(s), p = spline(hang(s, 0, 0, 0, 0), FINE), cr = walk(p, fam);
+    s.fam.forEach((f, v) => {
+      let c = cr.find((q2) => q2.voice === v && !q2.out) ?? cr.find((q2) => q2.voice === v);
+      f.zero = c ? c.h : Math.floor(heightOf(fam[v], p[0][0], p[0][1]));
+    });
+  }
+  function moveNote(s, c, key, step) {
+    let i = c.slots.findIndex((q2) => q2.key === key);
+    if (i < 0) return;
+    let lo = i ? c.slots[i - 1].step + 1 : 0, hi = i + 1 < c.slots.length ? c.slots[i + 1].step - 1 : c.S - 1;
+    setMark(s, key, Math.max(lo, Math.min(hi, Math.round(step))) - c.slots[i].base, !!s.marks[key]?.off);
+  }
+  function silence(s, key) {
+    setMark(s, key, s.marks[key]?.d ?? 0, !s.marks[key]?.off);
+  }
+  function plain(s, key) {
+    delete s.marks[key];
+  }
+  function setMark(s, key, d, off) {
+    let m = {};
+    d && (m.d = d), off && (m.off = !0), d || off ? s.marks[key] = m : delete s.marks[key];
+  }
+  function addPart(s) {
+    if (s.pins.length >= MAX_PINS) return;
+    let q2 = s.pins[s.pins.length - 1], x = q2[0] + 24;
+    x > 584 / 2 - 24 && (x = q2[0] - 24 * MAX_PINS), s.pins.push([round1(x), q2[1]]);
+  }
+
+  // devices/hocket/proto/lasso/dsp.ts
+  var H = 24, SLOTS = 2, TILT = [1.35, 0.9, 0.6], CUT = [0.014, 5e-3, 3e-3], MID = [80, 170, 300], LONG = [0.9, 0.62, 0.5], RATIO = [3, 4, 5], DEPTH = [2.6, 2.1, 1.7], FAST = [0.026, 0.02, 0.016], SIGN = Array.from({ length: H }, (_, k) => {
+    let c = 0;
+    for (let q2 = k; q2; q2 >>= 1) (q2 & 3) === 3 && c++;
+    return c % 2 ? -1 : 1;
+  }), SNAP = [0.3, 0.32, 0.32], GAIN = [0.21, 0.2, 0.2, 0.195, 0.19], dsp = {
+    displaySize: 5,
+    create(sr, p, voices2) {
+      let n = voices2 * SLOTS, phase = new Float64Array(n), inc = new Float64Array(n), amp = new Float64Array(n * H), dec = new Float64Array(n * H), top = new Int32Array(n), gate = new Float64Array(n), open = new Float64Array(n), left = new Float64Array(n), gl = new Float64Array(n), gr = new Float64Array(n), pa = new Float64Array(n), pd = new Float64Array(n), kd = new Float64Array(n), kp = new Float64Array(n), ratio = new Float64Array(n), env = new Float64Array(n), envd = new Float64Array(n), cur = new Int32Array(voices2), kAtt = smoothK(0.6, sr), kEnd = smoothK(14, sr);
+      return {
+        noteOn(m) {
+          let v = m.voice, cls = v === 0 ? 0 : v < 3 ? 1 : 2, old = v * SLOTS + cur[v];
+          gate[old] = 0, cur[v] = (cur[v] + 1) % SLOTS;
+          let s = v * SLOTS + cur[v], at = m.x[0], size = m.x[1], pan = m.x[2], u = 0.08 + 0.84 * (0.5 - Math.abs(0.5 - clip(at, 0, 1))), bright = 0.4 + 1.2 * p.pick + 0.5 * (m.vel - 0.6), hmax = Math.min(H, Math.max(1, Math.floor(Math.min(0.4 * sr, 12e3) / m.hz)));
+          top[s] = hmax;
+          let T = (0.1 + LONG[cls] * size) * Math.pow(Math.max(0.2, p.ring), 0.9), pow = 0;
+          for (let k = 0; k < H; k++) {
+            let h = k + 1, i = s * H + k, w = h <= hmax ? Math.abs(Math.sin(Math.PI * h * u)) / Math.pow(h, TILT[cls] + 0.55 - 0.55 * bright) : 0;
+            w *= Math.exp(-CUT[cls] * h * h * (1.6 - bright)), amp[i] = (k === 0 ? Math.max(w, 0.5) : w) * SIGN[k], dec[i] = t60(sr * T * 6.9 / (1 + 0.3 * k)), pow += amp[i] * amp[i];
+          }
+          let loud = (0.38 + 0.62 * m.vel) * GAIN[v] * 1.9 * Math.pow(clip(m.hz / MID[cls], 0.4, 2.5), -0.3), g = loud / Math.sqrt(pow);
+          for (let k = 0; k < H; k++) amp[s * H + k] *= g;
+          ratio[s] = RATIO[cls];
+          let room = 0.42 * sr / m.hz / RATIO[cls] - 1.5;
+          pd[s] = clip(DEPTH[cls] * (0.45 + 0.75 * bright) * (0.5 + 0.5 * m.vel), 0.2, Math.max(0.2, room)), kd[s] = t60(sr * FAST[cls] * 6.9), pa[s] = loud * SNAP[cls] * (0.5 + 0.5 * m.vel), kp[s] = t60(sr * FAST[cls] * 2.6 * 6.9), phase[s] = 0, inc[s] = m.hz / sr, gate[s] = 1, open[s] = 0, left[s] = m.samples;
+          let x = clip(0.5 + 0.5 * pan * (cls === 0 ? 0.25 : 0.9), 0, 1);
+          gl[s] = Math.cos(x * Math.PI / 2) * 1.1, gr[s] = Math.sin(x * Math.PI / 2) * 1.1, env[s] = 0.35 + 0.65 * m.vel, envd[s] = t60(sr * T * 3.2);
+        },
+        stop() {
+          gate.fill(0);
+        },
+        process(L, R, i0, i1) {
+          for (let i = i0; i < i1; i++) {
+            let l = 0, r = 0;
+            for (let s = 0; s < n; s++) {
+              if (open[s] < 1e-5 && gate[s] === 0) continue;
+              left[s] > 0 && (left[s]--, left[s] <= 0 && (gate[s] = 0)), open[s] = fixdenorm(open[s] + (gate[s] - open[s]) * (gate[s] > open[s] ? kAtt : kEnd)), phase[s] += inc[s], phase[s] >= 1 && (phase[s] -= 1);
+              let th = phase[s] * TWO_PI, c2 = 2 * Math.cos(th), a = 0, b = Math.sin(th), y = 0, o = s * H;
+              for (let k = 0; k < top[s]; k++) {
+                y += b * amp[o + k], amp[o + k] *= dec[o + k];
+                let d = c2 * b - a;
+                a = b, b = d;
+              }
+              y += pa[s] * Math.sin(th + pd[s] * Math.sin(ratio[s] * th)), pd[s] *= kd[s], pa[s] = fixdenorm(pa[s] * kp[s]), env[s] = fixdenorm(env[s] * envd[s]), y *= open[s], l += y * gl[s], r += y * gr[s];
+            }
+            L[i] = l / (1 + 0.8 * Math.abs(l)), R[i] = r / (1 + 0.8 * Math.abs(r));
+          }
+        },
+        display(out) {
+          for (let v = 0; v < voices2; v++) {
+            let s = v * SLOTS + cur[v];
+            out[v] = env[s] * open[s];
+          }
+        }
+      };
+    }
+  };
+
+  // devices/hocket/proto/lasso/stroke.ts
+  var MIN_ROPE = 190, MAX_ROPE = 1480, MARGIN = 9, BAND = 17, dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]), openLength = (p) => p.slice(1).reduce((l, q2, i) => l + dist(q2, p[i]), 0);
+  function walk2(p, n) {
+    let L = openLength(p), out = [], i = 0, acc = 0;
+    for (let k = 0; k < n; k++) {
+      let want = k * L / (n - 1);
+      for (; i < p.length - 2 && acc + dist(p[i], p[i + 1]) < want; ) acc += dist(p[i], p[i + 1]), i++;
+      let d = dist(p[i], p[i + 1]), t = d > 0 ? Math.min(1, (want - acc) / d) : 0;
+      out.push([p[i][0] + (p[i + 1][0] - p[i][0]) * t, p[i][1] + (p[i + 1][1] - p[i][1]) * t]);
+    }
+    return out;
+  }
+  function soften(p, rounds, closed) {
+    let q2 = p, n = p.length;
+    for (let r = 0; r < rounds; r++) {
+      let s = q2;
+      q2 = s.map((c, i) => {
+        if (!closed && (i === 0 || i === n - 1)) return c;
+        let a = s[(i + n - 1) % n], b = s[(i + 1) % n];
+        return [(a[0] + 2 * c[0] + b[0]) / 4, (a[1] + 2 * c[1] + b[1]) / 4];
+      });
+    }
+    return q2;
+  }
+  function band(line, w) {
+    let c = soften(walk2(line, 48), 6, !1), side = (s) => c.map((q2, i) => {
+      let a = c[Math.max(0, i - 1)], b = c[Math.min(c.length - 1, i + 1)], l = dist(a, b) || 1;
+      return [q2[0] - (b[1] - a[1]) / l * s, q2[1] + (b[0] - a[0]) / l * s];
+    }), cap = (i, j) => {
+      let l = dist(c[i], c[j]) || 1;
+      return [c[i][0] + (c[i][0] - c[j][0]) / l * w, c[i][1] + (c[i][1] - c[j][1]) / l * w];
+    }, m = c.length - 1;
+    return [...side(w), cap(m, m - 1), ...side(-w).reverse(), cap(0, 1)];
+  }
+  var box = (p) => {
+    let x = p.map((q2) => q2[0]), y = p.map((q2) => q2[1]);
+    return { x0: Math.min(...x), x1: Math.max(...x), y0: Math.min(...y), y1: Math.max(...y) };
+  };
+  function fit(p) {
+    let b = box(p), w = Math.max(1, b.x1 - b.x0), h = Math.max(1, b.y1 - b.y0), k = Math.max(1, MIN_ROPE / Math.max(1, length(p))), maxW = 584 - 2 * MARGIN, maxH = 160 - 2 * MARGIN, kx = Math.min(k, maxW / w), ky = Math.min(k, maxH / h);
+    k = Math.min(kx, ky);
+    let cx = (b.x0 + b.x1) / 2, cy = (b.y0 + b.y1) / 2, clampTo = (c, half, lim) => Math.max(-lim + half, Math.min(lim - half, c)), nx = clampTo(cx, w * k / 2, 584 / 2 - MARGIN), ny = clampTo(cy, h * k / 2, 160 / 2 - MARGIN);
+    return p.map(([x, y]) => [nx + (x - cx) * k, ny + (y - cy) * k]);
+  }
+  function sharpest(p) {
+    let n = p.length, m = 0;
+    for (let i = 0; i < n; i++) {
+      let a = p[(i + n - 3) % n], b = p[i], c = p[(i + 3) % n], t = Math.atan2(c[1] - b[1], c[0] - b[0]) - Math.atan2(b[1] - a[1], b[0] - a[0]);
+      m = Math.max(m, Math.abs(Math.atan2(Math.sin(t), Math.cos(t))));
+    }
+    return m;
+  }
+  function outline(p) {
+    let b = box(p), cx = (b.x0 + b.x1) / 2, cy = (b.y0 + b.y1) / 2, n = 36, r = new Array(n).fill(0);
+    for (let [x, y] of p) {
+      let k = Math.floor((Math.atan2(y - cy, x - cx) + 2 * Math.PI) / (2 * Math.PI) * n) % n;
+      r[k] = Math.max(r[k], Math.hypot(x - cx, y - cy));
+    }
+    for (let k = 0; k < n; k++) r[k] || (r[k] = 0.5 * (r[(k + n - 1) % n] + r[(k + 1) % n]));
+    let floor = 0.3 * Math.max(...r), q2 = r.map((v) => Math.max(v, floor));
+    for (let i = 0; i < 3; i++) q2 = q2.map((v, k) => 0.25 * q2[(k + n - 1) % n] + 0.5 * v + 0.25 * q2[(k + 1) % n]);
+    return resample(spline(q2.map((v, k) => [cx + v * Math.cos((k + 0.5) / n * 2 * Math.PI), cy + v * Math.sin((k + 0.5) / n * 2 * Math.PI)]), 6), N);
+  }
+  var area = (p) => Math.abs(p.reduce((a, q2, i) => a + q2[0] * p[(i + 1) % p.length][1] - p[(i + 1) % p.length][0] * q2[1], 0)) / 2;
+  function loopFromStroke(raw) {
+    let p = [];
+    for (let q2 of raw) (!p.length || dist(q2, p[p.length - 1]) >= 1.5) && p.push(q2);
+    let L = p.length > 1 ? openLength(p) : 0;
+    if (L < 24) return null;
+    let s = walk2(p, 160), bi = 0, bj = s.length - 1, bd = dist(s[0], s[bj]);
+    for (let i = 0; i < 40; i++) for (let j = 120; j < 160; j++) {
+      let d = dist(s[i], s[j]) + 0.12 * (i + 159 - j);
+      d < bd && (bd = d, bi = i, bj = j);
+    }
+    let gap = dist(s[bi], s[bj]), loop, bandWidth = 0;
+    if (gap < Math.max(20, 0.14 * L) || dist(p[0], p[p.length - 1]) < 0.3 * L) {
+      if (loop = soften(resample(s.slice(bi, bj + 1), N), 8, !0), !selfCrossings(loop).length && area(loop) / length(loop) < 6.5) {
+        let far = 0;
+        s.forEach((q2, i) => dist(q2, s[0]) > dist(s[far], s[0]) ? far = i : 0), bandWidth = BAND, s = s.slice(0, Math.max(2, far + 1));
+      }
+    } else bandWidth = BAND;
+    bandWidth ? loop = soften(resample(spline(resample(band(s, bandWidth), 90), 4), N), 5, !0) : loop = loop, loop = fit(loop);
+    let wild = (q2) => selfCrossings(q2).length > 5 || length(q2) > MAX_ROPE;
+    wild(loop) && (loop = fit(soften(resample(loop, N), 10, !0))), (wild(loop) || selfCrossings(loop).length > 3 && sharpest(loop) > 1.6) && (loop = fit(outline(p)));
+    for (let r = 0; r < 12 && sharpest(loop) > 1.5; r++) loop = fit(soften(resample(loop, N), 6, !0));
+    return loop = smooth(resample(loop, N), 2), fit(loop).map(([x, y]) => [Math.round(x * 10) / 10, Math.round(y * 10) / 10]);
+  }
+
+  // devices/hocket/proto/lasso/face.ts
+  var W = 720, PX = 4, PY = 4, CX = PX + 584 / 2, CY = PY + 160 / 2 + 0.5, TX = 604, TR = 716, M = 16, BASE = 11, row = (r) => PY + r * M, FORM = 0, TAB = 2, FIRST = 3, TABS = ["Voices", "Play"], ORDER = [4, 3, 2, 1, 0], STROKE = [2, 1, 1, 1, 1], LETTER = "ABCDEF", EDGE = 5, NEAR = 26, ctx = (v) => ({ p: v.p, host: v.host }), r1 = (q2) => q2.map(([x, y]) => [Math.round(x * 10) / 10, Math.round(y * 10) / 10]);
+  function now(v) {
+    let s = v.ui.prev ? v.ui.prev.s : v.s, c = v.ui.prev ? v.ui.prev.c : v.c, per = v.c.S / 4, list = forms(s, ctx(v)), m = v.step >= 0 ? Math.floor(v.beat / per + 1e-9) : 0, k = m % list.length;
+    v.step < 0 && (k = Math.max(0, list.findIndex((f) => f.pin === Math.min(v.ui.place, s.pins.length - 1))));
+    let inLap = v.step >= 0 ? v.beat - m * per : 0, lap = c.laps[k];
+    return { s, c, lap, next: c.laps[(k + 1) % c.laps.length], index: k, place: list[k].pin, variant: list[k].variant, u: v.step >= 0 && !v.ui.prev ? place(lap, inLap * 4, c.S) : 0, inLap };
+  }
+  function place(l, t, S) {
+    let e = l.timed;
+    if (!e.length) return t / S;
+    let i = -1;
+    for (let k = 0; k < e.length; k++) e[k].step <= t && (i = k);
+    let z = e[e.length - 1], a = i < 0 ? { step: z.step - S, u: z.u - 1 } : e[i], b = i + 1 < e.length ? e[i + 1] : { step: e[0].step + S, u: e[0].u + 1 };
+    return b.step > a.step ? a.u + (b.u - a.u) * (t - a.step) / (b.step - a.step) : a.u;
+  }
+  var cum = /* @__PURE__ */ new WeakMap();
+  function along(p, u) {
+    let c = cum.get(p);
+    if (!c) {
+      c = new Float64Array(p.length + 1);
+      for (let i = 0; i < p.length; i++) c[i + 1] = c[i] + Math.hypot(p[(i + 1) % p.length][0] - p[i][0], p[(i + 1) % p.length][1] - p[i][1]);
+      cum.set(p, c);
+    }
+    let want = (u - Math.floor(u)) * c[p.length], lo = 0, hi = p.length - 1;
+    for (; lo < hi; ) {
+      let m = lo + hi + 1 >> 1;
+      c[m] <= want ? lo = m : hi = m - 1;
+    }
+    let a = p[lo], b = p[(lo + 1) % p.length], l = c[lo + 1] - c[lo] || 1, t = Math.min(1, (want - c[lo]) / l);
+    return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, (b[0] - a[0]) / l, (b[1] - a[1]) / l];
+  }
+  function uAt(p, x, y) {
+    let b = 0, bd = 1e9;
+    p.forEach((q2, i) => {
+      let l = Math.hypot(q2[0] - x, q2[1] - y);
+      l < bd && (bd = l, b = i);
+    }), along(p, 0);
+    let c = cum.get(p);
+    return c[b] / c[p.length];
+  }
+  var X = (x) => CX + x, Y = (y) => CY + y, flat = (p) => p.flatMap(([x, y]) => [X(x), Y(y)]), cells = /* @__PURE__ */ new WeakMap();
+  function oddCells(p, v) {
+    let key = v.s.fam.map((f) => [f.dir, f.pitch, f.shift, f.on]).join(), hit = cells.get(p);
+    if (hit && hit.key === key) return hit.odd;
+    let odd2 = pieces(p, v.c.fam.filter((_, i) => v.s.fam[i].on)).filter((q2) => q2.odd).map((q2) => flat(q2.poly));
+    return cells.set(p, { key, odd: odd2 }), odd2;
+  }
+  function last(v, cur, voice) {
+    if (v.step < 0 || v.ui.prev) return null;
+    let best = null, t = cur.inLap * 4 + 1e-6;
+    for (let e of cur.lap.ev) e.on && e.voice === voice && e.step <= t && (best = e);
+    return best;
+  }
+  var sounding = (cur, e) => !!e && cur.inLap * 4 < e.step + e.len * 4 - 1e-6;
+  function next(v, cur) {
+    if (v.step < 0 || v.ui.prev) return null;
+    let t = cur.inLap * 4 + 1e-6;
+    return cur.lap.ev.find((e) => e.on && e.step > t) ?? cur.next.ev.find((e) => e.on) ?? null;
+  }
+  var swell = (v, i) => Math.round(3.6 * Math.sqrt(Math.max(0, v.disp[i] - 0.02)));
+  function heldNote(v, cur, i) {
+    let h = cur.lap.h0[i], first = !0;
+    for (let e of cur.lap.ev)
+      if (e.voice === i) {
+        if (v.step < 0 || v.ui.prev) {
+          first && (h = e.h);
+          break;
+        }
+        if (e.u > cur.u + 1e-6 && !first) break;
+        (first || e.u <= cur.u + 1e-6) && (h = e.h), first = !1;
+      }
+    return noteName(toMidi(cur.c.home[i] + rung(cur.c.roles[i], h - cur.c.zero[i], cur.c.ladder), cur.c.ladder, cur.c.root));
+  }
+  function field(k, v) {
+    let { ink, paper } = k.t;
+    k.rect(PX, PY, 584, 160, paper);
+    let cur = now(v), { s, lap } = cur, path2 = lap.path, hot = v.ui.drag ? v.ui.drag.hot : v.ui.hot, held = !!v.ui.drag, lit = hot?.kind === "line" ? hot.a : v.ui.row, nx = next(v, cur), stroke = (flatLine, l, w, col) => {
+      flatLine ? k.rect(PX, Math.round(Y(l.y0)) - Math.floor(w / 2), 584, w, col) : k.line(X(l.x0), Y(l.y0), X(l.x1), Y(l.y1), col, w);
+    };
+    for (let i = 0; i < 5; i++) {
+      let on = s.fam[i].on, e = last(v, cur, i), flatLine = DIRS[s.fam[i].dir][1] === 0;
+      for (let l of linesOf(cur.c.fam[i])) {
+        let ring = on && e && e.line === l.k ? swell(v, i) : 0, w = Math.max(STROKE[i] + ring, lit === i ? 2 + (STROKE[i] > 1 ? 1 : 0) : 0);
+        if (stroke(flatLine, l, w, on ? ink : k.mix(paper, ink, 0.3)), nx && nx.voice === i && nx.line === l.k) {
+          let o = flatLine ? 6 : 5;
+          stroke(flatLine, l, o, ink), stroke(flatLine, l, o - 2, paper);
+        }
+      }
+    }
+    let g = k.g;
+    g.beginPath();
+    for (let f of faceList(path2)) f.forEach(([x, y], i) => i ? g.lineTo(X(x), Y(y)) : g.moveTo(X(x), Y(y)));
+    g.fillStyle = paper, g.fill(), g.beginPath();
+    for (let q2 of oddCells(path2, cur)) for (let i = 0; i < q2.length; i += 2) i ? g.lineTo(q2[i], q2[i + 1]) : g.moveTo(q2[i], q2[i + 1]);
+    g.fillStyle = ink, g.fill();
+    let ghost = (p) => {
+      k.poly(flat(p), paper, 3, !0), k.poly(flat(p), ink, 1, !0);
+    };
+    v.step >= 0 && !v.ui.prev && cur.inLap * 4 >= cur.c.S - 16 && cur.c.S > 16 && ghost(cur.next.path);
+    let peek = hot?.kind === "place" ? hot.a : v.ui.peek;
+    if (peek >= 0 && peek < s.pins.length && peek !== cur.place) {
+      let j = forms(s, ctx(v)).findIndex((f) => f.pin === peek);
+      j >= 0 && ghost(cur.c.laps[j].path);
+    }
+    if (k.poly(flat(path2), ink, hot?.kind === "inside" ? 5 : 3, !0), hot?.kind === "rope") {
+      let a = [];
+      for (let d = -9; d <= 9; d++) {
+        let q2 = path2[((hot.a + d) * FINE % path2.length + path2.length) % path2.length];
+        a.push(X(q2[0]), Y(q2[1]));
+      }
+      k.poly(a, ink, 7);
+    }
+    marks(k, v, cur);
+    let muted = (e) => !s.fam[e.voice].on;
+    for (let e of lap.ev)
+      e.out || muted(e) || (e.step < 0 || e.off ? (k.circle(X(e.x), Y(e.y), 4, paper), k.circle(X(e.x), Y(e.y), 3, paper, e.off ? k.t.accent : ink, e.off ? 2 : 1)) : e.hand && (k.circle(X(e.x), Y(e.y), 5, paper), k.circle(X(e.x), Y(e.y), 3.5, k.t.accent)));
+    if (hot?.kind === "note") {
+      let e = lap.ev.find((q2) => q2.key === hot.key && !q2.out);
+      e && (k.circle(X(e.x), Y(e.y), 7, null, paper, 3), k.circle(X(e.x), Y(e.y), 6, null, ink, 1.5), held && v.ui.drag.mode === "along" && e.step >= 0 && tag(k, `${1 + (e.step >> 4)}.${1 + (e.step >> 2 & 3)}.${1 + (e.step & 3)}`, X(e.x), Y(e.y) - 16));
+    }
+    s.pins.length > 1 && s.pins.forEach((p, i) => {
+      if (i === cur.place) return;
+      let b = boxOf(v, i);
+      k.rect(b.x, b.y, 24, 13, paper);
+      let over = hot?.kind === "place" && hot.a === i, cx = b.flip ? b.x + 13 : b.x + 2;
+      k.rect(cx, b.y + 6 - (over ? 1 : 0), 9, over ? 3 : 1, ink), k.rect(cx + 4 - (over ? 1 : 0), b.y + 2, over ? 3 : 1, 9, ink), k.text(LETTER[i], b.flip ? cx - 2 : cx + 11, b.y + 10, ink, b.flip ? "right" : "left");
+    });
+    let [bx, by, tx, ty] = along(path2, 0), bar = hot?.kind === "start" ? 12 : 9;
+    k.line(X(bx + ty * (bar + 2)), Y(by - tx * (bar + 2)), X(bx - ty * (bar + 2)), Y(by + tx * (bar + 2)), paper, 7), k.line(X(bx + ty * bar), Y(by - tx * bar), X(bx - ty * bar), Y(by + tx * bar), ink, 3);
+    let [wx, wy, dx, dy] = along(path2, v.ui.prev ? 0 : cur.u);
+    drop(k, clip(X(wx), PX + 7, PX + 584 - 7), clip(Y(wy), PY + 7, PY + 160 - 7), dx, dy, v.step >= 0 && !v.ui.prev), v.ui.ink && v.ui.ink.length > 1 && !v.ui.prev ? k.poly(flat(v.ui.ink), ink, 3) : hot?.kind === "open" && !held && (k.circle(hot.x, hot.y, 6, paper), k.circle(hot.x, hot.y, 4, null, ink, 1.5)), s.fam.every((f) => !f.on) && tag(k, "All voices are off. Click a line sign to turn one on.", CX, CY + 4);
+    let bg = k.t.bg;
+    if (k.rect(0, 0, W, PY, bg), k.rect(0, PY + 160, W, 169 - PY - 160, bg), k.rect(0, 0, PX, 169, bg), k.rect(PX + 584, 0, W - PX - 584, 169, bg), hidden(k, path2), v.ui.hot && !held && near(v.ui.hot) || hot?.kind === "line") for (let i = 0; i < 5; i++) for (let l of linesOf(cur.c.fam[i])) for (let [x, y] of [[l.x0, l.y0], [l.x1, l.y1]]) {
+      let mine = hot?.kind === "line" && hot.a === i && hot.b === l.k;
+      if (!mine && (!hot || Math.hypot(X(x) - hot.x, Y(y) - hot.y) > 44)) continue;
+      let z = mine ? 4 : 2.5, gx = clip(Math.round(X(x)), PX, PX + 584), gy = clip(Math.round(Y(y)), PY, PY + 160);
+      k.rect(Math.max(0, gx - z), Math.max(0, gy - z), 2 * z, 2 * z, k.t.text);
+    }
+  }
+  var near = (h) => h.x < PX + NEAR || h.x > PX + 584 - NEAR || h.y < PY + NEAR || h.y > PY + 160 - NEAR;
+  function tag(k, t, x, y) {
+    let w = Math.ceil(k.measure(t)) + 8, x0 = clip(Math.round(x - w / 2), PX + 2, PX + 584 - w - 2), y0 = clip(Math.round(y - 8), PY + 2, PY + 160 - 18);
+    k.rect(x0, y0, w, 16, k.t.paper), k.text(t, x0 + 4, y0 + BASE, k.t.ink);
+  }
+  function drop(k, x, y, dx, dy, full) {
+    let shape = (r, nose) => {
+      let a = [x + dx * nose, y + dy * nose], t0 = Math.atan2(dy, dx), c = Math.acos(r / nose);
+      for (let q2 = 0; q2 <= 14; q2++) {
+        let t = t0 + c + (2 * Math.PI - 2 * c) * q2 / 14;
+        a.push(x + r * Math.cos(t), y + r * Math.sin(t));
+      }
+      return a;
+    };
+    k.fillPoly(shape(9.5, 20), k.t.paper), k.fillPoly(shape(6.5, 14), k.t.ink), full || k.fillPoly(shape(5, 10.5), k.t.paper);
+  }
+  function boxOf(v, i) {
+    let s = v.s, [x, y] = settle(s, i, 0, v.p.x, v.p.y), px2 = Math.round(X(s.pins[i][0] + x)), py = Math.round(Y(s.pins[i][1] - y)), flip = px2 > PX + 584 - 20;
+    return { x: clip(flip ? px2 - 17 : px2 - 6, PX + 6, PX + 584 - 30), y: clip(py - 6, PY + 6, PY + 160 - 19), flip };
+  }
+  function hidden(k, p) {
+    let out = (q2) => Math.abs(q2[0]) > 584 / 2 || Math.abs(q2[1]) > 160 / 2, n = p.length, from = -1;
+    for (let i = 0; i < n; i++) if (out(p[i]) && !out(p[(i + n - 1) % n])) {
+      from = i;
+      break;
+    }
+    if (from < 0) return;
+    let at = (q2) => [clip(Math.floor(X(q2[0])), PX + 1, PX + 584 - 2), clip(Math.floor(Y(q2[1])), PY + 1, PY + 160 - 2)], runs = [];
+    for (let i = 0; i < n; i++) {
+      let a = p[(from + i) % n], b = p[(from + i + 1) % n];
+      if (!out(a) || !out(b)) continue;
+      let q2 = at(a), r = at(b);
+      (q2[0] === r[0] || q2[1] === r[1]) && runs.push([Math.min(q2[0], r[0]), Math.min(q2[1], r[1]), Math.abs(q2[0] - r[0]) + 1, Math.abs(q2[1] - r[1]) + 1]);
+    }
+    for (let [x, y, w, h] of runs) {
+      let x0 = Math.max(PX, x - 2), y0 = Math.max(PY, y - 2);
+      k.rect(x0, y0, Math.min(PX + 584, x + w + 2) - x0, Math.min(PY + 160, y + h + 2) - y0, k.t.paper);
+    }
+    for (let [x, y, w, h] of runs) k.rect(x, y, w, h, k.t.ink);
+  }
+  var faceCache = /* @__PURE__ */ new WeakMap();
+  function faceList(p) {
+    let f = faceCache.get(p);
+    return f || faceCache.set(p, f = faces(p)), f;
+  }
+  function marks(k, v, cur) {
+    let { paper } = k.t, { path: path2 } = cur.lap, S = cur.c.S;
+    for (let q2 = 1; q2 < S; q2++) {
+      let [x, y, tx, ty] = along(path2, place(cur.lap, q2, S)), w = q2 % 16 === 0 ? 5 : 2.5;
+      q2 % 4 === 0 ? k.line(X(x + ty * 3), Y(y - tx * 3), X(x - ty * 3), Y(y + tx * 3), paper, w) : k.circle(X(x), Y(y), 1, paper);
+    }
+  }
+  function table(k, v) {
+    let { text, label, sel, selFg, inactive } = k.t, cur = now(v), s = cur.s, under = (x0, x1, r) => k.hline(Math.round(x0), Math.round(x1), row(r) + BASE + 2, text), P = s.pins.length;
+    for (let i = 0; i < MAX_PINS; i++) {
+      let x = TX + i * 24, there = i < P, z = k.zone({
+        id: "part" + i,
+        x,
+        y: row(FORM),
+        w: 24,
+        h: 32,
+        title: there ? "Part " + LETTER[i] : "Form",
+        text: there ? "The loop at this place. Parts play in order. Click: look at it. Drag its cross in the picture to move it." : "A free part. + adds one.",
+        down: () => {
+          there && (v.ui.place = i, v.ui.peek = i, v.redraw());
+        },
+        up: () => {
+          v.ui.peek = -1, v.redraw();
+        }
+      }), on = there && i === cur.place;
+      on && k.rect(x, row(FORM), 23, 30, sel), k.text(LETTER[i], x + 11.5, row(FORM) + 26, on ? selFg : there ? text : k.mix(k.t.bg, text, 0.25), "center", 30), z.hover && there && !on && k.hline(x + 2, x + 21, row(FORM) + 29, text);
+    }
+    [["+", P < MAX_PINS, "One part more", "Adds a part: the same loop, 24 px further right."], ["−", P > 1, "One part less", "Removes the part that is shown."]].forEach(([t, can, title, info], i) => {
+      let z = k.zone({
+        id: "pm" + i,
+        x: TX + 96,
+        y: row(FORM + i),
+        w: 16,
+        h: M,
+        title,
+        text: info,
+        down: () => {
+          if (can)
+            if (i === 0)
+              v.ui.place = P, v.edit((d) => addPart(d));
+            else {
+              let gone = cur.place;
+              v.ui.place = Math.max(0, gone - 1), v.edit((d) => {
+                d.pins.splice(gone, 1);
+              });
+            }
+        }
+      });
+      k.text(t, TR, row(FORM + i) + BASE, can ? text : inactive, "right", 12), z.hover && can && under(TR - k.measure(t, 12), TR, FORM + i);
+    }), TABS.forEach((name, i) => {
+      let on = v.ui.tab === i, x = TX + i * 46, z = k.zone({ id: "tab" + i, x, y: row(TAB), w: 44, h: M, title: name, text: i ? "How the loop is played." : "The five voices, and how long a round is.", down: () => {
+        v.ui.tab = i;
+      } });
+      on && k.rect(x, row(TAB) + 1, 42, 14, sel), k.text(name, x + 21, row(TAB) + BASE, on ? selFg : label, "center"), z.hover && !on && k.hline(x + 8, x + 34, row(TAB) + BASE + 2, text);
+    }), v.ui.row = -1, v.ui.tab === 0 ? (voices(k, v, cur), setting(k, v, "lap", FIRST + 5), setting(k, v, "answer", FIRST + 6)) : ["keep", "one", "ring", "pick", "x", "y"].forEach((id, i) => setting(k, v, id, FIRST + i));
+  }
+  function voices(k, v, cur) {
+    let { text, sel, selFg, inactive } = k.t, s = cur.s, under = (x0, x1, r) => k.hline(Math.round(x0), Math.round(x1), row(r) + BASE + 2, text), nx = next(v, cur), over = -1;
+    ORDER.forEach((i, q2) => {
+      let r = FIRST + q2, y = row(r), f = s.fam[i], col = f.on ? text : inactive, gz = k.zone({
+        id: "glyph" + i,
+        x: TX,
+        y,
+        w: 24,
+        h: M,
+        title: "Lines of this voice",
+        text: "Drag sideways to turn these lines, up or down to spread them (wider = plays less often). Click: voice on or off.",
+        down: () => {
+          grab = { i, dir: v.s.fam[i].dir, pitch: v.s.fam[i].pitch, x: 0, y: 0, axis: 0 };
+        },
+        drag: (e) => {
+          if (!grab) return;
+          grab.x += e.dx, grab.y += e.dy, !grab.axis && Math.hypot(grab.x, grab.y) > 4 && (grab.axis = Math.abs(grab.x) > Math.abs(grab.y) ? 1 : 2);
+          let q3 = grab;
+          q3.axis === 1 && v.edit((d) => turn(d, q3.i, q3.dir + Math.round(-q3.x / 9))), q3.axis === 2 && v.edit((d) => widen(d, q3.i, q3.pitch - q3.y));
+        },
+        up: () => {
+          grab && !grab.axis && v.edit((d) => {
+            d.fam[i].on = !d.fam[i].on;
+          }), grab = null;
+        }
+      });
+      (gz.hover || gz.active) && (over = i, under(TX, TX + 18, r));
+      let [a, b] = DIRS[f.dir], m = 6.5 / Math.max(Math.abs(a), Math.abs(b) * 1.15), gy = y + 7;
+      b === 0 ? k.rect(TX, gy - 1, 18, 2, col) : k.line(TX + 9 - a * m, gy + b * m, TX + 9 + a * m, gy - b * m, col, 1.25);
+      let nz = k.zone({
+        id: "note" + i,
+        x: TX + 24,
+        y,
+        w: 40,
+        h: M,
+        title: "Note",
+        text: "The note this voice has here. Filled = sounds now, frame = comes next. Drag up or down to change it.",
+        down: () => {
+          homeAcc = v.s.fam[i].home;
+        },
+        drag: (e) => {
+          homeAcc = clip(homeAcc - e.dy / 5, -24, 40);
+          let h = Math.round(homeAcc);
+          h !== v.s.fam[i].home && v.edit((d) => {
+            d.fam[i].home = h;
+          });
+        }
+      }), now2 = last(v, cur, i), on = sounding(cur, now2), note = on ? noteName(now2.midi) : nx && nx.voice === i ? noteName(nx.midi) : heldNote(v, cur, i), nw = Math.ceil(k.measure(note));
+      on ? k.rect(TX + 25, y + 1, nw + 8, 14, sel) : nx && nx.voice === i && k.frame(TX + 25, y + 1, nw + 8, 14, text), k.text(note, TX + 29, y + BASE, on ? selFg : col), (nz.hover || nz.active) && !on && under(TX + 29, TX + 29 + nw, r);
+      let rz = k.zone({
+        id: "role" + i,
+        x: TX + 64,
+        y,
+        w: TR - TX - 64,
+        h: M,
+        title: "Interval",
+        text: "How far this voice moves per line. Step: to the next scale note. Skip: over one note. Fifth: a fifth up or a fourth down. Click to change.",
+        down: () => v.edit((d) => {
+          d.fam[i].role = (d.fam[i].role + 1) % 3;
+        })
+      }), t = ROLES[f.role];
+      k.text(t, TR, y + BASE, col, "right"), rz.hover && under(TR - k.measure(t), TR, r);
+    }), v.ui.row = over;
+  }
+  function setting(k, v, id, r) {
+    let { text, label, sel, selFg } = k.t, def = v.defs[id], list = !!def.labels, toggle = list && def.labels[0] === "Off", moves = id === "x" || id === "y", z = k.zone({
+      id: "set" + id,
+      x: TX,
+      y: row(r),
+      w: TR - TX,
+      h: M,
+      title: def.long ?? def.name,
+      text: def.info + (toggle ? " Click to switch." : list ? " Click for the next value." : " Drag up or down. Double-click: back to normal."),
+      down: (e) => list ? v.set(id, (v.p[id] + (e.shift ? def.labels.length - 1 : 1)) % def.labels.length) : void (setAcc = v.p[id]),
+      drag: (e) => {
+        list || (setAcc = clip(setAcc - e.dy * (def.max - def.min) / 140 * (e.shift ? 0.1 : 1), def.min, def.max), v.set(id, moves ? Math.round(setAcc) : setAcc));
+      },
+      dbl: () => list ? void 0 : v.set(id, def.def)
+    }), on = toggle && v.p[id] > 0, val = id === "lap" && v.ui.prev ? 0 : v.p[id], t = list ? def.labels[val] : moves ? Math.round(val) + " px" : Math.round(val * 100) + " %", w = Math.ceil(k.measure(t)), xr = TR - (on ? 4 : 0);
+    k.text(moves ? def.long : def.name, TX, row(r) + BASE, label), on && k.rect(xr - w - 4, row(r) + 1, w + 8, 14, sel), k.text(t, xr, row(r) + BASE, on ? selFg : text, "right"), (z.hover || z.active) && !on && k.hline(xr - w, xr, row(r) + BASE + 2, text);
+  }
+  var grab = null, homeAcc = 0, setAcc = 0, inField = (e) => e.x >= 0 && e.x < PX + 584 + PX && e.y >= 0 && e.y < 169;
+  function pick(v, mx, my) {
+    let x = mx - CX, y = my - CY, cur = now(v), path2 = cur.lap.path, hot = (kind, a = 0, b = 0, key) => ({ kind, a, b, x: mx, y: my, key }), [bx, by] = along(path2, 0);
+    if (Math.hypot(x - bx, y - by) <= 9) return hot("start");
+    if (v.s.pins.length > 1) for (let i = 0; i < v.s.pins.length; i++) {
+      if (i === cur.place) continue;
+      let q2 = boxOf(v, i);
+      if (mx >= q2.x && mx < q2.x + 24 && my >= q2.y && my < q2.y + 13) return hot("place", i);
+    }
+    if (mx < PX + EDGE || mx > PX + 584 - EDGE || my < PY + EDGE || my > PY + 160 - EDGE) {
+      let best = -1, line = 0, dist2 = 9;
+      if (v.c.fam.forEach((f, i) => {
+        let h = heightOf(f, x, y), d = Math.abs(h - Math.round(h)) * f.d;
+        d < dist2 && (dist2 = d, best = i, line = Math.round(h));
+      }), best >= 0) return hot("line", best, line);
+    }
+    let bi = -1, bd = 7;
+    if (path2.forEach((q2, i) => {
+      let d = Math.hypot(x - q2[0], y - q2[1]);
+      d < bd && (bd = d, bi = i);
+    }), bi >= 0) {
+      let at = Math.round(bi / FINE) % N, key = "", kd = 6.5;
+      for (let e of cur.lap.ev) {
+        if (!e.key || e.out || !v.s.fam[e.voice].on) continue;
+        let d = Math.hypot(x - e.x, y - e.y);
+        d < kd && (kd = d, key = e.key);
+      }
+      return key ? hot("note", at, cur.variant, key) : hot("rope", at, cur.variant);
+    }
+    return inside(path2, x, y) ? hot("inside") : hot("open");
+  }
+  var INFO = {
+    start: ["Start", "The round begins here, on beat 1. Drag it along the rope: the notes stay, the beat moves."],
+    place: ["Part", "The loop comes here for this part. Drag the box to another chord."],
+    note: ["Note", "Drag along the rope: this note moves to another step. Click: silent or not. Double-click: back to normal. Drag across: bend the rope."],
+    rope: ["Rope", "Pull it: the rope bends round your pull. A longer rope takes more bars."],
+    line: ["Lines", "Pull to spread or squeeze this set of lines. With Shift: move it. Wider = this voice plays less often."],
+    inside: ["Loop", "Drag to move the loop. Up and down: the bass and everything else. Sideways: new notes over the same bass."],
+    open: ["Draw", "Draw a new loop in one stroke. Close it for a loop, leave it open for a band round your line."]
+  }, pt = (e) => [clip(e.x, PX + 2, PX + 584 - 2) - CX, clip(e.y, PY + 2, PY + 160 - 2) - CY];
+  function mouse(e, v) {
+    let ui = v.ui;
+    if (e.type === "move" || e.type === "out")
+      return ui.hot = e.type === "move" && inField(e) ? pick(v, e.x, e.y) : null, ui.hot ? v.info(INFO[ui.hot.kind][0], INFO[ui.hot.kind][1]) : v.info(null), v.redraw();
+    if (e.type === "down" || e.type === "dbl") {
+      if (!inField(e)) return;
+      let hot2 = pick(v, e.x, e.y);
+      if (e.type === "dbl" && hot2.kind === "note") {
+        v.edit((s) => plain(s, hot2.key)), ui.hot = hot2;
+        return;
+      }
+      ui.hot = hot2, ui.drag = { hot: hot2, s: structuredClone(v.s), c: v.c, px: v.p.x, py: v.p.y, moved: !1, mode: "" }, ui.ink = hot2.kind === "open" ? [pt(e)] : null;
+      return;
+    }
+    let d = ui.drag;
+    if (!d) return;
+    let hot = d.hot;
+    if (e.type === "drag") {
+      if (!d.moved && Math.hypot(e.x - hot.x, e.y - hot.y) < 4) return;
+      d.moved = !0;
+      let dx = e.x - hot.x, dy = e.y - hot.y, cur = now(v);
+      if (hot.kind === "open" && ui.ink) {
+        ui.ink.push(pt(e));
+        let loop = ui.ink.length > 4 ? loopFromStroke(ui.ink) : null;
+        if (loop) {
+          let s = structuredClone(d.s);
+          putLoop(s, loop, Math.min(cur.place, s.pins.length - 1), v.p.x, v.p.y), ui.prev = { s, c: core.compile(s, { p: { ...v.p, lap: 0 }, host: v.host }) };
+        }
+        return v.redraw();
+      }
+      if (hot.kind === "inside") {
+        let [x, y] = settle(v.s, cur.place, cur.variant, d.px + dx, d.py - dy);
+        v.set("x", clip(x, -584 / 2, 584 / 2)), v.set("y", clip(y, -160 / 2, 160 / 2));
+        return;
+      }
+      if (hot.kind === "place") return v.edit((s) => {
+        let q2 = d.s.pins[hot.a];
+        s.pins[hot.a] = [Math.round(clip(q2[0] + dx, -584 / 2 + 12 - v.p.x, 584 / 2 - 12 - v.p.x)), Math.round(clip(q2[1] + dy, -160 / 2 + 7 + v.p.y, 160 / 2 - 7 + v.p.y))];
+      });
+      if (hot.kind === "line") return v.edit((s) => {
+        let f = s.fam[hot.a];
+        if (Object.assign(f, d.s.fam[hot.a]), e.shift) {
+          let g = v.c.fam[hot.a], by = dx * g.nx + dy * g.ny;
+          nudge(s, hot.a, steep(f.dir) ? by / g.nx : by / Math.abs(g.ny));
+        } else spread(s, hot.a, hot.b, e.x - CX, e.y - CY);
+      });
+      if (hot.kind === "start") {
+        let base = d.c.laps[Math.max(0, forms(d.s, ctx(v)).findIndex((f) => f.pin === cur.place && f.variant === 0))].path, u = uAt(base, e.x - CX, e.y - CY);
+        return v.edit((s) => {
+          s.rope = structuredClone(d.s.rope), s.pins = structuredClone(d.s.pins), startAt(s, u);
+        });
+      }
+      if (hot.kind === "note" && !d.mode) {
+        let n = cur.lap.path.length, p = cur.lap.path[(hot.a * FINE + n - 3) % n], q2 = cur.lap.path[(hot.a * FINE + 3) % n], l = Math.hypot(q2[0] - p[0], q2[1] - p[1]) || 1;
+        d.mode = Math.abs(dx * (q2[0] - p[0]) + dy * (q2[1] - p[1])) / l >= 0.7 * Math.hypot(dx, dy) ? "along" : "across";
+      }
+      if (hot.kind === "note" && d.mode === "along") {
+        let base = d.c.laps[cur.index], ev = base.ev.find((q2) => q2.key === hot.key && !q2.out);
+        if (!ev) return;
+        let du = uAt(base.path, e.x - CX, e.y - CY) - ev.u;
+        return du -= Math.round(du), v.edit((s) => {
+          s.marks = structuredClone(d.s.marks), moveNote(s, d.c, hot.key, ev.step + du * d.c.S);
+        });
+      }
+      return v.edit((s) => {
+        s.rope = structuredClone(d.s.rope), s.pins = structuredClone(d.s.pins);
+        let i = hot.b === 2 ? (N - hot.a) % N : hot.a, fx = hot.b === 1 || hot.b === 3 ? -1 : 1, fy = hot.b === 3 ? -1 : 1, p0 = s.rope[0].slice();
+        pull(s, i, dx * fx, dy * fy, 5 + Math.hypot(dx, dy) * 0.07);
+        for (let q2 of s.pins)
+          q2[0] = Math.round((q2[0] + (s.rope[0][0] - p0[0]) * fx) * 10) / 10, q2[1] = Math.round((q2[1] + (s.rope[0][1] - p0[1]) * fy) * 10) / 10;
+      });
+    }
+    if (e.type === "up") {
+      let prev = ui.prev;
+      ui.prev = null, ui.ink = null, ui.drag = null, hot.kind === "open" && prev ? (v.set("lap", 0), v.edit((s) => {
+        Object.assign(s, { rope: prev.s.rope, pins: prev.s.pins, marks: prev.s.marks, fam: prev.s.fam });
+      })) : hot.kind === "note" && !d.moved ? v.edit((s) => silence(s, hot.key)) : (hot.kind === "rope" || d.mode === "across") && d.moved && v.edit((s) => {
+        s.rope = r1(smooth(resample(s.rope, N), 1));
+      }), ui.hot = inField(e) ? pick(v, e.x, e.y) : null, v.redraw();
+    }
+  }
+  var face = {
+    width: W,
+    page: {
+      title: "Lasso",
+      line: "A point walks round a loop on a field of lines. Every line it crosses moves one voice: that is a note.",
+      how: [
+        "Draw a loop anywhere outside the loop, in one stroke. Close it, or leave it open for a band.",
+        "Drag inside the loop to move it: up and down changes the bass, sideways the notes above it. The rhythm stays. Pull the rope to bend it.",
+        "One note: drag its crossing along the rope = another step, click = silent, double-click = back to normal.",
+        "Drag the start bar along the rope: the notes stay, the beat moves.",
+        "Pull a line at the edge, or drag its sign in the text column: sideways turns, up and down spreads. Click = voice on or off.",
+        "Form: + adds a part. Each part is the same loop at another place: a chord progression. Answer plays each part again, changed."
+      ],
+      guarantee: "Any closed loop ends on its first chord, and only one voice starts at a time.",
+      keys: !0
+    },
+    ui: () => ({ hot: null, drag: null, ink: null, prev: null, place: 0, peek: -1, tab: 0, row: -1 }),
+    draw(k, v) {
+      k.background(), field(k, v), table(k, v);
+    },
+    mouse: (e, v) => mouse(e, v)
+  };
+
+  // devices/hocket/proto/frame/engine.ts
+  var EPS = 1e-7;
+  function makeHost(core2, over) {
+    let o = { ...core2.host, ...over }, name = o.scaleName && SCALES[o.scaleName] ? o.scaleName : "Minor Pentatonic";
+    return { bpm: o.bpm ?? 120, root: o.root ?? 0, scaleName: name, scale: SCALES[name], held: [...o.held ?? []].sort((a, b) => a - b) };
+  }
+  function setupOf(core2, sceneName) {
+    let sc = sceneName && core2.scenes?.[sceneName] || {}, params = pDefaults(core2.params);
+    for (let d of core2.params) sc.params && d.id in sc.params && (params[d.id] = pClamp(d, sc.params[d.id]));
+    return { state: structuredClone(sc.state ?? core2.init()), params, host: makeHost(core2, sc.host) };
+  }
+  function resolve(n, k, grid, host) {
+    let octave = n.octave ?? 0, midi = n.midi ?? degreeToMidi(n.degree, octave, host);
+    return { voice: n.voice, degree: n.degree, octave, midi, hz: mtof(midi), beat: k * grid + (n.delay ?? 0), step: k, len: n.len, vel: n.vel, x: n.x ? n.x.slice() : [], samples: 0, at: 0 };
+  }
+  function enumerate(core2, c, x, beats) {
+    let out = [], grid = core2.grid(c, x), m = core2.memory ? core2.memory(c, x) : void 0, n = Math.min(2e4, Math.ceil(beats / grid - EPS));
+    for (let k = 0; k < n; k++) core2.step(c, k, (o) => out.push(resolve(o, k, grid, x.host)), x, m);
+    return out.filter((o) => o.beat < beats - EPS).sort((a, b) => a.beat - b.beat || a.voice - b.voice);
+  }
+  function runChecks(core2, c, x, notes, loopNotes = notes) {
+    let grid = core2.grid(c, x), own = x.host.held.map((m) => (m % 12 + 12) % 12), off = notes.filter((n) => !inScale(n.midi, x.host) && own.indexOf((n.midi % 12 + 12) % 12) < 0).length, frac = notes.filter((n) => Math.abs(n.beat / grid - Math.round(n.beat / grid)) > 1e-6).length, bad = notes.filter((n) => !(n.len > 0) || !(n.vel >= 0 && n.vel <= 1) || n.voice < 0 || n.voice >= core2.voices || !Number.isInteger(n.voice) || !Number.isFinite(n.hz)).length, r = [
+      { rule: "pitch on scale", ok: off === 0, detail: `${notes.length - off} of ${notes.length} notes on ${x.host.scaleName}${own.length ? " or held notes" : ""}` },
+      { rule: "onset on grid", ok: frac === 0, detail: `${notes.length - frac} of ${notes.length} onsets on the ${grid}-beat grid` },
+      { rule: "valid notes", ok: bad === 0, detail: `${bad} with bad length, velocity, voice or pitch` }
+    ];
+    return core2.check ? r.concat(core2.check(loopNotes, c, x)) : r;
+  }
+  var VW = 6, Engine = class {
+    core;
+    sr;
+    state;
+    p;
+    host;
+    c;
+    m;
+    dsp;
+    playing = !1;
+    beat = 0;
+    /** samples since play */
+    pos = 0;
+    grid = 0.25;
+    nextStep = 0;
+    voices;
+    disp;
+    /** notes started since the last takeNotes() */
+    fresh = [];
+    /** every note, when log is on (offline) */
+    log = null;
+    /** later notes of the current step (delay > 0), sorted by beat */
+    queue = [];
+    emit;
+    k = 0;
+    constructor(core2, dspDef, sr, setup) {
+      this.core = core2, this.sr = sr, this.state = setup.state, this.p = setup.params, this.host = setup.host, this.dsp = dspDef.create(sr, this.p, core2.voices), this.voices = new Float64Array(core2.voices * VW), this.disp = new Float32Array(dspDef.displaySize), this.emit = (o) => {
+        let n = resolve(o, this.k, this.grid, this.host);
+        n.beat <= this.beat + EPS ? this.fire(n) : this.queue.push(n);
+      }, this.compile(), this.reset();
+    }
+    get x() {
+      return { p: this.p, host: this.host };
+    }
+    compile() {
+      let x = this.x;
+      this.c = this.core.compile(this.state, x);
+      let g = Math.max(1 / 64, this.core.grid(this.c, x));
+      g !== this.grid && (this.grid = g, this.playing && (this.nextStep = Math.floor(this.beat / g + EPS) + 1));
+    }
+    setState(s) {
+      this.state = s, this.compile();
+    }
+    setParams(p) {
+      for (let id in p) this.p[id] = p[id];
+      this.compile();
+    }
+    setHost(h) {
+      this.host = h, this.compile();
+    }
+    reset() {
+      this.m = this.core.memory ? this.core.memory(this.c, this.x) : void 0, this.queue.length = 0, this.fresh.length = 0;
+      for (let v = 0; v < this.core.voices; v++) this.voices[v * VW + 3] = -1;
+    }
+    /** Start at a beat. Cores with memory are replayed silently up to it. */
+    play(from = 0) {
+      if (this.voices.fill(0), this.reset(), this.beat = from, this.pos = 0, this.nextStep = Math.max(0, Math.ceil(from / this.grid - EPS)), this.core.memory) {
+        let x = this.x, sink = () => {
+        };
+        for (let k = Math.max(0, this.nextStep - 8192); k < this.nextStep; k++) this.core.step(this.c, k, sink, x, this.m);
+      }
+      this.playing = !0;
+    }
+    stop() {
+      this.playing = !1, this.beat = 0, this.queue.length = 0, this.voices.fill(0);
+      for (let v = 0; v < this.core.voices; v++) this.voices[v * VW + 3] = -1;
+      this.dsp.stop();
+    }
+    fire(n) {
+      n.samples = Math.max(1, Math.round(n.len * 60 * this.sr / this.host.bpm)), n.at = this.pos;
+      let o = n.voice * VW;
+      this.voices[o] = 1, this.voices[o + 1] = n.degree, this.voices[o + 2] = n.midi, this.voices[o + 3] = n.beat, this.voices[o + 4] = n.len, this.voices[o + 5] = n.vel, this.dsp.noteOn(n), this.fresh.length < 256 && this.fresh.push(n), this.log && this.log.push(n);
+    }
+    /** Samples until a beat is reached (0 = now). */
+    until(b, inc) {
+      return Math.max(0, Math.ceil((b - this.beat - EPS) / inc));
+    }
+    /** Raw dsp output, no limiter. */
+    process(L, R, n) {
+      if (!this.playing) {
+        this.dsp.process(L, R, 0, n, this.beat, 0);
+        return;
+      }
+      let inc = this.host.bpm / 60 / this.sr, i = 0;
+      for (; i < n; ) {
+        for (; this.queue.length && this.until(this.queue[0].beat, inc) === 0; ) this.fire(this.queue.shift());
+        for (; this.until(this.nextStep * this.grid, inc) === 0; )
+          this.k = this.nextStep++, this.core.step(this.c, this.k, this.emit, this.x, this.m), this.queue.length > 1 && this.queue.sort((a, b) => a.beat - b.beat);
+        let m = Math.min(n - i, this.until(this.nextStep * this.grid, inc));
+        this.queue.length && (m = Math.min(m, Math.max(1, this.until(this.queue[0].beat, inc)))), this.dsp.process(L, R, i, i + m, this.beat, inc), this.beat += inc * m, this.pos += m, i += m;
+      }
+    }
+    /** Refresh `on` flags and the dsp's display floats. */
+    snapshot() {
+      for (let v = 0; v < this.core.voices; v++) {
+        let o = v * VW;
+        this.voices[o] && this.beat >= this.voices[o + 3] + this.voices[o + 4] && (this.voices[o] = 0);
+      }
+      this.dsp.display && this.dsp.display(this.disp);
+    }
+  }, Chain = class {
+    volume = 0.5;
+    peak = 0;
+    /** strongest gain reduction since the last read (1 = none) */
+    gr = 1;
+    /** number of non-finite samples seen */
+    bad = 0;
+    latency;
+    ceil = Math.pow(10, -3 / 20);
+    pre = Math.pow(10, -12 / 20);
+    N;
+    dl;
+    dr;
+    need;
+    avg;
+    dq;
+    h = 0;
+    t = 0;
+    w = 0;
+    sum;
+    rel = 1;
+    kRel;
+    vol = 0;
+    kVol;
+    fade = 0;
+    fadeInc = 0;
+    constructor(sr) {
+      let N2 = this.N = this.latency = Math.round(sr * 5e-3);
+      this.dl = new Float32Array(N2), this.dr = new Float32Array(N2), this.need = new Float32Array(N2 + 1).fill(1), this.avg = new Float32Array(N2).fill(1), this.dq = new Int32Array(N2 + 2), this.sum = N2, this.kRel = 1 - Math.exp(-1 / (0.08 * sr)), this.kVol = 1 - Math.exp(-1 / (0.02 * sr));
+    }
+    /** fade in from silence over this many samples */
+    start(samples) {
+      this.fade = 0, this.fadeInc = 1 / Math.max(1, samples);
+    }
+    process(L, R, n) {
+      let { N: N2, dl, dr, need, avg, dq, ceil, pre } = this, W3 = N2 + 1, Q = N2 + 2;
+      for (let i = 0; i < n; i++) {
+        let l = L[i] * pre, r = R[i] * pre;
+        (l - l !== 0 || r - r !== 0) && (l = r = 0, this.bad++);
+        let a = Math.max(Math.abs(l), Math.abs(r)), g = a > ceil ? ceil / a : 1, w = this.w;
+        for (need[w % W3] = g; this.t !== this.h && need[dq[(this.t + Q - 1) % Q] % W3] >= g; ) this.t = (this.t + Q - 1) % Q;
+        dq[this.t] = w, this.t = (this.t + 1) % Q, dq[this.h] <= w - W3 && (this.h = (this.h + 1) % Q);
+        let lo = need[dq[this.h] % W3];
+        this.rel = lo < this.rel ? lo : this.rel + (lo - this.rel) * this.kRel;
+        let j = w % N2;
+        this.sum += this.rel - avg[j], avg[j] = this.rel;
+        let gain = Math.min(1, this.sum / N2);
+        gain < this.gr && (this.gr = gain);
+        let ol = dl[j], or = dr[j];
+        dl[j] = l, dr[j] = r, this.vol += (this.volume - this.vol) * this.kVol, this.fade < 1 && (this.fade = Math.min(1, this.fade + this.fadeInc));
+        let f = gain * this.vol * this.fade * this.fade, yl = Math.max(-1, Math.min(1, ol * f)), yr = Math.max(-1, Math.min(1, or * f));
+        L[i] = yl, R[i] = yr;
+        let pk = Math.max(Math.abs(yl), Math.abs(yr));
+        pk > this.peak && (this.peak = pk), this.w = w + 1, this.w >= 1073741823 - 1073741823 % (W3 * N2) && this.rebase();
+      }
+    }
+    rebase() {
+      let d = this.w - this.w % (this.N * (this.N + 1)) - this.N * (this.N + 1);
+      this.w -= d;
+      for (let i = 0; i < this.dq.length; i++) this.dq[i] -= d;
+    }
+  };
+
+  // devices/hocket/proto/frame/kit.ts
+  var DARK = {
+    dark: !0,
+    bg: "#363636",
+    panel: "#424242",
+    text: "#d2d2d2",
+    label: "#b0b0b0",
+    inactive: "#707070",
+    track: "#5c5c5c",
+    dialTrack: "#747474",
+    dialArc: "#8fb0c4",
+    field: "#262626",
+    disp: "#161616",
+    sel: "#d6d6d6",
+    selFg: "#1b1b1b",
+    slot: "#393939",
+    meter: "#9a9a9a",
+    accent: "#ffad56",
+    blue: "#3cc6f0",
+    pink: "#ff5c8a",
+    ink: "#ffffff",
+    paper: "#000000"
+  }, LIGHT = {
+    dark: !1,
+    bg: "#a5a5a5",
+    panel: "#989898",
+    text: "#111111",
+    label: "#262626",
+    inactive: "#606060",
+    track: "#6e6e6e",
+    dialTrack: "#5a5a5a",
+    dialArc: "#2f5873",
+    field: "#dedede",
+    disp: "#ececec",
+    sel: "#1f1f1f",
+    selFg: "#efefef",
+    slot: "#8c8c8c",
+    meter: "#3c3c3c",
+    accent: "#c47800",
+    blue: "#1f78a0",
+    pink: "#c43060",
+    ink: "#000000",
+    paper: "#ffffff"
+  }, FONT = '"Ableton Sans", "Inter", "Helvetica Neue", Arial, sans-serif', HEIGHT = 169, baselineOf = (h) => Math.round(h) + 8 >> 1, newInter = () => ({ hover: null, active: null, popup: null, acc: 0 }), px = Math.round, bipolar = (d) => !d.labels && d.unit !== "dB" && pMin(d) < 0 && pMax(d) > 0, parse = (h) => parseInt(h.slice(1), 16);
+  function mixHex(a, b, t) {
+    let A = parse(a), B = parse(b), ch = (s) => px((A >> s & 255) + ((B >> s & 255) - (A >> s & 255)) * clip(t, 0, 1));
+    return "#" + (1 << 24 | ch(16) << 16 | ch(8) << 8 | ch(0)).toString(16).slice(1);
+  }
+  var Kit = class {
+    g;
+    v;
+    t = DARK;
+    w;
+    h = HEIGHT;
+    inter;
+    zones = [];
+    constructor(g, v, w, inter2) {
+      this.g = g, this.v = v, this.w = w, this.inter = inter2;
+    }
+    // ---- primitives -------------------------------------------------------------------------------------------
+    mix(a, b, t) {
+      return mixHex(a, b, t);
+    }
+    /** filled rectangle on whole pixels */
+    rect(x, y, w, h, color) {
+      let x0 = px(x), y0 = px(y);
+      this.g.fillStyle = color, this.g.fillRect(x0, y0, px(x + w) - x0, px(y + h) - y0);
+    }
+    /** many rectangles [x, y, w, h, x, y, w, h, ...] in one path (cheap in Max) */
+    rects(a, color) {
+      let g = this.g;
+      g.beginPath();
+      for (let i = 0; i + 3 < a.length; i += 4) g.rect(a[i], a[i + 1], a[i + 2], a[i + 3]);
+      g.fillStyle = color, g.fill();
+    }
+    /** horizontal 1-px line covering pixel row y */
+    hline(x0, x1, y, color, w = 1) {
+      this.rect(x0, px(y), x1 - x0, w, color);
+    }
+    /** vertical 1-px line covering pixel column x */
+    vline(x, y0, y1, color, w = 1) {
+      this.rect(px(x), y0, w, y1 - y0, color);
+    }
+    /** 1-px frame inside the box */
+    frame(x, y, w, h, color) {
+      this.hline(x, x + w, y, color), this.hline(x, x + w, y + h - 1, color), this.vline(x, y + 1, y + h - 1, color), this.vline(x + w - 1, y + 1, y + h - 1, color);
+    }
+    line(x0, y0, x1, y1, color, w = 1) {
+      this.poly([x0, y0, x1, y1], color, w);
+    }
+    /** open polyline [x, y, x, y, ...] */
+    poly(a, color, w = 1, close = !1) {
+      let g = this.g;
+      this.path(a), close && g.closePath(), g.strokeStyle = color, g.lineWidth = w, g.stroke();
+    }
+    fillPoly(a, color) {
+      this.path(a), this.g.closePath(), this.g.fillStyle = color, this.g.fill();
+    }
+    path(a) {
+      let g = this.g;
+      g.beginPath(), g.lineCap = "butt", g.lineJoin = "miter";
+      for (let i = 0; i + 1 < a.length; i += 2) i ? g.lineTo(a[i], a[i + 1]) : g.moveTo(a[0], a[1]);
+    }
+    circle(x, y, r, fill, stroke = null, w = 1) {
+      let g = this.g;
+      g.beginPath(), g.arc(x, y, r, 0, Math.PI * 2), fill && (g.fillStyle = fill, g.fill()), stroke && (g.strokeStyle = stroke, g.lineWidth = w, g.stroke());
+    }
+    arc(x, y, r, a0, a1, color, w = 1, cap = "butt") {
+      let g = this.g;
+      g.beginPath(), g.lineCap = cap, g.arc(x, y, r, a0, a1), g.strokeStyle = color, g.lineWidth = w, g.stroke();
+    }
+    rrect(x, y, w, h, r, fill, stroke = null) {
+      let g = this.g;
+      g.beginPath(), stroke && !fill ? g.roundRect(x + 0.5, y + 0.5, w - 1, h - 1, r) : g.roundRect(x, y, w, h, r), fill && (g.fillStyle = fill, g.fill()), stroke && (g.strokeStyle = stroke, g.lineWidth = 1, g.stroke());
+    }
+    setFont(size = 9.5, weight = 500) {
+      this.g.font = `${weight} ${size}px ${FONT}`;
+    }
+    measure(s, size = 9.5, weight = 500) {
+      return this.setFont(size, weight), this.g.measureText(s).width;
+    }
+    /** One line of text; x is the left edge, centre or right edge, y the baseline; both land on whole pixels. */
+    text(s, x, y, color = this.t.text, align = "left", size = 9.5, weight = 500) {
+      let g = this.g;
+      this.setFont(size, weight);
+      let w = align === "left" ? 0 : g.measureText(s).width;
+      g.textAlign = "left", g.textBaseline = "alphabetic", g.fillStyle = color, g.fillText(s, px(align === "left" ? x : align === "center" ? x - w / 2 : x - w), px(y));
+    }
+    /** text shortened with a final "." when it is too wide */
+    fit(s, maxw, size = 9.5, weight = 500) {
+      if (this.measure(s, size, weight) <= maxw) return s;
+      let t = s;
+      for (; t.length > 1 && this.measure(t + ".", size, weight) > maxw; ) t = t.slice(0, -1);
+      return t + ".";
+    }
+    /** value text that fits: first the space before the unit goes, then letters */
+    fitValue(s, maxw) {
+      return this.measure(s) <= maxw ? s : this.fit(s.replace(/(\d) (?=\D)/, "$1"), maxw);
+    }
+    // ---- surfaces ----------------------------------------------------------------------------------------------
+    /** device background; call it first (or fill your own) */
+    background(color = this.t.bg) {
+      this.rect(0, 0, this.w, this.h, color);
+    }
+    /** rounded panel; house geometry: x/gutter 4, y 4, h 161 */
+    panel(x, w, y = 4, h = 161) {
+      this.rrect(x, y, w, h, 4, this.t.panel);
+    }
+    /** display well */
+    well(x, y, w, h) {
+      this.rrect(x, y, w, h, 3, this.t.disp);
+    }
+    /** hairline between sections */
+    section(x, y0 = 8, y1 = 161) {
+      this.vline(x, y0, y1, this.t.track);
+    }
+    caption(s, x, baseline, align = "left") {
+      this.text(s, x, baseline, this.t.label, align);
+    }
+    // ---- zones and bindings ------------------------------------------------------------------------------------
+    /** Make an area clickable. Later zones lie on top. Returns its state for drawing. */
+    zone(z) {
+      return this.zones.push(z), { hover: this.inter.hover === z.id, active: this.inter.active === z.id };
+    }
+    bind(b) {
+      if (typeof b != "string") return { id: b.def.id, ...b };
+      let def = this.v.defs[b];
+      if (!def) throw new Error(`kit: no parameter "${b}"`);
+      return { id: b, def, get: () => this.v.p[b], set: (v) => this.v.set(b, v) };
+    }
+    /** Vertical drag over the parameter's range, Shift (or Cmd) fine, double-click resets. */
+    dragZone(b, x, y, w, h, span = 150) {
+      let i = this.inter, n = pInt(b.def) ? pMax(b.def) - pMin(b.def) : 0, s = n ? Math.min(span, n * 12) : span;
+      return this.zone({
+        id: b.id,
+        x,
+        y,
+        w,
+        h,
+        title: b.def.long ?? b.def.name,
+        text: b.def.info,
+        down: () => {
+          i.acc = pNorm(b.def, b.get());
+        },
+        drag: (e) => {
+          i.acc = clip(i.acc - e.dy / s * (e.shift || e.cmd ? 0.1 : 1), 0, 1), b.set(pClamp(b.def, pDenorm(b.def, i.acc)));
+        },
+        dbl: () => b.set(b.def.def)
+      });
+    }
+    // ---- controls ----------------------------------------------------------------------------------------------
+    /** live.dial, box 52 x 48: name, ring r 12.5, value. Columns on a 54-px pitch, rows at y 6 and y 58. */
+    dial(x, y, bind, o = {}) {
+      let b = this.bind(bind), t = this.t, st = this.dragZone(b, x, y, 52, 48), cx = x + 26;
+      this.text(this.fit(o.name ?? b.def.name, 52), cx, y + 10, this.tone(t.label, o, st), "center"), this.ring(cx, y + 26, 12.5, 2.5, 1.5, b.def, b.get(), o), this.text(this.fitValue(pText(b.def, b.get()), 50), cx, y + 47, this.tone(t.text, o, st), "center");
+    }
+    /** tiny dial without texts, box 25 x 23 */
+    tinyDial(x, y, bind, o = {}) {
+      let b = this.bind(bind);
+      this.dragZone(b, x, y, 25, 23), this.ring(x + 12.5, y + 12, 8.5, 2, 1.3, b.def, b.get(), o);
+    }
+    ring(cx, cy, r, lw, nw, def, v, o) {
+      let t = this.t, A0 = Math.PI * 0.75, SW = Math.PI * 1.5, a = A0 + SW * pNorm(def, v), z = bipolar(def) ? A0 + SW * pNorm(def, 0) : A0, col = o.inactive ? mixHex(t.panel, o.color ?? t.dialArc, 0.4) : o.color ?? t.dialArc;
+      this.arc(cx, cy, r, A0, A0 + SW, o.inactive ? mixHex(t.panel, t.dialTrack, 0.5) : t.dialTrack, lw, "round"), Math.abs(a - z) > 0.01 && this.arc(cx, cy, r, Math.min(a, z), Math.max(a, z), col, lw, "round");
+      let g = this.g;
+      g.beginPath(), g.lineCap = "round", g.moveTo(cx, cy), g.lineTo(cx + Math.cos(a) * r * 0.71, cy + Math.sin(a) * r * 0.71), g.strokeStyle = col, g.lineWidth = nw, g.stroke();
+    }
+    /** text tone of a control: dimmed when inactive, one step stronger under the mouse */
+    tone(c, o, st) {
+      return o.inactive ? this.t.inactive : st.hover || st.active ? mixHex(c, this.t.ink, 0.6) : c;
+    }
+    /** number box, 15 high */
+    number(x, y, w, bind, o = {}) {
+      let b = this.bind(bind), st = this.dragZone(b, x, y, w, 15);
+      this.rrect(x, y, w, 15, 3, this.t.field), this.valueIn(x, y, w, b, o, st);
+    }
+    /** number box with a level bar behind the value */
+    slider(x, y, w, bind, o = {}) {
+      let b = this.bind(bind), i = this.inter, st = this.zone({
+        id: b.id,
+        x,
+        y,
+        w,
+        h: 15,
+        title: b.def.long ?? b.def.name,
+        text: b.def.info,
+        down: () => {
+          i.acc = pNorm(b.def, b.get());
+        },
+        drag: (e) => {
+          i.acc = clip(i.acc + e.dx / w * (e.shift || e.cmd ? 0.1 : 1), 0, 1), b.set(pClamp(b.def, pDenorm(b.def, i.acc)));
+        },
+        dbl: () => b.set(b.def.def)
+      });
+      this.rrect(x, y, w, 15, 3, this.t.field);
+      let lo = bipolar(b.def) ? pNorm(b.def, 0) : 0, n = pNorm(b.def, b.get()), c = mixHex(this.t.field, o.color ?? this.t.dialArc, o.inactive ? 0.2 : 0.5), x0 = px(x + Math.min(lo, n) * w), x1 = px(x + Math.max(lo, n) * w);
+      if (x1 > x0) {
+        let g = this.g;
+        g.beginPath(), g.roundRect(x0, y, x1 - x0, 15, [x0 <= x ? 3 : 0, x1 >= x + w ? 3 : 0, x1 >= x + w ? 3 : 0, x0 <= x ? 3 : 0]), g.fillStyle = c, g.fill();
+      }
+      this.valueIn(x, y, w, b, o, st);
+    }
+    valueIn(x, y, w, b, o, st) {
+      let s = this.fitValue(pText(b.def, b.get()), w - 6);
+      this.text(s, o.align === "left" ? x + 5 : x + w / 2, y + 11, this.tone(this.t.text, o, st), o.align ?? "center");
+    }
+    /** pill toggle for a 0/1 parameter, 15 high */
+    toggle(x, y, w, bind, o = {}) {
+      let b = this.bind(bind), on = b.get() > 0.5, st = this.zone({ id: b.id, x, y, w, h: 15, title: b.def.long ?? b.def.name, text: b.def.info, down: () => b.set(on ? 0 : 1) });
+      this.pill(x, y, w, o.name ?? b.def.name, on, st.hover, o);
+    }
+    /** momentary pill button */
+    button(x, y, w, label, press, info = "", o = {}) {
+      let st = this.zone({ id: "button:" + label, x, y, w, h: 15, title: label, text: info, down: press });
+      this.pill(x, y, w, label, st.active, st.hover, o);
+    }
+    pill(x, y, w, label, on, hover, o) {
+      let t = this.t, sel = o.inactive ? mixHex(t.panel, t.sel, 0.5) : t.sel;
+      on ? this.rrect(x, y, w, 15, 7.5, sel) : this.rrect(x, y, w, 15, 7, null, hover ? mixHex(t.track, t.text, 0.5) : t.track), this.text(this.fit(label, w - 8), x + w / 2, y + 11, on ? t.selFg : o.inactive ? t.inactive : t.text, "center");
+    }
+    /** tab row (or column) for an enum parameter; cells 15 high when vertical */
+    tabs(x, y, w, h, bind, vertical = !1, o = {}) {
+      let b = this.bind(bind), t = this.t, L = b.def.labels ?? [], n = L.length, cell = (i) => {
+        let a = vertical ? y + px(i * (h - 1) / n) : x + px(i * (w - 1) / n), e = vertical ? y + px((i + 1) * (h - 1) / n) : x + px((i + 1) * (w - 1) / n);
+        return vertical ? [x + 1, a + 1, w - 2, e - a - 1] : [a + 1, y + 1, e - a - 1, h - 2];
+      }, pick2 = (e) => b.set(clip(Math.floor(vertical ? (e.y - y) / h * n : (e.x - x) / w * n), 0, n - 1)), st = this.zone({ id: b.id, x, y, w, h, title: b.def.long ?? b.def.name, text: b.def.info, down: pick2, drag: pick2 }), sel = clip(Math.round(b.get()), 0, n - 1);
+      this.rrect(x, y, w, h, 4, null, st.hover ? mixHex(t.track, t.text, 0.35) : t.track);
+      for (let i = 0; i < n; i++) {
+        let [cx, cy, cw, ch] = cell(i);
+        i === sel && this.rrect(cx, cy, cw, ch, 3, o.inactive ? mixHex(t.panel, t.sel, 0.5) : t.sel), this.text(this.fit(L[i], cw - 2), cx + cw / 2, cy + baselineOf(ch), i === sel ? t.selFg : o.inactive ? t.inactive : t.text, "center");
+      }
+    }
+    /** menu for an enum parameter, 15 high. Click opens the list (or press, drag, release); Shift-click steps on. */
+    menu(x, y, w, bind, o = {}) {
+      let b = this.bind(bind), t = this.t, L = b.def.labels ?? [], i = this.inter, st = this.zone({
+        id: b.id,
+        x,
+        y,
+        w,
+        h: 15,
+        title: b.def.long ?? b.def.name,
+        text: b.def.info,
+        down: (e) => {
+          let cur = Math.round(b.get());
+          if (e.shift) return b.set((cur + 1) % L.length);
+          let cols = Math.ceil(L.length / 10), rows = Math.ceil(L.length / cols), pw = w;
+          for (let s of L) pw = Math.max(pw, Math.ceil(this.measure(s)) + 14);
+          let r = cur % rows, c2 = Math.floor(cur / rows);
+          i.popup = {
+            id: b.id,
+            labels: L,
+            value: cur,
+            cols,
+            rows,
+            w: pw,
+            hot: -1,
+            moved: !1,
+            set: b.set,
+            x: clip(x - c2 * pw, 2, Math.max(2, this.w - pw * cols - 2)),
+            y: clip(y - 1 - r * 15, 2, HEIGHT - rows * 15 - 4)
+          };
+        },
+        drag: (e) => this.popupMove(e.x, e.y),
+        up: () => {
+          i.popup && i.popup.moved && this.popupPick();
+        }
+      });
+      this.rrect(x, y, w, 15, 3, t.field);
+      let c = this.tone(t.text, o, st);
+      this.text(this.fit(pText(b.def, b.get()), w - 17), x + 5, y + 11, c, "left"), this.fillPoly([x + w - 11, y + 6, x + w - 5, y + 6, x + w - 8, y + 9.5], o.inactive ? t.inactive : t.label);
+    }
+    popupMove(x, y) {
+      let p = this.inter.popup;
+      if (!p) return;
+      let c = Math.floor((x - p.x) / p.w), r = Math.floor((y - p.y - 1) / 15), k = c * p.rows + r, hot = c >= 0 && c < p.cols && r >= 0 && r < p.rows && k < p.labels.length ? k : -1;
+      hot !== p.value && hot >= 0 && (p.moved = !0), p.hot = hot;
+    }
+    popupPick() {
+      let p = this.inter.popup;
+      this.inter.popup = null, p && p.hot >= 0 && p.set(p.hot);
+    }
+    /** drawn last, on top of everything (called by the frame) */
+    drawPopup() {
+      let p = this.inter.popup;
+      if (!p) return;
+      let t = this.t, W3 = p.w * p.cols, H2 = p.rows * 15 + 2;
+      this.rrect(p.x, p.y, W3, H2, 3, t.field), this.rrect(p.x, p.y, W3, H2, 3, null, t.track);
+      for (let k = 0; k < p.labels.length; k++) {
+        let x = p.x + Math.floor(k / p.rows) * p.w, y = p.y + 1 + k % p.rows * 15, hot = k === p.hot;
+        hot && this.rect(x + 1, y, p.w - 2, 15, t.sel), k === p.value && this.rect(x + 4, y + 6, 3, 3, hot ? t.selFg : t.accent), this.text(p.labels[k], x + 10, y + 11, hot ? t.selFg : t.text);
+      }
+    }
+    /** topmost zone under the mouse */
+    hit(x, y) {
+      for (let i = this.zones.length - 1; i >= 0; i--) {
+        let z = this.zones[i];
+        if (x >= z.x && y >= z.y && x < z.x + z.w && y < z.y + z.h) return z;
+      }
+      return null;
+    }
+  };
+
+  // devices/hocket/proto/frame/worklet.ts
+  var Player = class {
+    engine;
+    chain;
+    post;
+    sinceView = 0;
+    every;
+    first = !0;
+    constructor(sr, setup, post2) {
+      this.engine = new Engine(core, dsp, sr, setup), this.chain = new Chain(sr), this.post = post2, this.every = sr / 30;
+    }
+    message(m) {
+      let e = this.engine;
+      m.t === "state" ? e.setState(m.state) : m.t === "params" ? e.setParams(m.params) : m.t === "host" ? e.setHost(m.host) : m.t === "volume" ? this.chain.volume = m.v : m.t === "play" ? (this.chain.start(e.sr * (this.first ? 0.6 : 0.01)), this.first = !1, e.play(m.from ?? 0)) : m.t === "stop" && (e.stop(), this.view());
+    }
+    render(L, R, n) {
+      this.engine.process(L, R, n), this.chain.process(L, R, n), this.sinceView += n, this.sinceView >= this.every && (this.sinceView = 0, this.view());
+    }
+    view() {
+      let e = this.engine;
+      e.snapshot(), this.post({ t: "view", beat: e.beat, playing: e.playing, voices: e.voices.slice(), disp: e.disp.slice(), notes: e.fresh.length, peak: this.chain.peak, gr: this.chain.gr, bad: this.chain.bad }), e.fresh.length = 0, this.chain.peak = 0, this.chain.gr = 1;
+    }
+  };
+  if (typeof registerProcessor == "function") {
+    class P extends AudioWorkletProcessor {
+      player;
+      constructor(o) {
+        super();
+        let port = this.port;
+        this.player = new Player(sampleRate, o.processorOptions.setup, (m) => port.postMessage(m));
+        for (let m of o.processorOptions.first ?? []) this.player.message(m);
+        port.onmessage = (ev) => this.player.message(ev.data);
+      }
+      process(_in, out) {
+        let o = out[0];
+        return this.player.render(o[0], o[1] ?? o[0], o[0].length), !0;
+      }
+    }
+    registerProcessor("hocket", P);
+  }
+
+  // devices/hocket/proto/frame/page.ts
+  var $ = (id) => document.getElementById(id), q = new URLSearchParams(location.search), only = q.get("face") === "1", W2 = face.width, start = setupOf(core, q.get("scene") ?? void 0), defs = {};
+  for (let d of core.params) defs[d.id] = d;
+  var blank = () => Array.from({ length: core.voices }, () => ({ on: !1, degree: 0, midi: 0, start: -1, len: 0, vel: 0, age: 0 })), view = {
+    s: start.state,
+    c: null,
+    p: start.params,
+    host: start.host,
+    ui: face.ui ? face.ui() : {},
+    defs,
+    dark: !0,
+    playing: !1,
+    beat: 0,
+    step: -1,
+    grid: 0.25,
+    loop: 4,
+    voices: blank(),
+    disp: new Float32Array(dsp.displaySize),
+    notes: [],
+    checks: [],
+    set(id, v) {
+      let d = defs[id];
+      if (!d) throw new Error(`no parameter "${id}"`);
+      let x = pClamp(d, v);
+      view.p[id] !== x && (view.p[id] = x, changed("params"));
+    },
+    edit(fn) {
+      let s = structuredClone(view.s);
+      fn(s), view.s = s, changed("state");
+    },
+    info(title, text = "") {
+      faceInfo = title === null ? null : [title, text], showInfo();
+    },
+    redraw: () => redraw()
+  }, ctx2 = () => ({ p: view.p, host: view.host });
+  function compile() {
+    view.c = core.compile(view.s, ctx2()), view.grid = core.grid(view.c, ctx2()), view.loop = core.loop(view.c, ctx2()), view.notes = enumerate(core, view.c, ctx2(), Math.min(view.loop, 512)), view.checks = runChecks(core, view.c, ctx2(), view.notes);
+  }
+  var dirty = /* @__PURE__ */ new Set(), frozen = null;
+  function changed(what) {
+    dirty.add(what), compile(), redraw();
+  }
+  function flush() {
+    dirty.size && (dirty.has("state") && send({ t: "state", state: view.s }), dirty.has("params") && send({ t: "params", params: { ...view.p } }), dirty.has("host") && send({ t: "host", host: structuredClone(view.host) }), dirty.clear(), !view.playing && frozen !== null && freeze(frozen, 4), chrome());
+  }
+  var raf = 0;
+  function redraw() {
+    raf || (raf = requestAnimationFrame(frame));
+  }
+  function frame() {
+    raf = 0, flush();
+    for (let s of surfaces) s.draw();
+  }
+  function freeze(beat, prelude = 16) {
+    frozen = beat;
+    let e = new Engine(core, dsp, 48e3, structuredClone({ state: view.s, params: view.p, host: view.host })), from = Math.max(0, beat - prelude);
+    e.play(from);
+    let n = Math.round((beat - from) * 60 * 48e3 / view.host.bpm), L = new Float32Array(512), R = new Float32Array(512);
+    for (let i = 0; i < n; i += 512) e.process(L, R, Math.min(512, n - i));
+    e.snapshot(), take(beat, e.voices, e.disp);
+  }
+  function take(beat, voices2, disp) {
+    view.beat = beat, view.step = beat > 0 || view.playing || frozen !== null ? Math.floor(beat / view.grid + 1e-6) : -1;
+    for (let i = 0; i < core.voices; i++) {
+      let o = i * VW, v = view.voices[i];
+      v.on = voices2[o] > 0, v.degree = voices2[o + 1], v.midi = voices2[o + 2], v.start = voices2[o + 3], v.len = voices2[o + 4], v.vel = voices2[o + 5], v.age = v.start < 0 ? 1e9 : beat - v.start;
+    }
+    view.disp.set(disp);
+  }
+  function rest() {
+    view.beat = 0, view.step = -1, view.voices = blank(), view.disp.fill(0);
+  }
+  var inter = newInter(), faceInfo = null, hoverZone = null, Surface = class {
+    cv;
+    kit;
+    zoom;
+    zone = null;
+    down = !1;
+    last = { x: 0, y: 0 };
+    from = { x: 0, y: 0 };
+    lastDown = { t: -1e9, x: 0, y: 0 };
+    constructor(cv, zoom) {
+      this.cv = cv, this.zoom = zoom, this.kit = new Kit(cv.getContext("2d", { alpha: !1 }), view, W2, inter), cv.style.width = W2 * zoom + "px", cv.style.height = HEIGHT * zoom + "px", cv.addEventListener("pointerdown", (e) => this.onDown(e)), cv.addEventListener("pointermove", (e) => this.onMove(e)), cv.addEventListener("pointerup", (e) => this.onUp(e)), cv.addEventListener("pointercancel", (e) => this.onUp(e)), cv.addEventListener("pointerleave", () => {
+        this.down || (inter.hover = null, hoverZone = null, this.toFace(this.ev("out", this.last.x, this.last.y)), showInfo(), redraw());
+      }), cv.addEventListener("contextmenu", (e) => e.preventDefault());
+    }
+    draw() {
+      let s = (devicePixelRatio || 1) * this.zoom, cw = Math.round(W2 * s), ch = Math.round(HEIGHT * s);
+      (this.cv.width !== cw || this.cv.height !== ch) && (this.cv.width = cw, this.cv.height = ch);
+      let g = this.kit.g;
+      g.setTransform(s, 0, 0, s, 0, 0), g.globalAlpha = 1, this.kit.t = view.dark ? DARK : LIGHT, this.kit.zones = [], this.kit.background(), face.draw(this.kit, view), this.kit.drawPopup();
+    }
+    ev(type, x, y, e) {
+      return { type, x, y, x0: this.from.x, y0: this.from.y, dx: x - this.last.x, dy: y - this.last.y, shift: !!e?.shiftKey, alt: !!e?.altKey, cmd: !!(e?.metaKey || e?.ctrlKey) };
+    }
+    at(e) {
+      let b = this.cv.getBoundingClientRect();
+      return { x: (e.clientX - b.left) / this.zoom, y: (e.clientY - b.top) / this.zoom };
+    }
+    toFace(m) {
+      face.mouse && face.mouse(m, view);
+    }
+    onDown(e) {
+      if (e.button !== 0) return;
+      let { x, y } = this.at(e);
+      try {
+        this.cv.setPointerCapture(e.pointerId);
+      } catch {
+      }
+      if (inter.popup)
+        return this.kit.popupMove(x, y), inter.popup.hot >= 0 ? this.kit.popupPick() : inter.popup = null, redraw();
+      let twice = e.timeStamp - this.lastDown.t < 320 && Math.abs(x - this.lastDown.x) < 4 && Math.abs(y - this.lastDown.y) < 4;
+      this.lastDown = { t: twice ? -1e9 : e.timeStamp, x, y }, this.down = !0, this.from = { x, y }, this.last = { x, y };
+      let z = this.zone = this.kit.hit(x, y), type = twice ? "dbl" : "down", m = this.ev(type, x, y, e);
+      z ? (inter.active = z.id, twice && z.dbl ? z.dbl(m) : z.down?.(m)) : this.toFace(m), redraw();
+    }
+    onMove(e) {
+      let { x, y } = this.at(e), m = this.ev(this.down ? "drag" : "move", x, y, e);
+      if (this.down)
+        this.zone ? this.zone.drag?.(m) : this.toFace(m);
+      else if (inter.popup) this.kit.popupMove(x, y);
+      else {
+        let z = this.kit.hit(x, y);
+        hoverZone = z, inter.hover = z ? z.id : null, z?.move?.(m), z || this.toFace(m), showInfo();
+      }
+      this.last = { x, y }, redraw();
+    }
+    onUp(e) {
+      if (!this.down) return;
+      let { x, y } = this.at(e), m = this.ev("up", x, y, e);
+      this.zone ? this.zone.up?.(m) : this.toFace(m), this.down = !1, this.zone = null, inter.active = null, redraw();
+    }
+  }, surfaces = only ? [new Surface($("only"), 1)] : [new Surface($("face1"), 1), new Surface($("face2"), 2)], ac = null, post = null, path = "none", sleepTimer = 0, send = (m) => post?.(m), initial = () => structuredClone({ state: view.s, params: view.p, host: view.host });
+  async function makeNode(a, first, onMsg) {
+    try {
+      if (q.get("audio") === "script") throw new Error("asked for by ?audio=script");
+      let url = URL.createObjectURL(new Blob([`(() => {
+  // devices/hocket/proto/frame/util.ts
+  var BASE_MIDI = 48;
+  function degreeToMidi(degree, octave, host) {
+    let n = host.scale.length, d = Math.round(degree), o = Math.floor(d / n);
+    return BASE_MIDI + host.root + host.scale[d - o * n] + 12 * (o + octave);
+  }
+  var clip = (x, lo, hi) => x < lo ? lo : x > hi ? hi : x;
+  var mtof = (m) => 440 * Math.pow(2, (m - 69) / 12);
+  var fixdenorm = (x) => x < 1e-18 && x > -1e-18 ? 0 : x, t60 = (n) => Math.exp(-6.907755278982137 / Math.max(1, n)), smoothK = (ms, sr) => 1 - Math.exp(-1e3 / (Math.max(0.01, ms) * sr)), TWO_PI = 6.283185307179586;
+
+  // devices/hocket/proto/lasso/geom.ts
+  var DIRS = [[1, 0], [3, 1], [2, 1], [4, 3], [1, 1], [3, 4], [1, 2], [1, 3], [0, 1], [-1, 3], [-1, 2], [-3, 4], [-1, 1], [-4, 3], [-2, 1], [-3, 1]];
+  function family(dir, pitch, shift) {
+    let [a, b] = DIRS[dir], len = Math.hypot(a, b), nx = -b / len, ny = -a / len;
+    (ny > 0 || ny === 0 && nx < 0) && (nx = -nx, ny = -ny);
+    let st = steep(dir), d = pitch * Math.abs(st ? nx : ny);
+    return { nx, ny, d, off: 0.5 + (st ? -shift * nx : shift * ny) / d };
+  }
+  var steep = (dir) => Math.abs(DIRS[dir][1]) > Math.abs(DIRS[dir][0]), heightOf = (f, x, y) => (x * f.nx + y * f.ny) / f.d + f.off;
+  function length(p) {
+    let l = 0;
+    for (let i = 0; i < p.length; i++) l += Math.hypot(p[(i + 1) % p.length][0] - p[i][0], p[(i + 1) % p.length][1] - p[i][1]);
+    return l;
+  }
+  function spline(c, per = 16) {
+    let n = c.length, out = [], D = (a, b) => Math.max(1e-6, Math.sqrt(Math.hypot(a[0] - b[0], a[1] - b[1])));
+    for (let i = 0; i < n; i++) {
+      let p = [c[(i + n - 1) % n], c[i], c[(i + 1) % n], c[(i + 2) % n]], t0 = 0, t1 = t0 + D(p[0], p[1]), t2 = t1 + D(p[1], p[2]), t3 = t2 + D(p[2], p[3]);
+      for (let k = 0; k < per; k++) {
+        let t = t1 + (t2 - t1) * k / per, L = (a, b, ta, tb) => [0, 1].map((j) => (a[j] * (tb - t) + b[j] * (t - ta)) / (tb - ta)), a1 = L(p[0], p[1], t0, t1), a2 = L(p[1], p[2], t1, t2), a3 = L(p[2], p[3], t2, t3);
+        out.push(L(L(a1, a2, t0, t2), L(a2, a3, t1, t3), t1, t2));
+      }
+    }
+    return out;
+  }
+  function crossings(p, fam) {
+    let n = p.length, L = length(p), out = [], acc = 0;
+    for (let i = 0; i < n; i++) {
+      let a = p[i], b = p[(i + 1) % n], dx = b[0] - a[0], dy = b[1] - a[1], sl = Math.hypot(dx, dy);
+      if (sl > 0) for (let v = 0; v < fam.length; v++) {
+        let f = fam[v], fa = heightOf(f, a[0], a[1]), fb = heightOf(f, b[0], b[1]), ia = Math.floor(fa), ib = Math.floor(fb);
+        if (ia === ib) continue;
+        let up = ib > ia, ang = Math.abs((dx * f.nx + dy * f.ny) / sl);
+        for (let k = up ? ia + 1 : ia; up ? k <= ib : k > ib; k += up ? 1 : -1) {
+          let t = Math.min(1, Math.max(0, (k - fa) / (fb - fa)));
+          out.push({ u: (acc + sl * t) / L, voice: v, dir: up ? 1 : -1, h: up ? k : k - 1, x: a[0] + dx * t, y: a[1] + dy * t, angle: ang });
+        }
+      }
+      acc += sl;
+    }
+    return out.sort((a, b) => a.u - b.u || a.voice - b.voice), out;
+  }
+  function prune(c, p, fam, eps = 1.5) {
+    let list = c.slice(), n = p.length;
+    for (let v = 0; v < fam.length; v++) for (let again = !0; again; ) {
+      again = !1;
+      let own = list.filter((q) => q.voice === v);
+      for (let i = 0; i < own.length && own.length >= 2; i++) {
+        let a = own[i], b = own[(i + 1) % own.length];
+        if (a.dir === b.dir) continue;
+        let line = a.dir > 0 ? a.h : a.h + 1, deep = 0, i0 = Math.ceil(a.u * n), span = Math.ceil((b.u - a.u + 1) % 1 * n);
+        for (let k = 0; k < span; k++) {
+          let q = p[(i0 + k) % n];
+          deep = Math.max(deep, Math.abs(heightOf(fam[v], q[0], q[1]) - line) * fam[v].d);
+        }
+        if (!(deep >= eps)) {
+          list = list.filter((q) => q !== a && q !== b), again = !0;
+          break;
+        }
+      }
+    }
+    return list;
+  }
+  function quantise(u, S) {
+    let n = u.length, val = [], cnt = [];
+    for (let i = 0; i < n; i++) {
+      let v = u[i] * S - i, c = 1;
+      for (; val.length && val[val.length - 1] > v; ) {
+        let c0 = cnt.pop();
+        v = (v * c + val.pop() * c0) / (c + c0), c += c0;
+      }
+      val.push(v), cnt.push(c);
+    }
+    let out = [];
+    for (let b = 0; b < val.length; b++) {
+      let t = Math.min(S - n, Math.max(0, Math.round(val[b])));
+      for (let k = 0; k < cnt[b]; k++) out.push(t + out.length);
+    }
+    return out;
+  }
+  function match(a, b) {
+    let n = a.length, m = b.length, out = new Array(n).fill(-1);
+    if (!n || !m) return out;
+    let W = m + 1, best = new Float64Array((n + 1) * W).fill(1e18), how = new Int8Array((n + 1) * W);
+    for (let j2 = 0; j2 <= m; j2++) (j2 === 0 || n <= m) && (best[j2] = 0);
+    for (let i2 = 0; i2 <= n; i2++) (i2 === 0 || n > m) && (best[i2 * W] = 0);
+    for (let i2 = 1; i2 <= n; i2++) for (let j2 = 1; j2 <= m; j2++) {
+      let d = a[i2 - 1] - b[j2 - 1], v = best[(i2 - 1) * W + j2 - 1] + d * d, h = 1, s = n <= m ? best[i2 * W + j2 - 1] : best[(i2 - 1) * W + j2];
+      s < v && (v = s, h = 2), best[i2 * W + j2] = v, how[i2 * W + j2] = h;
+    }
+    let i = n, j = m;
+    for (; i > 0 && j > 0; )
+      how[i * W + j] === 1 ? out[--i] = --j : n <= m ? j-- : i--;
+    return out;
+  }
+  function chord(f, x, y) {
+    if (Math.abs(x) > 584 / 2 || Math.abs(y) > 160 / 2) return null;
+    let tx = -f.ny, ty = f.nx, lo = -1e9, hi = 1e9;
+    for (let [p, t, h] of [[x, tx, 584 / 2], [y, ty, 160 / 2]]) {
+      if (Math.abs(t) < 1e-9) continue;
+      let a = (-h - p) / t, b = (h - p) / t;
+      lo = Math.max(lo, Math.min(a, b)), hi = Math.min(hi, Math.max(a, b));
+    }
+    return { len: hi - lo, at: hi > lo ? -lo / (hi - lo) : 0.5 };
+  }
+
+  // devices/hocket/proto/lasso/scenes.ts
+  function pts(a) {
+    let out = [];
+    for (let i = 0; i < a.length; i += 2) out.push([a[i], a[i + 1]]);
+    return out;
+  }
+  var SCENES = {
+    bean: {
+      note: "The start. Two parts, each with a flipped answer: 16 bars.",
+      t: 5.3,
+      host: { bpm: 112, root: 2, scaleName: "Dorian" },
+      params: { lap: 4, answer: 1 },
+      state: {
+        rope: pts([92.9, 45.7, 87.4, 44.2, 81.9, 42.7, 76.4, 41.2, 70.9, 39.8, 65.4, 38.4, 59.7, 37.1, 54.2, 36, 48.4, 34.9, 42.8, 34.2, 36.9, 33.7, 31.1, 33.6, 25.2, 33.9, 19.5, 34.5, 13.8, 35.5, 8.1, 36.6, 2.6, 38, -3, 39.4, -8.4, 41, -13.8, 42.6, -19.2, 44.4, -24.6, 46, -30, 47.8, -35.2, 49.5, -40.7, 51.2, -46, 52.9, -51.6, 54.3, -57.1, 55.8, -62.7, 57, -68.4, 58, -74.1, 58.8, -79.9, 59, -85.8, 58.8, -91.5, 57.9, -97.1, 56.6, -102.4, 54.9, -107.7, 52.9, -112.6, 50.6, -117.6, 48.3, -122.2, 45.7, -126.9, 43, -131.2, 40.1, -135.4, 37.1, -139.5, 33.9, -143.2, 30.6, -146.7, 27, -149.9, 23.4, -152.5, 19.5, -154.6, 15.5, -156, 11.2, -156.1, 6.8, -155.5, 2.5, -154.4, -1.8, -152.7, -5.9, -150.7, -10.1, -148.4, -14, -145.8, -18, -143.1, -21.8, -140.1, -25.5, -136.9, -29.2, -133.6, -32.8, -130, -36.3, -126.1, -39.5, -122.1, -42.7, -117.7, -45.6, -113.1, -48.3, -108.1, -50.5, -102.6, -52, -96.9, -52.5, -91.1, -52.3, -85.3, -51.3, -79.8, -50, -74.4, -48.4, -69, -46.6, -63.7, -44.7, -58.5, -42.8, -53.4, -40.8, -48.2, -38.8, -42.9, -36.8, -37.7, -34.8, -32.4, -33, -27, -31.4, -21.6, -29.8, -16, -28.4, -10.4, -27.4, -4.5, -27, 1.4, -27, 7.1, -27.7, 12.8, -28.8, 18.3, -30.2, 23.5, -32, 28.8, -34, 33.8, -36.3, 38.8, -38.5, 43.7, -40.9, 48.6, -43.2, 53.6, -45.6, 58.7, -47.8, 63.6, -50, 68.9, -52, 74.3, -53.8, 79.8, -55.1, 85.5, -55.9, 91.4, -56.1, 97.1, -55.4, 102.8, -54.4, 108.3, -53, 113.7, -51.3, 119, -49.4, 124.1, -47.4, 129, -45.1, 134, -42.7, 138.6, -40.1, 143.3, -37.4, 147.6, -34.6, 151.8, -31.6, 155.9, -28.3, 159.6, -25, 162.9, -21.4, 165.8, -17.6, 167.9, -13.6, 169.2, -9.3, 169.6, -4.9, 169.5, -0.6, 168.9, 3.7, 168, 8.1, 166.8, 12.3, 165.3, 16.6, 163.5, 20.7, 161.6, 24.8, 159.3, 28.8, 156.6, 32.7, 153.8, 36.5, 150.6, 40.2, 147, 43.6, 142.8, 46.7, 138, 49.2, 132.8, 50.7, 126.9, 51.4, 121.1, 51.3, 115.4, 50.6, 109.7, 49.6, 104, 48.4, 98.4, 47.2]),
+        marks: {},
+        pins: [[63, 53], [-24, 36]],
+        fam: [{ dir: 0, pitch: 51, shift: -10, role: 2, home: -12, on: !0, zero: 0 }, { dir: 3, pitch: 63, shift: 0, role: 0, home: -5, on: !0, zero: -1 }, { dir: 13, pitch: 67, shift: -32, role: 0, home: 0, on: !0, zero: -1 }, { dir: 7, pitch: 75, shift: -17, role: 0, home: 4, on: !0, zero: 0 }, { dir: 9, pitch: 81, shift: 26, role: 0, home: 8, on: !0, zero: -1 }]
+      }
+    },
+    still: {
+      note: "About five notes per bar, long lines, much air. Four parts.",
+      t: 9.3,
+      host: { bpm: 84, root: 9, scaleName: "Minor" },
+      params: { lap: 4, ring: 2.2, pick: 0.3 },
+      state: {
+        rope: pts([-64, 67.4, -71.1, 68.2, -78.3, 69, -85.6, 69.6, -92.9, 70, -100, 70.3, -107.3, 70.4, -114.6, 70.3, -121.9, 69.9, -129.2, 69.4, -136.4, 68.8, -143.6, 68, -150.8, 67.2, -157.8, 66.1, -165, 64.9, -172, 63.6, -178.9, 62, -185.8, 60.2, -192.4, 58.1, -198.7, 55.6, -204, 52.2, -207.4, 47.7, -208.7, 42.8, -208.4, 37.4, -206.5, 32.3, -202.2, 29.1, -195.9, 29.1, -189.3, 31.5, -183.2, 34.7, -177.4, 37.7, -171.7, 40.9, -165.9, 44, -160, 47, -154, 49.9, -147.8, 52.5, -141.2, 54.8, -134.3, 56.4, -127.2, 57, -119.9, 56.8, -112.7, 56, -105.7, 54.7, -98.7, 53.1, -91.9, 51.2, -85.3, 49.1, -79, 46.6, -72.6, 44.1, -66.6, 41.2, -60.8, 38.2, -55.2, 35, -50.1, 31.3, -45.8, 27.2, -42.3, 22.7, -39.2, 18.1, -36.4, 13.3, -33.7, 8.5, -31.2, 3.7, -28.3, -1, -25.2, -5.6, -21.6, -10.1, -17.3, -14.2, -12.6, -18, -7.6, -21.8, -2.4, -25.5, 2.7, -29, 8.1, -32.5, 13.6, -35.7, 19.4, -38.9, 25.2, -42, 31.3, -44.7, 37.7, -47.3, 44.1, -49.6, 50.9, -51.5, 57.9, -52.9, 65.1, -53.9, 72.4, -54.3, 79.7, -54.3, 86.8, -54.1, 94.1, -53.6, 101.3, -52.8, 108.4, -51.8, 115.4, -50.4, 122.4, -49, 129.3, -47.3, 136.1, -45.4, 142.7, -43.2, 149, -40.8, 155.1, -38, 160.9, -35, 166.5, -31.5, 171.7, -28, 176.7, -24.3, 181.4, -20.4, 186, -16.4, 190.2, -12.2, 193.9, -7.7, 196.6, -2.9, 196.7, 2, 193.5, 6.3, 187.8, 9.7, 181.4, 12.3, 174.6, 14.2, 167.5, 15.2, 160.5, 14.7, 154.3, 12.3, 149.3, 8.5, 145, 4.3, 140.9, 0, 136.8, -4.2, 132.2, -8.2, 127, -11.7, 121.1, -14.7, 114.9, -17.3, 108.4, -19.8, 101.9, -21.9, 95, -23.7, 88, -25, 80.7, -25.3, 73.7, -24.1, 67.6, -21.4, 62.6, -17.7, 58.5, -13.5, 54.5, -9.1, 50.9, -4.7, 47.3, -0.3, 43.3, 4.1, 39.2, 8.3, 34.8, 12.4, 30.5, 16.4, 26.3, 20.7, 22.3, 24.9, 18.2, 29.2, 14, 33.3, 9.7, 37.5, 5.3, 41.5, 0.4, 45.3, -4.7, 48.9, -10.4, 52.3, -16.3, 55.1, -22.7, 57.7, -29.3, 59.9, -36, 61.8, -42.9, 63.5, -49.8, 65, -56.8, 66.2]),
+        marks: {},
+        pins: [[23, 58], [-94, 58], [-26, 67], [-138, 66]],
+        fam: [{ dir: 0, pitch: 75, shift: 25, role: 2, home: -12, on: !0, zero: 0 }, { dir: 2, pitch: 119, shift: 18, role: 0, home: -7, on: !0, zero: 0 }, { dir: 14, pitch: 127, shift: 3, role: 0, home: -2, on: !0, zero: -1 }, { dir: 7, pitch: 131, shift: 56, role: 0, home: 2, on: !0, zero: 1 }, { dir: 9, pitch: 139, shift: 63, role: 0, home: 6, on: !0, zero: -1 }]
+      }
+    },
+    dance: {
+      note: "Ten short notes per bar. Four parts share one rhythm.",
+      t: 6.3,
+      host: { bpm: 126, root: 4, scaleName: "Minor Pentatonic" },
+      params: { lap: 4, ring: 1.2, pick: 0.6 },
+      state: {
+        rope: pts([208.3, 30.3, 203.9, 36.1, 197.6, 40.9, 189.9, 44.3, 181.1, 46.4, 172.1, 47.5, 163, 48.2, 153.9, 48.4, 144.6, 48.3, 135.5, 48.2, 126.4, 47.9, 117.1, 47.6, 108, 47.3, 98.9, 47, 89.6, 46.8, 80.5, 46.8, 71.4, 46.9, 62.1, 47, 53, 47.1, 43.8, 47.1, 34.6, 47.1, 25.5, 47, 16.3, 46.9, 7.1, 46.8, -2, 46.6, -11.2, 46.5, -20.4, 46.4, -29.5, 46.1, -38.7, 45.9, -47.9, 45.6, -57, 45.4, -66.2, 45, -75.4, 44.7, -84.5, 44.4, -93.7, 44, -102.9, 43.7, -112, 43.2, -121.1, 43, -130.4, 42.9, -139.5, 43.1, -148.6, 43.4, -157.9, 43.7, -167, 43.8, -176.1, 43.8, -185.4, 43.5, -194.5, 42.5, -203, 40.1, -209.7, 35.9, -213.6, 30.1, -215.1, 23.5, -215.2, 16.8, -214.7, 10.3, -213.6, 3.7, -212.1, -2.8, -210.2, -9.3, -208, -15.7, -205.2, -22, -202.2, -28.2, -198.6, -34.3, -193.9, -40, -187.2, -44.4, -178.9, -46.7, -169.6, -46.9, -160.6, -45.4, -153.2, -41.7, -148.5, -36.3, -145.7, -29.9, -143.7, -23.4, -142, -16.9, -140.2, -10.4, -138.1, -3.9, -134.9, 2.3, -129.4, 7.2, -121.2, 9.9, -111.9, 10.3, -103.2, 8.4, -96.5, 4.2, -92.4, -1.6, -89.7, -8, -87.6, -14.4, -85.5, -20.9, -83.4, -27.4, -80.7, -33.7, -76.6, -39.6, -70.2, -44, -61.9, -46.3, -52.5, -46.7, -43.5, -45.4, -36, -41.9, -30.9, -36.6, -27.7, -30.3, -25.5, -23.9, -23.4, -17.5, -21.4, -11.1, -19, -4.6, -15.7, 1.6, -10.2, 6.7, -2.4, 9.6, 6.9, 10.4, 15.8, 8.7, 22.9, 5, 27.5, -0.6, 30.6, -6.9, 33.1, -13.3, 35.4, -19.7, 37.9, -26.1, 40.6, -32.5, 44.5, -38.4, 50.5, -43.2, 58.6, -45.9, 67.9, -46.7, 77, -45.8, 85, -42.9, 90.8, -38, 94.5, -31.9, 97.1, -25.6, 99.5, -19.2, 101.8, -12.8, 104.3, -6.4, 107.4, -0.1, 112.4, 5.3, 119.9, 8.5, 129, 9.2, 138.1, 7.9, 146.5, 5.2, 153.1, 0.9, 157.5, -4.9, 160.4, -11.2, 162.6, -17.5, 165, -24.1, 168.4, -30.4, 174, -35, 182.3, -36.4, 191.1, -34.6, 199.4, -31.4, 206.3, -27, 211.1, -21.5, 213.8, -15.3, 215, -8.6, 215.5, -2.1, 215.4, 4.5, 214.6, 11.1, 213.4, 17.6, 211.3, 24.1]),
+        marks: {},
+        pins: [[160, 26], [196, 44], [272, 8], [238, 29]],
+        fam: [{ dir: 0, pitch: 63, shift: 21, role: 2, home: 0, on: !0, zero: 0 }, { dir: 3, pitch: 79, shift: -28, role: 0, home: 5, on: !0, zero: -2 }, { dir: 13, pitch: 83, shift: -2, role: 0, home: 12, on: !0, zero: 0 }, { dir: 6, pitch: 85, shift: 6, role: 0, home: 16, on: !0, zero: -1 }, { dir: 10, pitch: 91, shift: -31, role: 0, home: 20, on: !0, zero: 1 }]
+      }
+    },
+    ground: {
+      note: "A knot. Few bass notes; each part is answered backwards.",
+      t: 7.3,
+      host: { bpm: 100, root: 0, scaleName: "Hirajoshi" },
+      params: { lap: 4, answer: 2, ring: 1.6, pick: 0.45 },
+      state: {
+        rope: pts([-72.6, 29.6, -72.4, 35.2, -71, 40.7, -68.4, 45.9, -64.8, 51, -60, 55.5, -54.4, 59.7, -47.8, 63.3, -40.8, 66.3, -33.2, 68.9, -25.2, 70.9, -17, 72.2, -8.6, 73.1, 0, 73.3, 8.6, 73.1, 17, 72.2, 25.2, 70.9, 33.2, 68.9, 40.8, 66.3, 47.8, 63.3, 54.4, 59.7, 60, 55.5, 64.8, 51, 68.4, 45.9, 71, 40.7, 72.4, 35.2, 72.6, 29.6, 71.8, 24.1, 70, 18.7, 67.4, 13.4, 64, 8.3, 60, 3.5, 55.2, -1.2, 50, -5.6, 44.4, -9.7, 38.4, -13.6, 32.2, -17.4, 25.6, -20.9, 18.8, -24.2, 11.6, -27.3, 4.4, -30.2, -3.2, -32.9, -10.8, -35.4, -18.6, -37.6, -26.4, -39.6, -34.6, -41.6, -42.6, -43.2, -51, -44.7, -59.2, -45.9, -67.6, -46.9, -76, -47.7, -84.6, -48.4, -93, -48.6, -101.6, -48.6, -110, -48.4, -118.6, -47.8, -127, -46.8, -135.2, -45.4, -143.2, -43.4, -150.8, -40.8, -157.4, -37.4, -162.8, -33.1, -165.6, -27.9, -165.6, -22.5, -162.8, -17.3, -158.2, -12.6, -152.6, -8.5, -146.2, -4.8, -139.2, -1.6, -132, 1.4, -124.4, 4, -116.8, 6.4, -108.8, 8.5, -100.8, 10.3, -92.6, 12, -84.4, 13.5, -76.2, 14.8, -67.8, 16, -59.4, 17, -51, 17.9, -42.6, 18.6, -34, 19.2, -25.6, 19.6, -17, 20, -8.6, 20.2, 0, 20.3, 8.6, 20.2, 17, 20, 25.6, 19.6, 34, 19.2, 42.6, 18.6, 51, 17.9, 59.4, 17, 67.8, 16, 76.2, 14.8, 84.4, 13.5, 92.6, 12, 100.8, 10.3, 108.8, 8.5, 116.8, 6.4, 124.4, 4, 132, 1.4, 139.2, -1.6, 146.2, -4.8, 152.6, -8.5, 158.2, -12.6, 162.8, -17.3, 165.6, -22.5, 165.6, -27.9, 162.8, -33.1, 157.4, -37.4, 150.8, -40.8, 143.2, -43.4, 135.2, -45.4, 127, -46.8, 118.6, -47.8, 110, -48.4, 101.6, -48.6, 93, -48.6, 84.6, -48.4, 76, -47.7, 67.6, -46.9, 59.2, -45.9, 51, -44.7, 42.6, -43.2, 34.6, -41.6, 26.4, -39.6, 18.6, -37.6, 10.8, -35.4, 3.2, -32.9, -4.4, -30.2, -11.6, -27.3, -18.8, -24.2, -25.6, -20.9, -32.2, -17.4, -38.4, -13.6, -44.4, -9.7, -50, -5.6, -55.2, -1.2, -60, 3.5, -64, 8.3, -67.4, 13.4, -70, 18.7, -71.8, 24.1]),
+        marks: {},
+        pins: [[41, 29], [-58, 20]],
+        fam: [{ dir: 0, pitch: 79, shift: 20, role: 2, home: -12, on: !0, zero: 0 }, { dir: 2, pitch: 111, shift: 53, role: 0, home: -5, on: !0, zero: -2 }, { dir: 14, pitch: 115, shift: 42, role: 0, home: 0, on: !0, zero: -1 }, { dir: 5, pitch: 121, shift: -12, role: 0, home: 7, on: !0, zero: -2 }, { dir: 11, pitch: 127, shift: 37, role: 0, home: 12, on: !0, zero: 1 }]
+      }
+    },
+    cadence: {
+      note: "Four places under a small eight: a chord progression of 16 bars.",
+      t: 10.3,
+      host: { bpm: 120, root: 5, scaleName: "Lydian" },
+      params: { lap: 4, answer: 0, ring: 1.2 },
+      state: {
+        rope: pts([-49.4, 25.4, -44.6, 23.2, -40, 21.1, -35.4, 18.9, -30.9, 16.5, -26.5, 14.2, -22, 11.8, -17.7, 9.4, -13.4, 7, -8.9, 4.6, -4.5, 2.3, 0, 0, 4.5, -2.3, 8.6, -4.8, 12.7, -7.3, 16.6, -10, 20.5, -12.6, 24.3, -15.4, 28.1, -18.1, 31.9, -20.7, 35.6, -23.5, 39.6, -26.1, 43.6, -28.6, 47.9, -31, 52.5, -33.4, 57.2, -35.5, 62.5, -37.2, 67.9, -38.5, 73.7, -39.5, 79.7, -40, 85.7, -40.2, 91.7, -40.2, 97.7, -40.1, 103.7, -39.8, 109.6, -39.3, 115.6, -38.6, 121.4, -37.8, 127.2, -36.9, 132.8, -35.8, 138.5, -34.6, 143.9, -33.1, 149.2, -31.4, 154, -29.3, 158.5, -27, 162.1, -24.3, 165.1, -21.3, 167.5, -18.1, 169.6, -14.7, 171, -11.4, 172.3, -8, 173.2, -4.6, 173.7, -1.1, 174, 2.3, 173.9, 5.9, 173.3, 9.3, 172.4, 12.7, 170.8, 16.1, 168.3, 19.3, 165, 22.1, 160.8, 24.6, 156.1, 26.7, 151.1, 28.6, 145.8, 30.3, 140.3, 31.7, 134.7, 33.1, 129.1, 34.2, 123.4, 35.3, 117.6, 36.1, 111.6, 36.8, 105.7, 37.4, 99.8, 37.8, 93.7, 37.9, 87.8, 37.9, 81.7, 37.5, 75.9, 36.7, 70.3, 35.5, 64.9, 33.9, 59.8, 32.1, 54.9, 30.1, 50.2, 27.9, 45.6, 25.7, 41.2, 23.3, 36.9, 20.9, 32.5, 18.5, 28.4, 16, 24.2, 13.5, 20, 11, 15.8, 8.6, 11.5, 6.1, 7.2, 3.7, 2.7, 1.3, -1.9, -0.9, -6.3, -3.3, -10.7, -5.7, -14.8, -8.2, -18.9, -10.7, -23, -13.3, -27.1, -15.8, -31.2, -18.3, -35.5, -20.7, -39.8, -23.2, -44.4, -25.4, -49.3, -27.5, -54.4, -29.3, -59.8, -30.7, -65.6, -31.7, -71.4, -32.4, -77.4, -32.8, -83.4, -33.1, -89.4, -33, -95.4, -32.8, -101.4, -32.3, -107.3, -31.6, -113, -30.5, -118.4, -29, -123.3, -27, -127.2, -24.4, -130.3, -21.4, -132.7, -18.3, -134.7, -15, -136.4, -11.6, -137.6, -8.2, -138.5, -4.8, -139, -1.3, -139.3, 2.2, -139.2, 5.6, -138.5, 9.1, -137.2, 12.5, -134.9, 15.7, -131.4, 18.5, -127.2, 20.9, -122.3, 23, -117.2, 24.9, -111.9, 26.4, -106.4, 27.8, -100.7, 29, -94.9, 30, -89.1, 30.7, -83.2, 31.2, -77.1, 31.4, -71.1, 31, -65.3, 30.2, -59.8, 28.9, -54.5, 27.2]),
+        marks: {},
+        pins: [[42, 29], [-91, 50], [-166, 45], [-99, 13]],
+        fam: [{ dir: 0, pitch: 43, shift: -17, role: 2, home: -12, on: !0, zero: 1 }, { dir: 3, pitch: 79, shift: 24, role: 0, home: -7, on: !0, zero: -2 }, { dir: 13, pitch: 83, shift: 10, role: 0, home: -3, on: !0, zero: 1 }, { dir: 7, pitch: 83, shift: 20, role: 0, home: 1, on: !0, zero: -1 }, { dir: 9, pitch: 89, shift: -8, role: 0, home: 8, on: !0, zero: 1 }]
+      }
+    },
+    spiral: {
+      note: "A band that winds in and comes back. Two parts of eight bars.",
+      t: 13.3,
+      host: { bpm: 118, root: 7, scaleName: "Mixolydian" },
+      params: { lap: 6, ring: 1.3 },
+      state: {
+        rope: pts([55.8, -42.2, 68, -39.5, 79.9, -36.1, 91.4, -32, 102.2, -26.9, 111.5, -20.4, 118, -12.3, 119.6, -3.3, 115.8, 5.4, 108, 12.7, 97.6, 18.4, 86.3, 22.7, 74.4, 26.1, 62.1, 28.7, 49.7, 30.6, 37, 31.8, 24.3, 32.5, 11.6, 32.7, -1.1, 32.2, -13.8, 31.2, -26.3, 29.5, -38.6, 27.1, -50.6, 23.7, -61.8, 18.7, -70.1, 11.7, -72.2, 3.1, -67.4, -5, -56.7, -9.9, -43.5, -10.5, -33.5, -8, -32.1, -3.4, -35.8, 2.9, -35, 10, -26.1, 15.7, -13.5, 19, -0.7, 20.5, 12, 21.1, 24.8, 20.9, 37.4, 19.8, 50, 17.7, 62.1, 14.6, 73.3, 9.9, 81.8, 3, 85.1, -5.4, 81.4, -13.9, 72.8, -20.8, 61.7, -25.8, 49.8, -29.5, 37.7, -32.2, 25.2, -34.3, 12.7, -35.7, 0, -36.6, -12.7, -36.9, -25.5, -36.7, -38.2, -36.1, -50.8, -34.9, -63.3, -33.2, -75.6, -30.9, -87.7, -28, -99.5, -24.2, -110.6, -19.6, -120.6, -13.6, -128.4, -6.2, -132.2, 2.6, -131, 11.7, -125.3, 20, -116.5, 26.9, -106.1, 32.5, -94.9, 37, -83.3, 40.8, -71.3, 43.9, -59, 46.4, -46.6, 48.5, -34, 50.1, -21.5, 51.4, -8.8, 52.2, 3.9, 52.7, 16.7, 52.8, 29.4, 52.6, 42.1, 52.1, 54.8, 51.1, 67.4, 49.8, 79.9, 48.1, 92.3, 46.1, 104.6, 43.6, 116.8, 40.6, 128.1, 36.6, 138.8, 31.4, 149, 25.7, 160.1, 21.3, 173.2, 19.4, 186.2, 20.6, 192.8, 24.6, 189, 30.3, 178.1, 35.9, 166.1, 40.6, 154.6, 44.7, 143, 48.4, 131, 51.7, 118.8, 54.4, 106.5, 56.8, 94.1, 58.8, 81.5, 60.6, 69, 62, 56.3, 63.1, 43.6, 63.8, 30.9, 64.3, 18.2, 64.5, 5.5, 64.5, -7.3, 64.1, -20, 63.5, -32.7, 62.5, -45.2, 61.2, -57.8, 59.6, -70.2, 57.7, -82.5, 55.4, -94.8, 52.6, -106.6, 49.4, -118.4, 45.7, -129.7, 41.3, -140.5, 36.3, -150.3, 30.3, -158.6, 23.1, -164.7, 14.8, -167.1, 5.7, -165.2, -3.4, -159.6, -11.8, -151.3, -19.1, -141.5, -25, -130.5, -29.9, -119.2, -34.1, -107.3, -37.7, -95.3, -40.5, -82.9, -42.9, -70.5, -44.9, -57.9, -46.4, -45.2, -47.5, -32.5, -48.2, -19.8, -48.5, -7.2, -48.5, 5.5, -48.1, 18.2, -47.3, 30.9, -46, 43.3, -44.3]),
+        marks: {},
+        pins: [[73, -57], [-29, -39]],
+        fam: [{ dir: 0, pitch: 79, shift: 17, role: 2, home: -12, on: !0, zero: 0 }, { dir: 4, pitch: 125, shift: -22, role: 0, home: -5, on: !0, zero: -1 }, { dir: 12, pitch: 131, shift: 60, role: 0, home: 0, on: !0, zero: 0 }, { dir: 8, pitch: 97, shift: 39, role: 0, home: 5, on: !0, zero: 1 }, { dir: 2, pitch: 119, shift: 7, role: 0, home: 10, on: !0, zero: -1 }]
+      }
+    }
+  };
+
+  // devices/hocket/proto/lasso/core.ts
+  var ANSWERS = ["None", "Flip", "Back", "Turn"], LAPS = [0, 1, 2, 3, 4, 6, 8], PACE = 185;
+  var KEEP_IN = 24, LONGLINE = 440, FINE = 3;
+  function fams(s) {
+    return s.fam.map((f) => family(f.dir, f.pitch, f.shift));
+  }
+  function ladderOf(host) {
+    return host.held.length ? [...new Set(host.held.map((m) => ((m - host.root) % 12 + 12) % 12))].sort((a, b) => a - b) : host.scale;
+  }
+  function toMidi(deg, ladder, root) {
+    let n = ladder.length, o = Math.floor(deg / n), m = BASE_MIDI + root + ladder[deg - o * n] + 12 * o;
+    for (; m > 103; ) m -= 12;
+    for (; m < 28; ) m += 12;
+    return m;
+  }
+  function nearest(semi, ladder) {
+    let n = ladder.length, best = 0, err = 1e9;
+    for (let d = -5 * n; d <= 6 * n; d++) {
+      let o = Math.floor(d / n), e = Math.abs(ladder[d - o * n] + 12 * o - semi);
+      e < err && (err = e, best = d);
+    }
+    return best;
+  }
+  function rung(role, h, ladder) {
+    if (role === 0) return h;
+    if (role === 1) return 2 * h;
+    let n = ladder.length, k = 1, err = 1e9;
+    for (let d = 1; d < n; d++) Math.abs(ladder[d] - 7) < err && (err = Math.abs(ladder[d] - 7), k = d);
+    let r = (k * h % n + n) % n;
+    return r > n / 2 && (r -= n), r;
+  }
+  function hung(s, pin, variant, x, y) {
+    let [px, py] = s.pins[pin], [sx, sy] = s.rope[0], ox = px + x, oy = py - y, put = ([a, b], fx, fy) => [(a - sx) * fx + ox, (b - sy) * fy + oy];
+    if (variant === 1) return s.rope.map((p) => put(p, -1, 1));
+    if (variant === 3) return s.rope.map((p) => put(p, -1, -1));
+    let r = s.rope.map((p) => put(p, 1, 1));
+    return variant === 2 ? [r[0], ...r.slice(1).reverse()] : r;
+  }
+  function push(p) {
+    let back = (lo, hi, half) => {
+      let need = Math.min(KEEP_IN, hi - lo);
+      return Math.max(0, -half + need - hi) - Math.max(0, lo - half + need);
+    }, xs = p.map((q) => q[0]), dx = back(Math.min(...xs), Math.max(...xs), 584 / 2), ys = p.filter((q) => Math.abs(q[0] + dx) <= 584 / 2).map((q) => q[1]);
+    return [dx, ys.length ? back(Math.min(...ys), Math.max(...ys), 160 / 2) : 0];
+  }
+  function hang(s, pin, variant, x, y) {
+    let p = hung(s, pin, variant, x, y), [dx, dy] = push(p);
+    return dx || dy ? p.map(([a, b]) => [a + dx, b + dy]) : p;
+  }
+  function bars(s, x) {
+    return LAPS[x.p.lap] || Math.max(1, Math.round(length(s.rope) / PACE));
+  }
+  var ringSteps = (size) => 1.1 + 5 * Math.pow(size, 1.2);
+  function walk(path, fam) {
+    let nth = {};
+    return prune(crossings(path, fam), path, fam).map((c) => {
+      let id = \`\${c.voice}.\${c.dir > 0 ? c.h : c.h + 1}.\${c.dir}\`;
+      return nth[id] = (nth[id] ?? -1) + 1, { ...c, out: Math.abs(c.x) > 584 / 2 || Math.abs(c.y) > 160 / 2, key: \`\${id}.\${nth[id]}\` };
+    });
+  }
+  function rhythm(cr, S, marks) {
+    let inn = cr.filter((c) => !c.out), base = quantise(inn.map((c) => c.u), S), step = base.slice();
+    return inn.forEach((c, i) => {
+      let d = marks[c.key]?.d;
+      if (!d) return;
+      let lo = i ? step[i - 1] + 1 : 0, hi = i + 1 < step.length ? step[i + 1] - 1 : S - 1;
+      step[i] = Math.max(lo, Math.min(hi, base[i] + d));
+    }), inn.map((c, i) => ({ key: c.key, base: base[i], step: step[i], off: !!marks[c.key]?.off, hand: step[i] !== base[i] || !!marks[c.key]?.off }));
+  }
+  function makeLap(path, fam, S, s, x, ladder, home, beat) {
+    let cr = walk(path, fam), inn = cr.filter((c) => !c.out), own = beat ?? rhythm(cr, S, s.marks), to = beat ? match(inn.map((c) => c.u * S), own.map((q) => q.base)) : inn.map((_, i) => i), n = -1, ev = cr.map((c) => {
+      let v = c.voice, slot = c.out ? void 0 : own[to[++n]], deg = home[v] + rung(s.fam[v].role, c.h - s.fam[v].zero, ladder), f = chord(fam[v], c.x, c.y), size = f ? Math.min(1, f.len / LONGLINE) : 0, at = f ? f.at : 0.5, pan = Math.min(1, Math.max(-1, c.x / (584 / 2))), vel = Math.min(1, 0.22 + 0.78 * Math.pow(c.angle, 1.4));
+      return {
+        step: slot ? slot.step : -1,
+        key: slot ? slot.key : "",
+        off: !!slot?.off,
+        hand: !!slot?.hand,
+        on: !!slot && !slot.off && s.fam[v].on,
+        x: c.x,
+        y: c.y,
+        voice: v,
+        degree: deg,
+        midi: toMidi(deg, ladder, x.host.root),
+        dir: c.dir,
+        h: c.h,
+        line: c.dir > 0 ? c.h : c.h + 1,
+        u: c.u,
+        vel,
+        len: 0,
+        at,
+        size,
+        out: c.out,
+        pan
+      };
+    }), byStep = [];
+    for (let e of ev) e.on && (byStep[e.step] = e);
+    let h0 = fam.map((f, v) => {
+      let e = ev.find((q) => q.voice === v);
+      return e ? e.h - e.dir : Math.floor(heightOf(f, path[0][0], path[0][1]));
+    });
+    return { path, ev, timed: ev.filter((e) => e.step >= 0), byStep, h0 };
+  }
+  function lengths(laps, S, ring, one) {
+    let all = laps.flatMap((l, m) => l.ev.filter((e) => e.on).map((e) => ({ e, t: m * S + e.step }))), total = laps.length * S;
+    all.forEach(({ e, t }, i) => {
+      let gap = total;
+      for (let j = 1; j <= all.length; j++) {
+        let o = all[(i + j) % all.length];
+        if (!(!one && o.e.voice !== e.voice)) {
+          gap = ((o.t - t) % total + total) % total || total;
+          break;
+        }
+      }
+      e.len = Math.max(0.5, Math.min(gap, ringSteps(e.size) * ring)) * 0.25;
+    });
+  }
+  function lapIndex(c, m) {
+    return m % c.laps.length;
+  }
+  function forms(s, x) {
+    let a = x.p.answer;
+    return s.pins.flatMap((_, pin) => a > 0 ? [{ pin, variant: 0 }, { pin, variant: a }] : [{ pin, variant: 0 }]);
+  }
+  var core = {
+    voices: 5,
+    host: { bpm: 116, root: 2, scaleName: "Dorian" },
+    params: [
+      { id: "x", name: "X", long: "Loop X", def: 0, min: -584 / 2, max: 584 / 2, info: "Moves the loop sideways. Over the same bass the upper voices take new notes; bring it back and the old notes are there again." },
+      { id: "y", name: "Y", long: "Loop Y", def: 0, min: -160 / 2, max: 160 / 2, info: "Moves the loop up and down. Up: the bass goes round the circle of fifths and all other voices rise." },
+      { id: "lap", name: "Lap", labels: ["Auto", "1 bar", "2 bars", "3 bars", "4 bars", "6 bars", "8 bars"], def: 0, info: "How many bars the point needs for one round. Auto: a longer rope takes longer, always in whole bars." },
+      { id: "answer", name: "Answer", labels: ANSWERS, def: 0, info: "Every part is played a second time, changed. Flip: left and right swapped. Back: the point walks the other way. Turn: upside down." },
+      { id: "keep", name: "Keep beat", labels: ["Off", "On"], def: 1, info: "On: all parts share the rhythm of part A, and moving the loop changes only the notes. Off: every place has its own rhythm." },
+      { id: "one", name: "One voice", labels: ["Off", "On"], def: 1, info: "On: each note ends when the next one starts. Off: the notes ring on together." },
+      { id: "ring", name: "Ring", long: "Ring", def: 1, min: 0.2, max: 2.5, unit: "%", info: "How long notes ring. Long lines always ring longer than short ones." },
+      { id: "pick", name: "Pick", long: "Pick", def: 0.5, min: 0, max: 1, unit: "%", info: "Soft fingertip to hard pick: more high partials." }
+    ],
+    init: () => structuredClone(SCENES.bean.state),
+    compile(s, x) {
+      let fam = fams(s), ladder = ladderOf(x.host), home = s.fam.map((f) => nearest(f.home, ladder)), keep = x.p.keep > 0, path = (pin, variant, px, py) => spline(hang(s, pin, variant, px, py), FINE), first = walk(path(0, 0, 0, 0), fam), paths = forms(s, x).map((f) => path(f.pin, f.variant, x.p.x, x.p.y)), S = bars(s, x) * 16, need = (cr) => Math.ceil(cr.filter((q) => !q.out).length / 16) * 16;
+      if (S = Math.max(S, need(first)), !keep) for (let p of paths) S = Math.max(S, need(walk(p, fam)));
+      let slots = rhythm(first, S, s.marks), laps = paths.map((p) => makeLap(p, fam, S, s, x, ladder, home, keep ? slots : null));
+      return lengths(laps, S, x.p.ring, x.p.one > 0), { fam, bars: S / 16, S, laps, n: ladder.length, ladder, home, zero: s.fam.map((f) => f.zero), slots, one: x.p.one > 0, keep, roles: s.fam.map((f) => f.role), root: x.host.root, muted: s.fam.map((f) => !f.on) };
+    },
+    grid: () => 0.25,
+    loop: (c) => c.laps.length * c.S * 0.25,
+    step(c, k, emit) {
+      let m = Math.floor(k / c.S), e = c.laps[lapIndex(c, m)].byStep[k % c.S];
+      e && emit({ voice: e.voice, degree: e.degree, midi: e.midi, len: e.len, vel: e.vel, x: [e.at, e.size, e.pan, c.roles[e.voice]] });
+    },
+    check(notes, c) {
+      return rules(notes, c);
+    },
+    scenes: SCENES
+  };
+  function rules(notes, c) {
+    let away = 0, jump = 0, walked = 0, strange = 0, beats = new Set(c.slots.map((q) => q.step));
+    for (let l of c.laps) {
+      let sum = [0, 0, 0, 0, 0], prev = l.h0.slice(), last = -1;
+      for (let e of l.ev)
+        sum[e.voice] += e.dir, e.h - prev[e.voice] !== e.dir && jump++, prev[e.voice] = e.h, walked++, !(e.step < 0) && ((e.step <= last || e.step >= c.S || c.keep && !beats.has(e.step)) && strange++, last = e.step);
+      sum.some((q) => q !== 0) && away++;
+    }
+    let same = new Set(notes.map((n) => n.step)).size, over = 0;
+    if (c.one) for (let i = 0; i + 1 < notes.length; i++) notes[i].beat + notes[i].len > notes[i + 1].beat + 1e-6 && over++;
+    return [
+      { rule: "one voice at a time", ok: same === notes.length && over === 0, detail: \`\${notes.length} notes on \${same} different steps, \${c.one ? over : "any number of"} may ring into the next\` },
+      { rule: "one rung per crossing", ok: jump === 0, detail: \`\${jump} of \${walked} crossings moved more than one rung\` },
+      { rule: "the loop comes home", ok: away === 0, detail: \`\${c.laps.length - away} of \${c.laps.length} rounds end on their first chord\` },
+      { rule: c.keep ? "all rounds share one rhythm" : "steps rise along the rope", ok: strange === 0, detail: \`\${strange} crossings off the beat list\` }
+    ];
+  }
+
+  // devices/hocket/proto/lasso/dsp.ts
+  var H = 24, SLOTS = 2, TILT = [1.35, 0.9, 0.6], CUT = [0.014, 5e-3, 3e-3], MID = [80, 170, 300], LONG = [0.9, 0.62, 0.5], RATIO = [3, 4, 5], DEPTH = [2.6, 2.1, 1.7], FAST = [0.026, 0.02, 0.016], SIGN = Array.from({ length: H }, (_, k) => {
+    let c = 0;
+    for (let q = k; q; q >>= 1) (q & 3) === 3 && c++;
+    return c % 2 ? -1 : 1;
+  }), SNAP = [0.3, 0.32, 0.32], GAIN = [0.21, 0.2, 0.2, 0.195, 0.19], dsp = {
+    displaySize: 5,
+    create(sr, p, voices) {
+      let n = voices * SLOTS, phase = new Float64Array(n), inc = new Float64Array(n), amp = new Float64Array(n * H), dec = new Float64Array(n * H), top = new Int32Array(n), gate = new Float64Array(n), open = new Float64Array(n), left = new Float64Array(n), gl = new Float64Array(n), gr = new Float64Array(n), pa = new Float64Array(n), pd = new Float64Array(n), kd = new Float64Array(n), kp = new Float64Array(n), ratio = new Float64Array(n), env = new Float64Array(n), envd = new Float64Array(n), cur = new Int32Array(voices), kAtt = smoothK(0.6, sr), kEnd = smoothK(14, sr);
+      return {
+        noteOn(m) {
+          let v = m.voice, cls = v === 0 ? 0 : v < 3 ? 1 : 2, old = v * SLOTS + cur[v];
+          gate[old] = 0, cur[v] = (cur[v] + 1) % SLOTS;
+          let s = v * SLOTS + cur[v], at = m.x[0], size = m.x[1], pan = m.x[2], u = 0.08 + 0.84 * (0.5 - Math.abs(0.5 - clip(at, 0, 1))), bright = 0.4 + 1.2 * p.pick + 0.5 * (m.vel - 0.6), hmax = Math.min(H, Math.max(1, Math.floor(Math.min(0.4 * sr, 12e3) / m.hz)));
+          top[s] = hmax;
+          let T = (0.1 + LONG[cls] * size) * Math.pow(Math.max(0.2, p.ring), 0.9), pow = 0;
+          for (let k = 0; k < H; k++) {
+            let h = k + 1, i = s * H + k, w = h <= hmax ? Math.abs(Math.sin(Math.PI * h * u)) / Math.pow(h, TILT[cls] + 0.55 - 0.55 * bright) : 0;
+            w *= Math.exp(-CUT[cls] * h * h * (1.6 - bright)), amp[i] = (k === 0 ? Math.max(w, 0.5) : w) * SIGN[k], dec[i] = t60(sr * T * 6.9 / (1 + 0.3 * k)), pow += amp[i] * amp[i];
+          }
+          let loud = (0.38 + 0.62 * m.vel) * GAIN[v] * 1.9 * Math.pow(clip(m.hz / MID[cls], 0.4, 2.5), -0.3), g = loud / Math.sqrt(pow);
+          for (let k = 0; k < H; k++) amp[s * H + k] *= g;
+          ratio[s] = RATIO[cls];
+          let room = 0.42 * sr / m.hz / RATIO[cls] - 1.5;
+          pd[s] = clip(DEPTH[cls] * (0.45 + 0.75 * bright) * (0.5 + 0.5 * m.vel), 0.2, Math.max(0.2, room)), kd[s] = t60(sr * FAST[cls] * 6.9), pa[s] = loud * SNAP[cls] * (0.5 + 0.5 * m.vel), kp[s] = t60(sr * FAST[cls] * 2.6 * 6.9), phase[s] = 0, inc[s] = m.hz / sr, gate[s] = 1, open[s] = 0, left[s] = m.samples;
+          let x = clip(0.5 + 0.5 * pan * (cls === 0 ? 0.25 : 0.9), 0, 1);
+          gl[s] = Math.cos(x * Math.PI / 2) * 1.1, gr[s] = Math.sin(x * Math.PI / 2) * 1.1, env[s] = 0.35 + 0.65 * m.vel, envd[s] = t60(sr * T * 3.2);
+        },
+        stop() {
+          gate.fill(0);
+        },
+        process(L, R, i0, i1) {
+          for (let i = i0; i < i1; i++) {
+            let l = 0, r = 0;
+            for (let s = 0; s < n; s++) {
+              if (open[s] < 1e-5 && gate[s] === 0) continue;
+              left[s] > 0 && (left[s]--, left[s] <= 0 && (gate[s] = 0)), open[s] = fixdenorm(open[s] + (gate[s] - open[s]) * (gate[s] > open[s] ? kAtt : kEnd)), phase[s] += inc[s], phase[s] >= 1 && (phase[s] -= 1);
+              let th = phase[s] * TWO_PI, c2 = 2 * Math.cos(th), a = 0, b = Math.sin(th), y = 0, o = s * H;
+              for (let k = 0; k < top[s]; k++) {
+                y += b * amp[o + k], amp[o + k] *= dec[o + k];
+                let d = c2 * b - a;
+                a = b, b = d;
+              }
+              y += pa[s] * Math.sin(th + pd[s] * Math.sin(ratio[s] * th)), pd[s] *= kd[s], pa[s] = fixdenorm(pa[s] * kp[s]), env[s] = fixdenorm(env[s] * envd[s]), y *= open[s], l += y * gl[s], r += y * gr[s];
+            }
+            L[i] = l / (1 + 0.8 * Math.abs(l)), R[i] = r / (1 + 0.8 * Math.abs(r));
+          }
+        },
+        display(out) {
+          for (let v = 0; v < voices; v++) {
+            let s = v * SLOTS + cur[v];
+            out[v] = env[s] * open[s];
+          }
+        }
+      };
+    }
+  };
+
+  // devices/hocket/proto/frame/engine.ts
+  var EPS = 1e-7;
+  function resolve(n, k, grid, host) {
+    let octave = n.octave ?? 0, midi = n.midi ?? degreeToMidi(n.degree, octave, host);
+    return { voice: n.voice, degree: n.degree, octave, midi, hz: mtof(midi), beat: k * grid + (n.delay ?? 0), step: k, len: n.len, vel: n.vel, x: n.x ? n.x.slice() : [], samples: 0, at: 0 };
+  }
+  var VW = 6, Engine = class {
+    core;
+    sr;
+    state;
+    p;
+    host;
+    c;
+    m;
+    dsp;
+    playing = !1;
+    beat = 0;
+    /** samples since play */
+    pos = 0;
+    grid = 0.25;
+    nextStep = 0;
+    voices;
+    disp;
+    /** notes started since the last takeNotes() */
+    fresh = [];
+    /** every note, when log is on (offline) */
+    log = null;
+    /** later notes of the current step (delay > 0), sorted by beat */
+    queue = [];
+    emit;
+    k = 0;
+    constructor(core2, dspDef, sr, setup) {
+      this.core = core2, this.sr = sr, this.state = setup.state, this.p = setup.params, this.host = setup.host, this.dsp = dspDef.create(sr, this.p, core2.voices), this.voices = new Float64Array(core2.voices * VW), this.disp = new Float32Array(dspDef.displaySize), this.emit = (o) => {
+        let n = resolve(o, this.k, this.grid, this.host);
+        n.beat <= this.beat + EPS ? this.fire(n) : this.queue.push(n);
+      }, this.compile(), this.reset();
+    }
+    get x() {
+      return { p: this.p, host: this.host };
+    }
+    compile() {
+      let x = this.x;
+      this.c = this.core.compile(this.state, x);
+      let g = Math.max(1 / 64, this.core.grid(this.c, x));
+      g !== this.grid && (this.grid = g, this.playing && (this.nextStep = Math.floor(this.beat / g + EPS) + 1));
+    }
+    setState(s) {
+      this.state = s, this.compile();
+    }
+    setParams(p) {
+      for (let id in p) this.p[id] = p[id];
+      this.compile();
+    }
+    setHost(h) {
+      this.host = h, this.compile();
+    }
+    reset() {
+      this.m = this.core.memory ? this.core.memory(this.c, this.x) : void 0, this.queue.length = 0, this.fresh.length = 0;
+      for (let v = 0; v < this.core.voices; v++) this.voices[v * VW + 3] = -1;
+    }
+    /** Start at a beat. Cores with memory are replayed silently up to it. */
+    play(from = 0) {
+      if (this.voices.fill(0), this.reset(), this.beat = from, this.pos = 0, this.nextStep = Math.max(0, Math.ceil(from / this.grid - EPS)), this.core.memory) {
+        let x = this.x, sink = () => {
+        };
+        for (let k = Math.max(0, this.nextStep - 8192); k < this.nextStep; k++) this.core.step(this.c, k, sink, x, this.m);
+      }
+      this.playing = !0;
+    }
+    stop() {
+      this.playing = !1, this.beat = 0, this.queue.length = 0, this.voices.fill(0);
+      for (let v = 0; v < this.core.voices; v++) this.voices[v * VW + 3] = -1;
+      this.dsp.stop();
+    }
+    fire(n) {
+      n.samples = Math.max(1, Math.round(n.len * 60 * this.sr / this.host.bpm)), n.at = this.pos;
+      let o = n.voice * VW;
+      this.voices[o] = 1, this.voices[o + 1] = n.degree, this.voices[o + 2] = n.midi, this.voices[o + 3] = n.beat, this.voices[o + 4] = n.len, this.voices[o + 5] = n.vel, this.dsp.noteOn(n), this.fresh.length < 256 && this.fresh.push(n), this.log && this.log.push(n);
+    }
+    /** Samples until a beat is reached (0 = now). */
+    until(b, inc) {
+      return Math.max(0, Math.ceil((b - this.beat - EPS) / inc));
+    }
+    /** Raw dsp output, no limiter. */
+    process(L, R, n) {
+      if (!this.playing) {
+        this.dsp.process(L, R, 0, n, this.beat, 0);
+        return;
+      }
+      let inc = this.host.bpm / 60 / this.sr, i = 0;
+      for (; i < n; ) {
+        for (; this.queue.length && this.until(this.queue[0].beat, inc) === 0; ) this.fire(this.queue.shift());
+        for (; this.until(this.nextStep * this.grid, inc) === 0; )
+          this.k = this.nextStep++, this.core.step(this.c, this.k, this.emit, this.x, this.m), this.queue.length > 1 && this.queue.sort((a, b) => a.beat - b.beat);
+        let m = Math.min(n - i, this.until(this.nextStep * this.grid, inc));
+        this.queue.length && (m = Math.min(m, Math.max(1, this.until(this.queue[0].beat, inc)))), this.dsp.process(L, R, i, i + m, this.beat, inc), this.beat += inc * m, this.pos += m, i += m;
+      }
+    }
+    /** Refresh \`on\` flags and the dsp's display floats. */
+    snapshot() {
+      for (let v = 0; v < this.core.voices; v++) {
+        let o = v * VW;
+        this.voices[o] && this.beat >= this.voices[o + 3] + this.voices[o + 4] && (this.voices[o] = 0);
+      }
+      this.dsp.display && this.dsp.display(this.disp);
+    }
+  }, Chain = class {
+    volume = 0.5;
+    peak = 0;
+    /** strongest gain reduction since the last read (1 = none) */
+    gr = 1;
+    /** number of non-finite samples seen */
+    bad = 0;
+    latency;
+    ceil = Math.pow(10, -3 / 20);
+    pre = Math.pow(10, -12 / 20);
+    N;
+    dl;
+    dr;
+    need;
+    avg;
+    dq;
+    h = 0;
+    t = 0;
+    w = 0;
+    sum;
+    rel = 1;
+    kRel;
+    vol = 0;
+    kVol;
+    fade = 0;
+    fadeInc = 0;
+    constructor(sr) {
+      let N2 = this.N = this.latency = Math.round(sr * 5e-3);
+      this.dl = new Float32Array(N2), this.dr = new Float32Array(N2), this.need = new Float32Array(N2 + 1).fill(1), this.avg = new Float32Array(N2).fill(1), this.dq = new Int32Array(N2 + 2), this.sum = N2, this.kRel = 1 - Math.exp(-1 / (0.08 * sr)), this.kVol = 1 - Math.exp(-1 / (0.02 * sr));
+    }
+    /** fade in from silence over this many samples */
+    start(samples) {
+      this.fade = 0, this.fadeInc = 1 / Math.max(1, samples);
+    }
+    process(L, R, n) {
+      let { N: N2, dl, dr, need, avg, dq, ceil, pre } = this, W = N2 + 1, Q = N2 + 2;
+      for (let i = 0; i < n; i++) {
+        let l = L[i] * pre, r = R[i] * pre;
+        (l - l !== 0 || r - r !== 0) && (l = r = 0, this.bad++);
+        let a = Math.max(Math.abs(l), Math.abs(r)), g = a > ceil ? ceil / a : 1, w = this.w;
+        for (need[w % W] = g; this.t !== this.h && need[dq[(this.t + Q - 1) % Q] % W] >= g; ) this.t = (this.t + Q - 1) % Q;
+        dq[this.t] = w, this.t = (this.t + 1) % Q, dq[this.h] <= w - W && (this.h = (this.h + 1) % Q);
+        let lo = need[dq[this.h] % W];
+        this.rel = lo < this.rel ? lo : this.rel + (lo - this.rel) * this.kRel;
+        let j = w % N2;
+        this.sum += this.rel - avg[j], avg[j] = this.rel;
+        let gain = Math.min(1, this.sum / N2);
+        gain < this.gr && (this.gr = gain);
+        let ol = dl[j], or = dr[j];
+        dl[j] = l, dr[j] = r, this.vol += (this.volume - this.vol) * this.kVol, this.fade < 1 && (this.fade = Math.min(1, this.fade + this.fadeInc));
+        let f = gain * this.vol * this.fade * this.fade, yl = Math.max(-1, Math.min(1, ol * f)), yr = Math.max(-1, Math.min(1, or * f));
+        L[i] = yl, R[i] = yr;
+        let pk = Math.max(Math.abs(yl), Math.abs(yr));
+        pk > this.peak && (this.peak = pk), this.w = w + 1, this.w >= 1073741823 - 1073741823 % (W * N2) && this.rebase();
+      }
+    }
+    rebase() {
+      let d = this.w - this.w % (this.N * (this.N + 1)) - this.N * (this.N + 1);
+      this.w -= d;
+      for (let i = 0; i < this.dq.length; i++) this.dq[i] -= d;
+    }
+  };
+
+  // devices/hocket/proto/frame/worklet.ts
+  var Player = class {
+    engine;
+    chain;
+    post;
+    sinceView = 0;
+    every;
+    first = !0;
+    constructor(sr, setup, post) {
+      this.engine = new Engine(core, dsp, sr, setup), this.chain = new Chain(sr), this.post = post, this.every = sr / 30;
+    }
+    message(m) {
+      let e = this.engine;
+      m.t === "state" ? e.setState(m.state) : m.t === "params" ? e.setParams(m.params) : m.t === "host" ? e.setHost(m.host) : m.t === "volume" ? this.chain.volume = m.v : m.t === "play" ? (this.chain.start(e.sr * (this.first ? 0.6 : 0.01)), this.first = !1, e.play(m.from ?? 0)) : m.t === "stop" && (e.stop(), this.view());
+    }
+    render(L, R, n) {
+      this.engine.process(L, R, n), this.chain.process(L, R, n), this.sinceView += n, this.sinceView >= this.every && (this.sinceView = 0, this.view());
+    }
+    view() {
+      let e = this.engine;
+      e.snapshot(), this.post({ t: "view", beat: e.beat, playing: e.playing, voices: e.voices.slice(), disp: e.disp.slice(), notes: e.fresh.length, peak: this.chain.peak, gr: this.chain.gr, bad: this.chain.bad }), e.fresh.length = 0, this.chain.peak = 0, this.chain.gr = 1;
+    }
+  };
+  if (typeof registerProcessor == "function") {
+    class P extends AudioWorkletProcessor {
+      player;
+      constructor(o) {
+        super();
+        let port = this.port;
+        this.player = new Player(sampleRate, o.processorOptions.setup, (m) => port.postMessage(m));
+        for (let m of o.processorOptions.first ?? []) this.player.message(m);
+        port.onmessage = (ev) => this.player.message(ev.data);
+      }
+      process(_in, out) {
+        let o = out[0];
+        return this.player.render(o[0], o[1] ?? o[0], o[0].length), !0;
+      }
+    }
+    registerProcessor("hocket", P);
+  }
+})();
+`], { type: "text/javascript" }));
+      await a.audioWorklet.addModule(url), URL.revokeObjectURL(url);
+      let n = new AudioWorkletNode(a, "hocket", { numberOfInputs: 0, numberOfOutputs: 1, outputChannelCount: [2], processorOptions: { setup: initial(), first } });
+      return n.port.onmessage = (e) => onMsg(e.data), n.onprocessorerror = () => soundState("bad", "Audio error"), { node: n, post: (m) => n.port.postMessage(m), path: "worklet" };
+    } catch (err) {
+      console.warn("no AudioWorklet, using ScriptProcessor: " + err);
+      let pl = new Player(a.sampleRate, initial(), onMsg);
+      for (let m of first) pl.message(m);
+      let n = a.createScriptProcessor(2048, 0, 2);
+      return n.onaudioprocess = (e) => pl.render(e.outputBuffer.getChannelData(0), e.outputBuffer.getChannelData(1), e.outputBuffer.length), { node: n, post: (m) => pl.message(m), path: "script" };
+    }
+  }
+  var volume = () => {
+    let v = Number($("vol").value);
+    return v <= -40 ? 0 : dbtoa(v);
+  };
+  async function play() {
+    if (clearTimeout(sleepTimer), frozen = null, ac)
+      ac.resume();
+    else {
+      ac = new AudioContext({ latencyHint: "interactive" }), ac.onstatechange = chrome, ac.resume();
+      let r = await makeNode(ac, [{ t: "volume", v: volume() }], onView);
+      r.node.connect(ac.destination), post = r.post, path = r.path;
+    }
+    view.playing = !0, send({ t: "play", from: 0 }), chrome();
+  }
+  function stop() {
+    view.playing = !1, send({ t: "stop" }), rest(), sleepTimer = window.setTimeout(() => {
+      view.playing || ac?.suspend();
+    }, 4e3), chrome(), redraw();
+  }
+  var meter = 0;
+  function onView(m) {
+    if (m.t !== "view") return;
+    meter = Math.max(m.peak, meter * 0.8);
+    let el = $("meter");
+    el.firstElementChild.style.width = clip((20 * Math.log10(Math.max(1e-6, meter)) + 48) / 48, 0, 1) * 100 + "%", el.classList.toggle("lim", m.gr < 0.95), m.bad && soundState("bad", "Bad samples muted"), !(!view.playing || !m.playing) && (take(m.beat, m.voices, m.disp), position(), redraw());
+  }
+  var PLAY = '<svg viewBox="0 0 10 10"><path d="M1.5 0.5 9 5 1.5 9.5z"/></svg>Play', STOP = '<svg viewBox="0 0 10 10"><path d="M1 1h8v8H1z"/></svg>Stop', sounding2 = () => view.playing && ac?.state === "running";
+  function soundState(cls, s) {
+    let el = $("sound");
+    el.className = cls, el.lastElementChild.textContent = s;
+  }
+  function position() {
+    let b = Math.max(0, view.beat);
+    $("pos").textContent = `${Math.floor(b / 4) + 1}.${Math.floor(b) % 4 + 1}.${Math.floor(b * 4 + 1e-6) % 4 + 1}`;
+  }
+  var htmlInfo = "-";
+  function showInfo() {
+    if (only) return;
+    let t = hoverZone && hoverZone.title ? [hoverZone.title, hoverZone.text ?? ""] : faceInfo, key = t ? t.join(`
+`) : "";
+    if (key === htmlInfo) return;
+    htmlInfo = key;
+    let el = $("info");
+    if (el.textContent = t ? t[1] : "Move the mouse over a control to read what it does.", t) {
+      let b = document.createElement("b");
+      b.textContent = t[0], el.prepend(b);
+    }
+  }
+  function chrome() {
+    if (only) return;
+    let pb = $("play"), want = view.playing ? STOP : PLAY;
+    pb.dataset.k !== (view.playing ? "1" : "0") && (pb.innerHTML = want, pb.dataset.k = view.playing ? "1" : "0", pb.classList.toggle("on", view.playing)), $("sound").classList.contains("bad") || soundState(sounding2() ? "on" : "", sounding2() ? "Sound on" : view.playing ? "Audio is blocked" : "Sound off");
+    let bars2 = view.loop / 4;
+    $("loop").textContent = `Loop ${Number.isInteger(bars2) ? bars2 : bars2.toFixed(2).replace(/0$/, "")} ${bars2 === 1 ? "bar" : "bars"}`, position();
+    let g = $("guard"), broken = view.checks.filter((c) => !c.ok), own = view.checks.slice(3);
+    g.classList.toggle("bad", broken.length > 0), g.lastElementChild.textContent = broken.length ? "Broken: " + broken.map((c) => `${c.rule} (${c.detail})`).join("; ") : `Checked now for ${view.notes.length} notes: ` + [...own, ...view.checks.slice(0, 2)].map((c) => c.rule).join(", ") + ".", $("bpm").value = String(view.host.bpm), $("root").value = String(view.host.root), $("scale").value = view.host.scaleName, $("theme").textContent = view.dark ? "Light" : "Dark";
+  }
+  function setTheme(dark) {
+    view.dark = dark, document.documentElement.dataset.theme = dark ? "dark" : "light", chrome(), redraw();
+  }
+  function setHost(over) {
+    view.host = { ...view.host, ...over }, over.scaleName && (view.host.scale = SCALES[over.scaleName]), changed("host");
+  }
+  function loadScene(name) {
+    let s = setupOf(core, name);
+    view.s = s.state, Object.assign(view.p, s.params), view.host = s.host, Object.assign(view.ui, face.ui ? face.ui() : {}, core.scenes?.[name]?.ui ?? {}), compile(), dirty.add("state").add("params").add("host"), $("scene").value = name, redraw();
+  }
+  function select(id, items, on) {
+    let el = $(id);
+    for (let [v, s] of items) el.add(new Option(s, v));
+    el.addEventListener("change", () => {
+      on(el.value), el.blur();
+    });
+  }
+  function keyboard() {
+    if (!face.page.keys) return;
+    $("keys").hidden = !1;
+    let phys = /* @__PURE__ */ new Set(), latch = /* @__PURE__ */ new Set(), hold = !0, el = $("piano"), keys = /* @__PURE__ */ new Map(), x = 0;
+    for (let n = 48; n <= 72; n++) {
+      let black = [1, 3, 6, 8, 10].includes(n % 12), d = document.createElement("div");
+      d.className = black ? "b" : "w", d.style.left = (black ? x - 5 : x) + "px", d.style.width = (black ? 10 : 15) + "px", black || (x += 16), d.addEventListener("pointerdown", () => {
+        latch.has(n) ? latch.delete(n) : latch.add(n), update();
+      }), keys.set(n, d), el.append(d);
+    }
+    el.style.width = x + "px";
+    let update = () => {
+      let held = [.../* @__PURE__ */ new Set([...phys, ...latch])].sort((a, b) => a - b);
+      keys.forEach((d, n) => d.classList.toggle("on", held.includes(n))), setHost({ held });
+    };
+    for (let n of view.host.held) latch.add(n);
+    keys.forEach((d, n) => d.classList.toggle("on", latch.has(n)));
+    let hb = $("hold"), mark = () => hb.style.cssText = hold ? "background:var(--sel);color:var(--selfg)" : "";
+    mark(), hb.addEventListener("click", () => {
+      hold = !hold, hold || latch.clear(), mark(), update();
+    });
+    let MAP = "awsedftgyhujkolp";
+    addEventListener("keydown", (e) => {
+      let i = MAP.indexOf(e.key.toLowerCase());
+      i < 0 || e.repeat || e.metaKey || e.ctrlKey || e.altKey || e.target.tagName === "INPUT" || (hold && !phys.size && latch.clear(), phys.add(60 + i), hold && latch.add(60 + i), update());
+    }), addEventListener("keyup", (e) => {
+      let i = MAP.indexOf(e.key.toLowerCase());
+      i >= 0 && phys.delete(60 + i) && update();
+    });
+  }
+  var pause = () => new Promise((r) => setTimeout(r, 40)), pe = (type, x, y, o = {}) => {
+    let cv = surfaces[0].cv, b = cv.getBoundingClientRect();
+    cv.dispatchEvent(new PointerEvent(type, { clientX: b.left + x, clientY: b.top + y, button: 0, pointerId: 1, bubbles: !0, ...o }));
+  };
+  window.HK = {
+    view,
+    core,
+    face,
+    set: (id, v) => view.set(id, v),
+    scene: loadScene,
+    host: setHost,
+    theme: (s) => setTheme(s !== "light"),
+    goto: async (beat) => {
+      compile(), dirty.clear(), freeze(beat), chrome(), redraw(), await pause();
+    },
+    hover: async (x, y) => {
+      pe("pointermove", x, y), await pause();
+    },
+    click: async (x, y, o) => {
+      pe("pointermove", x, y, o), pe("pointerdown", x, y, o), pe("pointerup", x, y, o), await pause();
+    },
+    dbl: async (x, y) => {
+      for (let i = 0; i < 2; i++)
+        pe("pointerdown", x, y), pe("pointerup", x, y);
+      await pause();
+    },
+    drag: async (x0, y0, x1, y1, o, release = !0) => {
+      pe("pointermove", x0, y0, o), pe("pointerdown", x0, y0, o);
+      for (let i = 1; i <= 8; i++) pe("pointermove", x0 + (x1 - x0) * i / 8, y0 + (y1 - y0) * i / 8, o);
+      release && pe("pointerup", x1, y1, o), await pause();
+    },
+    /** Render through the real audio node into memory (no sound): proves worklet, Blob URL and limiter. */
+    selfTest: async (seconds = 3) => {
+      let a = new OfflineAudioContext(2, 48e3 * seconds, 48e3), views = 0, r = await makeNode(a, [{ t: "volume", v: 1 }, { t: "play", from: 0 }], () => views++);
+      r.node.connect(a.destination);
+      let buf = await a.startRendering();
+      await pause();
+      let d = buf.getChannelData(0), peak = 0, sum = 0;
+      for (let v of d)
+        peak = Math.max(peak, Math.abs(v)), sum += v * v;
+      return { path: r.path, peak: +peak.toFixed(4), rms: +Math.sqrt(sum / d.length).toFixed(4), views };
+    },
+    info: () => ({ path, beat: view.beat, playing: view.playing, p: { ...view.p }, checks: view.checks, info: htmlInfo })
+  };
+  async function boot() {
+    if (q.get("font") === "live") {
+      let f = new FontFace("Ableton Sans", "url(file:///Applications/Max.app/Contents/Resources/C74/fonts/AbletonSans-Medium.otf)", { weight: "500" });
+      try {
+        document.fonts.add(await f.load());
+      } catch (e) {
+        console.warn("font=live: " + e);
+      }
+    }
+    let sceneName = q.get("scene") ?? "default";
+    if (Object.assign(view.ui, core.scenes?.[sceneName]?.ui ?? {}), compile(), only) document.body.classList.add("faceonly");
+    else {
+      document.title = face.page.title + " — Hocket prototype", $("title").textContent = face.page.title, $("line").textContent = face.page.line;
+      for (let s of ["dev1", "dev2"]) $(s).querySelector("span").textContent = face.page.title;
+      $("info").style.width = W2 + "px";
+      for (let s of face.page.how.slice(0, 6)) {
+        let li = document.createElement("li"), sp = document.createElement("span");
+        sp.textContent = s, li.append(sp), $("how").append(li);
+      }
+      $("guard").firstElementChild.textContent = "Guaranteed: " + face.page.guarantee, select("root", NOTE_NAMES.map((s, i) => [String(i), s]), (v) => setHost({ root: Number(v) })), select("scale", Object.keys(SCALES).map((s) => [s, s]), (v) => setHost({ scaleName: v }));
+      let names = ["default", ...Object.keys(core.scenes ?? {}).filter((s) => s !== "default")];
+      select("scene", names.map((s) => [s, "Scene: " + (core.scenes?.[s]?.note ?? s)]), (v) => loadScene(v)), $("scene").value = names.includes(sceneName) ? sceneName : "default", $("play").addEventListener("click", () => {
+        $("play").blur(), view.playing ? stop() : play();
+      }), $("theme").addEventListener("click", () => setTheme(!view.dark)), $("vol").addEventListener("input", () => send({ t: "volume", v: volume() })), $("bpm").addEventListener("change", () => setHost({ bpm: clip(Number($("bpm").value) || 120, 40, 240) })), addEventListener("keydown", (e) => {
+        let tag2 = e.target.tagName;
+        e.code === "Space" && tag2 !== "INPUT" && tag2 !== "SELECT" && (e.preventDefault(), view.playing ? stop() : play());
+      }), keyboard();
+    }
+    let sc = core.scenes?.[sceneName], t = q.has("t") ? Number(q.get("t")) : q.has("scene") ? sc?.t ?? 0 : NaN, th = q.get("theme");
+    setTheme(th ? th !== "light" : !matchMedia("(prefers-color-scheme: light)").matches), Number.isFinite(t) && freeze(t), showInfo(), chrome(), frame(), addEventListener("resize", redraw), matchMedia(`(resolution: ${devicePixelRatio}dppx)`).addEventListener("change", redraw);
+  }
+  boot();
+})();
+</script>
+</body>
+</html>

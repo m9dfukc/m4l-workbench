@@ -1,0 +1,275 @@
+{
+ "patcher": {
+  "fileversion": 1,
+  "appversion": {
+   "major": 9,
+   "minor": 1,
+   "revision": 4,
+   "architecture": "x64",
+   "modernui": 1
+  },
+  "classnamespace": "dsp.gen",
+  "rect": [
+   100.0,
+   100.0,
+   660.0,
+   540.0
+  ],
+  "boxes": [
+   {
+    "box": {
+     "code": "// stringline.genexpr - the engine of Stringline (devices/stringline): step clock, hold branches, eight train voices.\r\n// Protocol with v8 and reasons: docs/engine-interface.md. Source of truth for stringline.gendsp (tools/check.sh writes it).\r\n//\r\n// One sample, in this order:\r\n//   1 clock    song position, the step it lies in, start / stop / jump\r\n//   2 step     at a step: which page and branch (or the timetable), log entry, gates, a new note\r\n//   3 voices   eight rails: body of five partials, strike of two bar modes and a tick\r\n//   4 out      softer when many sound, safety stage\r\n//   5 head     position and line for v8\r\n//\r\n// Inlets   in1 beat ramp 0..1 (plugphasor~), in2 song position in beats, in3 playing 0/1, in4 samples per beat\r\n//          (plugsync~ -> sig~), as in devices/automata and devices/tg\r\n// Outlets  out1, out2 stereo after the safety stage; test taps: out3 = 1 + note code at a step, else 0,\r\n//          out4 = the trains that sound (bits)\r\n// Buffers  slplan   1056: 0 bank, 1 + 2b steps of the cycle, 2 + 2b beats per step, 8..15 MIDI note per row,\r\n//                   32 + 512b + 2q: mask, note code of step q of the plain timetable\r\n//          slpages  5632 = 8 pages x 11 branches x 16 steps x 4: mask + 256 * hold length, note code, line, step\r\n//          slhead   144: 0 line, 1 log count, 2 step, 3 playing, 4 beats, 5 hold that is on, 6 source, 7 hold wanted,\r\n//                   16 + 4i: log entry i = step, line after it, source, hold + 16 * hold length\r\n// Note code 0 = no arrival, else 1 + train + 8 row + 64 loudness + 256 (pace - 1) + 1024 (cars - 1).\r\n// Gate rule: a train sounds when its mask bit is set and it sounded before or arrives in this step.\r\n\r\nParam hold(0, min = 0, max = 10);          // 0 off, 1 the train that leaves next, 2..9 train 1..8, 10 all\r\nParam holdkey(0, min = 0, max = 10);       // the same from a hold key (MIDI note 0..9); it wins while it is down\r\nParam tone(0.5, min = 0, max = 1);\r\nParam strikep(0.4, min = 0, max = 1);\r\nParam decay(1.4, min = 0.12, max = 6);\r\n\r\nBuffer slplan(\"stringline_slplan_unbound\");\r\nBuffer slpages(\"stringline_slpages_unbound\");\r\nBuffer slhead(\"stringline_slhead_unbound\");\r\n// voices: 0 f (cycles per sample), 1 phase, 2 ph1, 3 ph2, 4 on, 5 amp, 6 fast, 7 slow, 8 bright, 9 open, 10 vel,\r\n//         11 up, 12 strike, 13 hit, 14 strikes left, 15 wait, 16 gap, 17 force, 18 tick, 19 level, 20 noise state,\r\n//         21 last noise, 22 pan left, 23 pan right, 24 quick end (a note that should not have begun)\r\nData vs(8, 25);\r\n\r\nHistory ready_h(0);\r\nHistory pin1_h(0);\r\nHistory pin2_h(0);\r\nHistory nbeat_h(0);\r\nHistory ppos_h(0);\r\nHistory pplay_h(0);\r\nHistory grid_h(0);\r\nHistory kpos_h(0);\r\nHistory lk_h(0);                           // last step that was played (or jumped to)\r\nHistory ssince_h(1000000);                 // samples since the last step\r\nHistory lcode_h(0);                        // its note code\r\nHistory line_h(1);\r\nHistory lat_h(0);                          // hold that is on\r\nHistory peff_h(0);\r\nHistory seen_h(0);                         // a hold that was pressed since the last step (a short tap)\r\nHistory cf_h(-1);                          // page in use: its step, branch and line; -1 = the timetable\r\nHistory cb_h(0);\r\nHistory cl_h(0);\r\nHistory src_h(2);\r\nHistory nlog_h(0);\r\nHistory hcnt_h(0);\r\nHistory dkey_h(0);                         // decay the coefficients were made for\r\nHistory skey_h(0);                         // sample rate the coefficients were made for\r\nHistory kon_h(0);\r\nHistory koff_h(0);\r\nHistory khit_h(0);\r\nHistory kring_h(0);\r\nHistory ktick_h(0);\r\nHistory kpar_h(0);\r\nHistory kfast_h(0);\r\nHistory kslow_h(0);\r\nHistory kbright_h(0);\r\nHistory tones_h(0.5);\r\nHistory strikes_h(0.4);\r\n\r\n// ---- read the state, give every block variable a value ------------------------------------------------\r\nready = ready_h;\r\nline = line_h;\r\nlat = lat_h;\r\nseen = seen_h;\r\ncf = cf_h;\r\ncb = cb_h;\r\ncl = cl_h;\r\nsrc = src_h;\r\nnlog = nlog_h;\r\nlk = lk_h;\r\nlcode = lcode_h;\r\nkon = kon_h;\r\nkoff = koff_h;\r\nkhit = khit_h;\r\nkring = kring_h;\r\nktick = ktick_h;\r\nkpar = kpar_h;\r\nkfast = kfast_h;\r\nkslow = kslow_h;\r\nkbright = kbright_h;\r\ni = 0;\r\nv = 0;\r\nea = 0;\r\ne2 = 0;\r\ne3 = 0;\r\npg = 0;\r\nct = 0;\r\nval = 0;\r\ncod = 0;\r\nwant = 0;\r\nhl = 0;\r\nmask = 0;\r\nhsteps = 0;\r\nq = 0;\r\nlg = 0;\r\narr = -1;\r\nrest = 0;\r\nrow = 0;\r\nvl = 0;\r\npace = 0;\r\ncars = 0;\r\nmidi = 0;\r\nhz = 0;\r\nnvel = 0;\r\nbit = 0;\r\nm2 = 0;\r\non = 0;\r\ng = 0;\r\narrt = -1;\r\nwtr = -1;\r\n\r\n// ---- constants that follow the sample rate, start values of the voices ----------------------------------\r\nsr = samplerate;\r\nif (skey_h != sr) {\r\n\tkon = 1 - exp(-1000 / (1.4 * sr));\r\n\tkoff = 1 - exp(-1000 / (16 * sr));\r\n\tkhit = 1 - exp(-1000 / (0.35 * sr));\r\n\tkring = exp(-6.907755278982137 / (0.11 * sr));\r\n\tktick = exp(-6.907755278982137 / (0.012 * sr));\r\n\tkpar = 1 - exp(-1000 / (10 * sr));\r\n\tfor (i = 0; i < 8; i += 1) {\r\n\t\tg = (i - 2 * floor(i * 0.5) > 0.5 ? -1 : 1) * 0.7 * (0.45 + 0.18 * floor(i * 0.5));\r\n\t\tpoke(vs, cos((g + 1) * 0.7853981633974483) * 1.2, i, 22);\r\n\t\tpoke(vs, sin((g + 1) * 0.7853981633974483) * 1.2, i, 23);\r\n\t\tif (ready < 0.5) {\r\n\t\t\tpoke(vs, 12345 + i * 7919, i, 20);\r\n\t\t}\r\n\t}\r\n}\r\nif ((skey_h != sr) || (dkey_h != decay)) {\r\n\tkfast = exp(-6.907755278982137 / (decay * sr));\r\n\tkslow = exp(-6.907755278982137 / ((2.4 + 5 * decay) * sr));\r\n\tkbright = exp(-6.907755278982137 / (0.8 * decay * sr));\r\n}\r\ntones = ready > 0.5 ? tones_h + (tone - tones_h) * kpar : tone;\r\nstrikes = ready > 0.5 ? strikes_h + (strikep - strikes_h) * kpar : strikep;\r\n\r\n// ---- 1. clock -----------------------------------------------------------------------------------------\r\n// Song position in beats: whole beats from in2 (messages, may come late), the fraction from in1 (signal).\r\nspb = in4 > 1 ? clamp(in4, sr * 60 / 999, sr * 3) : sr * 0.5;\r\nbeat = fixnan(in2);\r\ndbeat = 1 / spb;\r\nplaying = in3 > 0.5;\r\nstarted = playing * (pplay_h < 0.5);\r\nrunning = playing * (pplay_h > 0.5);\r\nbwrap = running * (in1 < pin1_h - 0.5);\r\nfresh = max(beat != pin2_h, 1 - running);\r\nnb = fresh > 0.5 ? floor(beat - in1 + 0.5) : nbeat_h + bwrap;\r\npos = playing > 0.5 ? nb + in1 : beat;\r\ndpos = pos - ppos_h;\r\nnrm = running * (dpos > 0) * (dpos < 0.125);\r\n// A jump (start, loop, click in the arrangement) plays a step only when it lands on the grid.\r\nnlate = 2 * vectorsize + 1;\r\ntol = dbeat * nlate;\r\njump = max(started, running * (1 - nrm) * (abs(dpos) > 0.01));\r\nlok = playing * (1 - nrm) * max(dpos != 0, started) * (abs(beat - pos) < 0.05 + tol);\r\n\r\nbank = peek(slplan, 0, 0, interp=\"none\", boundmode=\"ignore\") > 0.5;\r\nhcyc = peek(slplan, 1 + 2 * bank, 0, interp=\"none\", boundmode=\"ignore\");\r\ngridb = peek(slplan, 2 + 2 * bank, 0, interp=\"none\", boundmode=\"ignore\");\r\nhave = (hcyc > 0.5) && (gridb > 0.01);\r\ngrid = have > 0.5 ? gridb : 0.25;\r\nstepq = pos / grid;\r\nkpos = floor(stepq);\r\nnewgrid = grid != grid_h;\r\n// the line number goes up whenever the pages that v8 has written no longer fit\r\nbump = max(max(jump * (1 - started), newgrid), max(running < pplay_h, (1 - running) * (kpos != kpos_h)));\r\nline = line + bump;\r\nssince = min(ssince_h + 1, 100000000);\r\nland = jump * lok * ((stepq - kpos) < tol / grid) * (1 - newgrid);\r\ndostep = have * max(land, nrm * (kpos > lk) * (1 - newgrid));\r\nfast2 = land * (ssince <= nlate);          // the second landing of one jump: no second attack of the same note\r\noff = max(max(jump, 1 - playing), 1 - have);\r\n// the jump goes to the same place of the timetable (a loop of whole cycles): what sounds may go on\r\nkmod = kpos - max(hcyc, 1) * floor(kpos / max(hcyc, 1));\r\nnextk = lk + 1 - fast2;\r\nkeep = max(1 - land, kmod == nextk - max(hcyc, 1) * floor(nextk / max(hcyc, 1)));\r\nif ((jump > 0.5) || (newgrid > 0.5) || (playing < 0.5)) {\r\n\tlk = kpos;\r\n\tcf = -1;\r\n\tlat = 0;\r\n}\r\n\r\n// the hold that is wanted now; a tap between two steps is kept for the next step\r\neff = holdkey > 0.5 ? floor(holdkey + 0.5) : floor(hold + 0.5);\r\nseen = playing * ((eff != peff_h) && (eff > 0.5) ? eff : seen);\r\n\r\n// ---- 2. step ------------------------------------------------------------------------------------------\r\nif (dostep > 0.5) {\r\n\twant = eff > 0.5 ? eff : seen;\r\n\tea = (kpos - 8 * floor(kpos * 0.125)) * 704 + want * 64;\r\n\tpg = (peek(slpages, ea + 3, 0, interp=\"none\", boundmode=\"ignore\") == kpos) && (peek(slpages, ea + 2, 0, interp=\"none\", boundmode=\"ignore\") == line);\r\n\te2 = (cf - 8 * floor(cf * 0.125)) * 704 + cb * 64 + 4 * (kpos - cf);\r\n\tct = (cf > -0.5) && (kpos > cf) && (kpos < cf + 16) && (peek(slpages, e2 + 3, 0, interp=\"none\", boundmode=\"ignore\") == kpos) && (peek(slpages, e2 + 2, 0, interp=\"none\", boundmode=\"ignore\") == cl);\r\n\te3 = 32 + bank * 512 + 2 * kmod;\r\n\tif (pg > 0.5) {\r\n\t\tval = peek(slpages, ea, 0, interp=\"none\", boundmode=\"ignore\");\r\n\t\tcod = peek(slpages, ea + 1, 0, interp=\"none\", boundmode=\"ignore\");\r\n\t\tsrc = 0;\r\n\t\tcf = kpos;\r\n\t\tcb = want;\r\n\t\tcl = line;\r\n\t\tline = line + (want != lat);\r\n\t\tlat = want;\r\n\t\tseen = 0;\r\n\t} else if (ct > 0.5) {\r\n\t\tval = peek(slpages, e2, 0, interp=\"none\", boundmode=\"ignore\");\r\n\t\tcod = peek(slpages, e2 + 1, 0, interp=\"none\", boundmode=\"ignore\");\r\n\t\tsrc = 1;\r\n\t} else {\r\n\t\tval = peek(slplan, e3, 0, interp=\"none\", boundmode=\"ignore\");\r\n\t\tcod = peek(slplan, e3 + 1, 0, interp=\"none\", boundmode=\"ignore\");\r\n\t\tsrc = 2;\r\n\t\tcf = -1;\r\n\t\tlat = 0;\r\n\t\tline = line + 1;\r\n\t}\r\n\thl = floor(val * 0.00390625);\r\n\tmask = val - 256 * hl;\r\n\t// log entry, then its count\r\n\tlg = 16 + 4 * (nlog - 32 * floor(nlog * 0.03125));\r\n\tpoke(slhead, kpos, lg, 0);\r\n\tpoke(slhead, line, lg + 1, 0);\r\n\tpoke(slhead, src, lg + 2, 0);\r\n\tpoke(slhead, lat + 16 * hl, lg + 3, 0);\r\n\tnlog = nlog + 1;\r\n\t// The step before this one was one too many (Live jumped back inside a signal vector): its train, unless it is right.\r\n\tarrt = cod > 0.5 ? cod - 1 - 8 * floor((cod - 1) * 0.125) : -1;\r\n\twtr = (fast2 * (1 - keep) * (lcode > 0.5) * (lcode != cod)) > 0.5 ? lcode - 1 - 8 * floor((lcode - 1) * 0.125) : -1;\r\n\t// what arrives\r\n\tif ((cod > 0.5) && ((fast2 < 0.5) || (cod != lcode))) {\r\n\t\trest = cod - 1;\r\n\t\tcars = floor(rest * 0.0009765625);\r\n\t\trest = rest - 1024 * cars;\r\n\t\tpace = floor(rest * 0.00390625);\r\n\t\trest = rest - 256 * pace;\r\n\t\tvl = floor(rest * 0.015625);\r\n\t\trest = rest - 64 * vl;\r\n\t\trow = floor(rest * 0.125);\r\n\t\tarr = rest - 8 * row;\r\n\t\tpace = pace + 1;\r\n\t\tcars = cars + 1;\r\n\t\tnvel = vl > 1.5 ? 1 : (vl > 0.5 ? 0.68 : 0.42);\r\n\t\tmidi = peek(slplan, 8 + row, 0, interp=\"none\", boundmode=\"ignore\");\r\n\t\thz = mtof(midi);\r\n\t\tpoke(vs, hz / sr, arr, 0);\r\n\t\tpoke(vs, 1, arr, 6);\r\n\t\tpoke(vs, 1, arr, 7);\r\n\t\tpoke(vs, 1, arr, 8);\r\n\t\tpoke(vs, clamp(0.2 + 0.17 * (4 - pace) / 3 + 0.16 * nvel, 0, 0.6), arr, 9);\r\n\t\tpoke(vs, 0.5 + 0.5 * nvel, arr, 10);\r\n\t\tpoke(vs, arr - 2 * floor(arr * 0.5), arr, 11);\r\n\t\tpoke(vs, cars, arr, 14);\r\n\t\tpoke(vs, 0, arr, 15);\r\n\t\tpoke(vs, (0.016 + 0.007 * pace) * sr, arr, 16);\r\n\t\tpoke(vs, 0.35 + 0.65 * nvel, arr, 17);\r\n\t\tpoke(vs, 0, arr, 24);\r\n\t\tpoke(vs, 0.58 * pow(clamp(hz, 60, 1500) / 260, hz < 260 ? 0.1 : -0.28), arr, 19);\r\n\t}\r\n\tlcode = cod;\r\n\t// which trains sound\r\n\tfor (v = 0; v < 8; v += 1) {\r\n\t\tm2 = floor(mask * 0.5);\r\n\t\tbit = mask - 2 * m2;\r\n\t\tmask = m2;\r\n\t\ton = keep * peek(vs, v, 4, interp=\"none\", boundmode=\"ignore\");\r\n\t\ton = bit * max(on, v == arrt);\r\n\t\tpoke(vs, on, v, 4);\r\n\t\t// a jump ends what goes off here: no more strikes; the wrong note ends at once\r\n\t\tif ((land > 0.5) && (keep < 0.5) && (on < 0.5)) {\r\n\t\t\tpoke(vs, 0, v, 14);\r\n\t\t}\r\n\t\tif ((v == wtr) && (on < 0.5)) {\r\n\t\t\tpoke(vs, 0, v, 13);\r\n\t\t\tpoke(vs, 0, v, 18);\r\n\t\t\tpoke(vs, 1, v, 24);\r\n\t\t}\r\n\t}\r\n\tlk = kpos;\r\n\tssince = 0;\r\n}\r\n// a jump beside the grid, stop, or no timetable yet: silence until the next arrival\r\nif ((off > 0.5) && (dostep < 0.5)) {\r\n\twtr = (jump * (ssince <= nlate) * (lcode > 0.5)) > 0.5 ? lcode - 1 - 8 * floor((lcode - 1) * 0.125) : -1;\r\n\tfor (v = 0; v < 8; v += 1) {\r\n\t\tpoke(vs, 0, v, 4);\r\n\t\tpoke(vs, 0, v, 14);\r\n\t\tif (v == wtr) {\r\n\t\t\tpoke(vs, 0, v, 13);\r\n\t\t\tpoke(vs, 0, v, 18);\r\n\t\t\tpoke(vs, 1, v, 24);\r\n\t\t}\r\n\t}\r\n}\r\n\r\n// ---- 3. voices ----------------------------------------------------------------------------------------\r\nrail = strikes * 0.34;\r\ntmul = 0.55 + 0.9 * tones;\r\ntopen = 0.28 * (tones - 0.5) + 0.12 * tones;\r\nsuml = 0;\r\nsumr = 0;\r\nload = 0;\r\nf = 0;\r\np0 = 0;\r\np1 = 0;\r\np2 = 0;\r\namp = 0;\r\nfast = 0;\r\nslow = 0;\r\nbright = 0;\r\nstrk = 0;\r\nhit = 0;\r\ntick = 0;\r\nlft = 0;\r\nwait = 0;\r\nquick = 0;\r\nforce = 0;\r\nnl = 0;\r\nnh = 0;\r\nnx = 0;\r\nns = 0;\r\nhp = 0;\r\nrat = 0;\r\na1 = 0;\r\na2 = 0;\r\na3 = 0;\r\na4 = 0;\r\nbody = 0;\r\nenv = 0;\r\nst = 0;\r\ny = 0;\r\nupv = 0;\r\nth = 0;\r\nomask = 0;\r\nbitv = 1;\r\nfor (v = 0; v < 8; v += 1) {\r\n\tf = peek(vs, v, 0, interp=\"none\", boundmode=\"ignore\");\r\n\ton = peek(vs, v, 4, interp=\"none\", boundmode=\"ignore\");\r\n\tomask += on * bitv;\r\n\tbitv = bitv * 2;\r\n\tamp = peek(vs, v, 5, interp=\"none\", boundmode=\"ignore\");\r\n\tquick = on + peek(vs, v, 24, interp=\"none\", boundmode=\"ignore\");\r\n\tamp = fixdenorm(amp + (on - amp) * (quick > 0.5 ? kon : koff));\r\n\tfast = fixdenorm(peek(vs, v, 6, interp=\"none\", boundmode=\"ignore\") * kfast);\r\n\tslow = fixdenorm(peek(vs, v, 7, interp=\"none\", boundmode=\"ignore\") * kslow);\r\n\tbright = fixdenorm(peek(vs, v, 8, interp=\"none\", boundmode=\"ignore\") * kbright);\r\n\t// axles: one strike per car\r\n\thit = peek(vs, v, 13, interp=\"none\", boundmode=\"ignore\");\r\n\ttick = peek(vs, v, 18, interp=\"none\", boundmode=\"ignore\");\r\n\tlft = peek(vs, v, 14, interp=\"none\", boundmode=\"ignore\");\r\n\tif (lft > 0.5) {\r\n\t\twait = peek(vs, v, 15, interp=\"none\", boundmode=\"ignore\");\r\n\t\tif (wait <= 0) {\r\n\t\t\tforce = peek(vs, v, 17, interp=\"none\", boundmode=\"ignore\");\r\n\t\t\thit = force;\r\n\t\t\ttick = force;\r\n\t\t\tpoke(vs, force * 0.72, v, 17);\r\n\t\t\tpoke(vs, lft - 1, v, 14);\r\n\t\t\twait = peek(vs, v, 16, interp=\"none\", boundmode=\"ignore\");\r\n\t\t}\r\n\t\tpoke(vs, wait - 1, v, 15);\r\n\t}\r\n\thit = fixdenorm(hit * kring);\r\n\ttick = fixdenorm(tick * ktick);\r\n\tstrk = peek(vs, v, 12, interp=\"none\", boundmode=\"ignore\");\r\n\tstrk = fixdenorm(strk + (hit - strk) * khit);\r\n\tp0 = peek(vs, v, 1, interp=\"none\", boundmode=\"ignore\") + f;\r\n\tp0 = p0 >= 1 ? p0 - 1 : p0;\r\n\tp1 = peek(vs, v, 2, interp=\"none\", boundmode=\"ignore\") + 2.756 * f;\r\n\tp1 = p1 >= 1 ? p1 - 1 : p1;\r\n\tp2 = peek(vs, v, 3, interp=\"none\", boundmode=\"ignore\") + 5.404 * f;\r\n\tp2 = p2 >= 1 ? p2 - 1 : p2;\r\n\t// noise: the prototype's 32-bit generator, computed in two halves so that every number stays exact\r\n\tnx = peek(vs, v, 20, interp=\"none\", boundmode=\"ignore\");\r\n\tnh = floor(nx * 0.0000152587890625);\r\n\tnl = nx - nh * 65536;\r\n\tnh = nh * 26125 + nl * 25;\r\n\tnh = nh - 65536 * floor(nh * 0.0000152587890625);\r\n\tnx = nh * 65536 + nl * 26125 + 1013904223;\r\n\tnh = floor(nx * 0.0000152587890625 * 0.0000152587890625);\r\n\tnx = nx - nh * 65536 * 65536;\r\n\tns = nx * 0.0000152587890625 * 0.000030517578125;\r\n\tns = ns >= 1 ? ns - 2 : ns;\r\n\thp = ns - peek(vs, v, 21, interp=\"none\", boundmode=\"ignore\");\r\n\t// body: five partials, up trains 1 3 5 7 9, down trains 1 2 4 6 8\r\n\tupv = peek(vs, v, 11, interp=\"none\", boundmode=\"ignore\");\r\n\tbody = 0;\r\n\tenv = 0;\r\n\tif (amp > 0.0000001) {\r\n\t\trat = min(mix(0.16, 0.2 + peek(vs, v, 9, interp=\"none\", boundmode=\"ignore\") + topen, 0.3 + 0.7 * bright) * tmul, 0.86);\r\n\t\ta1 = rat;\r\n\t\ta2 = a1 * rat;\r\n\t\ta3 = a2 * rat;\r\n\t\ta4 = a3 * rat;\r\n\t\tth = p0 * 6.283185307179586;\r\n\t\tif (upv > 0.5) {\r\n\t\t\tbody = sin(th) + (3 * f < 0.42 ? a1 * sin(3 * th + 5.73) : 0) + (5 * f < 0.42 ? a2 * sin(5 * th + 1.03) : 0) + (7 * f < 0.42 ? a3 * sin(7 * th + 5.06) : 0) + (9 * f < 0.42 ? a4 * sin(9 * th + 6.19) : 0);\r\n\t\t} else {\r\n\t\t\tbody = sin(th) + (2 * f < 0.42 ? a1 * sin(2 * th + 0.14) : 0) + (4 * f < 0.42 ? a2 * sin(4 * th + 4.88) : 0) + (6 * f < 0.42 ? a3 * sin(6 * th + 5.15) : 0) + (8 * f < 0.42 ? a4 * sin(8 * th + 5.84) : 0);\r\n\t\t}\r\n\t\tbody = body / sqrt(1 + a1 * a1 + a2 * a2 + a3 * a3 + a4 * a4);\r\n\t\tenv = amp * peek(vs, v, 10, interp=\"none\", boundmode=\"ignore\") * (0.78 + 0.22 * fast) * slow;\r\n\t}\r\n\t// strike: two bar modes and a tick of bright noise\r\n\tst = 0;\r\n\tif (strk + tick > 0.0000001) {\r\n\t\tst = strk * ((2.756 * f < 0.42 ? sin(p1 * 6.283185307179586) : 0) + (5.404 * f < 0.42 ? 0.5 * strk * sin(p2 * 6.283185307179586) : 0)) * 0.7 + tick * hp * 0.5;\r\n\t}\r\n\ty = (body * env + st * rail * (0.25 + 0.75 * amp)) * peek(vs, v, 19, interp=\"none\", boundmode=\"ignore\");\r\n\tload += env * env;\r\n\tsuml += y * peek(vs, v, 22, interp=\"none\", boundmode=\"ignore\");\r\n\tsumr += y * peek(vs, v, 23, interp=\"none\", boundmode=\"ignore\");\r\n\tpoke(vs, p0, v, 1);\r\n\tpoke(vs, p1, v, 2);\r\n\tpoke(vs, p2, v, 3);\r\n\tpoke(vs, amp, v, 5);\r\n\tpoke(vs, fast, v, 6);\r\n\tpoke(vs, slow, v, 7);\r\n\tpoke(vs, bright, v, 8);\r\n\tpoke(vs, strk, v, 12);\r\n\tpoke(vs, hit, v, 13);\r\n\tpoke(vs, tick, v, 18);\r\n\tpoke(vs, nx, v, 20);\r\n\tpoke(vs, ns, v, 21);\r\n}\r\n\r\n// ---- 4. out: a chord is not much louder than a note; safety stage --------------------------------------\r\ngain = 1 / sqrt(sqrt(1 + 5 * load * load));\r\nout1 = clip(fixdenorm(fixnan(suml * gain)), -1, 1);\r\nout2 = clip(fixdenorm(fixnan(sumr * gain)), -1, 1);\r\nout3 = dostep * (1 + (arr > -0.5 ? cod : 0));\r\nout4 = omask;\r\n\r\n// ---- 5. head for v8: the line number last ---------------------------------------------------------------\r\nhcnt = hcnt_h - 1;\r\nif ((dostep > 0.5) || (bump > 0.5) || (hcnt <= 0)) {\r\n\thcnt = 64;\r\n\tpoke(slhead, eff, 7, 0);\r\n\tpoke(slhead, src, 6, 0);\r\n\tpoke(slhead, lat, 5, 0);\r\n\tpoke(slhead, pos, 4, 0);\r\n\tpoke(slhead, playing, 3, 0);\r\n\tpoke(slhead, kpos, 2, 0);\r\n\tpoke(slhead, nlog, 1, 0);\r\n\tpoke(slhead, line, 0, 0);\r\n}\r\n\r\n// ---- keep the state -----------------------------------------------------------------------------------\r\nready_h = 1;\r\npin1_h = in1;\r\npin2_h = beat;\r\nnbeat_h = nb;\r\nppos_h = pos;\r\npplay_h = playing;\r\ngrid_h = grid;\r\nkpos_h = kpos;\r\nlk_h = lk;\r\nssince_h = ssince;\r\nlcode_h = lcode;\r\nline_h = line;\r\nlat_h = lat;\r\npeff_h = eff;\r\nseen_h = seen;\r\ncf_h = cf;\r\ncb_h = cb;\r\ncl_h = cl;\r\nsrc_h = src;\r\nnlog_h = nlog;\r\nhcnt_h = hcnt;\r\ndkey_h = decay;\r\nskey_h = sr;\r\nkon_h = kon;\r\nkoff_h = koff;\r\nkhit_h = khit;\r\nkring_h = kring;\r\nktick_h = ktick;\r\nkpar_h = kpar;\r\nkfast_h = kfast;\r\nkslow_h = kslow;\r\nkbright_h = kbright;\r\ntones_h = tones;\r\nstrikes_h = strikes;",
+     "fontface": 0,
+     "fontname": "<Monospaced>",
+     "fontsize": 12.0,
+     "id": "obj-code",
+     "maxclass": "codebox",
+     "numinlets": 4,
+     "numoutlets": 4,
+     "outlettype": [
+      "",
+      "",
+      "",
+      ""
+     ],
+     "patching_rect": [
+      20.0,
+      60.0,
+      600.0,
+      400.0
+     ]
+    }
+   },
+   {
+    "box": {
+     "id": "obj-in1",
+     "maxclass": "newobj",
+     "numinlets": 0,
+     "numoutlets": 1,
+     "outlettype": [
+      ""
+     ],
+     "patching_rect": [
+      20.0,
+      20.0,
+      40.0,
+      22.0
+     ],
+     "text": "in 1"
+    }
+   },
+   {
+    "box": {
+     "id": "obj-in2",
+     "maxclass": "newobj",
+     "numinlets": 0,
+     "numoutlets": 1,
+     "outlettype": [
+      ""
+     ],
+     "patching_rect": [
+      70.0,
+      20.0,
+      40.0,
+      22.0
+     ],
+     "text": "in 2"
+    }
+   },
+   {
+    "box": {
+     "id": "obj-in3",
+     "maxclass": "newobj",
+     "numinlets": 0,
+     "numoutlets": 1,
+     "outlettype": [
+      ""
+     ],
+     "patching_rect": [
+      120.0,
+      20.0,
+      40.0,
+      22.0
+     ],
+     "text": "in 3"
+    }
+   },
+   {
+    "box": {
+     "id": "obj-in4",
+     "maxclass": "newobj",
+     "numinlets": 0,
+     "numoutlets": 1,
+     "outlettype": [
+      ""
+     ],
+     "patching_rect": [
+      170.0,
+      20.0,
+      40.0,
+      22.0
+     ],
+     "text": "in 4"
+    }
+   },
+   {
+    "box": {
+     "id": "obj-out1",
+     "maxclass": "newobj",
+     "numinlets": 1,
+     "numoutlets": 0,
+     "patching_rect": [
+      20.0,
+      480.0,
+      45.0,
+      22.0
+     ],
+     "text": "out 1"
+    }
+   },
+   {
+    "box": {
+     "id": "obj-out2",
+     "maxclass": "newobj",
+     "numinlets": 1,
+     "numoutlets": 0,
+     "patching_rect": [
+      70.0,
+      480.0,
+      45.0,
+      22.0
+     ],
+     "text": "out 2"
+    }
+   },
+   {
+    "box": {
+     "id": "obj-out3",
+     "maxclass": "newobj",
+     "numinlets": 1,
+     "numoutlets": 0,
+     "patching_rect": [
+      120.0,
+      480.0,
+      45.0,
+      22.0
+     ],
+     "text": "out 3"
+    }
+   },
+   {
+    "box": {
+     "id": "obj-out4",
+     "maxclass": "newobj",
+     "numinlets": 1,
+     "numoutlets": 0,
+     "patching_rect": [
+      170.0,
+      480.0,
+      45.0,
+      22.0
+     ],
+     "text": "out 4"
+    }
+   }
+  ],
+  "lines": [
+   {
+    "patchline": {
+     "destination": [
+      "obj-code",
+      0
+     ],
+     "source": [
+      "obj-in1",
+      0
+     ]
+    }
+   },
+   {
+    "patchline": {
+     "destination": [
+      "obj-code",
+      1
+     ],
+     "source": [
+      "obj-in2",
+      0
+     ]
+    }
+   },
+   {
+    "patchline": {
+     "destination": [
+      "obj-code",
+      2
+     ],
+     "source": [
+      "obj-in3",
+      0
+     ]
+    }
+   },
+   {
+    "patchline": {
+     "destination": [
+      "obj-code",
+      3
+     ],
+     "source": [
+      "obj-in4",
+      0
+     ]
+    }
+   },
+   {
+    "patchline": {
+     "destination": [
+      "obj-out1",
+      0
+     ],
+     "source": [
+      "obj-code",
+      0
+     ]
+    }
+   },
+   {
+    "patchline": {
+     "destination": [
+      "obj-out2",
+      0
+     ],
+     "source": [
+      "obj-code",
+      1
+     ]
+    }
+   },
+   {
+    "patchline": {
+     "destination": [
+      "obj-out3",
+      0
+     ],
+     "source": [
+      "obj-code",
+      2
+     ]
+    }
+   },
+   {
+    "patchline": {
+     "destination": [
+      "obj-out4",
+      0
+     ],
+     "source": [
+      "obj-code",
+      3
+     ]
+    }
+   }
+  ]
+ }
+}

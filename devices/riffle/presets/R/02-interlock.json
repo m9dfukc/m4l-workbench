@@ -1,0 +1,9 @@
+{
+  "name": "Interlock",
+  "info": "Dry and dense, 10 notes per bar. Four synths share a seven-note tune; each gets other notes of it every time round. Made for Pelog Selisir, about 126 bpm; the Set decides both.",
+  "values": {
+    "Synths": 4,
+    "Ring Right Hand": "1",
+    "Accents": 100
+  }
+}

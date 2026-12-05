@@ -1,0 +1,12 @@
+{
+ "name": "One Loop",
+ "info": "Few stations with two tracks, so all trains meet at the same pitches. 120 BPM.",
+ "values": {
+  "Line": "One Loop",
+  "Tone": 45.0,
+  "Strike": 60.0,
+  "Decay": 0.9,
+  "Scale": "Hirajoshi",
+  "Root": "C#"
+ }
+}

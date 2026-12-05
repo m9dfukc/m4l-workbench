@@ -16,7 +16,13 @@
     "build:hocket": "pnpm run --silent typecheck:hocket && pnpm run --silent test:hocket && node tools/js-build.mjs hocket",
     "typecheck:automata": "tsc -p devices/automata/js/tsconfig.json && tsc -p devices/automata/js/tsconfig.test.json",
     "test:automata": "node --test \"devices/automata/js/test/*.test.ts\"",
-    "build:automata": "pnpm run --silent typecheck:automata && pnpm run --silent test:automata && node tools/js-build.mjs automata"
+    "build:automata": "pnpm run --silent typecheck:automata && pnpm run --silent test:automata && node tools/js-build.mjs automata",
+    "typecheck:riffle": "tsc -p devices/riffle/js/tsconfig.json && tsc -p devices/riffle/js/tsconfig.test.json",
+    "test:riffle": "node --test \"devices/riffle/js/test/*.test.ts\"",
+    "build:riffle": "pnpm run --silent typecheck:riffle && pnpm run --silent test:riffle && node tools/js-build.mjs riffle",
+    "typecheck:stringline": "tsc -p devices/stringline/js/tsconfig.json && tsc -p devices/stringline/js/tsconfig.test.json",
+    "test:stringline": "node --test \"devices/stringline/js/test/*.test.ts\"",
+    "build:stringline": "pnpm run --silent typecheck:stringline && pnpm run --silent test:stringline && node tools/js-build.mjs stringline"
   },
   "devDependencies": {
     "@types/maxmsp": "1.0.16",

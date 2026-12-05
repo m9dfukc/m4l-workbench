@@ -1,0 +1,10 @@
+{
+ "name": "Call",
+ "info": "Low trains ask for one bar, high trains answer for one bar. 108 BPM.",
+ "values": {
+  "Line": "Call",
+  "Tone": 48.0,
+  "Decay": 1.6,
+  "Scale": "Minor"
+ }
+}

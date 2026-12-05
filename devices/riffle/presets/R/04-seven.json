@@ -1,0 +1,10 @@
+{
+  "name": "Seven",
+  "info": "A line of 24 steps over bars of 16, so the accents wander. Seven synths, five-note tune, 10 notes per bar. Made for Mixolydian, about 118 bpm; the Set decides both.",
+  "values": {
+    "Synths": 7,
+    "Ring Right Hand": "4",
+    "One Voice": 0,
+    "Accents": 100
+  }
+}

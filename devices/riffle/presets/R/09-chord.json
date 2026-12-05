@@ -1,0 +1,9 @@
+{
+  "name": "Chord",
+  "info": "Held keys A C E G: every note of the tune moves to the nearest of them. Seven notes per bar, six synths. Made for Major, about 110 bpm; the Set decides both.",
+  "values": {
+    "Synths": 6,
+    "Ring Right Hand": "6",
+    "One Voice": 0
+  }
+}
